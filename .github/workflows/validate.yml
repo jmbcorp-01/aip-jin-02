@@ -1,0 +1,24 @@
+name: validate-schemas
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      # 이 저장소는 SHA-256 객체 형식이다. actions/checkout은 SHA-1 저장소로
+      # 초기화해 "mismatched algorithms"로 실패하므로, 형식을 자동 감지하는
+      # git clone으로 직접 받는다.
+      - name: Clone
+        env:
+          TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+        run: git clone --depth 1 --branch "$BRANCH" "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" .
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install "jsonschema[format]>=4.18"
+      - run: python3 scripts/validate.py

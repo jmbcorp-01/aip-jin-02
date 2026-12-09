@@ -1,0 +1,9 @@
+{
+  "product_id": "prd_01JSHAMPOO001",
+  "title": "예시 샴푸 1L",
+  "source": "user_registered",
+  "last_purchased_at": "2026-10-20T00:00:00+09:00",
+  "cycle_days": 60,
+  "due_at": "2026-12-19",
+  "auto_order": true
+}

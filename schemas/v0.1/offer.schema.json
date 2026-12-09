@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.aip.invalid/v0.1/offer.schema.json",
+  "title": "Offer (판매 조건)",
+  "type": "object",
+  "required": ["offer_id", "product_id", "fulfillment_type", "merchant_of_record", "price", "delivery_estimate", "stock", "status"],
+  "properties": {
+    "offer_id": { "$ref": "common.schema.json#/$defs/id" },
+    "product_id": { "$ref": "common.schema.json#/$defs/id" },
+    "fulfillment_type": { "enum": ["partner", "proxy"], "description": "partner=가입 판매자, proxy=게이트웨이 역주문" },
+    "merchant_of_record": { "enum": ["seller", "gateway"] },
+    "seller": {
+      "type": "object",
+      "required": ["seller_id", "name"],
+      "properties": {
+        "seller_id": { "$ref": "common.schema.json#/$defs/id" },
+        "name": { "type": "string" },
+        "trust": {
+          "type": "object",
+          "properties": {
+            "on_time_ship_rate": { "type": "number", "minimum": 0, "maximum": 1 },
+            "return_rate": { "type": "number", "minimum": 0, "maximum": 1 },
+            "dispute_rate": { "type": "number", "minimum": 0, "maximum": 1 },
+            "orders_counted": { "type": "integer", "minimum": 0 }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "price": {
+      "type": "object",
+      "required": ["item", "shipping", "total"],
+      "properties": {
+        "item": { "$ref": "common.schema.json#/$defs/money" },
+        "shipping": { "$ref": "common.schema.json#/$defs/money" },
+        "total": { "$ref": "common.schema.json#/$defs/money" }
+      },
+      "additionalProperties": false
+    },
+    "delivery_estimate": {
+      "type": "object",
+      "required": ["earliest", "latest"],
+      "properties": {
+        "earliest": { "$ref": "common.schema.json#/$defs/date" },
+        "latest": { "$ref": "common.schema.json#/$defs/date" },
+        "ship_to_region": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "stock": {
+      "type": "object",
+      "required": ["status", "checked_at"],
+      "properties": {
+        "status": { "enum": ["in_stock", "low", "out_of_stock", "unknown"] },
+        "available_quantity": { "type": "integer", "minimum": 0 },
+        "checked_at": { "$ref": "common.schema.json#/$defs/timestamp" }
+      },
+      "additionalProperties": false
+    },
+    "sponsored": { "type": "boolean", "default": false },
+    "status": { "enum": ["draft", "active", "paused", "suspended"] }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "fulfillment_type": { "const": "proxy" } } },
+      "then": { "properties": { "merchant_of_record": { "const": "gateway" } } },
+      "else": { "properties": { "merchant_of_record": { "const": "seller" } }, "required": ["seller"] }
+    }
+  ],
+  "additionalProperties": false
+}
