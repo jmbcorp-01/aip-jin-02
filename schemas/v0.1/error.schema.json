@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.aip.invalid/v0.1/error.schema.json",
+  "title": "ErrorData (JSON-RPC error.data)",
+  "type": "object",
+  "required": ["reason", "retryable", "message"],
+  "properties": {
+    "reason": {
+      "enum": ["OUT_OF_STOCK", "PRICE_CHANGED", "HOLD_EXPIRED", "HOLD_LIMIT_EXCEEDED", "CONFIRMATION_REQUIRED", "CONFIRMATION_REJECTED", "MANDATE_INVALID", "PAYMENT_DECLINED", "NOT_CANCELLABLE", "RATE_LIMITED", "AGENT_BLOCKED", "INVALID_REQUEST"]
+    },
+    "retryable": { "type": "boolean" },
+    "message": { "type": "string" },
+    "next_actions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["type"],
+        "properties": {
+          "type": { "enum": ["choose_alternative", "re_hold", "release_holds", "request_user_confirmation", "reconnect_user", "request_return", "retry_after"] },
+          "offer_ids": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/id" } },
+          "seconds": { "type": "integer", "minimum": 1 }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

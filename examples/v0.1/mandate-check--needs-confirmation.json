@@ -1,0 +1,11 @@
+{
+  "mandate_id": "mdt_01JMANDATE001",
+  "allowed_without_confirmation": false,
+  "reason": "first_purchase_from_seller",
+  "limits": {
+    "per_order": { "amount": 30000, "currency": "KRW" },
+    "monthly_remaining": { "amount": 112000, "currency": "KRW" },
+    "allowed_categories": ["beauty", "household"]
+  },
+  "expires_at": "2027-03-09T00:00:00+09:00"
+}
