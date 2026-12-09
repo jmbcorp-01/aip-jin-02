@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../api/aip_api.dart';
+import '../main.dart';
+
 /// 앱 전체 색: 해바라기 노랑 + 검정. 버튼은 크게, 한 화면에 주 버튼 하나.
 class Palette {
   static const sun = Color(0xFFFFD23F);
@@ -174,8 +177,75 @@ class BigMessage extends StatelessWidget {
 
 void showError(BuildContext context, Object e) {
   ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-    content: Text(e is Exception ? e.toString().replaceFirst(RegExp(r'^[A-Z_]+: '), '') : '$e'),
+    content: Text(e is RpcError ? e.message : '$e'),
     backgroundColor: Palette.coral,
     behavior: SnackBarBehavior.floating,
   ));
+}
+
+/// 게이트웨이에서 데이터를 불러와 그리는 틀. 쓰기가 일어나면(게이트웨이 알림) 다시 불러옵니다.
+class Loaded extends StatefulWidget {
+  const Loaded({super.key, required this.load, required this.builder});
+  final Future<Json> Function() load;
+  final Widget Function(BuildContext context, Json data) builder;
+  @override
+  State<Loaded> createState() => _LoadedState();
+}
+
+class _LoadedState extends State<Loaded> {
+  Json? _data;
+  Object? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    gateway.addListener(_reload);
+    _reload();
+  }
+
+  @override
+  void dispose() {
+    gateway.removeListener(_reload);
+    super.dispose();
+  }
+
+  Future<void> _reload() async {
+    try {
+      final d = await widget.load();
+      if (mounted) setState(() {
+        _data = d;
+        _error = null;
+      });
+    } catch (e) {
+      if (mounted) setState(() => _error = e);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_data != null) return widget.builder(context, _data!);
+    if (_error != null) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Text(_error is RpcError ? (_error as RpcError).message : '$_error', textAlign: TextAlign.center),
+            const SizedBox(height: 12),
+            OutlinedButton(onPressed: _reload, child: const Text('다시 시도')),
+          ]),
+        ),
+      );
+    }
+    return const Center(child: CircularProgressIndicator());
+  }
+}
+
+/// 비동기 동작을 실행하고 실패하면 아래에 알림
+Future<T?> run<T>(BuildContext context, Future<T> Function() fn) async {
+  try {
+    return await fn();
+  } catch (e) {
+    if (context.mounted) showError(context, e);
+    return null;
+  }
 }

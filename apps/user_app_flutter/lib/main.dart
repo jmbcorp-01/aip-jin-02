@@ -1,14 +1,27 @@
 import 'package:flutter/material.dart';
 
+import 'api/aip_api.dart';
 import 'api/mock_gateway.dart';
+import 'api/rpc_gateway.dart';
 import 'screens/home.dart';
 import 'screens/onboarding.dart';
 import 'ui/kit.dart';
 
-/// 앱 전체가 쓰는 게이트웨이. 실제 서버가 생기면 JSON-RPC 클라이언트로 바꿉니다.
-final gateway = MockGateway();
+/// 서버 주소를 주면 실제 서버, 없으면 앱 안 데모로 돕니다.
+/// 예: flutter run --dart-define=AIP_GATEWAY_URL=http://127.0.0.1:8080/rpc
+const gatewayUrl = String.fromEnvironment('AIP_GATEWAY_URL');
 
-void main() => runApp(const AipApp());
+AipApi gateway = gatewayUrl.isEmpty ? MockGateway() : RpcGateway(Uri.parse(gatewayUrl));
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  try {
+    await gateway.init();
+  } catch (_) {
+    // 서버에 못 붙어도 앱은 띄우고, 화면마다 "다시 시도"를 보여 준다.
+  }
+  runApp(const AipApp());
+}
 
 class AipApp extends StatelessWidget {
   const AipApp({super.key});

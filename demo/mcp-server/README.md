@@ -82,6 +82,22 @@ python walkthrough.py
 
 데모에는 사진 인식이 없습니다. 바코드 번호가 없으면 `needs_photo`가 되고, 바코드 DB(`seed.BARCODE_DB`)에 있는 새 상품만 자동 분류됩니다. 새 상품 바코드: `8804444555566`(핸드크림), `8805555666677`(주방세제), `8806666777788`(유산균, 신뢰도 낮아 검수행).
 
+## 사용자 앱용 HTTP JSON-RPC
+
+사용자 앱(apps/user_app_flutter)은 MCP가 아니라 스펙 그대로의 JSON-RPC `POST /rpc`를 부릅니다.
+
+```bash
+python -m aip_demo --transport rpc-http   # http://127.0.0.1:8080/rpc (HOST, PORT 환경 변수로 변경)
+curl -s localhost:8080/rpc -d '{"jsonrpc":"2.0","id":1,"method":"reward.ledger"}'
+```
+
+- 메서드: spec/v0.2/methods.md "사용자 앱 메서드" 이름 그대로 (`registration.create`, `reward.ledger` 등)
+- 오류: JSON-RPC `error` 객체, `error.data`에 이유 코드(`reason`)·재시도 여부·메시지
+- 데모 전용: `demo.reviewRegistration`(검수 승인), `demo.sellerClaim`(판매 조건 걸기 → claim_bonus),
+  `demo.firstOrder`(첫 거래 → first_order_bonus), `demo.agentAsksConfirmation`(비서의 구매 확인 요청),
+  `demo.advanceTime`, `demo.policy`
+- 데모라 사용자는 한 명이고 토큰 검사를 하지 않습니다. 웹 빌드에서 부를 수 있게 CORS를 모두 허용합니다.
+
 ## 응답과 오류
 
 - 성공: `structured_content`에 `{ "spec_version": "0.2", ... }`. 봉투 모양은 `schemas/v0.2/responses.schema.json`을 따릅니다.

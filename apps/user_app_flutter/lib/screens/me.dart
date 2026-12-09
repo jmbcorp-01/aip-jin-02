@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../api/aip_api.dart';
+import '../api/mock_gateway.dart';
 import '../main.dart';
 import '../ui/kit.dart';
 import 'agent.dart';
@@ -35,7 +36,7 @@ class MeTab extends StatelessWidget {
           contentPadding: EdgeInsets.zero,
           leading: const Icon(Icons.science_outlined, color: Palette.mute),
           title: const Text('데모 도구', style: TextStyle(color: Palette.mute)),
-          subtitle: const Text('운영자 동작과 설정값 흉내'),
+          subtitle: Text(gateway.modeLabel),
           trailing: const Icon(Icons.chevron_right),
           onTap: () => open(const DemoPage()),
         ),
@@ -49,14 +50,24 @@ class RewardsPage extends StatelessWidget {
   static const _type = {'first_registration': '최초 등록', 'claim_bonus': '판매자 연결', 'first_order_bonus': '첫 거래', 'adjustment': '조정'};
   static const _status = {'pending': '지급 대기', 'granted': '지급 완료', 'revoked': '취소됨'};
 
+  static Future<Json> _load() async {
+    final r = await Future.wait([gateway.rewardLedger(), gateway.registrationList()]);
+    final titles = <String, String>{
+      for (final reg in (r[1]['registrations'] as List).cast<Json>())
+        if (reg['product_id'] != null) reg['product_id'] as String: (reg['extracted']?['title'] as String?) ?? '상품',
+    };
+    return {'ledger': r[0], 'titles': titles};
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('리워드 내역')),
-      body: ListenableBuilder(
-        listenable: gateway,
-        builder: (context, _) {
-          final l = gateway.rewardLedger();
+      body: Loaded(
+        load: _load,
+        builder: (context, d) {
+          final l = d['ledger'] as Json;
+          final titles = d['titles'] as Map<String, String>;
           final entries = (l['entries'] as List).cast<Json>();
           return ListView(padding: const EdgeInsets.all(24), children: [
             Coupon(label: '받은 리워드', amount: won(l['balance']['amount'] as int), note: '지급 대기 ${won(l['pending']['amount'] as int)}'),
@@ -67,7 +78,7 @@ class RewardsPage extends StatelessWidget {
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 leading: Icon(e['status'] == 'granted' ? Icons.check_circle : Icons.schedule, color: e['status'] == 'granted' ? Colors.green : Palette.mute),
-                title: Text(gateway.titleOfEntry(e), style: const TextStyle(fontWeight: FontWeight.w700)),
+                title: Text(titles[e['product_id']] ?? '상품', style: const TextStyle(fontWeight: FontWeight.w700)),
                 subtitle: Text('${_type[e['type']]} · ${_status[e['status']]}${e['status'] == 'pending' ? ' · ${(e['available_at'] as String).substring(0, 10)}' : ''}'),
                 trailing: Text(won(e['amount']['amount'] as int), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
               ),
@@ -78,7 +89,7 @@ class RewardsPage extends StatelessWidget {
   }
 }
 
-/// 운영자 동작(검수 승인, 판매자 연결, 첫 거래, 시간 경과)과 정책 설정값을 바꿔 보는 화면
+/// 운영자·판매자·에이전트 동작을 흉내 내는 화면
 class DemoPage extends StatelessWidget {
   const DemoPage({super.key});
 
@@ -93,61 +104,56 @@ class DemoPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    void say(String m) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m), behavior: SnackBarBehavior.floating));
+    Future<void> act(Future<String> Function() fn) async {
+      final msg = await run(context, fn);
+      if (msg != null && context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg), behavior: SnackBarBehavior.floating));
+      }
+    }
+
+    Widget btn(String label, Future<String> Function() fn) =>
+        OutlinedButton(style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48)), onPressed: () => act(fn), child: Text(label));
+
+    final mock = gateway is MockGateway ? gateway as MockGateway : null;
     return Scaffold(
       appBar: AppBar(title: const Text('데모 도구')),
       body: ListenableBuilder(
         listenable: gateway,
         builder: (context, _) => ListView(padding: const EdgeInsets.all(24), children: [
-          const Text('운영자 동작', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+          Text(gateway.modeLabel, style: const TextStyle(color: Palette.mute)),
+          const SizedBox(height: 16),
+          const Text('다른 사람 동작', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
           const SizedBox(height: 8),
           Wrap(spacing: 8, runSpacing: 8, children: [
-            OutlinedButton(
-              style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48)),
-              onPressed: () => say(gateway.approveReview() != null ? '검수 승인했어요' : '검수 중인 등록이 없어요 (유산균 샘플로 해 보세요)'),
-              child: const Text('검수 승인'),
-            ),
-            OutlinedButton(
-              style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48)),
-              onPressed: () => say(gateway.productEvent('claim_bonus') != null ? '판매자 연결 보너스 적립' : '처음 등록한 제품이 없거나 이미 받았어요'),
-              child: const Text('판매자 연결'),
-            ),
-            OutlinedButton(
-              style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48)),
-              onPressed: () => say(gateway.productEvent('first_order_bonus') != null ? '첫 거래 보너스 적립' : '처음 등록한 제품이 없거나 이미 받았어요'),
-              child: const Text('첫 거래'),
-            ),
-            OutlinedButton(
-              style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48)),
-              onPressed: () {
-                gateway.advanceDays(gateway.pendingDays);
-                say('${gateway.pendingDays}일이 지났어요');
-              },
-              child: const Text('지급 대기 기간 지나기'),
-            ),
+            btn('운영 검수 승인', gateway.demoReview),
+            btn('판매자 연결', gateway.demoSellerClaim),
+            btn('첫 거래', gateway.demoFirstOrder),
+            btn('비서가 확인 요청', gateway.demoAgentAsks),
+            btn('지급 대기 기간 지나기', () => gateway.demoAdvanceDays(gateway.pendingDays)),
           ]),
-          const SizedBox(height: 24),
-          const Text('정책 설정값', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-          const SizedBox(height: 8),
-          for (final (path, label) in _fields)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: TextFormField(
-                key: ValueKey('$path-${gateway.policyNumber(path)}'),
-                initialValue: '${gateway.policyNumber(path)}',
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                decoration: InputDecoration(labelText: label),
-                onFieldSubmitted: (v) {
-                  final n = num.tryParse(v);
-                  if (n != null && n >= 0) gateway.setPolicyNumber(path, n);
-                },
+          if (mock != null) ...[
+            const SizedBox(height: 24),
+            const Text('정책 설정값', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+            const SizedBox(height: 8),
+            for (final (path, label) in _fields)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: TextFormField(
+                  key: ValueKey('$path-${mock.policyNumber(path)}'),
+                  initialValue: '${mock.policyNumber(path)}',
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  decoration: InputDecoration(labelText: label),
+                  onFieldSubmitted: (v) {
+                    final n = num.tryParse(v);
+                    if (n != null && n >= 0) mock.setPolicyNumber(path, n);
+                  },
+                ),
               ),
-            ),
+            TextButton(onPressed: mock.reset, child: const Text('처음부터 다시')),
+          ],
           const SizedBox(height: 16),
           const Text('API 호출 기록 (쓰기)', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
           for (final c in gateway.callLog.take(20)) Text(c, style: const TextStyle(fontFamily: 'monospace', fontSize: 13)),
-          const SizedBox(height: 24),
-          TextButton(onPressed: gateway.reset, child: const Text('처음부터 다시')),
         ]),
       ),
     );

@@ -4,9 +4,9 @@ import '../api/aip_api.dart';
 import '../main.dart';
 import '../ui/kit.dart';
 import 'agent.dart';
+import 'me.dart';
 import 'register.dart';
 import 'reorder.dart';
-import 'me.dart';
 
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key});
@@ -34,18 +34,22 @@ class _HomeShellState extends State<HomeShell> {
   }
 }
 
+Future<Json> _loadHome() async {
+  final r = await Future.wait([gateway.rewardLedger(), gateway.confirmationList(), gateway.registrationList()]);
+  return {'ledger': r[0], 'confirmations': r[1]['confirmations'], 'registrations': r[2]['registrations']};
+}
+
 class HomeTab extends StatelessWidget {
   const HomeTab({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: gateway,
-      builder: (context, _) {
-        final ledger = gateway.rewardLedger();
-        final pendingConf = (gateway.confirmationList()['confirmations'] as List).cast<Json>().where((c) => c['status'] == 'pending').toList();
-        final working = (gateway.registrationList()['registrations'] as List).cast<Json>().where((r) => r['status'] == 'pending_review' || r['status'] == 'needs_photo').length;
-        final reward = gateway.rewardAmount('first_registration');
+    return Loaded(
+      load: _loadHome,
+      builder: (context, d) {
+        final ledger = d['ledger'] as Json;
+        final pendingConf = (d['confirmations'] as List).cast<Json>().where((c) => c['status'] == 'pending').toList();
+        final working = (d['registrations'] as List).cast<Json>().where((r) => r['status'] == 'pending_review' || r['status'] == 'needs_photo').length;
         return Padding(
           padding: const EdgeInsets.fromLTRB(24, 20, 24, 20),
           child: Column(
@@ -78,7 +82,7 @@ class HomeTab extends StatelessWidget {
               const Spacer(),
               FilledButton.icon(
                 icon: const Icon(Icons.photo_camera),
-                label: Text('제품 찍고 ${won(reward)} 받기'),
+                label: Text('제품 찍고 ${won(gateway.rewardAmount('first_registration'))} 받기'),
                 onPressed: () => startRegistration(context),
               ),
             ],
