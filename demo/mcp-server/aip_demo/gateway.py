@@ -919,7 +919,7 @@ class Gateway:
             yes = round(d.get("repurchase_intent_ratio", 0) * n) + (intent == "yes")
             d["repurchase_intent_responses"] = n + 1
             d["repurchase_intent_ratio"] = round(yes / (n + 1), 2)
-        if not any(x["product_id"] == pid for x in self.reorder):
+        if r["user_id"] == self.user_id and not any(x["product_id"] == pid for x in self.reorder):
             top = self.products[pid]["category"]["internal"].split("/")[0]
             self.reorder.append({"product_id": pid, "source": "user_registered",
                                  "last_purchased_at": r["created_at"],

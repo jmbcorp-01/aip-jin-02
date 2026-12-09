@@ -235,3 +235,9 @@ def test_console_samples_match_schema():
     samples = json.loads(path.read_text(encoding="utf-8"))
     for key, body in samples.items():
         assert not schemas.errors_def("admin", key.split(":")[0], body), key
+
+
+def test_other_users_registrations_stay_out_of_demo_reorder_list(gw):
+    """시나리오의 다른 사용자 등록(마스크팩)이 데모 사용자의 재구매 목록에 섞이지 않는다."""
+    titles = {i["title"] for i in gw.reorder_list()["items"]}
+    assert titles == {"예시 약산성 샴푸 1L", "예시 브랜드 수분 크림 50ml", "예시 비타민D 1000IU 90정"}
