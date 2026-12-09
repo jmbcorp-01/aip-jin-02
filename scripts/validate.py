@@ -1,6 +1,7 @@
 """스키마와 예제를 검증한다.
 
 examples/<버전>/<스키마이름>--<설명>.json 은 통과해야 하고,
+response.<봉투이름>--<설명>.json 은 responses.schema.json의 $defs/<봉투이름>으로 검증하며,
 examples/<버전>/invalid/ 아래 파일은 실패해야 한다.
 """
 import json
@@ -29,12 +30,19 @@ def main() -> int:
             registry = registry.with_resource(schema["$id"], Resource.from_contents(schema))
 
         def validator_for(example: Path):
-            schema_name = example.name.split("--")[0] + ".schema.json"
-            if schema_name not in schemas:
-                raise SystemExit(f"{example}: 스키마 {schema_name} 없음")
-            return Draft202012Validator(
-                schemas[schema_name], registry=registry, format_checker=FormatChecker()
-            )
+            stem = example.name.split("--")[0]
+            if stem.startswith("response."):
+                # response.<메서드 봉투>--설명.json → responses.schema.json#/$defs/<봉투>
+                base = schemas.get("responses.schema.json")
+                if base is None:
+                    raise SystemExit(f"{example}: responses.schema.json 없음")
+                schema = {"$ref": base["$id"] + "#/$defs/" + stem.removeprefix("response.")}
+            else:
+                schema_name = stem + ".schema.json"
+                if schema_name not in schemas:
+                    raise SystemExit(f"{example}: 스키마 {schema_name} 없음")
+                schema = schemas[schema_name]
+            return Draft202012Validator(schema, registry=registry, format_checker=FormatChecker())
 
         example_dir = ROOT / "examples" / version
         for example in sorted(example_dir.glob("*.json")):

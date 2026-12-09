@@ -1,0 +1,162 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.aip.invalid/v0.2/fee-policy.schema.json",
+  "title": "FeePolicy (수수료·운영 정책, 설정값)",
+  "type": "object",
+  "required": [
+    "version",
+    "effective_from",
+    "rules",
+    "operational"
+  ],
+  "properties": {
+    "version": {
+      "type": "string"
+    },
+    "effective_from": {
+      "$ref": "common.schema.json#/$defs/timestamp"
+    },
+    "approved_by": {
+      "type": "string"
+    },
+    "rules": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "type",
+          "enabled",
+          "priority"
+        ],
+        "properties": {
+          "type": {
+            "enum": [
+              "platform_fee",
+              "payment_fee",
+              "reward_fund",
+              "subscription",
+              "ad",
+              "proxy_cost_cap"
+            ]
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "priority": {
+            "type": "integer"
+          },
+          "rate_bps": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000,
+            "description": "베이시스 포인트 (100 = 1%)"
+          },
+          "fixed": {
+            "$ref": "common.schema.json#/$defs/money"
+          },
+          "conditions": {
+            "type": "object",
+            "properties": {
+              "categories": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "seller_tiers": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "channels": {
+                "type": "array",
+                "items": {
+                  "$ref": "common.schema.json#/$defs/channel"
+                }
+              },
+              "countries": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[A-Z]{2}$"
+                }
+              },
+              "new_seller_days": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "가입 후 이 기간 동안만 적용 (면제 등)"
+              },
+              "from": {
+                "$ref": "common.schema.json#/$defs/timestamp"
+              },
+              "until": {
+                "$ref": "common.schema.json#/$defs/timestamp"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "operational": {
+      "type": "object",
+      "required": [
+        "hold_ttl_seconds",
+        "auto_confirm_days",
+        "max_active_holds_per_agent"
+      ],
+      "properties": {
+        "hold_ttl_seconds": {
+          "type": "integer",
+          "minimum": 30
+        },
+        "auto_confirm_days": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "max_active_holds_per_agent": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "reward": {
+          "type": "object",
+          "properties": {
+            "first_registration": {
+              "$ref": "common.schema.json#/$defs/money"
+            },
+            "first_order_bonus": {
+              "$ref": "common.schema.json#/$defs/money"
+            },
+            "daily_registration_limit": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "claim_bonus": {
+              "$ref": "common.schema.json#/$defs/money"
+            },
+            "pending_days": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "검수 승인 후 지급 확정까지 대기 일수 (어뷰징 회수 여지)"
+            }
+          },
+          "additionalProperties": false
+        },
+        "category_auto_approve_confidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "자동 분류 신뢰도가 이 값 이상이면 검수 없이 승인"
+        },
+        "idempotency_ttl_hours": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

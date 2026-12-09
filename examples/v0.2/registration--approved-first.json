@@ -1,0 +1,43 @@
+{
+  "registration_id": "reg_01JREG000001",
+  "status": "approved",
+  "product_id": "prd_01JVITAMIN001",
+  "is_first_registrant": true,
+  "images": [
+    {
+      "upload_ref": "upl_01JIMG00001",
+      "kind": "front"
+    },
+    {
+      "upload_ref": "upl_01JIMG00002",
+      "kind": "barcode"
+    }
+  ],
+  "extracted": {
+    "gtin": "8801111222233",
+    "title": "예시 비타민D 1000IU 90정",
+    "brand": "예시 헬스",
+    "category": {
+      "internal": "health/supplement/vitamin",
+      "confidence": 0.93
+    },
+    "attributes": {
+      "count": {
+        "value": 90,
+        "unit": "정",
+        "source": "user_extracted",
+        "verified": false
+      }
+    }
+  },
+  "repurchase_intent": "yes",
+  "reward": {
+    "status": "pending",
+    "amount": {
+      "amount": 150,
+      "currency": "KRW"
+    }
+  },
+  "created_at": "2026-12-09T12:00:00+09:00",
+  "updated_at": "2026-12-09T12:00:04+09:00"
+}

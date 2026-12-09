@@ -1,0 +1,14 @@
+{
+  "offer_id": "off_01JPROXY00001",
+  "product_id": "prd_01JCREAM00001",
+  "fulfillment_type": "proxy",
+  "merchant_of_record": "gateway",
+  "price": {
+    "item": { "amount": 19500, "currency": "KRW" },
+    "shipping": { "amount": 3000, "currency": "KRW" },
+    "total": { "amount": 22500, "currency": "KRW" }
+  },
+  "delivery_estimate": { "earliest": "2026-12-12", "latest": "2026-12-14" },
+  "stock": { "status": "unknown", "checked_at": "2026-12-09T09:00:00+09:00" },
+  "status": "active"
+}

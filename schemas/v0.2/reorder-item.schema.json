@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.aip.invalid/v0.2/reorder-item.schema.json",
+  "title": "ReorderItem (재구매 목록 항목)",
+  "type": "object",
+  "required": ["product_id", "auto_order", "source"],
+  "properties": {
+    "product_id": { "$ref": "common.schema.json#/$defs/id" },
+    "title": { "type": "string" },
+    "source": { "enum": ["user_registered", "previous_order"] },
+    "last_purchased_at": { "$ref": "common.schema.json#/$defs/timestamp" },
+    "cycle_days": { "type": "integer", "minimum": 1 },
+    "due_at": { "$ref": "common.schema.json#/$defs/date" },
+    "auto_order": { "type": "boolean", "description": "사용자가 '떨어지면 비서가 주문'을 켰는지" }
+  },
+  "additionalProperties": false
+}

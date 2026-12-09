@@ -1,0 +1,14 @@
+{
+  "registration_id": "reg_01JREG000003",
+  "status": "approved",
+  "images": [
+    {
+      "upload_ref": "upl_01JIMG00004",
+      "kind": "front"
+    }
+  ],
+  "reward": {
+    "status": "none"
+  },
+  "created_at": "2026-12-09T12:10:00+09:00"
+}

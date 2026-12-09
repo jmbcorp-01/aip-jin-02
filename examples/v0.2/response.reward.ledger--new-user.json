@@ -1,0 +1,27 @@
+{
+  "spec_version": "0.2",
+  "balance": {
+    "amount": 0,
+    "currency": "KRW"
+  },
+  "pending": {
+    "amount": 150,
+    "currency": "KRW"
+  },
+  "entries": [
+    {
+      "entry_id": "rwd_01JRWD000001",
+      "type": "first_registration",
+      "amount": {
+        "amount": 150,
+        "currency": "KRW"
+      },
+      "status": "pending",
+      "registration_id": "reg_01JREG000001",
+      "product_id": "prd_01JVITAMIN001",
+      "available_at": "2026-12-16T12:00:04+09:00",
+      "created_at": "2026-12-09T12:00:04+09:00"
+    }
+  ],
+  "next_cursor": null
+}

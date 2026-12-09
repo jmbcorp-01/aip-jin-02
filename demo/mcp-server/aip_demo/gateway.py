@@ -17,7 +17,7 @@ from typing import Any, Callable
 
 from . import schemas, seed
 
-SPEC_VERSION = "0.1"
+SPEC_VERSION = "0.2"
 KST = timezone(timedelta(hours=9))
 CURRENCY = "KRW"
 POLICY_PATH = Path(__file__).with_name("fee-policy.demo.json")
@@ -85,6 +85,10 @@ class GatewayError(Exception):
 
 def invalid(message: str) -> GatewayError:
     return GatewayError("INVALID_REQUEST", message)
+
+
+def not_found(message: str) -> GatewayError:
+    return GatewayError("NOT_FOUND", message)
 
 
 # ---------------------------------------------------------------- 내부 상태
@@ -181,9 +185,26 @@ class Gateway:
         self.mandate = {
             **seed.MANDATE,
             "mandate_id": seed.MANDATE_ID,
+            "agent_id": agent_id,
+            "status": "active",
+            "first_purchase_from_seller_requires_confirmation": False,
             "expires_at": started + timedelta(days=seed.MANDATE["valid_days"]),
             "spent_this_month": 0,
         }
+        self.bought_from_sellers: set[str] = set()
+        # 상품 등록과 리워드 (사용자 앱)
+        self.first_registrant = dict(seed.FIRST_REGISTRANTS)
+        self.registrations: dict[str, dict] = {}
+        self.rewards: list[dict] = []
+        for r in self.reorder:
+            rid = new_id("reg")
+            self.registrations[rid] = {
+                "registration_id": rid, "user_id": user_id, "status": "approved",
+                "product_id": r["product_id"], "is_first_registrant": False,
+                "images": [{"upload_ref": "upl_SEEDPHOTO01", "kind": "front"}],
+                "reward": {"status": "none"},
+                "created_at": r["last_purchased_at"], "updated_at": r["last_purchased_at"],
+            }
         self.holds: dict[str, HoldState] = {}
         self.orders: dict[str, OrderState] = {}
         self.confirmations: dict[str, dict] = {}
@@ -228,25 +249,30 @@ class Gateway:
         for c in self.confirmations.values():
             if c["status"] == "pending" and self.holds[c["hold_id"]].status != "active":
                 c["status"] = "expired"
+        for r in self.rewards:
+            if r["status"] == "pending" and r["available_at"] <= now:
+                r["status"] = "granted"
         for o in self.orders.values():
             if o.status == "delivered" and o.auto_confirm_at and o.auto_confirm_at <= now:
                 self._move(o, "confirmed", "자동 구매 확정")
                 self._settle(o)
 
-    def _idempotent(self, method: str, key: str, params: dict, fn: Callable[[], dict]) -> dict:
+    def _idempotent(self, method: str, key: str, params: dict, fn: Callable[[], dict],
+                    caller: str | None = None) -> dict:
         """같은 키로 다시 보내면 첫 성공 결과를 그대로 돌려준다. 실패는 저장하지 않는다."""
         if not isinstance(key, str) or not 8 <= len(key) <= 128:
             raise invalid("idempotency_key는 8~128자 문자열이어야 합니다.")
         digest = hashlib.sha256(json.dumps(params, sort_keys=True, default=str).encode()).hexdigest()
-        slot = (self.agent_id, method, key)
+        slot = (caller or self.agent_id, method, key)
         if slot in self._idem:
             prev_digest, result = self._idem[slot]
             if prev_digest != digest:
-                raise invalid("같은 idempotency_key로 다른 요청을 보냈습니다.")
+                raise GatewayError("IDEMPOTENCY_CONFLICT",
+                                   "같은 idempotency_key로 이미 다른 요청이 처리되었습니다. 새 키를 쓰세요.")
             return copy.deepcopy(result)
         result = fn()
         self._idem[slot] = (digest, copy.deepcopy(result))
-        self.audit.append({"at": ts(self.clock.now()), "agent_id": self.agent_id,
+        self.audit.append({"at": ts(self.clock.now()), "agent_id": None if caller else self.agent_id,
                            "user_id": self.user_id, "method": method, "idempotency_key": key})
         return result
 
@@ -348,13 +374,13 @@ class Gateway:
     def _own_hold(self, hold_id: str) -> HoldState:
         h = self.holds.get(hold_id)
         if not h or h.agent_id != self.agent_id:
-            raise invalid(f"홀드를 찾을 수 없습니다: {hold_id}")
+            raise not_found(f"홀드를 찾을 수 없습니다: {hold_id}")
         return h
 
     def _own_order(self, order_id: str) -> OrderState:
         o = self.orders.get(order_id)
         if not o or o.agent_id != self.agent_id:
-            raise invalid(f"주문을 찾을 수 없습니다: {order_id}")
+            raise not_found(f"주문을 찾을 수 없습니다: {order_id}")
         return o
 
     # ============================================================ 에이전트 메서드
@@ -414,13 +440,13 @@ class Gateway:
         if gtin and not product_id:
             product_id = next((pid for pid, p in self.products.items() if gtin in p["gtins"]), None)
         if not product_id or product_id not in self.products:
-            raise invalid("상품을 찾을 수 없습니다.")
+            raise not_found("상품을 찾을 수 없습니다.")
         return self._envelope(product=self.product_view(product_id, fields))
 
     def offers_list(self, product_id: str, ship_to_region: str = "KR") -> dict:
         self._guard()
         if product_id not in self.products:
-            raise invalid("상품을 찾을 수 없습니다.")
+            raise not_found("상품을 찾을 수 없습니다.")
         if ship_to_region != "KR":
             return self._envelope(offers=[])
         offers = sorted((o for o in self.offers.values()
@@ -432,10 +458,10 @@ class Gateway:
         self._guard()
         return self._envelope(mandate=self._mandate_result(amount, category))
 
-    def _mandate_result(self, amount: int, category: str) -> dict:
+    def _mandate_result(self, amount: int, category: str, seller_id: str | None = None) -> dict:
         m = self.mandate
-        if self.clock.now() >= m["expires_at"]:
-            raise GatewayError("MANDATE_INVALID", "위임이 만료되었습니다.",
+        if m["status"] != "active" or self.clock.now() >= m["expires_at"]:
+            raise GatewayError("MANDATE_INVALID", "위임이 만료되었거나 사용자가 철회했습니다.",
                                next_actions=[{"type": "reconnect_user"}])
         remaining = max(m["monthly"] - m["spent_this_month"], 0)
         top = category.split("/")[0]
@@ -445,6 +471,9 @@ class Gateway:
             reason = "over_per_order_limit"
         elif amount > remaining:
             reason = "over_monthly_limit"
+        elif (seller_id and m["first_purchase_from_seller_requires_confirmation"]
+              and seller_id not in self.bought_from_sellers):
+            reason = "first_purchase_from_seller"
         else:
             reason = "within_limits"
         return {
@@ -471,8 +500,7 @@ class Gateway:
             self.confirmations[cid] = {"confirmation_id": cid, "hold_id": hold_id,
                                        "status": "pending", "message": message[:500],
                                        "amount": h.total}
-            return self._envelope(confirmation_id=cid, status="pending",
-                                  expires_at=ts(h.expires_at))
+            return self._envelope(confirmation=self.confirmation_view(self.confirmations[cid]))
 
         return self._idempotent("mandate.requestConfirmation", idempotency_key,
                                 {"hold_id": hold_id, "message": message}, run)
@@ -481,9 +509,15 @@ class Gateway:
         self._guard()
         c = self.confirmations.get(confirmation_id)
         if not c or self.holds[c["hold_id"]].agent_id != self.agent_id:
-            raise invalid("확인 요청을 찾을 수 없습니다.")
-        return self._envelope(confirmation_id=confirmation_id, status=c["status"],
-                              hold_id=c["hold_id"])
+            raise not_found("확인 요청을 찾을 수 없습니다.")
+        return self._envelope(confirmation=self.confirmation_view(c))
+
+    def confirmation_view(self, c: dict) -> dict:
+        h = self.holds[c["hold_id"]]
+        return {"confirmation_id": c["confirmation_id"], "hold_id": c["hold_id"],
+                "status": c["status"], "message": c["message"], "amount": money(c["amount"]),
+                "product_title": self.products[h.product_id]["title"],
+                "expires_at": ts(h.expires_at)}
 
     def hold_create(self, offer_id: str, quantity: int, idempotency_key: str) -> dict:
         self._guard()
@@ -491,7 +525,7 @@ class Gateway:
         def run():
             offer = self.offers.get(offer_id)
             if not offer or offer.status != "active":
-                raise invalid(f"판매 조건을 찾을 수 없습니다: {offer_id}")
+                raise not_found(f"판매 조건을 찾을 수 없습니다: {offer_id}")
             if not 1 <= quantity <= 10:
                 raise invalid("수량은 1~10입니다.")
             policy = self.current_policy()
@@ -553,7 +587,9 @@ class Gateway:
             if payment_ref not in seed.PAYMENT_REFS:
                 raise invalid("결제 수단 참조가 올바르지 않습니다.")
 
-            check = self._mandate_result(h.total, self.products[h.product_id]["category"]["internal"])
+            offer = self.offers[h.offer_id]
+            check = self._mandate_result(h.total, self.products[h.product_id]["category"]["internal"],
+                                         offer.seller_id)
             if not check["allowed_without_confirmation"]:
                 c = self.confirmations.get(confirmation_id) if confirmation_id else None
                 if c and c["hold_id"] != hold_id:
@@ -572,8 +608,8 @@ class Gateway:
                 raise GatewayError("PAYMENT_DECLINED", "결제가 거절되었습니다. 다른 결제 수단이 필요합니다.",
                                    next_actions=[{"type": "request_user_confirmation"}])
 
-            offer = self.offers[h.offer_id]
             now = self.clock.now()
+            first_sale = not any(x.product_id == h.product_id for x in self.orders.values())
             o = OrderState(
                 order_id=new_id("ord"), hold_id=hold_id, offer_id=h.offer_id,
                 product_id=h.product_id, agent_id=self.agent_id,
@@ -591,7 +627,11 @@ class Gateway:
             h.status = "converted"
             self.mandate["spent_this_month"] += h.total
             self._remember_purchase(h.product_id, now)
+            if offer.seller_id:
+                self.bought_from_sellers.add(offer.seller_id)
             self.orders[o.order_id] = o
+            if first_sale:
+                self._grant_reward(h.product_id, "first_order_bonus")
             return self._envelope(order=self.order_view(o))
 
         return self._idempotent("order.create", idempotency_key, params, run)
@@ -668,17 +708,348 @@ class Gateway:
         items.sort(key=lambda i: i.get("due_at", "9999"))
         return self._envelope(items=items)
 
+    # ============================================================ 사용자 앱 메서드 (v0.2)
+    # 사용자 본인 토큰으로 부르는 메서드. 에이전트에게는 노출하지 않는다.
+
+    def _app(self, method: str, key: str, params: dict, fn: Callable[[], dict]) -> dict:
+        self._sweep()
+        return self._idempotent(method, key, params, fn, caller=self.user_id)
+
+    def registration_view(self, r: dict) -> dict:
+        v = {k: copy.deepcopy(r[k]) for k in
+             ("registration_id", "status", "images", "reward")}
+        for k in ("product_id", "is_first_registrant", "extracted", "requested_photos",
+                  "rejection_reason", "repurchase_intent"):
+            if r.get(k) is not None:
+                v[k] = copy.deepcopy(r[k])
+        v["created_at"] = ts(r["created_at"])
+        v["updated_at"] = ts(r["updated_at"])
+        return v
+
+    def registration_create(self, images: list[dict], idempotency_key: str,
+                            barcode: str | None = None, repurchase_intent: str | None = None) -> dict:
+        params = {"images": images, "barcode": barcode, "repurchase_intent": repurchase_intent}
+
+        def run():
+            if not 1 <= len(images) <= 6:
+                raise invalid("사진은 1~6장입니다.")
+            if any(i.get("kind") not in {"front", "barcode", "label", "other"} or not i.get("upload_ref")
+                   for i in images):
+                raise invalid("사진마다 upload_ref와 kind(front, barcode, label, other)가 필요합니다.")
+            if repurchase_intent not in (None, "yes", "no", "unknown"):
+                raise invalid("repurchase_intent는 yes, no, unknown 중 하나입니다.")
+            now = self.clock.now()
+            policy = self.current_policy()["operational"]
+            today = now.astimezone(KST).date()
+            todays = [r for r in self.registrations.values()
+                      if r["user_id"] == self.user_id and r["created_at"].astimezone(KST).date() == today]
+            limit = policy.get("reward", {}).get("daily_registration_limit", 20)
+            if len(todays) >= limit:
+                raise GatewayError("REGISTRATION_LIMIT_EXCEEDED", f"오늘 등록 한도({limit}개)를 채웠습니다.",
+                                   next_actions=[{"type": "retry_after", "seconds": 3600}])
+            if barcode:
+                pid = self._product_by_gtin(barcode)
+                mine = [r for r in self.registrations.values() if r["user_id"] == self.user_id
+                        and r["status"] in ("approved", "pending_review", "processing")
+                        and (r.get("product_id") == pid if pid else
+                             (r.get("extracted") or {}).get("gtin") == barcode)]
+                if mine:
+                    raise GatewayError("ALREADY_REGISTERED", "이미 등록한 상품입니다.")
+            rid = new_id("reg")
+            r = {"registration_id": rid, "user_id": self.user_id, "status": "processing",
+                 "images": copy.deepcopy(images), "reward": {"status": "none"},
+                 "repurchase_intent": repurchase_intent, "barcode": barcode,
+                 "created_at": now, "updated_at": now}
+            self.registrations[rid] = r
+            self._process_registration(r)
+            return self._envelope(registration=self.registration_view(r))
+
+        return self._app("registration.create", idempotency_key, params, run)
+
+    def registration_add_photos(self, registration_id: str, images: list[dict], idempotency_key: str,
+                                barcode: str | None = None) -> dict:
+        def run():
+            r = self._own_registration(registration_id)
+            if r["status"] != "needs_photo":
+                raise invalid(f"사진을 더 받을 수 없는 상태입니다 ({r['status']}).")
+            r["images"] = (r["images"] + copy.deepcopy(images))[:6]
+            if barcode:
+                r["barcode"] = barcode
+            r["status"] = "processing"
+            r.pop("requested_photos", None)
+            self._process_registration(r)
+            return self._envelope(registration=self.registration_view(r))
+
+        return self._app("registration.addPhotos", idempotency_key,
+                         {"registration_id": registration_id, "images": images, "barcode": barcode}, run)
+
+    def registration_get(self, registration_id: str) -> dict:
+        self._sweep()
+        return self._envelope(registration=self.registration_view(self._own_registration(registration_id)))
+
+    def registration_list(self, status: str | None = None) -> dict:
+        self._sweep()
+        regs = sorted((r for r in self.registrations.values()
+                       if r["user_id"] == self.user_id and (not status or r["status"] == status)),
+                      key=lambda r: r["created_at"], reverse=True)
+        return self._envelope(registrations=[self.registration_view(r) for r in regs], next_cursor=None)
+
+    def _own_registration(self, registration_id: str) -> dict:
+        r = self.registrations.get(registration_id)
+        if not r or r["user_id"] != self.user_id:
+            raise not_found("등록을 찾을 수 없습니다.")
+        return r
+
+    def _product_by_gtin(self, gtin: str) -> str | None:
+        return next((pid for pid, p in self.products.items()
+                     if gtin in p["gtins"] and p["catalog_status"] == "approved"), None)
+
+    def _process_registration(self, r: dict) -> None:
+        """바코드 조회 → 기존 상품 연결 또는 새 상품 생성, 자동 분류 신뢰도에 따라 검수로."""
+        r["updated_at"] = self.clock.now()
+        gtin = r.get("barcode")
+        if not gtin:
+            # 데모에는 사진 인식이 없다. 바코드 번호가 없으면 바코드 사진을 다시 받는다.
+            r["status"] = "needs_photo"
+            r["requested_photos"] = ["barcode"]
+            return
+        pid = self._product_by_gtin(gtin)
+        if pid:
+            p = self.products[pid]
+            r["extracted"] = {"gtin": gtin, "title": p["title"], "brand": p.get("brand", ""),
+                              "category": copy.deepcopy(p["category"])}
+            self._approve_registration(r, pid, first=False)
+            return
+        info = seed.BARCODE_DB.get(gtin)
+        if not info:
+            r["extracted"] = {"gtin": gtin}
+            r["status"] = "pending_review"
+            return
+        r["extracted"] = {"gtin": gtin, **copy.deepcopy(info)}
+        threshold = self.current_policy()["operational"].get("category_auto_approve_confidence", 0.85)
+        if info["category"]["confidence"] >= threshold:
+            self._create_product_from(r)
+        else:
+            r["status"] = "pending_review"
+
+    def _create_product_from(self, r: dict) -> None:
+        ex = r["extracted"]
+        pid = new_id("prd")
+        self.products[pid] = {
+            "product_id": pid, "gtins": [ex["gtin"]], "title": ex["title"], "brand": ex.get("brand", ""),
+            "category": copy.deepcopy(ex["category"]), "attributes": copy.deepcopy(ex.get("attributes", {})),
+            "demand": {"verified_owners": 0},
+            "manufacturer_verified": False, "catalog_status": "approved",
+        }
+        self.first_registrant[pid] = r["user_id"]
+        self._approve_registration(r, pid, first=True)
+
+    def _approve_registration(self, r: dict, pid: str, first: bool) -> None:
+        r["status"] = "approved"
+        r["product_id"] = pid
+        r["is_first_registrant"] = first
+        r["updated_at"] = self.clock.now()
+        d = self.products[pid]["demand"]
+        d["verified_owners"] = d.get("verified_owners", 0) + 1
+        intent = r.get("repurchase_intent")
+        if intent in ("yes", "no"):
+            n = d.get("repurchase_intent_responses", 0)
+            yes = round(d.get("repurchase_intent_ratio", 0) * n) + (intent == "yes")
+            d["repurchase_intent_responses"] = n + 1
+            d["repurchase_intent_ratio"] = round(yes / (n + 1), 2)
+        if not any(x["product_id"] == pid for x in self.reorder):
+            top = self.products[pid]["category"]["internal"].split("/")[0]
+            self.reorder.append({"product_id": pid, "source": "user_registered",
+                                 "last_purchased_at": r["created_at"],
+                                 "cycle_days": seed.DEFAULT_CYCLE_DAYS.get(top, 60), "auto_order": False})
+        if first:
+            entry = self._grant_reward(pid, "first_registration", registration_id=r["registration_id"])
+            if entry:
+                r["reward"] = {"status": "pending", "amount": money(entry["amount"])}
+
+    def _grant_reward(self, product_id: str, kind: str, registration_id: str | None = None) -> dict | None:
+        """최초 등록자에게 분할 리워드 한 단계를 대기 상태로 적립한다. 금액은 정책 설정값."""
+        user = self.first_registrant.get(product_id)
+        policy = self.current_policy()["operational"].get("reward", {})
+        amount = policy.get(kind, {}).get("amount", 0)
+        if not user or not amount:
+            return None
+        if any(e["product_id"] == product_id and e["type"] == kind for e in self.rewards):
+            return None
+        if not registration_id:
+            registration_id = next((r["registration_id"] for r in self.registrations.values()
+                                    if r.get("product_id") == product_id and r["user_id"] == user
+                                    and r.get("is_first_registrant")), None)
+        now = self.clock.now()
+        entry = {"entry_id": new_id("rwd"), "user_id": user, "type": kind, "amount": amount,
+                 "status": "pending", "product_id": product_id, "registration_id": registration_id,
+                 "available_at": now + timedelta(days=policy.get("pending_days", 7)), "created_at": now}
+        self.rewards.append(entry)
+        return entry
+
+    def reward_ledger(self) -> dict:
+        self._sweep()
+        mine = [e for e in self.rewards if e["user_id"] == self.user_id]
+        entries = []
+        for e in sorted(mine, key=lambda e: e["created_at"], reverse=True):
+            v = {"entry_id": e["entry_id"], "type": e["type"], "amount": money(e["amount"]),
+                 "status": e["status"], "product_id": e["product_id"],
+                 "available_at": ts(e["available_at"]), "created_at": ts(e["created_at"])}
+            if e.get("registration_id"):
+                v["registration_id"] = e["registration_id"]
+            entries.append(v)
+        return self._envelope(
+            balance=money(sum(e["amount"] for e in mine if e["status"] == "granted")),
+            pending=money(sum(e["amount"] for e in mine if e["status"] == "pending")),
+            entries=entries, next_cursor=None)
+
+    def reorder_set_auto(self, product_id: str, auto_order: bool, cycle_days: int | None = None) -> dict:
+        self._sweep()
+        item = next((r for r in self.reorder if r["product_id"] == product_id), None)
+        if not item:
+            raise not_found("재구매 목록에 없는 상품입니다.")
+        if cycle_days is not None and cycle_days < 1:
+            raise invalid("cycle_days는 1 이상입니다.")
+        item["auto_order"] = bool(auto_order)
+        if cycle_days:
+            item["cycle_days"] = cycle_days
+        return self.reorder_list()
+
+    def mandate_view(self) -> dict:
+        m = self.mandate
+        status = "active" if m["status"] == "active" and self.clock.now() < m["expires_at"] else (
+            "revoked" if m["status"] == "revoked" else "expired")
+        return {"mandate_id": m["mandate_id"], "agent_id": m["agent_id"], "status": status,
+                "per_order": money(m["per_order"]), "monthly": money(m["monthly"]),
+                "allowed_categories": list(m["allowed_categories"]),
+                "first_purchase_from_seller_requires_confirmation": m["first_purchase_from_seller_requires_confirmation"],
+                "expires_at": ts(m["expires_at"])}
+
+    def _own_mandate(self, agent_id: str) -> dict:
+        if agent_id != self.mandate["agent_id"]:
+            raise not_found("이 에이전트에게 준 위임이 없습니다.")
+        return self.mandate
+
+    def mandate_get(self, agent_id: str) -> dict:
+        self._sweep()
+        self._own_mandate(agent_id)
+        return self._envelope(mandate=self.mandate_view())
+
+    def mandate_update(self, agent_id: str, idempotency_key: str, per_order: int | None = None,
+                       monthly: int | None = None, allowed_categories: list[str] | None = None,
+                       expires_at: str | None = None,
+                       first_purchase_from_seller_requires_confirmation: bool | None = None) -> dict:
+        params = {"agent_id": agent_id, "per_order": per_order, "monthly": monthly,
+                  "allowed_categories": allowed_categories, "expires_at": expires_at,
+                  "first": first_purchase_from_seller_requires_confirmation}
+
+        def run():
+            m = self._own_mandate(agent_id)
+            if per_order is not None:
+                if per_order < 0:
+                    raise invalid("per_order는 0 이상입니다.")
+                m["per_order"] = per_order
+            if monthly is not None:
+                if monthly < 0:
+                    raise invalid("monthly는 0 이상입니다.")
+                m["monthly"] = monthly
+            if allowed_categories is not None:
+                m["allowed_categories"] = list(allowed_categories)
+            if expires_at is not None:
+                try:
+                    m["expires_at"] = datetime.fromisoformat(expires_at)
+                except ValueError:
+                    raise invalid("expires_at은 RFC 3339 시각입니다.")
+            if first_purchase_from_seller_requires_confirmation is not None:
+                m["first_purchase_from_seller_requires_confirmation"] = first_purchase_from_seller_requires_confirmation
+            m["status"] = "active"
+            return self._envelope(mandate=self.mandate_view())
+
+        return self._app("mandate.update", idempotency_key, params, run)
+
+    def mandate_revoke(self, agent_id: str) -> dict:
+        self._sweep()
+        self._own_mandate(agent_id)["status"] = "revoked"
+        return self._envelope(mandate=self.mandate_view())
+
+    def confirmation_list(self) -> dict:
+        self._sweep()
+        pending = [self.confirmation_view(c) for c in self.confirmations.values() if c["status"] == "pending"]
+        return self._envelope(confirmations=pending)
+
+    def confirmation_respond(self, confirmation_id: str, approve: bool, idempotency_key: str) -> dict:
+        def run():
+            c = self.confirmations.get(confirmation_id)
+            if not c:
+                raise not_found("확인 요청을 찾을 수 없습니다.")
+            if c["status"] != "pending":
+                raise invalid(f"이미 처리된 확인 요청입니다 ({c['status']}).")
+            c["status"] = "approved" if approve else "rejected"
+            return self._envelope(confirmation=self.confirmation_view(c))
+
+        return self._app("confirmation.respond", idempotency_key,
+                         {"confirmation_id": confirmation_id, "approve": approve}, run)
+
+    def order_confirm_purchase(self, order_id: str, idempotency_key: str) -> dict:
+        def run():
+            o = self.orders.get(order_id)
+            if not o:
+                raise not_found("주문을 찾을 수 없습니다.")
+            if o.status != "delivered":
+                raise invalid(f"배송 완료 상태에서만 구매 확정할 수 있습니다 (현재 {o.status}).")
+            self._move(o, "confirmed", "사용자 앱에서 구매 확정")
+            self._settle(o)
+            return self._envelope(order=self.order_view(o))
+
+        return self._app("order.confirmPurchase", idempotency_key, {"order_id": order_id}, run)
+
+    # ------------------------------------------------------------ 데모: 운영 검수·판매자 Claim
+
+    def review_registration_demo(self, registration_id: str, approve: bool,
+                                 title: str | None = None, category: str | None = None,
+                                 rejection_reason: str = "not_a_product") -> dict:
+        self._sweep()
+        r = self.registrations.get(registration_id)
+        if not r or r["status"] != "pending_review":
+            raise invalid("검수 대기 중인 등록이 아닙니다.")
+        if not approve:
+            r["status"] = "rejected"
+            r["rejection_reason"] = rejection_reason
+            r["updated_at"] = self.clock.now()
+            return self.registration_view(r)
+        ex = r.setdefault("extracted", {})
+        if title:
+            ex["title"] = title
+        if category:
+            ex["category"] = {"internal": category, "confidence": 1.0}
+        if not ex.get("title") or not ex.get("category"):
+            raise invalid("승인하려면 title과 category가 필요합니다.")
+        ex.setdefault("brand", "")
+        pid = self._product_by_gtin(ex["gtin"])
+        if pid:  # 검수 중에 다른 사람이 먼저 승인받음
+            self._approve_registration(r, pid, first=False)
+        else:
+            self._create_product_from(r)
+        return self.registration_view(r)
+
+    def seller_claim_demo(self, product_id: str, seller_id: str, item: int, shipping: int, stock: int) -> dict:
+        """판매자가 등록 상품에 판매 조건을 건다 (seller.offer.upsert). 최초 등록자에게 claim_bonus."""
+        self._sweep()
+        if product_id not in self.products:
+            raise not_found("상품을 찾을 수 없습니다.")
+        if seller_id not in self.sellers:
+            raise not_found("판매자를 찾을 수 없습니다.")
+        oid = new_id("off")
+        self.offers[oid] = OfferState(offer_id=oid, product_id=product_id, fulfillment_type="partner",
+                                      item=item, shipping=shipping, ship_days=(2, 3), stock=stock,
+                                      seller_id=seller_id)
+        self._grant_reward(product_id, "claim_bonus")
+        return self.offer_view(self.offers[oid])
+
     # ============================================================ 데모: 사용자 앱·판매자·운영
 
     def user_respond_demo(self, confirmation_id: str, approve: bool) -> dict:
-        self._sweep()
-        c = self.confirmations.get(confirmation_id)
-        if not c:
-            raise invalid("확인 요청을 찾을 수 없습니다.")
-        if c["status"] != "pending":
-            raise invalid(f"이미 처리된 확인 요청입니다 ({c['status']}).")
-        c["status"] = "approved" if approve else "rejected"
-        return {"confirmation_id": confirmation_id, "status": c["status"]}
+        return self.confirmation_respond(confirmation_id, approve, f"demo-{confirmation_id}")["confirmation"]
 
     def proxy_purchase_demo(self, order_id: str, actual_cost: int | None) -> dict:
         """운영팀이 판매처에서 대신 구매한 결과를 입력한다.
@@ -726,13 +1097,7 @@ class Gateway:
         return self.order_view(o)
 
     def user_confirm_demo(self, order_id: str) -> dict:
-        self._sweep()
-        o = self.orders.get(order_id)
-        if not o or o.status != "delivered":
-            raise invalid("배송 완료 상태의 주문이 아닙니다.")
-        self._move(o, "confirmed", "사용자 앱에서 구매 확정")
-        self._settle(o)
-        return self.order_view(o)
+        return self.order_confirm_purchase(order_id, f"demo-confirm-{order_id}")["order"]
 
     def resolve_return_demo(self, order_id: str, accept: bool) -> dict:
         self._sweep()
@@ -802,5 +1167,5 @@ class Gateway:
     def settlement_demo(self, order_id: str) -> dict:
         o = self.orders.get(order_id)
         if not o:
-            raise invalid("주문을 찾을 수 없습니다.")
+            raise not_found("주문을 찾을 수 없습니다.")
         return o.settlement or {"order_id": order_id, "status": o.status, "settled": False}

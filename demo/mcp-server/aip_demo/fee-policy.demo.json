@@ -3,20 +3,64 @@
   "effective_from": "2026-12-01T00:00:00+09:00",
   "approved_by": "demo",
   "rules": [
-    { "type": "platform_fee", "enabled": true, "priority": 10, "rate_bps": 100 },
-    { "type": "platform_fee", "enabled": true, "priority": 20, "rate_bps": 0, "conditions": { "new_seller_days": 90 } },
-    { "type": "payment_fee", "enabled": false, "priority": 10, "rate_bps": 100 },
-    { "type": "reward_fund", "enabled": true, "priority": 10, "rate_bps": 20 },
-    { "type": "proxy_cost_cap", "enabled": true, "priority": 10, "fixed": { "amount": 3000, "currency": "KRW" } }
+    {
+      "type": "platform_fee",
+      "enabled": true,
+      "priority": 10,
+      "rate_bps": 100
+    },
+    {
+      "type": "platform_fee",
+      "enabled": true,
+      "priority": 20,
+      "rate_bps": 0,
+      "conditions": {
+        "new_seller_days": 90
+      }
+    },
+    {
+      "type": "payment_fee",
+      "enabled": false,
+      "priority": 10,
+      "rate_bps": 100
+    },
+    {
+      "type": "reward_fund",
+      "enabled": true,
+      "priority": 10,
+      "rate_bps": 20
+    },
+    {
+      "type": "proxy_cost_cap",
+      "enabled": true,
+      "priority": 10,
+      "fixed": {
+        "amount": 3000,
+        "currency": "KRW"
+      }
+    }
   ],
   "operational": {
     "hold_ttl_seconds": 900,
     "auto_confirm_days": 7,
     "max_active_holds_per_agent": 5,
     "reward": {
-      "first_registration": { "amount": 150, "currency": "KRW" },
-      "first_order_bonus": { "amount": 500, "currency": "KRW" },
-      "daily_registration_limit": 20
-    }
+      "first_registration": {
+        "amount": 150,
+        "currency": "KRW"
+      },
+      "first_order_bonus": {
+        "amount": 500,
+        "currency": "KRW"
+      },
+      "daily_registration_limit": 20,
+      "claim_bonus": {
+        "amount": 300,
+        "currency": "KRW"
+      },
+      "pending_days": 7
+    },
+    "category_auto_approve_confidence": 0.85,
+    "idempotency_ttl_hours": 24
   }
 }

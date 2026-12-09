@@ -144,6 +144,28 @@ OFFERS = [
      "seller_id": "slr_GADGETMALL01", "item": 39000, "shipping": 0, "stock": 0, "ship_days": (2, 3)},
 ]
 
+# 카탈로그 상품을 처음 등록한 사람 (데모 사용자 아님)
+FIRST_REGISTRANTS = {p: "usr_OTHERUSER01" for p in
+                     ["prd_CREAM0000001", "prd_SHAMPOO00001", "prd_VITAMIND0001",
+                      "prd_HUMIDIFIER01", "prd_EARBUDS0001"]}
+
+# 바코드 DB와 사진 인식 결과를 흉내 낸 값. 카탈로그에는 아직 없는 상품들.
+# confidence가 정책의 category_auto_approve_confidence보다 낮으면 검수로 간다.
+BARCODE_DB = {
+    "8804444555566": {"title": "예시 핸드크림 50ml", "brand": "예시 브랜드",
+                      "category": {"internal": "beauty/body/handcream", "confidence": 0.91},
+                      "attributes": {"volume": {"value": 50, "unit": "ml", "source": "barcode_db", "verified": True}}},
+    "8805555666677": {"title": "예시 주방세제 1L", "brand": "예시 리빙",
+                      "category": {"internal": "household/kitchen/detergent", "confidence": 0.88},
+                      "attributes": {"volume": {"value": 1000, "unit": "ml", "source": "barcode_db", "verified": True}}},
+    "8806666777788": {"title": "예시 유산균 30포", "brand": "예시 헬스",
+                      "category": {"internal": "health/supplement/probiotics", "confidence": 0.62},
+                      "attributes": {"count": {"value": 30, "unit": "포", "source": "user_extracted", "verified": False}}},
+}
+
+# 카테고리별 기본 재구매 주기 (일)
+DEFAULT_CYCLE_DAYS = {"beauty": 45, "household": 60, "health": 90, "appliance": 365, "electronics": 730}
+
 # 사용자가 등록한 상품 = 비서의 재구매 목록
 REORDER = [
     {"product_id": "prd_SHAMPOO00001", "source": "user_registered", "last_purchased_days_ago": 52,

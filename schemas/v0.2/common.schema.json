@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.aip.invalid/v0.2/common.schema.json",
+  "title": "공통 정의",
+  "$defs": {
+    "id": { "type": "string", "pattern": "^[a-z]{2,5}_[A-Za-z0-9]{6,40}$" },
+    "gtin": { "type": "string", "pattern": "^[0-9]{8,14}$", "description": "GTIN-8/12/13/14" },
+    "timestamp": { "type": "string", "format": "date-time" },
+    "date": { "type": "string", "format": "date" },
+    "currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
+    "money": {
+      "type": "object",
+      "required": ["amount", "currency"],
+      "properties": {
+        "amount": { "type": "integer", "minimum": 0, "description": "최소 통화 단위 정수 (원화는 원)" },
+        "currency": { "$ref": "#/$defs/currency" }
+      },
+      "additionalProperties": false
+    },
+    "idempotencyKey": { "type": "string", "minLength": 8, "maxLength": 128 },
+    "source": {
+      "enum": ["barcode_db", "manufacturer", "user_extracted", "operator_reviewed", "seller_claim"],
+      "description": "속성 값의 출처"
+    },
+    "attribute": {
+      "type": "object",
+      "required": ["value", "source", "verified"],
+      "properties": {
+        "value": { "type": ["string", "number", "boolean"] },
+        "unit": { "type": "string" },
+        "source": { "$ref": "#/$defs/source" },
+        "verified": { "type": "boolean" }
+      },
+      "additionalProperties": false
+    },
+    "channel": { "enum": ["mcp", "ucp", "acp", "partner_api"] }
+  }
+}

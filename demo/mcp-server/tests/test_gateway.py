@@ -34,9 +34,35 @@ def test_every_view_matches_schema(gw):
     assert schemas.errors("mandate-check", m) == []
 
 
+def test_response_envelopes_match_schema(gw):
+    checks = [
+        ("catalog.search", gw.catalog_search("크림")),
+        ("catalog.get", gw.catalog_get("prd_CREAM0000001")),
+        ("offers.list", gw.offers_list("prd_CREAM0000001")),
+        ("mandate.check", gw.mandate_check(10000, "beauty/skincare/cream")),
+        ("reorder.list", gw.reorder_list()),
+    ]
+    h = gw.hold_create("off_HUMIDGADGET1", 1, "env-hold-01")
+    checks.append(("hold", h))
+    c = gw.mandate_request_confirmation(h["hold"]["hold_id"], "살까요?", "env-cfm-01")
+    checks.append(("mandate.confirmation", c))
+    checks.append(("confirmation.list", gw.confirmation_list()))
+    checks.append(("mandate.confirmation",
+                   gw.confirmation_respond(c["confirmation"]["confirmation_id"], True, "env-resp-01")))
+    checks.append(("order", gw.order_create(h["hold"]["hold_id"], ADDR, CARD, "env-order-01",
+                                            confirmation_id=c["confirmation"]["confirmation_id"])))
+    checks.append(("registration", gw.registration_create(
+        [{"upload_ref": "upl_ENV0000001", "kind": "front"}], "env-reg-001", barcode="8804444555566")))
+    checks.append(("registration.list", gw.registration_list()))
+    checks.append(("reward.ledger", gw.reward_ledger()))
+    checks.append(("mandate", gw.mandate_get(gw.agent_id)))
+    for envelope, body in checks:
+        assert schemas.response_errors(envelope, body) == [], envelope
+
+
 def test_all_responses_carry_spec_version(gw):
-    assert gw.catalog_search("크림")["spec_version"] == "0.1"
-    assert gw.reorder_list()["spec_version"] == "0.1"
+    assert gw.catalog_search("크림")["spec_version"] == "0.2"
+    assert gw.reorder_list()["spec_version"] == "0.2"
 
 
 # ---------------------------------------------------------------- 검색·광고·인젝션
@@ -116,7 +142,16 @@ def test_same_key_different_request_rejected(gw):
     gw.hold_create("off_CREAMBEAUTY1", 1, "dup-key-1")
     with pytest.raises(GatewayError) as e:
         gw.hold_create("off_CREAMBEAUTY1", 2, "dup-key-1")
-    assert reason_of(e) == "INVALID_REQUEST"
+    assert reason_of(e) == "IDEMPOTENCY_CONFLICT"
+
+
+def test_missing_things_are_not_found(gw):
+    for call in (lambda: gw.catalog_get("prd_NOSUCHTHING1"),
+                 lambda: gw.order_get("ord_NOSUCHTHING1"),
+                 lambda: gw.hold_create("off_NOSUCHTHING1", 1, "missing-offer")):
+        with pytest.raises(GatewayError) as e:
+            call()
+        assert reason_of(e) == "NOT_FOUND"
 
 
 # ---------------------------------------------------------------- 위임·확인
@@ -129,20 +164,20 @@ def test_over_limit_needs_user_confirmation(gw):
         gw.order_create(h["hold_id"], ADDR, CARD, "humid-order-1")
     assert reason_of(e) == "CONFIRMATION_REQUIRED"
 
-    cid = gw.mandate_request_confirmation(h["hold_id"], "가습기 59,000원 구매할까요?", "humid-cfm-1")["confirmation_id"]
+    cid = gw.mandate_request_confirmation(h["hold_id"], "가습기 59,000원 구매할까요?", "humid-cfm-1")["confirmation"]["confirmation_id"]
     with pytest.raises(GatewayError) as e:
         gw.order_create(h["hold_id"], ADDR, CARD, "humid-order-2", confirmation_id=cid)
     assert e.value.reason == "CONFIRMATION_REQUIRED" and e.value.retryable  # 아직 대기 중
 
     gw.user_respond_demo(cid, True)
-    assert gw.mandate_get_confirmation(cid)["status"] == "approved"
+    assert gw.mandate_get_confirmation(cid)["confirmation"]["status"] == "approved"
     order = gw.order_create(h["hold_id"], ADDR, CARD, "humid-order-2", confirmation_id=cid)["order"]
     assert order["status"] == "paid"
 
 
 def test_rejected_confirmation(gw):
     h = gw.hold_create("off_HUMIDGADGET1", 1, "humid-hold-r")["hold"]
-    cid = gw.mandate_request_confirmation(h["hold_id"], "살까요?", "humid-cfm-r")["confirmation_id"]
+    cid = gw.mandate_request_confirmation(h["hold_id"], "살까요?", "humid-cfm-r")["confirmation"]["confirmation_id"]
     gw.user_respond_demo(cid, False)
     with pytest.raises(GatewayError) as e:
         gw.order_create(h["hold_id"], ADDR, CARD, "humid-order-r", confirmation_id=cid)
