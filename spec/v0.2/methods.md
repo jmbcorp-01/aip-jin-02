@@ -43,6 +43,8 @@
 
 판매자는 상품 정보를 만들지 않습니다. 카탈로그에 없는 상품은 `seller.product.request`로 등록을 요청하고, 사용자 등록과 같은 검수를 거칩니다.
 
+전체 판매자 메서드와 응답은 [seller.md](seller.md)에 있습니다 (조회 `seller.catalog.lookup`, 상태 `seller.offer.setStatus`, 정산 `seller.settlement.list` 추가).
+
 ## 사용자 앱 메서드 (v0.2 추가)
 
 사용자 본인 토큰으로만 부릅니다. 에이전트에게는 노출하지 않습니다. 자세한 흐름은 [registration.md](registration.md).

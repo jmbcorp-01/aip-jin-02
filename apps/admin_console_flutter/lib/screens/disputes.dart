@@ -53,6 +53,11 @@ class _DisputeCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           KV('신청 사유', d['dispute_reason']),
+          if (d['seller_response'] != null)
+            KV(
+              '판매자 응답',
+              '${d['seller_response']['accept'] == true ? '수락' : '거절'} · ${d['seller_response']['note']} (${when(d['seller_response']['at'])})',
+            ),
           KV('결제 총액', won(o['total'])),
           KV('판매 주체', o['merchant_of_record'] == 'gateway' ? '게이트웨이 (역주문)' : '${(d['seller'] as Json?)?['name'] ?? '판매자'}'),
           KV('에이전트', d['agent_id']),

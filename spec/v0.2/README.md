@@ -44,7 +44,7 @@
 
 - 에이전트: OAuth 2.0 클라이언트 자격 + 사용자 위임 토큰. 위임 토큰에는 사용자 ID와 연결된 위임(Mandate) ID가 들어 있다.
 - 사용자 앱: 사용자 본인 로그인 토큰. 에이전트 위임 토큰으로는 사용자 앱 메서드를 부를 수 없다.
-- 판매자 API: 별도 API 키와 OAuth.
+- 판매자 API: 별도 API 키와 OAuth. 엔드포인트 `POST /seller/rpc` ([seller.md](seller.md)).
 - 모든 요청은 `agent_id`를 식별할 수 있어야 하며, 관제 콘솔에서 에이전트 단위로 차단할 수 있다.
 - 관제: 운영자 토큰(사내 SSO)과 역할. 엔드포인트 `POST /admin/rpc` ([admin.md](admin.md)).
 
@@ -59,6 +59,7 @@
 | [security.md](security.md) | 에이전트 특유 위협과 대응 |
 | [mapping.md](mapping.md) | MCP·UCP·ACP 대응 |
 | [registration.md](registration.md) | 사용자 상품 등록·자동 분류·리워드 |
+| [seller.md](seller.md) | 판매자 메서드: 바코드 조회, 판매 조건, 재고, 출고, 반품, 정산, 상품 등록 요청 |
 | [admin.md](admin.md) | 관제 메서드: 검수, Claim 심사, 어뷰징, 분쟁, 정책 승인, 긴급 차단, 감사 로그 |
 | [changes.md](changes.md) | v0.1 대비 바뀐 점 |
 

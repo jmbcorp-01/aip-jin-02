@@ -1,0 +1,646 @@
+{
+ "seller.me": {
+  "spec_version": "0.2",
+  "seller": {
+   "seller_id": "slr_NEWSHOP0001",
+   "name": "새로 온 생활용품점",
+   "status": "active",
+   "joined_at": "2026-11-27T11:00:00+09:00",
+   "trust": {
+    "on_time_ship_rate": 0.9,
+    "return_rate": 0.03,
+    "dispute_rate": 0.0,
+    "orders_counted": 31
+   }
+  }
+ },
+ "seller.offer.list": {
+  "spec_version": "0.2",
+  "offers": [
+   {
+    "offer": {
+     "offer_id": "off_CREAMNEW001",
+     "product_id": "prd_CREAM0000001",
+     "fulfillment_type": "partner",
+     "merchant_of_record": "seller",
+     "price": {
+      "item": {
+       "amount": 17500,
+       "currency": "KRW"
+      },
+      "shipping": {
+       "amount": 2500,
+       "currency": "KRW"
+      },
+      "total": {
+       "amount": 20000,
+       "currency": "KRW"
+      }
+     },
+     "delivery_estimate": {
+      "earliest": "2026-12-11",
+      "latest": "2026-12-13",
+      "ship_to_region": "KR"
+     },
+     "stock": {
+      "status": "low",
+      "available_quantity": 2,
+      "checked_at": "2026-12-09T11:00:00+09:00"
+     },
+     "status": "active",
+     "seller": {
+      "seller_id": "slr_NEWSHOP0001",
+      "name": "새로 온 생활용품점",
+      "trust": {
+       "on_time_ship_rate": 0.9,
+       "return_rate": 0.03,
+       "dispute_rate": 0.0,
+       "orders_counted": 31
+      }
+     },
+     "sponsored": true
+    },
+    "product_title": "예시 브랜드 수분 크림 50ml",
+    "gtin": "8801234567893",
+    "stock_total": 3,
+    "reserved": 1,
+    "sold": 2,
+    "ship_days": [
+     2,
+     4
+    ]
+   },
+   {
+    "offer": {
+     "offer_id": "off_SHAMPOONEW01",
+     "product_id": "prd_SHAMPOO00001",
+     "fulfillment_type": "partner",
+     "merchant_of_record": "seller",
+     "price": {
+      "item": {
+       "amount": 12900,
+       "currency": "KRW"
+      },
+      "shipping": {
+       "amount": 0,
+       "currency": "KRW"
+      },
+      "total": {
+       "amount": 12900,
+       "currency": "KRW"
+      }
+     },
+     "delivery_estimate": {
+      "earliest": "2026-12-10",
+      "latest": "2026-12-11",
+      "ship_to_region": "KR"
+     },
+     "stock": {
+      "status": "low",
+      "available_quantity": 1,
+      "checked_at": "2026-12-09T11:00:00+09:00"
+     },
+     "status": "active",
+     "seller": {
+      "seller_id": "slr_NEWSHOP0001",
+      "name": "새로 온 생활용품점",
+      "trust": {
+       "on_time_ship_rate": 0.9,
+       "return_rate": 0.03,
+       "dispute_rate": 0.0,
+       "orders_counted": 31
+      }
+     }
+    },
+    "product_title": "예시 약산성 샴푸 1L",
+    "gtin": "8809876543210",
+    "stock_total": 1,
+    "reserved": 0,
+    "sold": 2,
+    "ship_days": [
+     1,
+     2
+    ]
+   }
+  ],
+  "claims": [
+   {
+    "claim_id": "clm_VITAMINNEW01",
+    "status": "pending",
+    "product_id": "prd_VITAMIND0001",
+    "product_title": "예시 비타민D 1000IU 90정",
+    "terms": {
+     "item": {
+      "amount": 14900,
+      "currency": "KRW"
+     },
+     "shipping": {
+      "amount": 0,
+      "currency": "KRW"
+     },
+     "stock": 20,
+     "ship_days": [
+      1,
+      2
+     ]
+    },
+    "submitted_at": "2026-12-09T07:00:00+09:00",
+    "note": null
+   }
+  ]
+ },
+ "seller.order.list": {
+  "spec_version": "0.2",
+  "orders": [
+   {
+    "order": {
+     "order_id": "ord_TOSHIP000001",
+     "hold_id": "hld_TOSHIP000001",
+     "status": "paid",
+     "merchant_of_record": "seller",
+     "fulfillment_type": "partner",
+     "total": {
+      "amount": 20000,
+      "currency": "KRW"
+     },
+     "fee_policy_version": "2026.12.demo",
+     "channel": "mcp",
+     "created_at": "2026-12-09T10:00:00+09:00",
+     "events": [
+      {
+       "status": "created",
+       "at": "2026-12-09T10:00:00+09:00"
+      },
+      {
+       "status": "paid",
+       "at": "2026-12-09T10:00:00+09:00",
+       "note": "PG 에스크로 예치"
+      }
+     ]
+    },
+    "product_title": "예시 브랜드 수분 크림 50ml",
+    "quantity": 1,
+    "unit_price": {
+     "amount": 17500,
+     "currency": "KRW"
+    },
+    "ship_to_ref": "addr_TOSHIP000001",
+    "ship_by": "2026-12-11"
+   },
+   {
+    "order": {
+     "order_id": "ord_DISPUTE00001",
+     "hold_id": "hld_DISPUTE00001",
+     "status": "disputed",
+     "merchant_of_record": "seller",
+     "fulfillment_type": "partner",
+     "total": {
+      "amount": 20000,
+      "currency": "KRW"
+     },
+     "fee_policy_version": "2026.12.demo",
+     "channel": "mcp",
+     "created_at": "2026-12-05T10:00:00+09:00",
+     "events": [
+      {
+       "status": "created",
+       "at": "2026-12-05T10:00:00+09:00"
+      },
+      {
+       "status": "paid",
+       "at": "2026-12-05T10:00:00+09:00",
+       "note": "PG 에스크로 예치"
+      },
+      {
+       "status": "shipped",
+       "at": "2026-12-06T10:00:00+09:00",
+       "note": "송장 등록"
+      },
+      {
+       "status": "delivered",
+       "at": "2026-12-07T10:00:00+09:00",
+       "note": "택배사 배송 완료"
+      },
+      {
+       "status": "disputed",
+       "at": "2026-12-08T10:00:00+09:00",
+       "note": "반품 요청: 용기가 깨져서 왔어요 (사진 첨부)"
+      }
+     ],
+     "tracking": {
+      "carrier": "예시택배",
+      "tracking_number": "123456789012"
+     }
+    },
+    "product_title": "예시 브랜드 수분 크림 50ml",
+    "quantity": 1,
+    "unit_price": {
+     "amount": 17500,
+     "currency": "KRW"
+    },
+    "ship_to_ref": "addr_DISPUTE00001",
+    "return_reason": "반품 요청: 용기가 깨져서 왔어요 (사진 첨부)"
+   },
+   {
+    "order": {
+     "order_id": "ord_SETTLED00001",
+     "hold_id": "hld_SETTLED00001",
+     "status": "settled",
+     "merchant_of_record": "seller",
+     "fulfillment_type": "partner",
+     "total": {
+      "amount": 25800,
+      "currency": "KRW"
+     },
+     "fee_policy_version": "2026.12.demo",
+     "channel": "mcp",
+     "created_at": "2026-11-29T10:00:00+09:00",
+     "events": [
+      {
+       "status": "created",
+       "at": "2026-11-29T10:00:00+09:00"
+      },
+      {
+       "status": "paid",
+       "at": "2026-11-29T10:00:00+09:00",
+       "note": "PG 에스크로 예치"
+      },
+      {
+       "status": "shipped",
+       "at": "2026-11-30T10:00:00+09:00",
+       "note": "송장 등록"
+      },
+      {
+       "status": "delivered",
+       "at": "2026-12-01T10:00:00+09:00",
+       "note": "택배사 배송 완료"
+      },
+      {
+       "status": "confirmed",
+       "at": "2026-12-08T10:00:00+09:00",
+       "note": "자동 구매 확정"
+      },
+      {
+       "status": "settled",
+       "at": "2026-12-08T10:00:00+09:00",
+       "note": "PG에 정산 지시"
+      }
+     ],
+     "tracking": {
+      "carrier": "예시택배",
+      "tracking_number": "123456789012"
+     }
+    },
+    "product_title": "예시 약산성 샴푸 1L",
+    "quantity": 2,
+    "unit_price": {
+     "amount": 12900,
+     "currency": "KRW"
+    },
+    "ship_to_ref": "addr_SETTLED00001"
+   }
+  ]
+ },
+ "seller.settlement.list": {
+  "spec_version": "0.2",
+  "items": [
+   {
+    "order_id": "ord_SETTLED00001",
+    "product_title": "예시 약산성 샴푸 1L",
+    "fee_policy_version": "2026.12.demo",
+    "gross": {
+     "amount": 25800,
+     "currency": "KRW"
+    },
+    "fees": {
+     "platform_fee": {
+      "amount": 0,
+      "currency": "KRW"
+     },
+     "payment_fee": {
+      "amount": 0,
+      "currency": "KRW"
+     },
+     "reward_fund": {
+      "amount": 51,
+      "currency": "KRW"
+     }
+    },
+    "payout": {
+     "amount": 25749,
+     "currency": "KRW"
+    },
+    "settled_at": "2026-12-08T10:00:00+09:00"
+   }
+  ],
+  "total_payout": {
+   "amount": 25749,
+   "currency": "KRW"
+  }
+ },
+ "seller.order.list:paid": {
+  "spec_version": "0.2",
+  "orders": [
+   {
+    "order": {
+     "order_id": "ord_TOSHIP000001",
+     "hold_id": "hld_TOSHIP000001",
+     "status": "paid",
+     "merchant_of_record": "seller",
+     "fulfillment_type": "partner",
+     "total": {
+      "amount": 20000,
+      "currency": "KRW"
+     },
+     "fee_policy_version": "2026.12.demo",
+     "channel": "mcp",
+     "created_at": "2026-12-09T10:00:00+09:00",
+     "events": [
+      {
+       "status": "created",
+       "at": "2026-12-09T10:00:00+09:00"
+      },
+      {
+       "status": "paid",
+       "at": "2026-12-09T10:00:00+09:00",
+       "note": "PG 에스크로 예치"
+      }
+     ]
+    },
+    "product_title": "예시 브랜드 수분 크림 50ml",
+    "quantity": 1,
+    "unit_price": {
+     "amount": 17500,
+     "currency": "KRW"
+    },
+    "ship_to_ref": "addr_TOSHIP000001",
+    "ship_by": "2026-12-11"
+   }
+  ]
+ },
+ "seller.order.list:shipped": {
+  "spec_version": "0.2",
+  "orders": []
+ },
+ "seller.order.list:disputed": {
+  "spec_version": "0.2",
+  "orders": [
+   {
+    "order": {
+     "order_id": "ord_DISPUTE00001",
+     "hold_id": "hld_DISPUTE00001",
+     "status": "disputed",
+     "merchant_of_record": "seller",
+     "fulfillment_type": "partner",
+     "total": {
+      "amount": 20000,
+      "currency": "KRW"
+     },
+     "fee_policy_version": "2026.12.demo",
+     "channel": "mcp",
+     "created_at": "2026-12-05T10:00:00+09:00",
+     "events": [
+      {
+       "status": "created",
+       "at": "2026-12-05T10:00:00+09:00"
+      },
+      {
+       "status": "paid",
+       "at": "2026-12-05T10:00:00+09:00",
+       "note": "PG 에스크로 예치"
+      },
+      {
+       "status": "shipped",
+       "at": "2026-12-06T10:00:00+09:00",
+       "note": "송장 등록"
+      },
+      {
+       "status": "delivered",
+       "at": "2026-12-07T10:00:00+09:00",
+       "note": "택배사 배송 완료"
+      },
+      {
+       "status": "disputed",
+       "at": "2026-12-08T10:00:00+09:00",
+       "note": "반품 요청: 용기가 깨져서 왔어요 (사진 첨부)"
+      }
+     ],
+     "tracking": {
+      "carrier": "예시택배",
+      "tracking_number": "123456789012"
+     }
+    },
+    "product_title": "예시 브랜드 수분 크림 50ml",
+    "quantity": 1,
+    "unit_price": {
+     "amount": 17500,
+     "currency": "KRW"
+    },
+    "ship_to_ref": "addr_DISPUTE00001",
+    "return_reason": "반품 요청: 용기가 깨져서 왔어요 (사진 첨부)"
+   }
+  ]
+ },
+ "seller.catalog.lookup:8801111222233": {
+  "spec_version": "0.2",
+  "found": true,
+  "gtin": "8801111222233",
+  "product": {
+   "product_id": "prd_VITAMIND0001",
+   "title": "예시 비타민D 1000IU 90정",
+   "brand": "예시 헬스",
+   "category": "health/supplement/vitamin",
+   "attributes": {
+    "count": {
+     "value": 90,
+     "source": "user_extracted",
+     "verified": true,
+     "unit": "정"
+    },
+    "dose": {
+     "value": 1000,
+     "source": "user_extracted",
+     "verified": false,
+     "unit": "IU"
+    }
+   },
+   "manufacturer_verified": false
+  },
+  "demand": {
+   "verified_owners": 57,
+   "repurchase_intent_ratio": 0.74
+  },
+  "market": {
+   "offers": 1,
+   "lowest_total": {
+    "amount": 18800,
+    "currency": "KRW"
+   },
+   "proxy_only": true
+  },
+  "review_required": true,
+  "my_offer": null,
+  "pending_claim": {
+   "claim_id": "clm_VITAMINNEW01",
+   "status": "pending",
+   "product_id": "prd_VITAMIND0001",
+   "product_title": "예시 비타민D 1000IU 90정",
+   "terms": {
+    "item": {
+     "amount": 14900,
+     "currency": "KRW"
+    },
+    "shipping": {
+     "amount": 0,
+     "currency": "KRW"
+    },
+    "stock": 20,
+    "ship_days": [
+     1,
+     2
+    ]
+   },
+   "submitted_at": "2026-12-09T07:00:00+09:00",
+   "note": null
+  }
+ },
+ "seller.catalog.lookup:8802222333344": {
+  "spec_version": "0.2",
+  "found": true,
+  "gtin": "8802222333344",
+  "product": {
+   "product_id": "prd_HUMIDIFIER01",
+   "title": "예시 미니 가습기 2L",
+   "brand": "예시 가전",
+   "category": "appliance/small/humidifier",
+   "attributes": {
+    "capacity": {
+     "value": 2,
+     "source": "manufacturer",
+     "verified": true,
+     "unit": "L"
+    },
+    "noise": {
+     "value": 28,
+     "source": "user_extracted",
+     "verified": false,
+     "unit": "dB"
+    }
+   },
+   "manufacturer_verified": true
+  },
+  "demand": {
+   "verified_owners": 23,
+   "repurchase_intent_ratio": 0.35
+  },
+  "market": {
+   "offers": 1,
+   "lowest_total": {
+    "amount": 59000,
+    "currency": "KRW"
+   },
+   "proxy_only": false
+  },
+  "review_required": false,
+  "my_offer": null,
+  "pending_claim": null
+ },
+ "seller.catalog.lookup:8801234567893": {
+  "spec_version": "0.2",
+  "found": true,
+  "gtin": "8801234567893",
+  "product": {
+   "product_id": "prd_CREAM0000001",
+   "title": "예시 브랜드 수분 크림 50ml",
+   "brand": "예시 브랜드",
+   "category": "beauty/skincare/cream",
+   "attributes": {
+    "volume": {
+     "value": 50,
+     "source": "barcode_db",
+     "verified": true,
+     "unit": "ml"
+    },
+    "skin_type": {
+     "value": "건성",
+     "source": "user_extracted",
+     "verified": false
+    }
+   },
+   "manufacturer_verified": false
+  },
+  "demand": {
+   "verified_owners": 128,
+   "repurchase_intent_ratio": 0.81
+  },
+  "market": {
+   "offers": 2,
+   "lowest_total": {
+    "amount": 18900,
+    "currency": "KRW"
+   },
+   "proxy_only": false
+  },
+  "review_required": false,
+  "my_offer": {
+   "offer": {
+    "offer_id": "off_CREAMNEW001",
+    "product_id": "prd_CREAM0000001",
+    "fulfillment_type": "partner",
+    "merchant_of_record": "seller",
+    "price": {
+     "item": {
+      "amount": 17500,
+      "currency": "KRW"
+     },
+     "shipping": {
+      "amount": 2500,
+      "currency": "KRW"
+     },
+     "total": {
+      "amount": 20000,
+      "currency": "KRW"
+     }
+    },
+    "delivery_estimate": {
+     "earliest": "2026-12-11",
+     "latest": "2026-12-13",
+     "ship_to_region": "KR"
+    },
+    "stock": {
+     "status": "low",
+     "available_quantity": 2,
+     "checked_at": "2026-12-09T11:00:00+09:00"
+    },
+    "status": "active",
+    "seller": {
+     "seller_id": "slr_NEWSHOP0001",
+     "name": "새로 온 생활용품점",
+     "trust": {
+      "on_time_ship_rate": 0.9,
+      "return_rate": 0.03,
+      "dispute_rate": 0.0,
+      "orders_counted": 31
+     }
+    },
+    "sponsored": true
+   },
+   "product_title": "예시 브랜드 수분 크림 50ml",
+   "gtin": "8801234567893",
+   "stock_total": 3,
+   "reserved": 1,
+   "sold": 2,
+   "ship_days": [
+    2,
+    4
+   ]
+  },
+  "pending_claim": null
+ },
+ "seller.catalog.lookup:8809999000013": {
+  "spec_version": "0.2",
+  "found": false,
+  "gtin": "8809999000013",
+  "product_request_pending": false
+ }
+}

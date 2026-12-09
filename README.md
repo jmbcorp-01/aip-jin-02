@@ -18,6 +18,7 @@ AI 에이전트가 사람 대신 상품을 찾고, 재고를 잡고, 결제하�
 | `scripts/validate.py` | 예제 검증 스크립트 |
 | `demo/mcp-server/` | 스펙 v0.2를 구현한 MCP 데모 서버. AI 비서를 붙여 끝까지 써 볼 수 있습니다 |
 | `apps/user_app_flutter/` | 사용자 앱 (사진 등록, 리워드, 재구매, 비서 한도) |
+| `apps/seller_console_flutter/` | 판매자 콘솔 (바코드로 상품 찾기 → 가격·재고·배송, 출고, 반품, 정산) |
 | `apps/admin_console_flutter/` | 관제 콘솔 (검수, Claim 심사, 어뷰징, 분쟁, 정책 버전, 긴급 차단, 감사 로그) |
 
 ## 검증

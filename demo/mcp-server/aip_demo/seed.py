@@ -221,8 +221,22 @@ SCENARIO_CLAIMS = [
      "minutes_ago": 240},
 ]
 
-# 분쟁: 다른 사용자의 비서가 산 크림이 깨져서 왔다며 반품을 요청한 상태.
-SCENARIO_DISPUTES = [
-    {"order_id": "ord_DISPUTE00001", "agent_id": "agt_OTHERAGENT1", "offer_id": "off_CREAMBEAUTY1",
-     "quantity": 1, "days_ago": 4, "reason": "용기가 깨져서 왔어요 (사진 첨부)"},
+# 다른 사용자의 비서가 산 주문들. until = 시나리오가 끝나는 상태.
+# - 분쟁: 크림이 깨져서 왔다며 반품 요청 (관제 분쟁, 판매자 반품 응답)
+# - 출고 대기: 새로 온 생활용품점이 송장을 넣어야 하는 주문 (판매자 콘솔)
+# - 정산 완료: 판매자 정산 내역에 보이는 주문
+SCENARIO_ORDERS = [
+    {"order_id": "ord_DISPUTE00001", "agent_id": "agt_OTHERAGENT1", "offer_id": "off_CREAMNEW001",
+     "quantity": 1, "days_ago": 4, "until": "disputed", "reason": "용기가 깨져서 왔어요 (사진 첨부)"},
+    {"order_id": "ord_TOSHIP000001", "agent_id": "agt_OTHERAGENT1", "offer_id": "off_CREAMNEW001",
+     "quantity": 1, "days_ago": 0, "until": "paid"},
+    {"order_id": "ord_SETTLED00001", "agent_id": "agt_OTHERAGENT1", "offer_id": "off_SHAMPOONEW01",
+     "quantity": 2, "days_ago": 10, "until": "settled"},
 ]
+
+# 판매자 API 키 (실서비스는 판매자별 발급 키 + OAuth). 데모는 고정 키.
+SELLER_KEYS = {
+    "demo-seller-newshop": "slr_NEWSHOP0001",
+    "demo-seller-beauty": "slr_BEAUTYSHOP01",
+    "demo-seller-gadget": "slr_GADGETMALL01",
+}
