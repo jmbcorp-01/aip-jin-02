@@ -1,0 +1,537 @@
+"""관제 콘솔 메서드 (`admin.*`, spec/v0.2/admin.md).
+
+운영자가 부르는 메서드다. 에이전트·사용자·판매자 토큰으로는 부를 수 없고, 운영자 토큰과 역할로만 부른다.
+모든 쓰기는 idempotency_key를 받고, 누가·언제·무엇을·왜 했는지 관제 감사 로그에 남긴다.
+게이트웨이 상태(gateway.Gateway)를 그대로 다루며, 데모라 메모리에만 있다.
+"""
+from __future__ import annotations
+
+import copy
+from datetime import datetime
+from typing import Any, Callable
+
+from . import schemas, seed
+from .gateway import SPEC_VERSION, Gateway, GatewayError, invalid, money, new_id, not_found, ts
+
+# 메서드 → 필요한 역할 (None = 로그인한 운영자 누구나 조회 가능)
+ROLES: dict[str, str | None] = {
+    "admin.me": None,
+    "admin.dashboard": None,
+    "admin.review.list": None,
+    "admin.review.decide": "reviewer",
+    "admin.claim.list": None,
+    "admin.claim.decide": "reviewer",
+    "admin.abuse.list": None,
+    "admin.reward.revoke": "trust_safety",
+    "admin.dispute.list": None,
+    "admin.dispute.resolve": "reviewer",
+    "admin.policy.list": None,
+    "admin.policy.get": None,
+    "admin.policy.propose": "policy_admin",
+    "admin.policy.decide": "policy_admin",
+    "admin.block.list": None,
+    "admin.block.create": "trust_safety",
+    "admin.block.lift": "trust_safety",
+    "admin.audit.list": None,
+}
+
+REJECTION_REASONS = {"not_a_product", "duplicate_photo", "prohibited_category", "fraud_suspected", "unreadable"}
+BLOCK_TARGETS = {"agent", "seller", "offer", "product", "user"}
+SIGNAL_LABELS = {
+    "duplicate_photo": "다른 계정이 쓴 사진",
+    "gtin_burst": "같은 상품을 짧은 시간에 여러 계정이 등록",
+    "shared_device": "한 기기에서 여러 계정",
+}
+
+
+class Admin:
+    """운영자 한 명의 세션. 운영자 정보는 전송 계층이 토큰으로 찾아 넘긴다."""
+
+    def __init__(self, gw: Gateway, operator: dict):
+        self.gw = gw
+        self.op = operator
+
+    # ------------------------------------------------------------ 공통
+
+    def call(self, method: str, params: dict) -> dict:
+        if method not in ROLES:
+            raise KeyError(method)
+        need = ROLES[method]
+        if need and need not in self.op["roles"]:
+            raise GatewayError("PERMISSION_DENIED", f"이 작업에는 '{need}' 역할이 필요합니다.")
+        self.gw._sweep()
+        fn: Callable[..., dict] = getattr(self, "m_" + method.removeprefix("admin.").replace(".", "_"))
+        return fn(**params)
+
+    def _write(self, method: str, key: str, params: dict, fn: Callable[[], dict]) -> dict:
+        return self.gw._idempotent(method, key, params, fn, caller=self.op["operator_id"])
+
+    def _log(self, action: str, target_type: str, target_id: str, reason: str | None = None, **detail: Any) -> None:
+        self.gw.admin_audit.append({
+            "audit_id": new_id("aud"), "at": ts(self.gw.clock.now()), "operator_id": self.op["operator_id"],
+            "operator_name": self.op["name"], "action": action, "target_type": target_type,
+            "target_id": target_id, "reason": reason, "detail": detail})
+
+    @staticmethod
+    def _need_reason(reason: str | None) -> str:
+        if not reason or not reason.strip():
+            raise invalid("사유(reason)를 적어 주세요. 감사 로그에 남습니다.")
+        return reason.strip()[:500]
+
+    @staticmethod
+    def _env(**body) -> dict:
+        return {"spec_version": SPEC_VERSION, **body}
+
+    # ------------------------------------------------------------ 조회: 나, 대시보드
+
+    def m_me(self) -> dict:
+        return self._env(operator={"operator_id": self.op["operator_id"], "name": self.op["name"],
+                                   "roles": list(self.op["roles"])})
+
+    def m_dashboard(self) -> dict:
+        gw = self.gw
+        p = gw.current_policy()
+        return self._env(
+            now=ts(gw.clock.now()),
+            counts={
+                "review_queue": sum(r["status"] == "pending_review" for r in gw.registrations.values()),
+                "claims_pending": sum(c["status"] == "pending" for c in gw.claims.values()),
+                "abuse_cases": len(self._abuse_cases()),
+                "disputes_open": sum(o.status == "disputed" for o in gw.orders.values()),
+                "policies_pending": sum(m["status"] == "pending_approval" for m in gw.policy_meta.values()),
+                "blocks_active": sum(b["lifted_at"] is None for b in gw.blocks),
+                "rewards_pending": sum(e["status"] == "pending" for e in gw.rewards),
+            },
+            policy={"version": p["version"], "effective_from": p["effective_from"]},
+        )
+
+    # ------------------------------------------------------------ 등록 검수
+
+    def _user_brief(self, uid: str) -> dict:
+        u = self.gw.users.get(uid, {})
+        return {"user_id": uid, "display": u.get("display", uid), "status": u.get("status", "active"),
+                "device_id": u.get("device_id")}
+
+    def _review_view(self, r: dict) -> dict:
+        gw = self.gw
+        gtin = r.get("barcode") or (r.get("extracted") or {}).get("gtin")
+        same = [x for x in gw.registrations.values()
+                if gtin and x["registration_id"] != r["registration_id"]
+                and (x.get("barcode") == gtin or (x.get("extracted") or {}).get("gtin") == gtin)]
+        v = {"registration_id": r["registration_id"], "status": r["status"], "user": self._user_brief(r["user_id"]),
+             "images": copy.deepcopy(r["images"]), "signals": list(r.get("signals") or []),
+             "same_gtin_registrations": len(same), "existing_product_id": gw._product_by_gtin(gtin) if gtin else None,
+             "created_at": ts(r["created_at"])}
+        if gtin:
+            v["gtin"] = gtin
+        if r.get("extracted"):
+            v["extracted"] = copy.deepcopy(r["extracted"])
+        if r.get("rejection_reason"):
+            v["rejection_reason"] = r["rejection_reason"]
+        if r.get("product_id"):
+            v["product_id"] = r["product_id"]
+        return v
+
+    def m_review_list(self, status: str = "pending_review") -> dict:
+        regs = sorted((r for r in self.gw.registrations.values() if r["status"] == status),
+                      key=lambda r: r["created_at"])
+        return self._env(items=[self._review_view(r) for r in regs])
+
+    def m_review_decide(self, registration_id: str, approve: bool, idempotency_key: str,
+                        title: str | None = None, brand: str | None = None, category: str | None = None,
+                        rejection_reason: str | None = None, note: str | None = None) -> dict:
+        params = dict(registration_id=registration_id, approve=approve, title=title, brand=brand,
+                      category=category, rejection_reason=rejection_reason, note=note)
+
+        def run():
+            gw = self.gw
+            r = gw.registrations.get(registration_id)
+            if not r:
+                raise not_found("등록을 찾을 수 없습니다.")
+            if r["status"] != "pending_review":
+                raise invalid(f"검수 대기 중인 등록이 아닙니다 ({r['status']}).")
+            if approve:
+                ex = r.setdefault("extracted", {"gtin": r.get("barcode")})
+                if not (title or ex.get("title")) or not (category or ex.get("category")):
+                    raise invalid("바코드 DB에 없는 상품입니다. 상품명(title)과 카테고리(category)를 넣어 주세요.")
+                if category and category.split("/")[0] not in seed.DEFAULT_CYCLE_DAYS:
+                    raise invalid(f"알 수 없는 최상위 카테고리입니다: {category.split('/')[0]}")
+                if brand is not None:
+                    ex["brand"] = brand
+                gw.review_registration_demo(registration_id, True, title, category)
+                self._log("review.approve", "registration", registration_id, note,
+                          product_id=r.get("product_id"), first=r.get("is_first_registrant"))
+            else:
+                reason = rejection_reason or "not_a_product"
+                if reason not in REJECTION_REASONS:
+                    raise invalid(f"거절 사유는 {sorted(REJECTION_REASONS)} 중 하나입니다.")
+                gw.review_registration_demo(registration_id, False, rejection_reason=reason)
+                self._log("review.reject", "registration", registration_id, note, rejection_reason=reason)
+            return self._env(item=self._review_view(r))
+
+        return self._write("admin.review.decide", idempotency_key, params, run)
+
+    # ------------------------------------------------------------ Claim 심사
+
+    def _claim_view(self, c: dict) -> dict:
+        gw = self.gw
+        s = gw.sellers[c["seller_id"]]
+        p = gw.products[c["product_id"]]
+        t = c["terms"]
+        competing = [gw.offer_view(o) for o in gw.offers.values()
+                     if o.product_id == c["product_id"] and o.status == "active"]
+        return {"claim_id": c["claim_id"], "status": c["status"],
+                "seller": {"seller_id": c["seller_id"], "name": s["name"], "trust": s["trust"],
+                           "joined_at": ts(s["joined_at"]), "status": s.get("status", "active")},
+                "product": {"product_id": p["product_id"], "title": p["title"], "category": p["category"]["internal"],
+                            "gtins": list(p["gtins"])},
+                "terms": {"item": money(t["item"]), "shipping": money(t["shipping"]),
+                          "total": money(t["item"] + t["shipping"]), "stock": t["stock"],
+                          "ship_days": list(t["ship_days"])},
+                "documents": copy.deepcopy(c["documents"]),
+                "competing_offers": competing,
+                "submitted_at": ts(c["submitted_at"]),
+                "decided_at": ts(c["decided_at"]) if c["decided_at"] else None,
+                "decided_by": c["decided_by"], "offer_id": c["offer_id"], "note": c["note"]}
+
+    def m_claim_list(self, status: str | None = "pending") -> dict:
+        cs = sorted((c for c in self.gw.claims.values() if not status or c["status"] == status),
+                    key=lambda c: c["submitted_at"])
+        return self._env(items=[self._claim_view(c) for c in cs])
+
+    def m_claim_decide(self, claim_id: str, approve: bool, idempotency_key: str, note: str | None = None) -> dict:
+        def run():
+            c = self.gw.claims.get(claim_id)
+            if not c:
+                raise not_found("Claim 신청을 찾을 수 없습니다.")
+            if c["status"] != "pending":
+                raise invalid(f"심사 대기 중인 신청이 아닙니다 ({c['status']}).")
+            if approve:
+                self.gw._activate_claim(c, self.op["operator_id"])
+                c["note"] = note
+                self._log("claim.approve", "claim", claim_id, note, offer_id=c["offer_id"])
+            else:
+                reason = self._need_reason(note)
+                c.update(status="rejected", decided_at=self.gw.clock.now(), decided_by=self.op["operator_id"],
+                         note=reason)
+                self._log("claim.reject", "claim", claim_id, reason)
+            return self._env(item=self._claim_view(c))
+
+        return self._write("admin.claim.decide", idempotency_key,
+                           {"claim_id": claim_id, "approve": approve, "note": note}, run)
+
+    # ------------------------------------------------------------ 리워드 어뷰징
+
+    def _abuse_cases(self) -> list[dict]:
+        """신호가 있는 등록을 기기 단위로 묶는다. 같은 기기를 쓰는 계정은 한 사건으로 본다."""
+        gw = self.gw
+        flagged = [r for r in gw.registrations.values() if r.get("signals")]
+        groups: dict[str, set[str]] = {}
+        for r in flagged:
+            dev = gw.users.get(r["user_id"], {}).get("device_id") or r["user_id"]
+            groups.setdefault(dev, set()).add(r["user_id"])
+        for dev, uids in groups.items():
+            uids.update(u["user_id"] for u in gw.users.values() if u.get("device_id") == dev)
+        cases = []
+        for dev, uids in sorted(groups.items()):
+            regs = [r for r in gw.registrations.values() if r["user_id"] in uids]
+            entries = [e for e in gw.rewards if e["user_id"] in uids]
+            signals = sorted({s for r in regs for s in (r.get("signals") or [])})
+            cases.append({
+                "case_id": "case_" + dev.split("_", 1)[-1],
+                "device_id": dev if dev.startswith("dev_") else None,
+                "users": [{**self._user_brief(u),
+                           "registrations": sum(r["user_id"] == u for r in regs),
+                           "approved": sum(r["user_id"] == u and r["status"] == "approved" for r in regs)}
+                          for u in sorted(uids)],
+                "signals": [{"code": s, "label": SIGNAL_LABELS.get(s, s)} for s in signals],
+                "registrations": [self._review_view(r) for r in sorted(regs, key=lambda r: r["created_at"])],
+                "rewards": [self._reward_view(e) for e in entries],
+                "pending_reward": money(sum(e["amount"] for e in entries if e["status"] == "pending")),
+                "resolved": all(e["status"] != "pending" for e in entries)
+                and all(gw.users.get(u, {}).get("status") == "suspended" for u in uids),
+            })
+        return [c for c in cases if not c["resolved"]]
+
+    @staticmethod
+    def _reward_view(e: dict) -> dict:
+        return {"entry_id": e["entry_id"], "user_id": e["user_id"], "type": e["type"], "amount": money(e["amount"]),
+                "status": e["status"], "product_id": e["product_id"], "available_at": ts(e["available_at"])}
+
+    def m_abuse_list(self) -> dict:
+        return self._env(items=self._abuse_cases())
+
+    def m_reward_revoke(self, user_ids: list[str], reason: str, idempotency_key: str,
+                        exclude_from_demand: bool = True) -> dict:
+        """대기 중인 리워드를 회수한다. 확정(granted)된 리워드는 회수하지 않는다 (별도 환수 절차).
+        exclude_from_demand면 이 계정들의 승인 등록을 실수요 신호(verified_owners)에서 뺀다."""
+        def run():
+            gw = self.gw
+            why = self._need_reason(reason)
+            unknown = [u for u in user_ids if u not in gw.users]
+            if not user_ids or unknown:
+                raise not_found(f"사용자를 찾을 수 없습니다: {unknown or '(없음)'}")
+            revoked = []
+            for e in gw.rewards:
+                if e["user_id"] in user_ids and e["status"] == "pending":
+                    e["status"] = "revoked"
+                    revoked.append(self._reward_view(e))
+                    for r in gw.registrations.values():
+                        if r["registration_id"] == e.get("registration_id") and r["reward"]["status"] == "pending":
+                            r["reward"]["status"] = "revoked"
+            excluded = 0
+            if exclude_from_demand:
+                for r in gw.registrations.values():
+                    if r["user_id"] in user_ids and r["status"] == "approved" and not r.get("demand_excluded"):
+                        d = gw.products[r["product_id"]]["demand"]
+                        d["verified_owners"] = max(d.get("verified_owners", 0) - 1, 0)
+                        r["demand_excluded"] = True
+                        excluded += 1
+            self._log("reward.revoke", "user", ",".join(user_ids), why,
+                      revoked=len(revoked), demand_excluded=excluded)
+            return self._env(revoked=revoked, demand_excluded=excluded)
+
+        return self._write("admin.reward.revoke", idempotency_key,
+                           {"user_ids": user_ids, "reason": reason, "exclude": exclude_from_demand}, run)
+
+    # ------------------------------------------------------------ 분쟁
+
+    def _dispute_view(self, o) -> dict:
+        gw = self.gw
+        v = {"order": gw.order_view(o), "product_title": gw.products[o.product_id]["title"], "agent_id": o.agent_id}
+        if o.seller_id:
+            v["seller"] = {"seller_id": o.seller_id, "name": gw.sellers[o.seller_id]["name"]}
+        req = next((e for e in reversed(o.events) if e["status"] == "disputed"), None)
+        v["dispute_reason"] = (req or {}).get("note", "")
+        return v
+
+    def m_dispute_list(self, status: str = "disputed") -> dict:
+        os_ = sorted((o for o in self.gw.orders.values() if o.status == status), key=lambda o: o.created_at)
+        return self._env(items=[self._dispute_view(o) for o in os_])
+
+    def m_dispute_resolve(self, order_id: str, decision: str, note: str, idempotency_key: str) -> dict:
+        """refund = 반품 입고 확인 후 PG 에스크로 환불 지시, reject = 반품 거절하고 정산 진행."""
+        def run():
+            o = self.gw.orders.get(order_id)
+            if not o:
+                raise not_found("주문을 찾을 수 없습니다.")
+            if decision not in ("refund", "reject"):
+                raise invalid("decision은 refund 또는 reject입니다.")
+            why = self._need_reason(note)
+            self.gw.resolve_return_demo(order_id, decision == "refund")
+            o.events[-1]["note"] += f" (관제 {self.op['name']}: {why})"
+            self._log("dispute." + decision, "order", order_id, why)
+            return self._env(item=self._dispute_view(o))
+
+        return self._write("admin.dispute.resolve", idempotency_key,
+                           {"order_id": order_id, "decision": decision, "note": note}, run)
+
+    # ------------------------------------------------------------ 정책 버전 (제안 → 다른 운영자 승인)
+
+    def _policy_status(self, p: dict) -> str:
+        m = self.gw.policy_meta[p["version"]]
+        if m["status"] != "approved":
+            return m["status"]
+        current = self.gw.current_policy()["version"]
+        if p["version"] == current:
+            return "active"
+        return "scheduled" if datetime.fromisoformat(p["effective_from"]) > self.gw.clock.now() else "superseded"
+
+    def _policy_view(self, p: dict, with_diff: bool = True) -> dict:
+        m = self.gw.policy_meta[p["version"]]
+        v = {"version": p["version"], "effective_from": p["effective_from"], "status": self._policy_status(p),
+             "proposed_by": m["proposed_by"], "proposed_at": ts(m["proposed_at"]),
+             "decided_by": m["decided_by"], "decided_at": ts(m["decided_at"]) if m["decided_at"] else None,
+             "note": m["note"]}
+        if with_diff:
+            v["changes"] = diff(self.gw.current_policy(), p)
+        return v
+
+    def m_policy_list(self) -> dict:
+        ps = sorted(self.gw.policies, key=lambda p: (p["effective_from"], p["version"]), reverse=True)
+        return self._env(items=[self._policy_view(p) for p in ps])
+
+    def m_policy_get(self, version: str) -> dict:
+        p = next((p for p in self.gw.policies if p["version"] == version), None)
+        if not p:
+            raise not_found("정책 버전을 찾을 수 없습니다.")
+        return self._env(item=self._policy_view(p), policy=copy.deepcopy(p))
+
+    def m_policy_propose(self, policy: dict, idempotency_key: str, note: str | None = None) -> dict:
+        def run():
+            if not isinstance(policy, dict):
+                raise invalid("policy는 객체입니다.")
+            problems = schemas.errors("fee-policy", policy)
+            if problems:
+                raise invalid("정책 스키마 위반: " + "; ".join(problems[:5]))
+            try:
+                eff = datetime.fromisoformat(policy["effective_from"])
+            except ValueError:
+                raise invalid("effective_from은 RFC 3339 시각입니다.")
+            if eff < self.gw.clock.now():
+                raise invalid("지난 시각으로 정책을 적용할 수 없습니다. 지금 이후로 예약하세요.")
+            p = {k: v for k, v in policy.items() if k != "approved_by"}
+            self.gw.set_fee_policy(p, status="pending_approval", proposed_by=self.op["operator_id"])
+            self.gw.policy_meta[p["version"]]["note"] = note
+            self._log("policy.propose", "policy", p["version"], note, effective_from=p["effective_from"])
+            return self._env(item=self._policy_view(p))
+
+        return self._write("admin.policy.propose", idempotency_key, {"policy": policy, "note": note}, run)
+
+    def m_policy_decide(self, version: str, approve: bool, idempotency_key: str, note: str | None = None) -> dict:
+        def run():
+            gw = self.gw
+            p = next((p for p in gw.policies if p["version"] == version), None)
+            if not p:
+                raise not_found("정책 버전을 찾을 수 없습니다.")
+            m = gw.policy_meta[version]
+            if m["status"] != "pending_approval":
+                raise invalid(f"승인 대기 중인 정책이 아닙니다 ({m['status']}).")
+            if m["proposed_by"] == self.op["operator_id"]:
+                raise GatewayError("PERMISSION_DENIED", "제안한 사람은 승인할 수 없습니다. 다른 운영자가 승인해야 합니다.")
+            if approve and datetime.fromisoformat(p["effective_from"]) < gw.clock.now():
+                raise invalid("적용 시각이 이미 지났습니다. 새 시각으로 다시 제안하세요.")
+            why = note if approve else self._need_reason(note)
+            m.update(status="approved" if approve else "rejected", decided_by=self.op["operator_id"],
+                     decided_at=gw.clock.now())
+            if approve:
+                p["approved_by"] = self.op["operator_id"]
+            else:
+                m["note"] = why
+            self._log("policy." + ("approve" if approve else "reject"), "policy", version, note)
+            return self._env(item=self._policy_view(p))
+
+        return self._write("admin.policy.decide", idempotency_key,
+                           {"version": version, "approve": approve, "note": note}, run)
+
+    # ------------------------------------------------------------ 긴급 차단
+
+    def _block_view(self, b: dict) -> dict:
+        return {k: (ts(v) if isinstance(v, datetime) else copy.deepcopy(v)) for k, v in b.items()}
+
+    def m_block_list(self, active_only: bool = False) -> dict:
+        bs = [b for b in self.gw.blocks if not active_only or b["lifted_at"] is None]
+        return self._env(items=[self._block_view(b) for b in sorted(bs, key=lambda b: b["created_at"], reverse=True)])
+
+    def _release_holds(self, offer_ids: set[str]) -> int:
+        n = 0
+        for h in self.gw.holds.values():
+            if h.status == "active" and h.offer_id in offer_ids:
+                h.status = "released"
+                self.gw._unreserve(h)
+                n += 1
+        return n
+
+    def m_block_create(self, target_type: str, target_id: str, reason: str, idempotency_key: str) -> dict:
+        """즉시 효력. agent=모든 호출 AGENT_BLOCKED, seller·offer·product=판매 중지와 진행 중 홀드 해제,
+        user=등록 차단(ACCOUNT_SUSPENDED). 이미 들어온 주문은 그대로 두고 분쟁·취소 절차로 처리한다."""
+        def run():
+            gw = self.gw
+            why = self._need_reason(reason)
+            if target_type not in BLOCK_TARGETS:
+                raise invalid(f"target_type은 {sorted(BLOCK_TARGETS)} 중 하나입니다.")
+            if any(b["target_type"] == target_type and b["target_id"] == target_id and b["lifted_at"] is None
+                   for b in gw.blocks):
+                raise invalid("이미 차단된 대상입니다.")
+            affected: list[str] = []
+            if target_type == "agent":
+                gw.blocked_agents.add(target_id)
+            elif target_type == "user":
+                if target_id not in gw.users:
+                    raise not_found("사용자를 찾을 수 없습니다.")
+                gw.users[target_id]["status"] = "suspended"
+            else:
+                if target_type == "seller":
+                    if target_id not in gw.sellers:
+                        raise not_found("판매자를 찾을 수 없습니다.")
+                    gw.sellers[target_id]["status"] = "suspended"
+                    offers = [o for o in gw.offers.values() if o.seller_id == target_id]
+                elif target_type == "offer":
+                    if target_id not in gw.offers:
+                        raise not_found("판매 조건을 찾을 수 없습니다.")
+                    offers = [gw.offers[target_id]]
+                else:
+                    if target_id not in gw.products:
+                        raise not_found("상품을 찾을 수 없습니다.")
+                    gw.products[target_id]["catalog_status"] = "suspended"
+                    offers = [o for o in gw.offers.values() if o.product_id == target_id]
+                for o in offers:
+                    if target_type != "product" and o.status == "active":
+                        o.status = "suspended"
+                        affected.append(o.offer_id)
+                released = self._release_holds({o.offer_id for o in offers})
+            b = {"block_id": new_id("blk"), "target_type": target_type, "target_id": target_id, "reason": why,
+                 "created_by": self.op["operator_id"], "created_at": gw.clock.now(),
+                 "suspended_offers": affected, "lifted_at": None, "lifted_by": None, "lift_reason": None}
+            if target_type in ("seller", "offer", "product"):
+                b["released_holds"] = released
+            gw.blocks.append(b)
+            self._log("block.create", target_type, target_id, why)
+            return self._env(item=self._block_view(b))
+
+        return self._write("admin.block.create", idempotency_key,
+                           {"target_type": target_type, "target_id": target_id, "reason": reason}, run)
+
+    def m_block_lift(self, block_id: str, reason: str, idempotency_key: str) -> dict:
+        def run():
+            gw = self.gw
+            b = next((b for b in gw.blocks if b["block_id"] == block_id), None)
+            if not b:
+                raise not_found("차단을 찾을 수 없습니다.")
+            if b["lifted_at"] is not None:
+                raise invalid("이미 풀린 차단입니다.")
+            why = self._need_reason(reason)
+            t, tid = b["target_type"], b["target_id"]
+            if t == "agent":
+                gw.blocked_agents.discard(tid)
+            elif t == "user":
+                gw.users[tid]["status"] = "active"
+            elif t == "seller":
+                gw.sellers[tid]["status"] = "active"
+            elif t == "product":
+                gw.products[tid]["catalog_status"] = "approved"
+            for oid in b["suspended_offers"]:
+                if gw.offers[oid].status == "suspended":
+                    gw.offers[oid].status = "active"
+            b.update(lifted_at=gw.clock.now(), lifted_by=self.op["operator_id"], lift_reason=why)
+            self._log("block.lift", t, tid, why)
+            return self._env(item=self._block_view(b))
+
+        return self._write("admin.block.lift", idempotency_key, {"block_id": block_id, "reason": reason}, run)
+
+    # ------------------------------------------------------------ 감사 로그
+
+    def m_audit_list(self, limit: int = 100) -> dict:
+        if not 1 <= limit <= 500:
+            raise invalid("limit은 1~500입니다.")
+        return self._env(items=copy.deepcopy(list(reversed(self.gw.admin_audit))[:limit]))
+
+
+def diff(old: Any, new: Any, path: str = "") -> list[dict]:
+    """두 정책의 차이를 경로별로 돌려준다. 규칙 배열은 (type, priority)로 짝을 맞춘다."""
+    out: list[dict] = []
+    if isinstance(old, dict) and isinstance(new, dict):
+        for k in sorted(set(old) | set(new)):
+            if k in ("version", "effective_from", "approved_by") and not path:
+                continue
+            p = f"{path}.{k}" if path else k
+            if k not in old:
+                out.append({"path": p, "before": None, "after": copy.deepcopy(new[k])})
+            elif k not in new:
+                out.append({"path": p, "before": copy.deepcopy(old[k]), "after": None})
+            else:
+                out += diff(old[k], new[k], p)
+    elif path == "rules" and isinstance(old, list) and isinstance(new, list):
+        key = lambda r: f"{r.get('type')}#{r.get('priority')}"  # noqa: E731
+        o, n = {key(r): r for r in old}, {key(r): r for r in new}
+        for k in sorted(set(o) | set(n)):
+            out += diff(o.get(k), n.get(k), f"rules[{k}]") if k in o and k in n else \
+                [{"path": f"rules[{k}]", "before": copy.deepcopy(o.get(k)), "after": copy.deepcopy(n.get(k))}]
+    elif old != new:
+        out.append({"path": path, "before": copy.deepcopy(old), "after": copy.deepcopy(new)})
+    return out
+
+
+def operator_for(token: str | None) -> dict | None:
+    """데모: 고정 토큰 → 운영자. 실서비스는 사내 SSO(OIDC) 토큰 검증."""
+    return seed.OPERATORS.get(token or "")

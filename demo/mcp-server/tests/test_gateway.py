@@ -135,7 +135,7 @@ def test_idempotent_order_creates_one_order(gw):
     h = gw.hold_create("off_CREAMBEAUTY1", 1, "idem-hold")["hold"]
     a = gw.order_create(h["hold_id"], ADDR, CARD, "idem-order")
     b = gw.order_create(h["hold_id"], ADDR, CARD, "idem-order")
-    assert a == b and len(gw.orders) == 1
+    assert a == b and len([o for o in gw.orders.values() if o.agent_id == gw.agent_id]) == 1
 
 
 def test_same_key_different_request_rejected(gw):
@@ -237,7 +237,7 @@ def test_policy_change_applies_only_to_new_holds(gw):
     assert old_hold["fee_policy_version"] == "2026.12.demo"
     assert new_hold["fee_policy_version"] == "2026.12.demo2"
     fees = []
-    for o in list(gw.orders.values()):
+    for o in [o for o in gw.orders.values() if o.agent_id == gw.agent_id]:
         for step in (gw.ship_demo, gw.deliver_demo, gw.user_confirm_demo):
             step(o.order_id)
         fees.append(gw.settlement_demo(o.order_id)["fees"]["platform_fee"])

@@ -26,7 +26,9 @@
         "NOT_FOUND",
         "IDEMPOTENCY_CONFLICT",
         "ALREADY_REGISTERED",
-        "REGISTRATION_LIMIT_EXCEEDED"
+        "REGISTRATION_LIMIT_EXCEEDED",
+        "ACCOUNT_SUSPENDED",
+        "PERMISSION_DENIED"
       ]
     },
     "retryable": {

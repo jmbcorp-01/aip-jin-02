@@ -161,6 +161,7 @@ class Gateway:
         started = self.clock.now()
 
         self.policies: list[dict] = []
+        self.policy_meta: dict[str, dict] = {}
         self.set_fee_policy(policy or json.loads(POLICY_PATH.read_text(encoding="utf-8")))
 
         self.sellers = {
@@ -210,23 +211,38 @@ class Gateway:
         self.confirmations: dict[str, dict] = {}
         self._idem: dict[tuple, tuple[str, Any]] = {}
         self.audit: list[dict] = []
+        # 관제 콘솔이 다루는 상태 (admin.py)
+        self.users: dict[str, dict] = {
+            uid: {"user_id": uid, "status": "active", **info} for uid, info in seed.USERS.items()}
+        self.claims: dict[str, dict] = {}
+        self.blocks: list[dict] = []
+        self.admin_audit: list[dict] = []
+        self._seed_ops_scenario(started)
 
     # ------------------------------------------------------------ 정책
 
-    def set_fee_policy(self, policy: dict) -> dict:
-        """관제 콘솔에서 정책을 바꾸는 것에 해당. 새 홀드부터 새 버전이 적용된다."""
+    def set_fee_policy(self, policy: dict, status: str = "approved", proposed_by: str | None = None) -> dict:
+        """정책 버전을 추가한다. 데모 도구는 바로 승인, 관제 콘솔은 제안(pending_approval) 후 다른 운영자가 승인.
+        승인된 버전만 적용되고, 새 홀드부터 새 버전이 쓰인다."""
         schemas.check("fee-policy", policy)
         if any(p["version"] == policy["version"] for p in self.policies):
             raise invalid(f"이미 있는 정책 버전입니다: {policy['version']}")
         self.policies.append(copy.deepcopy(policy))
+        self.policy_meta[policy["version"]] = {
+            "status": status, "proposed_by": proposed_by or policy.get("approved_by", "system"),
+            "proposed_at": self.clock.now(), "decided_by": policy.get("approved_by") if status == "approved" else None,
+            "decided_at": self.clock.now() if status == "approved" else None, "note": None}
         return {"version": policy["version"], "effective_from": policy["effective_from"]}
+
+    def approved_policies(self) -> list[dict]:
+        return [p for p in self.policies if self.policy_meta[p["version"]]["status"] == "approved"]
 
     def current_policy(self) -> dict:
         now = self.clock.now()
-        effective = [p for p in self.policies
-                     if datetime.fromisoformat(p["effective_from"]) <= now]
+        approved = self.approved_policies()
+        effective = [p for p in approved if datetime.fromisoformat(p["effective_from"]) <= now]
         if not effective:
-            effective = self.policies[:1]
+            effective = approved[:1]
         return max(effective, key=lambda p: datetime.fromisoformat(p["effective_from"]))
 
     def policy(self, version: str) -> dict:
@@ -332,7 +348,8 @@ class Gateway:
         return view
 
     def _buyable(self, offer: OfferState) -> bool:
-        return offer.status == "active" and (offer.stock is None or offer.available > 0)
+        return (offer.status == "active" and self.products[offer.product_id]["catalog_status"] == "approved"
+                and (offer.stock is None or offer.available > 0))
 
     def _best_offer(self, product_id: str) -> OfferState | None:
         """대표 판매 조건: 살 수 있는 조건 중 배송비 포함 총액이 가장 낮은 것. 광고 여부는 순위에 쓰지 않는다."""
@@ -439,7 +456,8 @@ class Gateway:
         self._guard()
         if gtin and not product_id:
             product_id = next((pid for pid, p in self.products.items() if gtin in p["gtins"]), None)
-        if not product_id or product_id not in self.products:
+        if not product_id or product_id not in self.products \
+                or self.products[product_id]["catalog_status"] != "approved":
             raise not_found("상품을 찾을 수 없습니다.")
         return self._envelope(product=self.product_view(product_id, fields))
 
@@ -448,6 +466,8 @@ class Gateway:
         if product_id not in self.products:
             raise not_found("상품을 찾을 수 없습니다.")
         if ship_to_region != "KR":
+            return self._envelope(offers=[])
+        if self.products[product_id]["catalog_status"] != "approved":
             return self._envelope(offers=[])
         offers = sorted((o for o in self.offers.values()
                          if o.product_id == product_id and o.status == "active"),
@@ -524,7 +544,8 @@ class Gateway:
 
         def run():
             offer = self.offers.get(offer_id)
-            if not offer or offer.status != "active":
+            if not offer or offer.status != "active" or \
+                    self.products[offer.product_id]["catalog_status"] != "approved":
                 raise not_found(f"판매 조건을 찾을 수 없습니다: {offer_id}")
             if not 1 <= quantity <= 10:
                 raise invalid("수량은 1~10입니다.")
@@ -731,40 +752,48 @@ class Gateway:
         params = {"images": images, "barcode": barcode, "repurchase_intent": repurchase_intent}
 
         def run():
-            if not 1 <= len(images) <= 6:
-                raise invalid("사진은 1~6장입니다.")
-            if any(i.get("kind") not in {"front", "barcode", "label", "other"} or not i.get("upload_ref")
-                   for i in images):
-                raise invalid("사진마다 upload_ref와 kind(front, barcode, label, other)가 필요합니다.")
-            if repurchase_intent not in (None, "yes", "no", "unknown"):
-                raise invalid("repurchase_intent는 yes, no, unknown 중 하나입니다.")
-            now = self.clock.now()
-            policy = self.current_policy()["operational"]
-            today = now.astimezone(KST).date()
-            todays = [r for r in self.registrations.values()
-                      if r["user_id"] == self.user_id and r["created_at"].astimezone(KST).date() == today]
-            limit = policy.get("reward", {}).get("daily_registration_limit", 20)
-            if len(todays) >= limit:
-                raise GatewayError("REGISTRATION_LIMIT_EXCEEDED", f"오늘 등록 한도({limit}개)를 채웠습니다.",
-                                   next_actions=[{"type": "retry_after", "seconds": 3600}])
-            if barcode:
-                pid = self._product_by_gtin(barcode)
-                mine = [r for r in self.registrations.values() if r["user_id"] == self.user_id
-                        and r["status"] in ("approved", "pending_review", "processing")
-                        and (r.get("product_id") == pid if pid else
-                             (r.get("extracted") or {}).get("gtin") == barcode)]
-                if mine:
-                    raise GatewayError("ALREADY_REGISTERED", "이미 등록한 상품입니다.")
-            rid = new_id("reg")
-            r = {"registration_id": rid, "user_id": self.user_id, "status": "processing",
-                 "images": copy.deepcopy(images), "reward": {"status": "none"},
-                 "repurchase_intent": repurchase_intent, "barcode": barcode,
-                 "created_at": now, "updated_at": now}
-            self.registrations[rid] = r
-            self._process_registration(r)
-            return self._envelope(registration=self.registration_view(r))
+            return self._envelope(registration=self.registration_view(
+                self._register(self.user_id, images, barcode, repurchase_intent)))
 
         return self._app("registration.create", idempotency_key, params, run)
+
+    def _register(self, user_id: str, images: list[dict], barcode: str | None,
+                  repurchase_intent: str | None, at: datetime | None = None) -> dict:
+        """등록 한 건 처리. 사용자 앱 호출과 데모 시나리오(다른 사용자)가 같이 쓴다."""
+        if self.users.get(user_id, {}).get("status") == "suspended":
+            raise GatewayError("ACCOUNT_SUSPENDED", "이용이 정지된 계정입니다. 고객센터에 문의하세요.")
+        if not 1 <= len(images) <= 6:
+            raise invalid("사진은 1~6장입니다.")
+        if any(i.get("kind") not in {"front", "barcode", "label", "other"} or not i.get("upload_ref")
+               for i in images):
+            raise invalid("사진마다 upload_ref와 kind(front, barcode, label, other)가 필요합니다.")
+        if repurchase_intent not in (None, "yes", "no", "unknown"):
+            raise invalid("repurchase_intent는 yes, no, unknown 중 하나입니다.")
+        now = at or self.clock.now()
+        policy = self.current_policy()["operational"]
+        today = now.astimezone(KST).date()
+        todays = [r for r in self.registrations.values()
+                  if r["user_id"] == user_id and r["created_at"].astimezone(KST).date() == today]
+        limit = policy.get("reward", {}).get("daily_registration_limit", 20)
+        if len(todays) >= limit:
+            raise GatewayError("REGISTRATION_LIMIT_EXCEEDED", f"오늘 등록 한도({limit}개)를 채웠습니다.",
+                               next_actions=[{"type": "retry_after", "seconds": 3600}])
+        if barcode:
+            pid = self._product_by_gtin(barcode)
+            mine = [r for r in self.registrations.values() if r["user_id"] == user_id
+                    and r["status"] in ("approved", "pending_review", "processing")
+                    and (r.get("product_id") == pid if pid else
+                         (r.get("extracted") or {}).get("gtin") == barcode)]
+            if mine:
+                raise GatewayError("ALREADY_REGISTERED", "이미 등록한 상품입니다.")
+        rid = new_id("reg")
+        r = {"registration_id": rid, "user_id": user_id, "status": "processing",
+             "images": copy.deepcopy(images), "reward": {"status": "none"},
+             "repurchase_intent": repurchase_intent, "barcode": barcode,
+             "created_at": now, "updated_at": now, "signals": []}
+        self.registrations[rid] = r
+        self._process_registration(r)
+        return r
 
     def registration_add_photos(self, registration_id: str, images: list[dict], idempotency_key: str,
                                 barcode: str | None = None) -> dict:
@@ -808,6 +837,13 @@ class Gateway:
         """바코드 조회 → 기존 상품 연결 또는 새 상품 생성, 자동 분류 신뢰도에 따라 검수로."""
         r["updated_at"] = self.clock.now()
         gtin = r.get("barcode")
+        signals = self._risk_signals(r)
+        r["signals"] = signals
+        if "duplicate_photo" in signals:
+            # 다른 계정이 이미 쓴 사진 (실서비스는 지각 해시, 데모는 upload_ref 비교)
+            r["status"] = "rejected"
+            r["rejection_reason"] = "duplicate_photo"
+            return
         if not gtin:
             # 데모에는 사진 인식이 없다. 바코드 번호가 없으면 바코드 사진을 다시 받는다.
             r["status"] = "needs_photo"
@@ -818,6 +854,9 @@ class Gateway:
             p = self.products[pid]
             r["extracted"] = {"gtin": gtin, "title": p["title"], "brand": p.get("brand", ""),
                               "category": copy.deepcopy(p["category"])}
+            if "gtin_burst" in signals:
+                r["status"] = "pending_review"
+                return
             self._approve_registration(r, pid, first=False)
             return
         info = seed.BARCODE_DB.get(gtin)
@@ -827,10 +866,33 @@ class Gateway:
             return
         r["extracted"] = {"gtin": gtin, **copy.deepcopy(info)}
         threshold = self.current_policy()["operational"].get("category_auto_approve_confidence", 0.85)
-        if info["category"]["confidence"] >= threshold:
+        if info["category"]["confidence"] >= threshold and "gtin_burst" not in signals:
             self._create_product_from(r)
         else:
             r["status"] = "pending_review"
+
+    def _risk_signals(self, r: dict) -> list[str]:
+        """registration.md "어뷰징 대응": 중복 사진, 같은 GTIN 단시간 다계정 등록, 한 기기 다계정."""
+        abuse = self.current_policy()["operational"].get("abuse", {})
+        others = [x for x in self.registrations.values()
+                  if x["user_id"] != r["user_id"] and x["registration_id"] != r["registration_id"]]
+        signals = []
+        refs = {i["upload_ref"] for i in r["images"]}
+        if any(i["upload_ref"] in refs for x in others for i in x["images"]):
+            signals.append("duplicate_photo")
+        gtin = r.get("barcode")
+        if gtin:
+            window = timedelta(hours=abuse.get("gtin_burst_window_hours", 24))
+            users = {x["user_id"] for x in others
+                     if x.get("barcode") == gtin and r["created_at"] - x["created_at"] <= window}
+            if len(users) + 1 >= abuse.get("gtin_burst_users", 3):
+                signals.append("gtin_burst")
+        device = self.users.get(r["user_id"], {}).get("device_id")
+        if device:
+            shared = [u for u in self.users.values() if u.get("device_id") == device]
+            if len(shared) >= abuse.get("shared_device_accounts", 3):
+                signals.append("shared_device")
+        return signals
 
     def _create_product_from(self, r: dict) -> None:
         ex = r["extracted"]
@@ -1002,6 +1064,77 @@ class Gateway:
             return self._envelope(order=self.order_view(o))
 
         return self._app("order.confirmPurchase", idempotency_key, {"order_id": order_id}, run)
+
+    # ------------------------------------------------------------ 판매자 Claim (판매 조건을 걸 권리)
+
+    def claim_submit(self, seller_id: str, product_id: str, item: int, shipping: int, stock: int,
+                     ship_days: tuple[int, int] = (2, 3), documents: list[dict] | None = None,
+                     at: datetime | None = None, claim_id: str | None = None) -> dict:
+        """판매자가 상품에 판매 조건을 걸겠다고 신청한다 (seller.offer.upsert의 첫 단계).
+        정책의 claim_review_categories에 드는 카테고리면 관제 심사, 아니면 바로 판매 시작."""
+        if product_id not in self.products or self.products[product_id]["catalog_status"] != "approved":
+            raise not_found("상품을 찾을 수 없습니다.")
+        if seller_id not in self.sellers:
+            raise not_found("판매자를 찾을 수 없습니다.")
+        if self.sellers[seller_id].get("status") == "suspended":
+            raise GatewayError("ACCOUNT_SUSPENDED", "관제에서 차단된 판매자입니다.")
+        if item < 0 or shipping < 0 or stock < 0:
+            raise invalid("가격·배송비·재고는 0 이상입니다.")
+        if any(c["seller_id"] == seller_id and c["product_id"] == product_id and c["status"] == "pending"
+               for c in self.claims.values()):
+            raise invalid("이미 심사 중인 신청이 있습니다.")
+        now = at or self.clock.now()
+        review = self._top_category(product_id) in self.current_policy()["operational"].get(
+            "claim_review_categories", [])
+        cid = claim_id or new_id("clm")
+        c = {"claim_id": cid, "seller_id": seller_id, "product_id": product_id,
+             "terms": {"item": item, "shipping": shipping, "stock": stock, "ship_days": list(ship_days)},
+             "documents": copy.deepcopy(documents or []), "status": "pending" if review else "approved",
+             "submitted_at": now, "decided_at": None, "decided_by": None, "offer_id": None, "note": None}
+        self.claims[cid] = c
+        if not review:
+            self._activate_claim(c, "auto")
+        return c
+
+    def _activate_claim(self, c: dict, by: str) -> None:
+        t = c["terms"]
+        oid = new_id("off")
+        self.offers[oid] = OfferState(offer_id=oid, product_id=c["product_id"], fulfillment_type="partner",
+                                      item=t["item"], shipping=t["shipping"], ship_days=tuple(t["ship_days"]),
+                                      stock=t["stock"], seller_id=c["seller_id"])
+        c.update(status="approved", offer_id=oid, decided_at=self.clock.now(), decided_by=by)
+        self._grant_reward(c["product_id"], "claim_bonus")
+
+    # ------------------------------------------------------------ 운영 시나리오 (관제 콘솔 데모용)
+
+    def _seed_ops_scenario(self, started: datetime) -> None:
+        for s in seed.SCENARIO_REGISTRATIONS:
+            self._register(s["user_id"], [{"upload_ref": s["photo"], "kind": "front"}], s["barcode"], "yes",
+                           at=started - timedelta(minutes=s["minutes_ago"]))
+        for c in seed.SCENARIO_CLAIMS:
+            self.claim_submit(c["seller_id"], c["product_id"], c["item"], c["shipping"], c["stock"],
+                              c["ship_days"], c["documents"], at=started - timedelta(minutes=c["minutes_ago"]),
+                              claim_id=c["claim_id"])
+        for d in seed.SCENARIO_DISPUTES:
+            offer = self.offers[d["offer_id"]]
+            created = started - timedelta(days=d["days_ago"])
+            total = offer.item * d["quantity"] + offer.shipping
+            o = OrderState(order_id=d["order_id"], hold_id="hld_SCENARIO0001", offer_id=offer.offer_id,
+                           product_id=offer.product_id, agent_id=d["agent_id"],
+                           fulfillment_type=offer.fulfillment_type, seller_id=offer.seller_id,
+                           quantity=d["quantity"], total=total, item_cost=offer.item * d["quantity"],
+                           fee_policy_version=self.current_policy()["version"], created_at=created,
+                           tracking={"carrier": "예시택배", "tracking_number": "123456789012"})
+            for status, days, note in (("created", 0, None), ("paid", 0, "PG 에스크로 예치"),
+                                       ("shipped", 1, "송장 등록"), ("delivered", 2, "택배사 배송 완료"),
+                                       ("disputed", 3, f"반품 요청: {d['reason']}")):
+                o.status = status
+                ev = {"status": status, "at": ts(created + timedelta(days=days))}
+                if note:
+                    ev["note"] = note
+                o.events.append(ev)
+            o.auto_confirm_at = None
+            self.orders[o.order_id] = o
 
     # ------------------------------------------------------------ 데모: 운영 검수·판매자 Claim
 

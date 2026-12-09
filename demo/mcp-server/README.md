@@ -98,6 +98,20 @@ curl -s localhost:8080/rpc -d '{"jsonrpc":"2.0","id":1,"method":"reward.ledger"}
   `demo.advanceTime`, `demo.policy`
 - 데모라 사용자는 한 명이고 토큰 검사를 하지 않습니다. 웹 빌드에서 부를 수 있게 CORS를 모두 허용합니다.
 
+## 관제 콘솔용 HTTP JSON-RPC
+
+관제 콘솔(apps/admin_console_flutter)은 같은 서버의 `POST /admin/rpc`를 운영자 토큰과 함께 부릅니다 ([spec/v0.2/admin.md](../../spec/v0.2/admin.md)).
+
+```bash
+curl -s localhost:8080/admin/rpc -H 'Authorization: Bearer demo-op-alice' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"admin.dashboard"}'
+```
+
+- 데모 운영자: `demo-op-alice`(reviewer, trust_safety, policy_admin), `demo-op-bob`(reviewer, policy_admin), `demo-op-viewer`(조회만)
+- 서버가 뜰 때 운영 시나리오(`seed.SCENARIO_*`)를 깔아 둡니다: 한 기기 세 계정의 같은 상품 등록, 바코드 DB에 없는 상품 등록,
+  건강식품 판매 신청(Claim 심사), 깨진 크림 반품 요청(분쟁). 에이전트 데모 흐름에는 영향이 없습니다.
+- 등록 때 어뷰징 신호(중복 사진, 단시간 다계정, 한 기기 다계정)를 붙이고, 판매 조건 신청은 정책의 `claim_review_categories`면 심사로 보냅니다.
+
 ## 응답과 오류
 
 - 성공: `structured_content`에 `{ "spec_version": "0.2", ... }`. 봉투 모양은 `schemas/v0.2/responses.schema.json`을 따릅니다.

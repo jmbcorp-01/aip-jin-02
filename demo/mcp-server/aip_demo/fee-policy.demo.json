@@ -61,6 +61,14 @@
       "pending_days": 7
     },
     "category_auto_approve_confidence": 0.85,
-    "idempotency_ttl_hours": 24
+    "idempotency_ttl_hours": 24,
+    "abuse": {
+      "gtin_burst_users": 3,
+      "gtin_burst_window_hours": 24,
+      "shared_device_accounts": 3
+    },
+    "claim_review_categories": [
+      "health"
+    ]
   }
 }

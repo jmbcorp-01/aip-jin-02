@@ -38,7 +38,7 @@
       "additionalProperties": false
     },
     "manufacturer_verified": { "type": "boolean", "default": false },
-    "catalog_status": { "enum": ["pending_review", "approved", "rejected", "merged"] },
+    "catalog_status": { "enum": ["pending_review", "approved", "rejected", "merged", "suspended"], "description": "suspended = 관제 긴급 차단 (검색에서 빠지고 살 수 없음)" },
     "images": {
       "type": "array",
       "items": {

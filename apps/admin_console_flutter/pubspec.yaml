@@ -1,0 +1,22 @@
+name: aip_admin_console
+description: 관제 콘솔 (검수, Claim 심사, 어뷰징, 분쟁, 정책 버전, 긴급 차단). 데모 서버 POST /admin/rpc.
+publish_to: none
+version: 0.1.0+1
+
+environment:
+  sdk: ">=3.8.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  http: ^1.2.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/sample_responses.json

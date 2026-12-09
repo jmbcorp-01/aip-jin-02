@@ -158,6 +158,9 @@ BARCODE_DB = {
     "8805555666677": {"title": "예시 주방세제 1L", "brand": "예시 리빙",
                       "category": {"internal": "household/kitchen/detergent", "confidence": 0.88},
                       "attributes": {"volume": {"value": 1000, "unit": "ml", "source": "barcode_db", "verified": True}}},
+    "8807777888899": {"title": "예시 마스크팩 10매", "brand": "예시 브랜드",
+                      "category": {"internal": "beauty/skincare/mask", "confidence": 0.93},
+                      "attributes": {"count": {"value": 10, "unit": "매", "source": "barcode_db", "verified": True}}},
     "8806666777788": {"title": "예시 유산균 30포", "brand": "예시 헬스",
                       "category": {"internal": "health/supplement/probiotics", "confidence": 0.62},
                       "attributes": {"count": {"value": 30, "unit": "포", "source": "user_extracted", "verified": False}}},
@@ -174,4 +177,52 @@ REORDER = [
      "cycle_days": 45, "auto_order": False},
     {"product_id": "prd_VITAMIND0001", "source": "user_registered", "last_purchased_days_ago": 85,
      "cycle_days": 90, "auto_order": True},
+]
+
+# ---------------------------------------------------------------- 관제 콘솔 데모 데이터
+
+# 사용자 계정. device_id는 기기 식별값(1인 1계정 검사). 농장 계정 셋은 한 기기를 같이 쓴다.
+USERS = {
+    USER_ID: {"display": "데모 사용자", "device_id": "dev_DEMOPHONE01", "joined_days_ago": 30},
+    "usr_OTHERUSER01": {"display": "초기 등록자", "device_id": "dev_OTHERPHONE1", "joined_days_ago": 200},
+    "usr_KIMREGIST01": {"display": "일반 사용자 김", "device_id": "dev_KIMPHONE001", "joined_days_ago": 60},
+    "usr_FARMACCT001": {"display": "의심 계정 1", "device_id": "dev_SHAREDDEV01", "joined_days_ago": 1},
+    "usr_FARMACCT002": {"display": "의심 계정 2", "device_id": "dev_SHAREDDEV01", "joined_days_ago": 1},
+    "usr_FARMACCT003": {"display": "의심 계정 3", "device_id": "dev_SHAREDDEV01", "joined_days_ago": 1},
+}
+
+# 관제 운영자. 실서비스는 사내 SSO 토큰이고, 데모는 고정 토큰이다.
+# 역할: reviewer(검수·Claim·분쟁), trust_safety(어뷰징·긴급 차단), policy_admin(정책 제안·승인)
+OPERATORS = {
+    "demo-op-alice": {"operator_id": "opr_ALICE00001", "name": "운영자 A",
+                      "roles": ["reviewer", "trust_safety", "policy_admin"]},
+    "demo-op-bob": {"operator_id": "opr_BOB0000001", "name": "운영자 B",
+                    "roles": ["reviewer", "policy_admin"]},
+    "demo-op-viewer": {"operator_id": "opr_VIEWER0001", "name": "조회 전용", "roles": []},
+}
+
+# 운영 시나리오: 관제 콘솔을 열면 바로 처리할 일이 보이도록 깔아 둔다 (분 단위, 시작 시각 기준 과거).
+SCENARIO_REGISTRATIONS = [
+    # 한 기기를 쓰는 세 계정이 10분 간격으로 같은 새 상품을 등록: 1번 승인(리워드 대기),
+    # 2번은 1번과 같은 사진이라 거절, 3번은 단시간 다계정 등록이라 검수행.
+    {"user_id": "usr_FARMACCT001", "barcode": "8807777888899", "photo": "upl_FARMPHOTO01", "minutes_ago": 180},
+    {"user_id": "usr_FARMACCT002", "barcode": "8807777888899", "photo": "upl_FARMPHOTO01", "minutes_ago": 170},
+    {"user_id": "usr_FARMACCT003", "barcode": "8807777888899", "photo": "upl_FARMPHOTO03", "minutes_ago": 160},
+    # 바코드 DB에 없는 새 상품: 운영자가 이름과 카테고리를 넣어 승인해야 한다.
+    {"user_id": "usr_KIMREGIST01", "barcode": "8808888999900", "photo": "upl_KIMPHOTO001", "minutes_ago": 90},
+]
+
+# 판매자 Claim 신청: 건강식품은 정책의 claim_review_categories라 심사 대기.
+SCENARIO_CLAIMS = [
+    {"claim_id": "clm_VITAMINNEW01", "seller_id": "slr_NEWSHOP0001", "product_id": "prd_VITAMIND0001",
+     "item": 14900, "shipping": 0, "stock": 20, "ship_days": (1, 2),
+     "documents": [{"kind": "business_registration", "ref": "doc_BIZREG00001"},
+                   {"kind": "health_food_sales_permit", "ref": "doc_HFPERMIT001"}],
+     "minutes_ago": 240},
+]
+
+# 분쟁: 다른 사용자의 비서가 산 크림이 깨져서 왔다며 반품을 요청한 상태.
+SCENARIO_DISPUTES = [
+    {"order_id": "ord_DISPUTE00001", "agent_id": "agt_OTHERAGENT1", "offer_id": "off_CREAMBEAUTY1",
+     "quantity": 1, "days_ago": 4, "reason": "용기가 깨져서 왔어요 (사진 첨부)"},
 ]

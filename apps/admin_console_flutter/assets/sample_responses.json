@@ -1,0 +1,722 @@
+{
+ "admin.me": {
+  "spec_version": "0.2",
+  "operator": {
+   "operator_id": "opr_ALICE00001",
+   "name": "운영자 A",
+   "roles": [
+    "reviewer",
+    "trust_safety",
+    "policy_admin"
+   ]
+  }
+ },
+ "admin.dashboard": {
+  "spec_version": "0.2",
+  "now": "2026-12-09T11:00:00+09:00",
+  "counts": {
+   "review_queue": 2,
+   "claims_pending": 1,
+   "abuse_cases": 1,
+   "disputes_open": 1,
+   "policies_pending": 1,
+   "blocks_active": 1,
+   "rewards_pending": 1
+  },
+  "policy": {
+   "version": "2026.12.demo",
+   "effective_from": "2026-12-01T00:00:00+09:00"
+  }
+ },
+ "admin.review.list": {
+  "spec_version": "0.2",
+  "items": [
+   {
+    "registration_id": "reg_N99YK3CV33TACG48",
+    "status": "pending_review",
+    "user": {
+     "user_id": "usr_FARMACCT003",
+     "display": "의심 계정 3",
+     "status": "active",
+     "device_id": "dev_SHAREDDEV01"
+    },
+    "images": [
+     {
+      "upload_ref": "upl_FARMPHOTO03",
+      "kind": "front"
+     }
+    ],
+    "signals": [
+     "gtin_burst",
+     "shared_device"
+    ],
+    "same_gtin_registrations": 2,
+    "existing_product_id": "prd_K5G91FVHAZ4DTESD",
+    "created_at": "2026-12-09T08:20:00+09:00",
+    "gtin": "8807777888899",
+    "extracted": {
+     "gtin": "8807777888899",
+     "title": "예시 마스크팩 10매",
+     "brand": "예시 브랜드",
+     "category": {
+      "internal": "beauty/skincare/mask",
+      "confidence": 0.93
+     }
+    }
+   },
+   {
+    "registration_id": "reg_S0JAN44YN49N75CS",
+    "status": "pending_review",
+    "user": {
+     "user_id": "usr_KIMREGIST01",
+     "display": "일반 사용자 김",
+     "status": "active",
+     "device_id": "dev_KIMPHONE001"
+    },
+    "images": [
+     {
+      "upload_ref": "upl_KIMPHOTO001",
+      "kind": "front"
+     }
+    ],
+    "signals": [],
+    "same_gtin_registrations": 0,
+    "existing_product_id": null,
+    "created_at": "2026-12-09T09:30:00+09:00",
+    "gtin": "8808888999900",
+    "extracted": {
+     "gtin": "8808888999900"
+    }
+   }
+  ]
+ },
+ "admin.claim.list": {
+  "spec_version": "0.2",
+  "items": [
+   {
+    "claim_id": "clm_VITAMINNEW01",
+    "status": "pending",
+    "seller": {
+     "seller_id": "slr_NEWSHOP0001",
+     "name": "새로 온 생활용품점",
+     "trust": {
+      "on_time_ship_rate": 0.9,
+      "return_rate": 0.03,
+      "dispute_rate": 0.0,
+      "orders_counted": 31
+     },
+     "joined_at": "2026-11-27T11:00:00+09:00",
+     "status": "active"
+    },
+    "product": {
+     "product_id": "prd_VITAMIND0001",
+     "title": "예시 비타민D 1000IU 90정",
+     "category": "health/supplement/vitamin",
+     "gtins": [
+      "8801111222233"
+     ]
+    },
+    "terms": {
+     "item": {
+      "amount": 14900,
+      "currency": "KRW"
+     },
+     "shipping": {
+      "amount": 0,
+      "currency": "KRW"
+     },
+     "total": {
+      "amount": 14900,
+      "currency": "KRW"
+     },
+     "stock": 20,
+     "ship_days": [
+      1,
+      2
+     ]
+    },
+    "documents": [
+     {
+      "kind": "business_registration",
+      "ref": "doc_BIZREG00001"
+     },
+     {
+      "kind": "health_food_sales_permit",
+      "ref": "doc_HFPERMIT001"
+     }
+    ],
+    "competing_offers": [
+     {
+      "offer_id": "off_VITAMINPRX01",
+      "product_id": "prd_VITAMIND0001",
+      "fulfillment_type": "proxy",
+      "merchant_of_record": "gateway",
+      "price": {
+       "item": {
+        "amount": 15800,
+        "currency": "KRW"
+       },
+       "shipping": {
+        "amount": 3000,
+        "currency": "KRW"
+       },
+       "total": {
+        "amount": 18800,
+        "currency": "KRW"
+       }
+      },
+      "delivery_estimate": {
+       "earliest": "2026-12-12",
+       "latest": "2026-12-14",
+       "ship_to_region": "KR"
+      },
+      "stock": {
+       "status": "unknown",
+       "checked_at": "2026-12-09T09:00:00+09:00"
+      },
+      "status": "active"
+     }
+    ],
+    "submitted_at": "2026-12-09T07:00:00+09:00",
+    "decided_at": null,
+    "decided_by": null,
+    "offer_id": null,
+    "note": null
+   }
+  ]
+ },
+ "admin.abuse.list": {
+  "spec_version": "0.2",
+  "items": [
+   {
+    "case_id": "case_SHAREDDEV01",
+    "device_id": "dev_SHAREDDEV01",
+    "users": [
+     {
+      "user_id": "usr_FARMACCT001",
+      "display": "의심 계정 1",
+      "status": "active",
+      "device_id": "dev_SHAREDDEV01",
+      "registrations": 1,
+      "approved": 1
+     },
+     {
+      "user_id": "usr_FARMACCT002",
+      "display": "의심 계정 2",
+      "status": "active",
+      "device_id": "dev_SHAREDDEV01",
+      "registrations": 1,
+      "approved": 0
+     },
+     {
+      "user_id": "usr_FARMACCT003",
+      "display": "의심 계정 3",
+      "status": "active",
+      "device_id": "dev_SHAREDDEV01",
+      "registrations": 1,
+      "approved": 0
+     }
+    ],
+    "signals": [
+     {
+      "code": "duplicate_photo",
+      "label": "다른 계정이 쓴 사진"
+     },
+     {
+      "code": "gtin_burst",
+      "label": "같은 상품을 짧은 시간에 여러 계정이 등록"
+     },
+     {
+      "code": "shared_device",
+      "label": "한 기기에서 여러 계정"
+     }
+    ],
+    "registrations": [
+     {
+      "registration_id": "reg_BY3B0AEPZ7FCNRXJ",
+      "status": "approved",
+      "user": {
+       "user_id": "usr_FARMACCT001",
+       "display": "의심 계정 1",
+       "status": "active",
+       "device_id": "dev_SHAREDDEV01"
+      },
+      "images": [
+       {
+        "upload_ref": "upl_FARMPHOTO01",
+        "kind": "front"
+       }
+      ],
+      "signals": [
+       "shared_device"
+      ],
+      "same_gtin_registrations": 2,
+      "existing_product_id": "prd_K5G91FVHAZ4DTESD",
+      "created_at": "2026-12-09T08:00:00+09:00",
+      "gtin": "8807777888899",
+      "extracted": {
+       "gtin": "8807777888899",
+       "title": "예시 마스크팩 10매",
+       "brand": "예시 브랜드",
+       "category": {
+        "internal": "beauty/skincare/mask",
+        "confidence": 0.93
+       },
+       "attributes": {
+        "count": {
+         "value": 10,
+         "unit": "매",
+         "source": "barcode_db",
+         "verified": true
+        }
+       }
+      },
+      "product_id": "prd_K5G91FVHAZ4DTESD"
+     },
+     {
+      "registration_id": "reg_JQWE7533WA99J0SY",
+      "status": "rejected",
+      "user": {
+       "user_id": "usr_FARMACCT002",
+       "display": "의심 계정 2",
+       "status": "active",
+       "device_id": "dev_SHAREDDEV01"
+      },
+      "images": [
+       {
+        "upload_ref": "upl_FARMPHOTO01",
+        "kind": "front"
+       }
+      ],
+      "signals": [
+       "duplicate_photo",
+       "shared_device"
+      ],
+      "same_gtin_registrations": 2,
+      "existing_product_id": "prd_K5G91FVHAZ4DTESD",
+      "created_at": "2026-12-09T08:10:00+09:00",
+      "gtin": "8807777888899",
+      "rejection_reason": "duplicate_photo"
+     },
+     {
+      "registration_id": "reg_N99YK3CV33TACG48",
+      "status": "pending_review",
+      "user": {
+       "user_id": "usr_FARMACCT003",
+       "display": "의심 계정 3",
+       "status": "active",
+       "device_id": "dev_SHAREDDEV01"
+      },
+      "images": [
+       {
+        "upload_ref": "upl_FARMPHOTO03",
+        "kind": "front"
+       }
+      ],
+      "signals": [
+       "gtin_burst",
+       "shared_device"
+      ],
+      "same_gtin_registrations": 2,
+      "existing_product_id": "prd_K5G91FVHAZ4DTESD",
+      "created_at": "2026-12-09T08:20:00+09:00",
+      "gtin": "8807777888899",
+      "extracted": {
+       "gtin": "8807777888899",
+       "title": "예시 마스크팩 10매",
+       "brand": "예시 브랜드",
+       "category": {
+        "internal": "beauty/skincare/mask",
+        "confidence": 0.93
+       }
+      }
+     }
+    ],
+    "rewards": [
+     {
+      "entry_id": "rwd_MQTGQQ8P0C14VWA0",
+      "user_id": "usr_FARMACCT001",
+      "type": "first_registration",
+      "amount": {
+       "amount": 150,
+       "currency": "KRW"
+      },
+      "status": "pending",
+      "product_id": "prd_K5G91FVHAZ4DTESD",
+      "available_at": "2026-12-16T11:00:00+09:00"
+     }
+    ],
+    "pending_reward": {
+     "amount": 150,
+     "currency": "KRW"
+    },
+    "resolved": false
+   }
+  ]
+ },
+ "admin.dispute.list": {
+  "spec_version": "0.2",
+  "items": [
+   {
+    "order": {
+     "order_id": "ord_DISPUTE00001",
+     "hold_id": "hld_SCENARIO0001",
+     "status": "disputed",
+     "merchant_of_record": "seller",
+     "fulfillment_type": "partner",
+     "total": {
+      "amount": 18900,
+      "currency": "KRW"
+     },
+     "fee_policy_version": "2026.12.demo",
+     "channel": "mcp",
+     "created_at": "2026-12-05T11:00:00+09:00",
+     "events": [
+      {
+       "status": "created",
+       "at": "2026-12-05T11:00:00+09:00"
+      },
+      {
+       "status": "paid",
+       "at": "2026-12-05T11:00:00+09:00",
+       "note": "PG 에스크로 예치"
+      },
+      {
+       "status": "shipped",
+       "at": "2026-12-06T11:00:00+09:00",
+       "note": "송장 등록"
+      },
+      {
+       "status": "delivered",
+       "at": "2026-12-07T11:00:00+09:00",
+       "note": "택배사 배송 완료"
+      },
+      {
+       "status": "disputed",
+       "at": "2026-12-08T11:00:00+09:00",
+       "note": "반품 요청: 용기가 깨져서 왔어요 (사진 첨부)"
+      }
+     ],
+     "tracking": {
+      "carrier": "예시택배",
+      "tracking_number": "123456789012"
+     }
+    },
+    "product_title": "예시 브랜드 수분 크림 50ml",
+    "agent_id": "agt_OTHERAGENT1",
+    "seller": {
+     "seller_id": "slr_BEAUTYSHOP01",
+     "name": "예시 화장품 상점"
+    },
+    "dispute_reason": "반품 요청: 용기가 깨져서 왔어요 (사진 첨부)"
+   }
+  ]
+ },
+ "admin.policy.list": {
+  "spec_version": "0.2",
+  "items": [
+   {
+    "version": "2026.12.r2",
+    "effective_from": "2026-12-15T00:00:00+09:00",
+    "status": "pending_approval",
+    "proposed_by": "opr_BOB0000001",
+    "proposed_at": "2026-12-09T11:00:00+09:00",
+    "decided_by": null,
+    "decided_at": null,
+    "note": "모두의 AI 확산 대비 등록 리워드 상향 시험",
+    "changes": [
+     {
+      "path": "operational.reward.first_registration.amount",
+      "before": 150,
+      "after": 200
+     },
+     {
+      "path": "rules[platform_fee#10].rate_bps",
+      "before": 100,
+      "after": 120
+     }
+    ]
+   },
+   {
+    "version": "2026.12.demo",
+    "effective_from": "2026-12-01T00:00:00+09:00",
+    "status": "active",
+    "proposed_by": "demo",
+    "proposed_at": "2026-12-09T11:00:00+09:00",
+    "decided_by": "demo",
+    "decided_at": "2026-12-09T11:00:00+09:00",
+    "note": null,
+    "changes": []
+   }
+  ]
+ },
+ "admin.block.list": {
+  "spec_version": "0.2",
+  "items": [
+   {
+    "block_id": "blk_R27JAST9SZV7YZTT",
+    "target_type": "agent",
+    "target_id": "agt_SPAMAGENT01",
+    "reason": "홀드 대비 주문 비율 0.2% (홀드 남용)",
+    "created_by": "opr_ALICE00001",
+    "created_at": "2026-12-09T11:00:00+09:00",
+    "suspended_offers": [],
+    "lifted_at": "2026-12-09T11:00:00+09:00",
+    "lifted_by": "opr_ALICE00001",
+    "lift_reason": "에이전트 운영사 소명 확인"
+   },
+   {
+    "block_id": "blk_HQ3BX1DM96KX531W",
+    "target_type": "offer",
+    "target_id": "off_HUMIDGADGET1",
+    "reason": "가품 신고 2건, 판매자 소명 대기",
+    "created_by": "opr_ALICE00001",
+    "created_at": "2026-12-09T11:00:00+09:00",
+    "suspended_offers": [
+     "off_HUMIDGADGET1"
+    ],
+    "lifted_at": null,
+    "lifted_by": null,
+    "lift_reason": null,
+    "released_holds": 0
+   }
+  ]
+ },
+ "admin.audit.list": {
+  "spec_version": "0.2",
+  "items": [
+   {
+    "audit_id": "aud_3NDG9MQCESVE0AJZ",
+    "at": "2026-12-09T11:00:00+09:00",
+    "operator_id": "opr_BOB0000001",
+    "operator_name": "운영자 B",
+    "action": "policy.propose",
+    "target_type": "policy",
+    "target_id": "2026.12.r2",
+    "reason": "모두의 AI 확산 대비 등록 리워드 상향 시험",
+    "detail": {
+     "effective_from": "2026-12-15T00:00:00+09:00"
+    }
+   },
+   {
+    "audit_id": "aud_W2C0KVT51FZ57BDX",
+    "at": "2026-12-09T11:00:00+09:00",
+    "operator_id": "opr_ALICE00001",
+    "operator_name": "운영자 A",
+    "action": "block.lift",
+    "target_type": "agent",
+    "target_id": "agt_SPAMAGENT01",
+    "reason": "에이전트 운영사 소명 확인",
+    "detail": {}
+   },
+   {
+    "audit_id": "aud_QZTY64R3S25FA16X",
+    "at": "2026-12-09T11:00:00+09:00",
+    "operator_id": "opr_ALICE00001",
+    "operator_name": "운영자 A",
+    "action": "block.create",
+    "target_type": "offer",
+    "target_id": "off_HUMIDGADGET1",
+    "reason": "가품 신고 2건, 판매자 소명 대기",
+    "detail": {}
+   },
+   {
+    "audit_id": "aud_PAAYR73DR85YYZGR",
+    "at": "2026-12-09T11:00:00+09:00",
+    "operator_id": "opr_ALICE00001",
+    "operator_name": "운영자 A",
+    "action": "block.create",
+    "target_type": "agent",
+    "target_id": "agt_SPAMAGENT01",
+    "reason": "홀드 대비 주문 비율 0.2% (홀드 남용)",
+    "detail": {}
+   }
+  ]
+ },
+ "admin.policy.get:2026.12.demo": {
+  "spec_version": "0.2",
+  "item": {
+   "version": "2026.12.demo",
+   "effective_from": "2026-12-01T00:00:00+09:00",
+   "status": "active",
+   "proposed_by": "demo",
+   "proposed_at": "2026-12-09T11:00:00+09:00",
+   "decided_by": "demo",
+   "decided_at": "2026-12-09T11:00:00+09:00",
+   "note": null,
+   "changes": []
+  },
+  "policy": {
+   "version": "2026.12.demo",
+   "effective_from": "2026-12-01T00:00:00+09:00",
+   "approved_by": "demo",
+   "rules": [
+    {
+     "type": "platform_fee",
+     "enabled": true,
+     "priority": 10,
+     "rate_bps": 100
+    },
+    {
+     "type": "platform_fee",
+     "enabled": true,
+     "priority": 20,
+     "rate_bps": 0,
+     "conditions": {
+      "new_seller_days": 90
+     }
+    },
+    {
+     "type": "payment_fee",
+     "enabled": false,
+     "priority": 10,
+     "rate_bps": 100
+    },
+    {
+     "type": "reward_fund",
+     "enabled": true,
+     "priority": 10,
+     "rate_bps": 20
+    },
+    {
+     "type": "proxy_cost_cap",
+     "enabled": true,
+     "priority": 10,
+     "fixed": {
+      "amount": 3000,
+      "currency": "KRW"
+     }
+    }
+   ],
+   "operational": {
+    "hold_ttl_seconds": 900,
+    "auto_confirm_days": 7,
+    "max_active_holds_per_agent": 5,
+    "reward": {
+     "first_registration": {
+      "amount": 150,
+      "currency": "KRW"
+     },
+     "first_order_bonus": {
+      "amount": 500,
+      "currency": "KRW"
+     },
+     "daily_registration_limit": 20,
+     "claim_bonus": {
+      "amount": 300,
+      "currency": "KRW"
+     },
+     "pending_days": 7
+    },
+    "category_auto_approve_confidence": 0.85,
+    "idempotency_ttl_hours": 24,
+    "abuse": {
+     "gtin_burst_users": 3,
+     "gtin_burst_window_hours": 24,
+     "shared_device_accounts": 3
+    },
+    "claim_review_categories": [
+     "health"
+    ]
+   }
+  }
+ },
+ "admin.policy.get:2026.12.r2": {
+  "spec_version": "0.2",
+  "item": {
+   "version": "2026.12.r2",
+   "effective_from": "2026-12-15T00:00:00+09:00",
+   "status": "pending_approval",
+   "proposed_by": "opr_BOB0000001",
+   "proposed_at": "2026-12-09T11:00:00+09:00",
+   "decided_by": null,
+   "decided_at": null,
+   "note": "모두의 AI 확산 대비 등록 리워드 상향 시험",
+   "changes": [
+    {
+     "path": "operational.reward.first_registration.amount",
+     "before": 150,
+     "after": 200
+    },
+    {
+     "path": "rules[platform_fee#10].rate_bps",
+     "before": 100,
+     "after": 120
+    }
+   ]
+  },
+  "policy": {
+   "version": "2026.12.r2",
+   "effective_from": "2026-12-15T00:00:00+09:00",
+   "rules": [
+    {
+     "type": "platform_fee",
+     "enabled": true,
+     "priority": 10,
+     "rate_bps": 120
+    },
+    {
+     "type": "platform_fee",
+     "enabled": true,
+     "priority": 20,
+     "rate_bps": 0,
+     "conditions": {
+      "new_seller_days": 90
+     }
+    },
+    {
+     "type": "payment_fee",
+     "enabled": false,
+     "priority": 10,
+     "rate_bps": 100
+    },
+    {
+     "type": "reward_fund",
+     "enabled": true,
+     "priority": 10,
+     "rate_bps": 20
+    },
+    {
+     "type": "proxy_cost_cap",
+     "enabled": true,
+     "priority": 10,
+     "fixed": {
+      "amount": 3000,
+      "currency": "KRW"
+     }
+    }
+   ],
+   "operational": {
+    "hold_ttl_seconds": 900,
+    "auto_confirm_days": 7,
+    "max_active_holds_per_agent": 5,
+    "reward": {
+     "first_registration": {
+      "amount": 200,
+      "currency": "KRW"
+     },
+     "first_order_bonus": {
+      "amount": 500,
+      "currency": "KRW"
+     },
+     "daily_registration_limit": 20,
+     "claim_bonus": {
+      "amount": 300,
+      "currency": "KRW"
+     },
+     "pending_days": 7
+    },
+    "category_auto_approve_confidence": 0.85,
+    "idempotency_ttl_hours": 24,
+    "abuse": {
+     "gtin_burst_users": 3,
+     "gtin_burst_window_hours": 24,
+     "shared_device_accounts": 3
+    },
+    "claim_review_categories": [
+     "health"
+    ]
+   }
+  }
+ }
+}
