@@ -1,0 +1,21 @@
+name: aip_user_app
+description: 사용자 앱 프로토타입 (사진 등록, 리워드, 비서 권한). 스펙 v0.2 목업 API.
+publish_to: none
+version: 0.1.0+1
+
+environment:
+  sdk: ">=3.5.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  image_picker: ^1.1.2
+  crypto: ^3.0.5
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+
+flutter:
+  uses-material-design: true
