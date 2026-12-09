@@ -9,8 +9,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          # PR 병합 참조 대신 PR 헤드 커밋을 받는다 (병합 참조 조회 실패 회피)
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          # 이 저장소는 SHA-256 객체 형식이라 checkout이 64자리 커밋 ID를
+          # 인식하지 못한다. 커밋 ID 대신 브랜치 이름으로 받는다.
+          ref: ${{ github.head_ref || github.ref_name }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
