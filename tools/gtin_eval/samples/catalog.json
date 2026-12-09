@@ -1,0 +1,82 @@
+{
+ "8801000000012": {
+  "title": "예시 수분 크림 50ml",
+  "brand": "예시 브랜드",
+  "category": {
+   "internal": "beauty/skincare/cream",
+   "confidence": 0.95
+  }
+ },
+ "8801000000029": {
+  "title": "예시 약산성 샴푸 1L",
+  "brand": "예시 브랜드",
+  "category": {
+   "internal": "beauty/hair/shampoo",
+   "confidence": 0.95
+  }
+ },
+ "8801000000036": {
+  "title": "예시 핸드크림 50ml",
+  "brand": "예시 브랜드",
+  "category": {
+   "internal": "beauty/body/handcream",
+   "confidence": 0.95
+  }
+ },
+ "8801000000043": {
+  "title": "예시 마스크팩 10매",
+  "brand": "예시 브랜드",
+  "category": {
+   "internal": "beauty/skincare/mask",
+   "confidence": 0.95
+  }
+ },
+ "8802000000019": {
+  "title": "예시 주방세제 1L",
+  "brand": "예시 리빙",
+  "category": {
+   "internal": "household/kitchen/detergent",
+   "confidence": 0.95
+  }
+ },
+ "8802000000026": {
+  "title": "예시 섬유유연제 2L",
+  "brand": "예시 리빙",
+  "category": {
+   "internal": "household/laundry/softener",
+   "confidence": 0.95
+  }
+ },
+ "8803000000016": {
+  "title": "예시 비타민D 1000IU 90정",
+  "brand": "예시 헬스",
+  "category": {
+   "internal": "health/supplement/vitamin",
+   "confidence": 0.95
+  }
+ },
+ "8803000000023": {
+  "title": "예시 유산균 30포",
+  "brand": "예시 헬스",
+  "category": {
+   "internal": "health/supplement/probiotics",
+   "confidence": 0.95
+  }
+ },
+ "8803000000030": {
+  "title": "예시 오메가3 60캡슐",
+  "brand": "예시 헬스",
+  "category": {
+   "internal": "health/supplement/omega3",
+   "confidence": 0.95
+  }
+ },
+ "8804000000013": {
+  "title": "예시 가습기 3L",
+  "brand": "예시 가전",
+  "category": {
+   "internal": "appliance/air/humidifier",
+   "confidence": 0.95
+  }
+ }
+}

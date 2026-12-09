@@ -42,6 +42,27 @@ jobs:
         working-directory: demo/mcp-server
         run: python walkthrough.py
 
+  gtin-eval:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Clone
+        env:
+          TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+        run: git clone --depth 1 --branch "$BRANCH" "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" .
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pytest
+      - name: Tests
+        run: pytest -q tools/gtin_eval/tests
+      - name: Report on the synthetic set (barcode DB path)
+        run: python tools/gtin_eval/gtin_eval.py --manifest tools/gtin_eval/samples/demo-set.jsonl --recognizer lookup:tools/gtin_eval/samples/catalog.json --out gtin-report
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gtin-eval-report
+          path: gtin-report
+
   user-app-flutter:
     runs-on: ubuntu-latest
     defaults:

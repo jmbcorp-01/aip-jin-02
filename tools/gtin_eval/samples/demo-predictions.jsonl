@@ -1,0 +1,60 @@
+{"sample_id": "s_101_0", "gtin": "8801000000012", "category": {"internal": "beauty/skincare/lotion", "confidence": 0.63}, "title": "예시 수분 크림 50ml", "brand": "예시 브랜드"}
+{"sample_id": "s_101_1", "gtin": "8801000000012", "category": {"internal": "beauty/skincare/lotion", "confidence": 0.88}, "title": "예시 수분 크림 50ml", "brand": "예시 브랜드"}
+{"sample_id": "s_101_2", "gtin": "8801000000012", "category": {"internal": "beauty/skincare/cream", "confidence": 0.88}, "title": "예시 수분 크림 50ml", "brand": "예시 브랜드"}
+{"sample_id": "s_101_3", "gtin": "8801000000012", "category": {"internal": "beauty/skincare/cream", "confidence": 0.9}, "title": "예시 수분 크림 50ml", "brand": "예시 브랜드"}
+{"sample_id": "s_101_4", "gtin": "8801000000012", "category": {"internal": "beauty/skincare/cream", "confidence": 0.89}, "title": "예시 수분 크림 50ml", "brand": "예시 브랜드"}
+{"sample_id": "s_102_0", "gtin": "8801000000029", "category": {"internal": "beauty/hair/shampoo", "confidence": 0.98}, "title": "예시 약산성 샴푸 1L", "brand": "예시 브랜드"}
+{"sample_id": "s_102_1", "gtin": "8801000000029", "category": {"internal": "beauty/hair/shampoo", "confidence": 0.96}, "title": "예시 약산성 샴푸 1L", "brand": "예시 브랜드"}
+{"sample_id": "s_102_2", "gtin": "8801000000029", "category": {"internal": "beauty/hair/shampoo", "confidence": 0.88}, "title": "예시 약산성 샴푸 1L", "brand": "예시 브랜드"}
+{"sample_id": "s_102_3", "gtin": "8801000000029", "category": {"internal": "beauty/hair/shampoo", "confidence": 0.98}, "title": "예시 약산성 샴푸 1L", "brand": "예시 브랜드"}
+{"sample_id": "s_102_4", "gtin": null, "category": {"internal": "beauty/hair/shampoo", "confidence": 0.85}, "title": "예시 약산성 샴푸 1L", "brand": "예시 브랜드"}
+{"sample_id": "s_103_0", "gtin": "8801000000036", "category": {"internal": "beauty/body/handcream", "confidence": 0.91}, "title": "예시 핸드크림 50ml", "brand": "예시 브랜드"}
+{"sample_id": "s_103_1", "gtin": "8801000000036", "category": {"internal": "beauty/body/handcream", "confidence": 0.97}, "title": "예시 핸드크림 50ml", "brand": "예시 브랜드"}
+{"sample_id": "s_103_2", "gtin": "8801000000036", "category": {"internal": "beauty/body/handcream", "confidence": 0.92}, "title": "예시 핸드크림 50ml", "brand": "예시 브랜드"}
+{"sample_id": "s_103_3", "gtin": "8801000000036", "category": {"internal": "beauty/body/handcream", "confidence": 0.87}, "title": "예시 핸드크림 50ml", "brand": "예시 브랜드"}
+{"sample_id": "s_103_4", "gtin": "8801000000036", "category": {"internal": "beauty/body/handcream", "confidence": 0.81}, "title": "예시 핸드크림 50ml", "brand": "예시 브랜드"}
+{"sample_id": "s_104_0", "gtin": "8801000000043", "category": {"internal": "beauty/skincare/mask", "confidence": 0.76}, "title": "예시 마스크팩 10매", "brand": "예시 브랜드"}
+{"sample_id": "s_104_1", "gtin": "8801000000043", "category": {"internal": "beauty/skincare/mask", "confidence": 0.89}, "title": "예시 마스크팩 10매", "brand": "예시 브랜드"}
+{"sample_id": "s_104_2", "gtin": "8801000000043", "category": {"internal": "beauty/skincare/mask", "confidence": 0.87}, "title": "예시 마스크팩 10매", "brand": "예시 브랜드"}
+{"sample_id": "s_104_3", "gtin": "8801000000043", "category": {"internal": "beauty/skincare/mask", "confidence": 0.87}, "title": "예시 마스크팩 10매", "brand": "예시 브랜드"}
+{"sample_id": "s_104_4", "gtin": "8801000000043", "category": {"internal": "beauty/skincare/mask", "confidence": 0.95}, "title": "예시 마스크팩 10매", "brand": "예시 브랜드"}
+{"sample_id": "s_201_0", "gtin": "8802000000019", "category": {"internal": "household/kitchen/detergent", "confidence": 0.72}, "title": "예시 주방세제 1L", "brand": "예시 리빙"}
+{"sample_id": "s_201_1", "gtin": "8802000000019", "category": {"internal": "household/kitchen/detergent", "confidence": 0.84}, "title": "예시 주방세제 1L", "brand": "예시 리빙"}
+{"sample_id": "s_201_2", "gtin": "8802000000019", "category": {"internal": "household/kitchen/detergent", "confidence": 0.93}, "title": "예시 주방세제 1L", "brand": "예시 리빙"}
+{"sample_id": "s_201_3", "gtin": "8802000000019", "category": {"internal": "household/kitchen/detergent", "confidence": 0.92}, "title": "예시 주방세제 1L", "brand": "예시 리빙"}
+{"sample_id": "s_201_4", "gtin": "8802000000019", "category": {"internal": "household/kitchen/detergent", "confidence": 0.96}, "title": "예시 주방세제 1L", "brand": "예시 리빙"}
+{"sample_id": "s_202_0", "gtin": null, "category": {"internal": "household/laundry/softener", "confidence": 0.91}, "title": "예시 섬유유연제 2L", "brand": "예시 리빙"}
+{"sample_id": "s_202_1", "gtin": "8802000000026", "category": {"internal": "household/laundry/softener", "confidence": 0.88}, "title": "예시 섬유유연제 2L", "brand": "예시 리빙"}
+{"sample_id": "s_202_2", "gtin": "8802000000026", "category": {"internal": "household/laundry/softener", "confidence": 0.96}, "title": "예시 섬유유연제 2L", "brand": "예시 리빙"}
+{"sample_id": "s_202_3", "gtin": "8802000000026", "category": {"internal": "household/laundry/softener", "confidence": 0.91}, "title": "예시 섬유유연제 2L", "brand": "예시 리빙"}
+{"sample_id": "s_202_4", "gtin": "8802000000026", "category": {"internal": "household/laundry/softener", "confidence": 0.88}, "title": "예시 섬유유연제 2L", "brand": "예시 리빙"}
+{"sample_id": "s_203_0", "gtin": "8802000000033", "category": {"internal": "household/paper/wetwipe", "confidence": 0.96}, "title": "예시 물티슈 100매", "brand": "예시 리빙"}
+{"sample_id": "s_203_1", "gtin": "8802000000033", "category": {"internal": "household/paper/wetwipe", "confidence": 0.94}, "title": "예시 물티슈 100매", "brand": "예시 리빙"}
+{"sample_id": "s_203_2", "gtin": null, "category": {"internal": "household/paper/wetwipe", "confidence": 0.81}, "title": "예시 물티슈 100매", "brand": "예시 리빙"}
+{"sample_id": "s_203_3", "gtin": "8802000000033", "category": {"internal": "household/paper/wetwipe", "confidence": 0.82}, "title": "예시 물티슈 100매", "brand": "예시 리빙"}
+{"sample_id": "s_203_4", "gtin": "8802000000033", "category": {"internal": "household/paper/wetwipe", "confidence": 0.87}, "title": "예시 물티슈 100매", "brand": "예시 리빙"}
+{"sample_id": "s_301_0", "gtin": "8803000000016", "category": {"internal": "health/supplement/mineral", "confidence": 0.65}, "title": "예시 비타민D 1000IU 90정", "brand": "예시 헬스"}
+{"sample_id": "s_301_1", "gtin": "8803000000016", "category": {"internal": "health/supplement/vitamin", "confidence": 0.95}, "title": "예시 비타민D 1000IU 90정", "brand": "예시 헬스"}
+{"sample_id": "s_301_2", "gtin": "8803000000016", "category": {"internal": "health/supplement/vitamin", "confidence": 0.88}, "title": "예시 비타민D 1000IU 90정", "brand": "예시 헬스"}
+{"sample_id": "s_301_3", "gtin": "8803000000016", "category": {"internal": "health/supplement/vitamin", "confidence": 0.71}, "title": "예시 비타민D 1000IU 90정", "brand": "예시 헬스"}
+{"sample_id": "s_301_4", "gtin": "8803000000016", "category": {"internal": "health/supplement/vitamin", "confidence": 0.89}, "title": "예시 비타민D 1000IU 90정", "brand": "예시 헬스"}
+{"sample_id": "s_302_0", "gtin": "8803000000023", "category": {"internal": "health/supplement/probiotics", "confidence": 0.89}, "title": "예시 유산균 30포", "brand": "예시 헬스"}
+{"sample_id": "s_302_1", "gtin": "8803000000026", "category": {"internal": "health/supplement/probiotics", "confidence": 0.95}, "title": "예시 유산균 30포", "brand": "예시 헬스"}
+{"sample_id": "s_302_2", "gtin": "8803000000023", "category": {"internal": "health/supplement/probiotics", "confidence": 0.93}, "title": "예시 유산균 30포", "brand": "예시 헬스"}
+{"sample_id": "s_302_3", "gtin": "8803000000023", "category": {"internal": "health/supplement/probiotics", "confidence": 0.86}, "title": "예시 유산균 30포", "brand": "예시 헬스"}
+{"sample_id": "s_302_4", "gtin": "8803000000023", "category": {"internal": "health/supplement/probiotics", "confidence": 0.93}, "title": "예시 유산균 30포", "brand": "예시 헬스"}
+{"sample_id": "s_303_0", "gtin": "8803000000030", "category": {"internal": "health/supplement/omega3", "confidence": 0.91}, "title": "예시 오메가3 60캡슐", "brand": "예시 헬스"}
+{"sample_id": "s_303_1", "gtin": "8803000000030", "category": {"internal": "health/supplement/omega3", "confidence": 0.88}, "title": "예시 오메가3 60캡슐", "brand": "예시 헬스"}
+{"sample_id": "s_303_2", "gtin": "8803000000030", "category": {"internal": "health/supplement/omega3", "confidence": 0.89}, "title": "예시 오메가3 60캡슐", "brand": "예시 헬스"}
+{"sample_id": "s_303_3", "gtin": "8803000000030", "category": {"internal": "health/supplement/vitamin", "confidence": 0.82}, "title": "예시 오메가3 60캡슐", "brand": "예시 헬스"}
+{"sample_id": "s_303_4", "gtin": "8803000000030", "category": {"internal": "health/supplement/omega3", "confidence": 0.91}, "title": "예시 오메가3 60캡슐", "brand": "예시 헬스"}
+{"sample_id": "s_401_0", "gtin": "8804000000013", "category": {"internal": "appliance/air/humidifier", "confidence": 0.89}, "title": "예시 가습기 3L", "brand": "예시 가전"}
+{"sample_id": "s_401_1", "gtin": "8804000000013", "category": {"internal": "appliance/air/humidifier", "confidence": 0.82}, "title": "예시 가습기 3L", "brand": "예시 가전"}
+{"sample_id": "s_401_2", "gtin": null, "category": {"internal": "appliance/air/humidifier", "confidence": 0.71}, "title": "예시 가습기 3L", "brand": "예시 가전"}
+{"sample_id": "s_401_3", "gtin": null, "category": {"internal": "appliance/air/humidifier", "confidence": 0.98}, "title": "예시 가습기 3L", "brand": "예시 가전"}
+{"sample_id": "s_401_4", "gtin": "8804000000013", "category": {"internal": "appliance/air/humidifier", "confidence": 0.88}, "title": "예시 가습기 3L", "brand": "예시 가전"}
+{"sample_id": "s_402_0", "gtin": "8804000000020", "category": {"internal": "beauty/oral/toothbrush", "confidence": 0.58}, "title": "예시 전동칫솔 리필모 4개", "brand": "예시 가전"}
+{"sample_id": "s_402_1", "gtin": "8804000000020", "category": {"internal": "appliance/oral/refill", "confidence": 0.99}, "title": "예시 전동칫솔 리필모 4개", "brand": "예시 가전"}
+{"sample_id": "s_402_2", "gtin": "8804000000020", "category": {"internal": "appliance/oral/refill", "confidence": 0.93}, "title": "예시 전동칫솔 리필모 4개", "brand": "예시 가전"}
+{"sample_id": "s_402_3", "gtin": null, "category": {"internal": "appliance/oral/refill", "confidence": 0.97}, "title": "예시 전동칫솔 리필모 4개", "brand": "예시 가전"}
+{"sample_id": "s_402_4", "gtin": "8804000000020", "category": {"internal": "appliance/oral/refill", "confidence": 0.88}, "title": "예시 전동칫솔 리필모 4개", "brand": "예시 가전"}
