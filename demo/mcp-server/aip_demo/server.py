@@ -242,10 +242,17 @@ def main() -> None:
     import argparse
 
     parser = argparse.ArgumentParser(description="AIP 게이트웨이 MCP 데모 서버")
-    parser.add_argument("--transport", choices=["stdio", "streamable-http"], default="stdio")
+    parser.add_argument("--transport", choices=["stdio", "streamable-http", "rpc-http"], default="stdio",
+                        help="rpc-http: 사용자 앱용 JSON-RPC POST /rpc (aip_demo/rpc_http.py)")
     parser.add_argument("--no-demo-controls", action="store_true",
                         help="데모 전용 도구(demo_*)를 숨기고 스펙의 에이전트 도구 13개만 노출")
     args = parser.parse_args()
+    if args.transport == "rpc-http":
+        import uvicorn
+
+        from .rpc_http import build_app
+        uvicorn.run(build_app(), host=os.environ.get("HOST", "127.0.0.1"), port=int(os.environ.get("PORT", "8080")))
+        return
     server = build_server(demo_controls=not args.no_demo_controls)
     if args.transport == "streamable-http":
         server.run("streamable-http", host=os.environ.get("HOST", "127.0.0.1"),

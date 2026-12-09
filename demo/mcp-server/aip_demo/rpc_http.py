@@ -1,0 +1,157 @@
+"""HTTP JSON-RPC 바인딩: 사용자 앱이 부르는 `POST /rpc` (스펙 v0.2 "사용자 앱 메서드").
+
+MCP 바인딩(server.py)과 같은 게이트웨이를 쓰고, 메서드 이름은 스펙 그대로(`registration.create` 등)입니다.
+데모라 사용자는 한 명(seed.USER_ID)이고 토큰 검사는 하지 않습니다. 실제 서비스에서는 사용자 본인 토큰이 필요합니다.
+`demo.*` 메서드는 운영자·판매자·에이전트 동작을 흉내 내는 데모 전용입니다.
+
+실행: python -m aip_demo --transport rpc-http   (기본 127.0.0.1:8080, HOST·PORT 환경 변수로 변경)
+"""
+from __future__ import annotations
+
+import json
+import uuid
+from typing import Any, Callable
+
+from starlette.applications import Starlette
+from starlette.middleware import Middleware
+from starlette.middleware.cors import CORSMiddleware
+from starlette.requests import Request
+from starlette.responses import JSONResponse
+from starlette.routing import Route
+
+from .gateway import Gateway, GatewayError, invalid
+
+Params = dict[str, Any]
+
+
+def _key() -> str:
+    return f"demo-{uuid.uuid4().hex[:16]}"
+
+
+def _first_product_needing(gw: Gateway, kind: str) -> str:
+    """이 사용자가 최초 등록자인 상품 중 아직 kind 리워드가 없는 것."""
+    have = {e["product_id"] for e in gw.rewards if e["type"] == kind}
+    for r in sorted(gw.registrations.values(), key=lambda r: r["created_at"]):
+        if r["user_id"] == gw.user_id and r.get("is_first_registrant") and r["product_id"] not in have:
+            return r["product_id"]
+    raise invalid("처음 등록해 승인된 상품 중 대상이 없습니다.")
+
+
+def _demo_review(gw: Gateway, p: Params) -> dict:
+    rid = p.get("registration_id") or next(
+        (r["registration_id"] for r in sorted(gw.registrations.values(), key=lambda r: r["created_at"])
+         if r["user_id"] == gw.user_id and r["status"] == "pending_review"), None)
+    if not rid:
+        raise invalid("검수 대기 중인 등록이 없습니다.")
+    return {"registration": gw.review_registration_demo(rid, p.get("approve", True), p.get("title"), p.get("category"))}
+
+
+def _demo_seller_claim(gw: Gateway, p: Params) -> dict:
+    pid = p.get("product_id") or _first_product_needing(gw, "claim_bonus")
+    return {"offer": gw.seller_claim_demo(pid, p.get("seller_id", "slr_NEWSHOP0001"), p.get("item_price", 12000),
+                                          p.get("shipping", 0), p.get("stock", 10))}
+
+
+def _demo_first_order(gw: Gateway, p: Params) -> dict:
+    """판매 조건이 걸린 상품을 에이전트가 처음 사서 확정까지 (first_order_bonus)."""
+    pid = p.get("product_id") or _first_product_needing(gw, "first_order_bonus")
+    offer = next((o for o in gw.offers.values() if o.product_id == pid and o.fulfillment_type == "partner"), None)
+    if not offer:
+        gw.seller_claim_demo(pid, "slr_NEWSHOP0001", 12000, 0, 10)
+        offer = next(o for o in gw.offers.values() if o.product_id == pid and o.fulfillment_type == "partner")
+    hold = gw.hold_create(offer.offer_id, 1, _key())["hold"]
+    conf = gw.mandate_request_confirmation(hold["hold_id"], "데모 첫 거래", _key())["confirmation"]
+    gw.confirmation_respond(conf["confirmation_id"], True, _key())
+    order = gw.order_create(hold["hold_id"], "addr_DEMOHOME01", "pm_DEMOCARD01", _key(),
+                            confirmation_id=conf["confirmation_id"])["order"]
+    for step in (gw.ship_demo, gw.deliver_demo):
+        step(order["order_id"])
+    return gw.order_confirm_purchase(order["order_id"], _key())
+
+
+def _demo_agent_asks(gw: Gateway, p: Params) -> dict:
+    """에이전트가 한도를 넘는 구매를 잡고 사용자 앱에 확인을 요청한다."""
+    hold = gw.hold_create(p.get("offer_id", "off_CREAMBEAUTY1"), p.get("quantity", 3), _key())["hold"]
+    msg = p.get("message", "지난번과 같은 크림이에요. 3개 묶음이 하나씩 사는 것보다 싸서 3개로 골랐어요.")
+    return gw.mandate_request_confirmation(hold["hold_id"], msg, _key())
+
+
+METHODS: dict[str, Callable[[Gateway, Params], dict]] = {
+    # 사용자 앱 메서드 (spec/v0.2/methods.md)
+    "registration.create": lambda gw, p: gw.registration_create(
+        p["images"], p["idempotency_key"], p.get("barcode"), p.get("repurchase_intent")),
+    "registration.addPhotos": lambda gw, p: gw.registration_add_photos(
+        p["registration_id"], p["images"], p["idempotency_key"], p.get("barcode")),
+    "registration.get": lambda gw, p: gw.registration_get(p["registration_id"]),
+    "registration.list": lambda gw, p: gw.registration_list(p.get("status")),
+    "reward.ledger": lambda gw, p: gw.reward_ledger(),
+    "reorder.list": lambda gw, p: gw.reorder_list(p.get("due_within_days")),
+    "reorder.setAuto": lambda gw, p: gw.reorder_set_auto(p["product_id"], p["auto_order"], p.get("cycle_days")),
+    "mandate.get": lambda gw, p: gw.mandate_get(p.get("agent_id", gw.agent_id)),
+    "mandate.update": lambda gw, p: gw.mandate_update(
+        p.get("agent_id", gw.agent_id), p["idempotency_key"], p.get("per_order"), p.get("monthly"),
+        p.get("allowed_categories"), p.get("expires_at"), p.get("first_purchase_from_seller_requires_confirmation")),
+    "mandate.revoke": lambda gw, p: gw.mandate_revoke(p.get("agent_id", gw.agent_id)),
+    "confirmation.list": lambda gw, p: gw.confirmation_list(),
+    "confirmation.respond": lambda gw, p: gw.confirmation_respond(
+        p["confirmation_id"], p["approve"], p["idempotency_key"]),
+    "order.confirmPurchase": lambda gw, p: gw.order_confirm_purchase(p["order_id"], p["idempotency_key"]),
+    # 데모 전용
+    "demo.reviewRegistration": _demo_review,
+    "demo.sellerClaim": _demo_seller_claim,
+    "demo.firstOrder": _demo_first_order,
+    "demo.agentAsksConfirmation": _demo_agent_asks,
+    "demo.advanceTime": lambda gw, p: gw.advance_time_demo(int(p["seconds"])),
+    "demo.policy": lambda gw, p: {"policy": gw.current_policy()},
+}
+
+
+def _error(id_: Any, code: int, message: str, data: dict | None = None) -> dict:
+    err: dict[str, Any] = {"code": code, "message": message}
+    if data is not None:
+        err["data"] = data
+    return {"jsonrpc": "2.0", "id": id_, "error": err}
+
+
+def handle(gw: Gateway, msg: Any) -> dict:
+    """JSON-RPC 요청 하나를 처리해 응답 객체를 돌려준다."""
+    if not isinstance(msg, dict) or msg.get("jsonrpc") != "2.0" or not isinstance(msg.get("method"), str):
+        return _error(msg.get("id") if isinstance(msg, dict) else None, -32600, "Invalid Request")
+    id_ = msg.get("id")
+    fn = METHODS.get(msg["method"])
+    if fn is None:
+        return _error(id_, -32601, "Method not found")
+    params = msg.get("params") or {}
+    if not isinstance(params, dict):
+        return _error(id_, -32602, "INVALID_REQUEST",
+                      {"reason": "INVALID_REQUEST", "retryable": False, "message": "params는 객체여야 합니다."})
+    try:
+        return {"jsonrpc": "2.0", "id": id_, "result": fn(gw, params)}
+    except GatewayError as e:
+        return {"jsonrpc": "2.0", "id": id_, "error": e.to_jsonrpc()}
+    except (KeyError, TypeError) as e:
+        return _error(id_, -32602, "INVALID_REQUEST",
+                      {"reason": "INVALID_REQUEST", "retryable": False, "message": f"필수 입력이 없거나 형식이 틀립니다: {e}"})
+
+
+def build_app(gw: Gateway | None = None) -> Starlette:
+    gw = gw or Gateway()
+
+    async def rpc(request: Request) -> JSONResponse:
+        try:
+            msg = json.loads(await request.body())
+        except (ValueError, UnicodeDecodeError):
+            return JSONResponse(_error(None, -32700, "Parse error"))
+        if isinstance(msg, list):  # 배치
+            return JSONResponse([handle(gw, m) for m in msg] if msg else _error(None, -32600, "Invalid Request"))
+        return JSONResponse(handle(gw, msg))
+
+    async def health(_: Request) -> JSONResponse:
+        return JSONResponse({"ok": True, "methods": sorted(METHODS)})
+
+    # 앱(웹 빌드 포함)이 다른 주소에서 부르므로 데모에서는 모든 출처를 허용한다.
+    return Starlette(
+        routes=[Route("/rpc", rpc, methods=["POST"]), Route("/", health, methods=["GET"])],
+        middleware=[Middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["POST", "GET"],
+                               allow_headers=["content-type", "authorization"])],
+    )

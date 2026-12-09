@@ -1,0 +1,147 @@
+import 'dart:convert';
+
+import 'package:aip_user_app/api/aip_api.dart';
+import 'package:aip_user_app/api/mock_gateway.dart';
+import 'package:aip_user_app/api/rpc_gateway.dart';
+import 'package:aip_user_app/main.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+
+PhotoInput photo(String fp, {String kind = 'front'}) => PhotoInput(kind: kind, fingerprint: fp);
+
+void main() {
+  group('MockGateway (데모 서버와 같은 판정)', () {
+    late MockGateway g;
+    var n = 0;
+    setUp(() {
+      g = MockGateway()..verifyAccount('01012345678');
+    });
+
+    Future<Json> create(String? barcode, {String intent = 'yes'}) async =>
+        (await g.registrationCreate(images: [photo('fp${n++}')], barcode: barcode, repurchaseIntent: intent, idempotencyKey: newIdempotencyKey()))['registration'] as Json;
+
+    test('새 상품은 승인, 최초 등록 리워드 대기', () async {
+      final r = await create('8804444555566');
+      expect(r['status'], 'approved');
+      expect(r['is_first_registrant'], true);
+      expect(r['reward'], {'status': 'pending', 'amount': {'amount': 150, 'currency': 'KRW'}});
+      final l = await g.rewardLedger();
+      expect(l['spec_version'], '0.2');
+      expect(l['pending']['amount'], 150);
+      expect(((await g.reorderList())['items'] as List).first['cycle_days'], 45);
+    });
+
+    test('바코드가 없으면 needs_photo, 바코드를 더하면 승인', () async {
+      final r = await create(null, intent: 'no');
+      expect(r['status'], 'needs_photo');
+      expect(r['requested_photos'], ['barcode']);
+      final r2 = (await g.registrationAddPhotos(registrationId: r['registration_id'] as String, images: [photo('bc', kind: 'barcode')], barcode: '8805555666677', idempotencyKey: newIdempotencyKey()))['registration'] as Json;
+      expect(r2['status'], 'approved');
+    });
+
+    test('신뢰도 미달은 검수, 기준을 낮추면 자동 승인', () async {
+      expect((await create('8806666777788'))['status'], 'pending_review');
+      expect(await g.demoReview(), contains('검수 승인'));
+      final g2 = MockGateway()..verifyAccount('01012345678');
+      g2.setPolicyNumber('category_auto_approve_confidence', 0.6);
+      final r = (await g2.registrationCreate(images: [photo('x')], barcode: '8806666777788', repurchaseIntent: 'yes', idempotencyKey: 'k1'))['registration'] as Json;
+      expect(r['status'], 'approved');
+    });
+
+    test('이미 있는 상품은 리워드 없음, 같은 상품 재등록은 오류', () async {
+      final r = await create('8802222333344');
+      expect(r['status'], 'approved');
+      expect(r['is_first_registrant'], false);
+      expect(r['reward'], {'status': 'none'});
+      await expectLater(create('8802222333344'), throwsA(isA<RpcError>().having((e) => e.reason, 'reason', 'ALREADY_REGISTERED')));
+    });
+
+    test('같은 사진은 duplicate_photo로 거절', () async {
+      await g.registrationCreate(images: [photo('same')], barcode: '8801111111111', repurchaseIntent: 'no', idempotencyKey: 'a');
+      final r = (await g.registrationCreate(images: [photo('same')], barcode: '8802222222222', repurchaseIntent: 'no', idempotencyKey: 'b'))['registration'] as Json;
+      expect(r['status'], 'rejected');
+      expect(r['rejection_reason'], 'duplicate_photo');
+    });
+
+    test('하루 한도를 넘으면 REGISTRATION_LIMIT_EXCEEDED', () async {
+      g.setPolicyNumber('reward.daily_registration_limit', 1);
+      await create('8804444555566');
+      await expectLater(create('8802222333344'), throwsA(isA<RpcError>().having((e) => e.reason, 'reason', 'REGISTRATION_LIMIT_EXCEEDED')));
+    });
+
+    test('분할 지급: 대기 기간이 지나면 granted', () async {
+      await create('8804444555566');
+      await g.demoSellerClaim();
+      await g.demoFirstOrder();
+      await g.demoAdvanceDays(7);
+      final l = await g.rewardLedger();
+      expect(l['balance']['amount'], 950);
+      expect(l['pending']['amount'], 0);
+    });
+
+    test('같은 멱등 키는 같은 응답', () async {
+      final a = await g.registrationCreate(images: [photo('k')], barcode: '8804444555566', repurchaseIntent: 'yes', idempotencyKey: 'same-key');
+      final b = await g.registrationCreate(images: [photo('k')], barcode: '8804444555566', repurchaseIntent: 'yes', idempotencyKey: 'same-key');
+      expect(b, a);
+    });
+
+    test('비서 확인 요청과 한도 변경', () async {
+      await g.demoAgentAsks();
+      final c = ((await g.confirmationList())['confirmations'] as List).single as Json;
+      final res = await g.confirmationRespond(confirmationId: c['confirmation_id'] as String, approve: false, idempotencyKey: 'c1');
+      expect(res['confirmation']['status'], 'rejected');
+      expect((await g.confirmationList())['confirmations'], isEmpty);
+      final m = (await g.mandateUpdate(perOrder: 70000, idempotencyKey: 'm1'))['mandate'] as Json;
+      expect(m['per_order'], {'amount': 70000, 'currency': 'KRW'});
+      expect((await g.mandateRevoke())['mandate']['status'], 'revoked');
+    });
+  });
+
+  group('RpcGateway (JSON-RPC POST /rpc)', () {
+    test('요청 모양과 응답 봉투, 오류 변환', () async {
+      final seen = <Json>[];
+      final client = MockClient((req) async {
+        final body = jsonDecode(req.body) as Json;
+        seen.add(body);
+        final Json reply = switch (body['method']) {
+          'registration.create' => {'result': {'spec_version': '0.2', 'registration': {'registration_id': 'reg_X', 'status': 'approved'}}},
+          'demo.policy' => {'result': {'policy': {'operational': defaultPolicy()}}},
+          _ => {'error': {'code': -32000, 'message': 'ALREADY_REGISTERED', 'data': {'reason': 'ALREADY_REGISTERED', 'retryable': false, 'message': '이미 등록한 상품입니다.'}}},
+        };
+        return http.Response(jsonEncode({'jsonrpc': '2.0', 'id': body['id'], ...reply}), 200, headers: {'content-type': 'application/json; charset=utf-8'});
+      });
+      final g = RpcGateway(Uri.parse('http://test/rpc'), client: client);
+      await g.init();
+      expect(g.rewardAmount('first_registration'), 150);
+      final r = await g.registrationCreate(images: [photo('abc')], barcode: '8804444555566', repurchaseIntent: 'yes', idempotencyKey: 'key-0001');
+      expect(r['registration']['status'], 'approved');
+      final sent = seen.last;
+      expect(sent['jsonrpc'], '2.0');
+      expect(sent['method'], 'registration.create');
+      expect(sent['params']['barcode'], '8804444555566');
+      expect(sent['params']['images'][0]['kind'], 'front');
+      expect(sent['params']['idempotency_key'], 'key-0001');
+      await expectLater(g.rewardLedger(), throwsA(isA<RpcError>().having((e) => e.reason, 'reason', 'ALREADY_REGISTERED')));
+    });
+
+    test('서버에 못 붙으면 NETWORK', () async {
+      final g = RpcGateway(Uri.parse('http://test/rpc'), client: MockClient((_) async => throw Exception('down')));
+      await expectLater(g.reorderList(), throwsA(isA<RpcError>().having((e) => e.reason, 'reason', 'NETWORK')));
+    });
+  });
+
+  testWidgets('시작 → 인증 → 홈', (tester) async {
+    gateway = MockGateway();
+    await tester.pumpWidget(const AipApp());
+    expect(find.text('시작하기'), findsOneWidget);
+    await tester.tap(find.text('시작하기'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), '01012345678');
+    await tester.tap(find.text('인증하기'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('제품 찍고'), findsOneWidget);
+    expect(find.byType(NavigationBar), findsOneWidget);
+  });
+}
