@@ -107,10 +107,11 @@ curl -s localhost:8080/admin/rpc -H 'Authorization: Bearer demo-op-alice' \
   -d '{"jsonrpc":"2.0","id":1,"method":"admin.dashboard"}'
 ```
 
-- 데모 운영자: `demo-op-alice`(reviewer, trust_safety, policy_admin), `demo-op-bob`(reviewer, policy_admin), `demo-op-viewer`(조회만)
+- 데모 운영자: `demo-op-alice`(reviewer, trust_safety, policy_admin, proxy_ops), `demo-op-bob`(reviewer, policy_admin, proxy_ops), `demo-op-viewer`(조회만)
 - 서버가 뜰 때 운영 시나리오(`seed.SCENARIO_*`)를 깔아 둡니다: 한 기기 세 계정의 같은 상품 등록, 바코드 DB에 없는 상품 등록,
-  건강식품 판매 신청(Claim 심사), 깨진 크림 반품 요청(분쟁). 에이전트 데모 흐름에는 영향이 없습니다.
+  건강식품 판매 신청(Claim 심사), 깨진 크림 반품 요청(분쟁), 대행 구매를 기다리는 비타민D 역주문과 판매처 3곳의 확인 가격. 에이전트 데모 흐름에는 영향이 없습니다.
 - 등록 때 어뷰징 신호(중복 사진, 단시간 다계정, 한 기기 다계정)를 붙이고, 판매 조건 신청은 정책의 `claim_review_categories`면 심사로 보냅니다.
+- 역주문 대행 구매(`admin.proxy.*`, [spec/v0.2/proxy.md](../../spec/v0.2/proxy.md)): 운영자가 주문을 맡고 판매처에서 직접 산 뒤 금액·주문 번호·영수증을 기록합니다. 판매처 가격 자동 수집과 자동 주문은 없습니다.
 
 ## 판매자 콘솔용 HTTP JSON-RPC
 

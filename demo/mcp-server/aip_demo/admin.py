@@ -11,6 +11,7 @@ from datetime import datetime
 from typing import Any, Callable
 
 from . import schemas, seed
+from .proxy import ProxyOps
 from .gateway import SPEC_VERSION, Gateway, GatewayError, invalid, money, new_id, not_found, ts
 
 # 메서드 → 필요한 역할 (None = 로그인한 운영자 누구나 조회 가능)
@@ -33,6 +34,14 @@ ROLES: dict[str, str | None] = {
     "admin.block.create": "trust_safety",
     "admin.block.lift": "trust_safety",
     "admin.audit.list": None,
+    "admin.proxy.queue": None,
+    "admin.proxy.assign": "proxy_ops",
+    "admin.proxy.purchase": "proxy_ops",
+    "admin.proxy.cancel": "proxy_ops",
+    "admin.proxy.ship": "proxy_ops",
+    "admin.proxy.stores": None,
+    "admin.proxy.source.upsert": "proxy_ops",
+    "admin.proxy.store.update": "proxy_ops",
 }
 
 REJECTION_REASONS = {"not_a_product", "duplicate_photo", "prohibited_category", "fraud_suspected", "unreadable"}
@@ -44,7 +53,7 @@ SIGNAL_LABELS = {
 }
 
 
-class Admin:
+class Admin(ProxyOps):
     """운영자 한 명의 세션. 운영자 정보는 전송 계층이 토큰으로 찾아 넘긴다."""
 
     def __init__(self, gw: Gateway, operator: dict):
@@ -101,6 +110,8 @@ class Admin:
                 "policies_pending": sum(m["status"] == "pending_approval" for m in gw.policy_meta.values()),
                 "blocks_active": sum(b["lifted_at"] is None for b in gw.blocks),
                 "rewards_pending": sum(e["status"] == "pending" for e in gw.rewards),
+                "proxy_queue": sum(o.status == "proxy_queued" for o in gw.orders.values()),
+                "proxy_overdue": sum(v["overdue"] for v in self.m_proxy_queue()["items"]),
             },
             policy={"version": p["version"], "effective_from": p["effective_from"]},
         )

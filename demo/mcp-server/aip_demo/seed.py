@@ -192,12 +192,12 @@ USERS = {
 }
 
 # 관제 운영자. 실서비스는 사내 SSO 토큰이고, 데모는 고정 토큰이다.
-# 역할: reviewer(검수·Claim·분쟁), trust_safety(어뷰징·긴급 차단), policy_admin(정책 제안·승인)
+# 역할: reviewer(검수·Claim·분쟁), trust_safety(어뷰징·긴급 차단), policy_admin(정책 제안·승인), proxy_ops(역주문 대행 구매)
 OPERATORS = {
     "demo-op-alice": {"operator_id": "opr_ALICE00001", "name": "운영자 A",
-                      "roles": ["reviewer", "trust_safety", "policy_admin"]},
+                      "roles": ["reviewer", "trust_safety", "policy_admin", "proxy_ops"]},
     "demo-op-bob": {"operator_id": "opr_BOB0000001", "name": "운영자 B",
-                    "roles": ["reviewer", "policy_admin"]},
+                    "roles": ["reviewer", "policy_admin", "proxy_ops"]},
     "demo-op-viewer": {"operator_id": "opr_VIEWER0001", "name": "조회 전용", "roles": []},
 }
 
@@ -240,3 +240,36 @@ SELLER_KEYS = {
     "demo-seller-beauty": "slr_BEAUTYSHOP01",
     "demo-seller-gadget": "slr_GADGETMALL01",
 }
+
+# ---------------------------------------------------------------- 역주문 (대행 구매)
+
+# 가입하지 않은 판매처. 운영팀이 사람 손으로 확인한 가격만 기록한다 (긁어 오기·자동 주문 없음).
+PROXY_STORES = [
+    {"store_id": "pxs_HEALTHMART01", "name": "예시 건강마트 온라인", "url": "https://healthmart.example",
+     "contact": "고객센터 1588-0000", "lead_status": "new"},
+    {"store_id": "pxs_PHARMMALL001", "name": "예시 약국몰", "url": "https://pharm.example",
+     "contact": "입점 문의 partner@pharm.example", "lead_status": "contacted"},
+    {"store_id": "pxs_LIVINGSHOP01", "name": "예시 생활마켓", "url": "https://living.example",
+     "contact": "", "lead_status": "new"},
+]
+
+# 판매처 × 상품 가격 확인 기록. hours_ago = 운영팀이 마지막으로 확인한 시각.
+PROXY_SOURCES = [
+    {"source_id": "pxp_VITHEALTH01", "store_id": "pxs_HEALTHMART01", "product_id": "prd_VITAMIND0001",
+     "item": 15800, "shipping": 3000, "hours_ago": 2},
+    {"source_id": "pxp_VITPHARM001", "store_id": "pxs_PHARMMALL001", "product_id": "prd_VITAMIND0001",
+     "item": 16900, "shipping": 0, "hours_ago": 30},
+    {"source_id": "pxp_CREAMLIV001", "store_id": "pxs_LIVINGSHOP01", "product_id": "prd_CREAM0000001",
+     "item": 19500, "shipping": 3000, "hours_ago": 5},
+    {"source_id": "pxp_SHAMPLIV001", "store_id": "pxs_LIVINGSHOP01", "product_id": "prd_SHAMPOO00001",
+     "item": 13900, "shipping": 3000, "hours_ago": 5},
+]
+
+# 역주문 시나리오: 대행 구매 대기 1건, 지난주에 대신 사서 정산까지 끝난 1건 (판매처 가입 유도 실적).
+SCENARIO_PROXY_ORDERS = [
+    {"order_id": "ord_PROXYQUEUE01", "agent_id": "agt_OTHERAGENT1", "offer_id": "off_VITAMINPRX01",
+     "quantity": 1, "hours_ago": 3},
+    {"order_id": "ord_PROXYDONE001", "agent_id": "agt_OTHERAGENT1", "offer_id": "off_VITAMINPRX01",
+     "quantity": 1, "hours_ago": 24 * 9, "purchased": {"source_id": "pxp_VITHEALTH01", "actual_cost": 19300,
+                                                       "external_order_ref": "HM-20261130-1182"}},
+]

@@ -31,3 +31,14 @@ MCP 데모 서버를 만들며 찾은 빈 곳과, 사용자 앱이 쓸 메서드
 | 추가 | `seller.catalog.lookup`(바코드로 상품·실수요·시장 조회), `seller.offer.setStatus`, `seller.offer.list`, `seller.settlement.list` |
 | 명확화 | 판매자의 상품 등록 요청은 관제 검수를 거치고 보유자 수·리워드에 넣지 않음 |
 | 명확화 | 판매자가 반품을 거절하면 관제 분쟁에서 운영팀이 중재 |
+
+## 역주문 운영 추가 (v0.2 안에서)
+
+| 구분 | 내용 |
+| --- | --- |
+| 추가 | 관제 메서드 `admin.proxy.*` 8개와 역할 `proxy_ops` ([proxy.md](proxy.md)) |
+| 추가 | 정책 설정값 `operational.proxy.purchase_sla_hours`, `operational.proxy.source_stale_hours` |
+| 추가 | 대시보드 `counts.proxy_queue`, `counts.proxy_overdue` |
+| 명확화 | 역주문 차액은 손실이 아니라 판매자 확보 비용(`acquisition_cost`). 한도를 넘으면 사지 않음 (`PRICE_CHANGED`) |
+| 명확화 | 판매처 가격 확인과 주문은 운영자가 직접 함. 스크래핑·자동 주문 없음 |
+

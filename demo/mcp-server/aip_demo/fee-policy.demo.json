@@ -69,6 +69,10 @@
     },
     "claim_review_categories": [
       "health"
-    ]
+    ],
+    "proxy": {
+      "purchase_sla_hours": 24,
+      "source_stale_hours": 24
+    }
   }
 }

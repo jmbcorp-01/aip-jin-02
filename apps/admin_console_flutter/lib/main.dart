@@ -11,6 +11,7 @@ import 'screens/claims.dart';
 import 'screens/dashboard.dart';
 import 'screens/disputes.dart';
 import 'screens/policy.dart';
+import 'screens/proxy.dart';
 import 'screens/review.dart';
 import 'ui/kit.dart';
 
@@ -53,7 +54,7 @@ class _AdminConsoleAppState extends State<AdminConsoleApp> {
 
 // ------------------------------------------------------------------ 로그인
 
-const demoOperators = {'demo-op-alice': '운영자 A (검수·어뷰징·정책)', 'demo-op-bob': '운영자 B (검수·정책)', 'demo-op-viewer': '조회 전용'};
+const demoOperators = {'demo-op-alice': '운영자 A (검수·어뷰징·정책·역주문)', 'demo-op-bob': '운영자 B (검수·정책·역주문)', 'demo-op-viewer': '조회 전용'};
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key, required this.onLogin});
@@ -105,7 +106,7 @@ class _LoginPageState extends State<LoginPage> {
                 children: [
                   const Text('관제 콘솔', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
                   const SizedBox(height: 4),
-                  const Text('검수, Claim 심사, 어뷰징, 분쟁, 정책, 긴급 차단', style: TextStyle(color: Palette.mute)),
+                  const Text('검수, Claim 심사, 어뷰징, 분쟁, 역주문, 정책, 긴급 차단', style: TextStyle(color: Palette.mute)),
                   const SizedBox(height: 24),
                   TextField(
                     controller: url,
@@ -148,7 +149,7 @@ class Shell extends StatefulWidget {
   State<Shell> createState() => _ShellState();
 }
 
-enum Area { dashboard, review, claims, abuse, disputes, policy, blocks, audit }
+enum Area { dashboard, review, claims, abuse, disputes, proxy, policy, blocks, audit }
 
 const tabMeta = {
   Area.dashboard: ('대시보드', Icons.space_dashboard_outlined),
@@ -156,6 +157,7 @@ const tabMeta = {
   Area.claims: ('Claim 심사', Icons.storefront_outlined),
   Area.abuse: ('리워드 어뷰징', Icons.gpp_maybe_outlined),
   Area.disputes: ('분쟁', Icons.balance_outlined),
+  Area.proxy: ('역주문', Icons.shopping_bag_outlined),
   Area.policy: ('정책 버전', Icons.tune),
   Area.blocks: ('긴급 차단', Icons.block),
   Area.audit: ('감사 로그', Icons.history),
@@ -173,6 +175,7 @@ class _ShellState extends State<Shell> {
       Area.claims => ClaimsPage(api: api),
       Area.abuse => AbusePage(api: api),
       Area.disputes => DisputesPage(api: api),
+      Area.proxy => ProxyPage(api: api),
       Area.policy => PolicyPage(api: api),
       Area.blocks => BlocksPage(api: api),
       Area.audit => AuditPage(api: api),

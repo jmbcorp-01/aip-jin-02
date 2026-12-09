@@ -49,8 +49,8 @@ paid ─▶ proxy_queued ─▶ proxy_purchased ─▶ shipped ...
               └──(판매처 품절·가격 변동)──▶ cancelled ─▶ refunded
 ```
 
-- `proxy_queued`: 운영팀 대행 주문 대기. 초기에는 사람이 판매처에 주문합니다.
-- 손실 = 판매처에 실제로 낸 금액(배송비 포함) − 고객이 낸 총액. 손실이 정책의 `proxy_cost_cap` 이내면 게이트웨이가 부담하고, 넘으면 취소·환불합니다 (v0.2 명확화).
+- `proxy_queued`: 운영팀 대행 주문 대기. 운영자가 판매처에서 직접 주문합니다 (자동 주문 없음, [proxy.md](proxy.md)).
+- 차액 = 판매처에 실제로 낸 금액(배송비 포함) − 고객이 낸 총액. 차액이 정책의 `proxy_cost_cap` 이내면 게이트웨이가 부담해 판매자 확보 비용(`acquisition_cost`)으로 집계하고, 넘으면 사지 않고 다른 판매처를 찾거나 취소·환불합니다.
 - 역주문 주문의 판매 주체(`merchant_of_record`)는 게이트웨이입니다.
 
 ## 판매 조건 (Offer)

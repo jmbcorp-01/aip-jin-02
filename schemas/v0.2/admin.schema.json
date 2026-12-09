@@ -721,7 +721,8 @@
                 "enum": [
                   "reviewer",
                   "trust_safety",
-                  "policy_admin"
+                  "policy_admin",
+                  "proxy_ops"
                 ]
               }
             }
@@ -755,7 +756,9 @@
             "disputes_open",
             "policies_pending",
             "blocks_active",
-            "rewards_pending"
+            "rewards_pending",
+            "proxy_queue",
+            "proxy_overdue"
           ],
           "properties": {
             "review_queue": {
@@ -783,6 +786,14 @@
               "minimum": 0
             },
             "rewards_pending": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "proxy_queue": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "proxy_overdue": {
               "type": "integer",
               "minimum": 0
             }
@@ -1093,6 +1104,413 @@
           "items": {
             "$ref": "#/$defs/audit_entry"
           }
+        }
+      },
+      "additionalProperties": false
+    },
+    "proxy_source": {
+      "type": "object",
+      "required": [
+        "source_id",
+        "store_id",
+        "store_name",
+        "product_id",
+        "product_title",
+        "item",
+        "shipping",
+        "available",
+        "checked_at",
+        "checked_by",
+        "stale"
+      ],
+      "properties": {
+        "source_id": {
+          "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/id"
+        },
+        "store_id": {
+          "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/id"
+        },
+        "store_name": {
+          "type": "string"
+        },
+        "product_id": {
+          "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/id"
+        },
+        "product_title": {
+          "type": "string"
+        },
+        "item": {
+          "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/money"
+        },
+        "shipping": {
+          "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/money"
+        },
+        "available": {
+          "type": "boolean"
+        },
+        "checked_at": {
+          "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/timestamp"
+        },
+        "checked_by": {
+          "type": "string"
+        },
+        "stale": {
+          "type": "boolean"
+        },
+        "expected_cost": {
+          "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/money"
+        },
+        "expected_gap": {
+          "type": "integer",
+          "description": "예상 구매비 - 고객 결제액 (+면 게이트웨이 부담)"
+        },
+        "within_cap": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "proxy_order": {
+      "type": "object",
+      "required": [
+        "order",
+        "product_title",
+        "quantity",
+        "paid_at",
+        "purchase_due",
+        "overdue",
+        "cost_cap",
+        "assigned_to",
+        "candidates"
+      ],
+      "properties": {
+        "order": {
+          "$ref": "https://schemas.aip.invalid/v0.2/order.schema.json"
+        },
+        "product_title": {
+          "type": "string"
+        },
+        "quantity": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "paid_at": {
+          "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/timestamp"
+        },
+        "purchase_due": {
+          "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/timestamp"
+        },
+        "overdue": {
+          "type": "boolean"
+        },
+        "cost_cap": {
+          "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/money"
+        },
+        "assigned_to": {
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "candidates": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/proxy_source"
+          }
+        },
+        "purchase": {
+          "type": "object",
+          "required": [
+            "store_id",
+            "store_name",
+            "source_id",
+            "actual_cost",
+            "external_order_ref",
+            "receipt_ref",
+            "by",
+            "at",
+            "acquisition_cost"
+          ],
+          "properties": {
+            "store_id": {
+              "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/id"
+            },
+            "store_name": {
+              "type": "string"
+            },
+            "source_id": {
+              "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/id"
+            },
+            "actual_cost": {
+              "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/money"
+            },
+            "external_order_ref": {
+              "type": "string"
+            },
+            "receipt_ref": {
+              "type": "string"
+            },
+            "by": {
+              "type": "string"
+            },
+            "at": {
+              "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/timestamp"
+            },
+            "acquisition_cost": {
+              "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/money"
+            }
+          },
+          "additionalProperties": false
+        },
+        "cancel_reason": {
+          "enum": [
+            "out_of_stock",
+            "price_over_cap",
+            "store_unreachable",
+            "other"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "proxy_store": {
+      "type": "object",
+      "required": [
+        "store_id",
+        "name",
+        "url",
+        "contact",
+        "lead_status",
+        "seller_id",
+        "note",
+        "updated_at",
+        "stats",
+        "sources"
+      ],
+      "properties": {
+        "store_id": {
+          "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/id"
+        },
+        "name": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string"
+        },
+        "contact": {
+          "type": "string"
+        },
+        "lead_status": {
+          "enum": [
+            "new",
+            "contacted",
+            "onboarding",
+            "joined",
+            "declined"
+          ]
+        },
+        "seller_id": {
+          "oneOf": [
+            {
+              "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "note": {
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "updated_at": {
+          "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/timestamp"
+        },
+        "stats": {
+          "type": "object",
+          "required": [
+            "proxy_orders",
+            "gmv",
+            "acquisition_cost",
+            "products",
+            "verified_owners"
+          ],
+          "properties": {
+            "proxy_orders": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "gmv": {
+              "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/money"
+            },
+            "acquisition_cost": {
+              "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/money"
+            },
+            "products": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "verified_owners": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "additionalProperties": false
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/proxy_source"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "admin.proxy.queue": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "items",
+        "sla_hours"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/proxy_order"
+          }
+        },
+        "sla_hours": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "admin.proxy.assign": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "item"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "item": {
+          "$ref": "#/$defs/proxy_order"
+        }
+      },
+      "additionalProperties": false
+    },
+    "admin.proxy.purchase": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "item"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "item": {
+          "$ref": "#/$defs/proxy_order"
+        }
+      },
+      "additionalProperties": false
+    },
+    "admin.proxy.cancel": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "item"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "item": {
+          "$ref": "#/$defs/proxy_order"
+        }
+      },
+      "additionalProperties": false
+    },
+    "admin.proxy.ship": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "item"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "item": {
+          "$ref": "#/$defs/proxy_order"
+        }
+      },
+      "additionalProperties": false
+    },
+    "admin.proxy.stores": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "items"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/proxy_store"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "admin.proxy.source.upsert": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "item"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "item": {
+          "$ref": "#/$defs/proxy_source"
+        }
+      },
+      "additionalProperties": false
+    },
+    "admin.proxy.store.update": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "item"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "item": {
+          "$ref": "#/$defs/proxy_store"
         }
       },
       "additionalProperties": false
