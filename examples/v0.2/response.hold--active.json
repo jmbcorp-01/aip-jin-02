@@ -1,0 +1,15 @@
+{
+  "spec_version": "0.2",
+  "hold": {
+    "hold_id": "hld_01JHOLD000001",
+    "offer_id": "off_01JPARTNER0001",
+    "quantity": 1,
+    "status": "active",
+    "price_locked": {
+      "amount": 18900,
+      "currency": "KRW"
+    },
+    "fee_policy_version": "2026.12.1",
+    "expires_at": "2026-12-09T11:35:05+09:00"
+  }
+}

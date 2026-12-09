@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.aip.invalid/v0.2/reward-entry.schema.json",
+  "title": "RewardEntry (리워드 원장 항목)",
+  "type": "object",
+  "required": [
+    "entry_id",
+    "type",
+    "amount",
+    "status",
+    "created_at"
+  ],
+  "properties": {
+    "entry_id": {
+      "$ref": "common.schema.json#/$defs/id"
+    },
+    "type": {
+      "enum": [
+        "first_registration",
+        "claim_bonus",
+        "first_order_bonus",
+        "adjustment"
+      ]
+    },
+    "amount": {
+      "$ref": "common.schema.json#/$defs/money"
+    },
+    "status": {
+      "enum": [
+        "pending",
+        "granted",
+        "revoked"
+      ]
+    },
+    "registration_id": {
+      "$ref": "common.schema.json#/$defs/id"
+    },
+    "product_id": {
+      "$ref": "common.schema.json#/$defs/id"
+    },
+    "available_at": {
+      "$ref": "common.schema.json#/$defs/timestamp",
+      "description": "pending이 granted로 바뀌는 예정 시각"
+    },
+    "created_at": {
+      "$ref": "common.schema.json#/$defs/timestamp"
+    }
+  },
+  "additionalProperties": false
+}

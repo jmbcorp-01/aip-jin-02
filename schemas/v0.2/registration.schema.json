@@ -1,0 +1,200 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.aip.invalid/v0.2/registration.schema.json",
+  "title": "Registration (사용자 상품 등록)",
+  "type": "object",
+  "required": [
+    "registration_id",
+    "status",
+    "images",
+    "created_at",
+    "reward"
+  ],
+  "properties": {
+    "registration_id": {
+      "$ref": "common.schema.json#/$defs/id"
+    },
+    "status": {
+      "enum": [
+        "processing",
+        "needs_photo",
+        "pending_review",
+        "approved",
+        "rejected"
+      ]
+    },
+    "product_id": {
+      "$ref": "common.schema.json#/$defs/id",
+      "description": "승인되면 연결된 카탈로그 상품"
+    },
+    "is_first_registrant": {
+      "type": "boolean",
+      "description": "이 상품(GTIN)을 처음 등록한 사람인지. 최초 등록 리워드 대상"
+    },
+    "images": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 6,
+      "items": {
+        "type": "object",
+        "required": [
+          "upload_ref",
+          "kind"
+        ],
+        "properties": {
+          "upload_ref": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "front",
+              "barcode",
+              "label",
+              "other"
+            ]
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "extracted": {
+      "type": "object",
+      "description": "사진·바코드에서 앱과 서버가 뽑은 값",
+      "properties": {
+        "gtin": {
+          "$ref": "common.schema.json#/$defs/gtin"
+        },
+        "title": {
+          "type": "string"
+        },
+        "brand": {
+          "type": "string"
+        },
+        "category": {
+          "type": "object",
+          "required": [
+            "internal",
+            "confidence"
+          ],
+          "properties": {
+            "internal": {
+              "type": "string"
+            },
+            "confidence": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          },
+          "additionalProperties": false
+        },
+        "attributes": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "common.schema.json#/$defs/attribute"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "requested_photos": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "front",
+          "barcode",
+          "label"
+        ]
+      },
+      "description": "needs_photo일 때 더 필요한 사진"
+    },
+    "rejection_reason": {
+      "enum": [
+        "not_a_product",
+        "duplicate_photo",
+        "prohibited_category",
+        "fraud_suspected",
+        "unreadable"
+      ]
+    },
+    "repurchase_intent": {
+      "enum": [
+        "yes",
+        "no",
+        "unknown"
+      ]
+    },
+    "reward": {
+      "type": "object",
+      "required": [
+        "status"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "none",
+            "pending",
+            "granted",
+            "revoked"
+          ]
+        },
+        "amount": {
+          "$ref": "common.schema.json#/$defs/money"
+        }
+      },
+      "additionalProperties": false
+    },
+    "created_at": {
+      "$ref": "common.schema.json#/$defs/timestamp"
+    },
+    "updated_at": {
+      "$ref": "common.schema.json#/$defs/timestamp"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "approved"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "product_id",
+          "is_first_registrant"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "rejected"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "rejection_reason"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "needs_photo"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "requested_photos"
+        ]
+      }
+    }
+  ],
+  "additionalProperties": false
+}

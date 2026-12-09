@@ -1,0 +1,12 @@
+{
+  "confirmation_id": "cfm_01JCFM000001",
+  "hold_id": "hld_01JHOLD000003",
+  "status": "pending",
+  "message": "미니 가습기 59,000원, 모레 도착. 살까요?",
+  "amount": {
+    "amount": 59000,
+    "currency": "KRW"
+  },
+  "product_title": "예시 미니 가습기 2L",
+  "expires_at": "2026-12-09T12:15:00+09:00"
+}

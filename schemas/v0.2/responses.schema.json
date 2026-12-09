@@ -1,0 +1,283 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.aip.invalid/v0.2/responses.schema.json",
+  "title": "메서드별 응답 봉투",
+  "$defs": {
+    "catalog.search": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "results",
+        "sponsored",
+        "next_cursor"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "results": {
+          "type": "array",
+          "items": {
+            "$ref": "product.schema.json"
+          }
+        },
+        "sponsored": {
+          "type": "array",
+          "items": {
+            "allOf": [
+              {
+                "$ref": "offer.schema.json"
+              },
+              {
+                "required": [
+                  "sponsored"
+                ],
+                "properties": {
+                  "sponsored": {
+                    "const": true
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "next_cursor": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "catalog.get": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "product"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "product": {
+          "$ref": "product.schema.json"
+        }
+      },
+      "additionalProperties": false
+    },
+    "offers.list": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "offers"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "offers": {
+          "type": "array",
+          "items": {
+            "$ref": "offer.schema.json"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "mandate.check": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "mandate"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "mandate": {
+          "$ref": "mandate-check.schema.json"
+        }
+      },
+      "additionalProperties": false
+    },
+    "mandate.confirmation": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "confirmation"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "confirmation": {
+          "$ref": "confirmation.schema.json"
+        }
+      },
+      "additionalProperties": false
+    },
+    "hold": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "hold"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "hold": {
+          "$ref": "hold.schema.json"
+        }
+      },
+      "additionalProperties": false
+    },
+    "order": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "order"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "order": {
+          "$ref": "order.schema.json"
+        }
+      },
+      "additionalProperties": false
+    },
+    "reorder.list": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "items"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "reorder-item.schema.json"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "registration": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "registration"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "registration": {
+          "$ref": "registration.schema.json"
+        }
+      },
+      "additionalProperties": false
+    },
+    "registration.list": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "registrations",
+        "next_cursor"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "registrations": {
+          "type": "array",
+          "items": {
+            "$ref": "registration.schema.json"
+          }
+        },
+        "next_cursor": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "reward.ledger": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "balance",
+        "pending",
+        "entries",
+        "next_cursor"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "balance": {
+          "$ref": "common.schema.json#/$defs/money"
+        },
+        "pending": {
+          "$ref": "common.schema.json#/$defs/money"
+        },
+        "entries": {
+          "type": "array",
+          "items": {
+            "$ref": "reward-entry.schema.json"
+          }
+        },
+        "next_cursor": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "mandate": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "mandate"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "mandate": {
+          "$ref": "mandate.schema.json"
+        }
+      },
+      "additionalProperties": false
+    },
+    "confirmation.list": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "confirmations"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "confirmations": {
+          "type": "array",
+          "items": {
+            "$ref": "confirmation.schema.json"
+          }
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

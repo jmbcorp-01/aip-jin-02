@@ -1,0 +1,49 @@
+{
+  "spec_version": "0.2",
+  "results": [],
+  "sponsored": [
+    {
+      "offer_id": "off_01JPARTNER0001",
+      "product_id": "prd_01JCREAM00001",
+      "fulfillment_type": "partner",
+      "merchant_of_record": "seller",
+      "seller": {
+        "seller_id": "slr_01JSELLER0001",
+        "name": "예시 화장품 상점",
+        "trust": {
+          "on_time_ship_rate": 0.97,
+          "return_rate": 0.02,
+          "dispute_rate": 0.004,
+          "orders_counted": 412
+        }
+      },
+      "price": {
+        "item": {
+          "amount": 18900,
+          "currency": "KRW"
+        },
+        "shipping": {
+          "amount": 0,
+          "currency": "KRW"
+        },
+        "total": {
+          "amount": 18900,
+          "currency": "KRW"
+        }
+      },
+      "delivery_estimate": {
+        "earliest": "2026-12-11",
+        "latest": "2026-12-12",
+        "ship_to_region": "KR-11"
+      },
+      "stock": {
+        "status": "in_stock",
+        "available_quantity": 37,
+        "checked_at": "2026-12-09T11:20:05+09:00"
+      },
+      "sponsored": false,
+      "status": "active"
+    }
+  ],
+  "next_cursor": null
+}

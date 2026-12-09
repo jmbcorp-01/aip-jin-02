@@ -1,0 +1,20 @@
+{
+  "mandate_id": "mdt_01JMANDATE001",
+  "agent_id": "agt_01JAGENT0001",
+  "status": "active",
+  "per_order": {
+    "amount": 50000,
+    "currency": "KRW"
+  },
+  "monthly": {
+    "amount": 300000,
+    "currency": "KRW"
+  },
+  "allowed_categories": [
+    "beauty",
+    "household",
+    "health"
+  ],
+  "first_purchase_from_seller_requires_confirmation": false,
+  "expires_at": "2027-03-09T00:00:00+09:00"
+}

@@ -17,7 +17,7 @@ from pydantic import BaseModel, Field
 from .gateway import Gateway, GatewayError
 
 INSTRUCTIONS = """\
-AIP 에이전트 커머스 게이트웨이 (데모, 스펙 v0.1). 실제 결제·배송은 일어나지 않습니다.
+AIP 에이전트 커머스 게이트웨이 (데모, 스펙 v0.2). 실제 결제·배송은 일어나지 않습니다.
 
 구매 흐름: reorder_list 또는 catalog_search → offers_list로 총액·도착일·재고 확인 시각 비교
 → hold_create(재고·가격 잡기) → mandate_check(확인 필요 여부) → 필요하면 mandate_requestConfirmation
@@ -44,6 +44,11 @@ class SearchFilters(BaseModel):
     brand: str | None = None
     max_total: int | None = Field(None, ge=0, description="대표 판매 조건의 배송비 포함 총액 상한 (원)")
     available_only: bool | None = Field(None, description="지금 살 수 있는 조건이 있는 상품만")
+
+
+class Image(BaseModel):
+    upload_ref: str = Field(description="사진 업로드 참조 (데모에서는 아무 문자열)")
+    kind: Literal["front", "barcode", "label", "other"]
 
 
 def _result(fn: Callable[[], dict]) -> CallToolResult:
@@ -136,9 +141,66 @@ def build_server(gw: Gateway | None = None, demo_controls: bool = True) -> MCPSe
 
     demo = ToolAnnotations(readOnlyHint=False, openWorldHint=False)
 
-    @mcp.tool(annotations=demo, description="[데모 전용: 사용자 앱] 구매 확인 요청에 사용자가 승인 또는 거절합니다. 에이전트는 사용자가 직접 말할 때만 쓰세요.")
-    def demo_user_respond(confirmation_id: str, approve: bool) -> CallToolResult:
-        return _result(lambda: gw.user_respond_demo(confirmation_id, approve))
+    # 사용자 앱 메서드 (스펙 v0.2). 실제로는 사용자 본인 토큰으로만 부른다.
+    # 에이전트는 사용자가 직접 지시할 때만 이 도구들을 써야 한다.
+    app = ToolAnnotations(readOnlyHint=False, openWorldHint=False)
+
+    @mcp.tool(annotations=app, description="[데모: 사용자 앱] 상품 사진(앞면·바코드)과 바코드 번호로 등록. 카테고리는 자동 분류됩니다. 처음 등록한 사람은 리워드를 받습니다. 데모 새 상품 바코드: 8804444555566, 8805555666677, 8806666777788(검수행).")
+    def app_registration_create(images: list[Image], idempotency_key: IdemKey, barcode: str | None = None,
+                                repurchase_intent: Literal["yes", "no", "unknown"] | None = None) -> CallToolResult:
+        imgs = [i.model_dump() for i in images]
+        return _result(lambda: gw.registration_create(imgs, idempotency_key, barcode, repurchase_intent))
+
+    @mcp.tool(annotations=app, description="[데모: 사용자 앱] needs_photo 상태 등록에 사진·바코드 추가.")
+    def app_registration_addPhotos(registration_id: str, images: list[Image], idempotency_key: IdemKey,
+                                   barcode: str | None = None) -> CallToolResult:
+        imgs = [i.model_dump() for i in images]
+        return _result(lambda: gw.registration_add_photos(registration_id, imgs, idempotency_key, barcode))
+
+    @mcp.tool(annotations=READ, description="[데모: 사용자 앱] 내 등록 목록.")
+    def app_registration_list(status: Literal["processing", "needs_photo", "pending_review", "approved", "rejected"] | None = None) -> CallToolResult:
+        return _result(lambda: gw.registration_list(status))
+
+    @mcp.tool(annotations=READ, description="[데모: 사용자 앱] 리워드 잔액·대기액·내역.")
+    def app_reward_ledger() -> CallToolResult:
+        return _result(gw.reward_ledger)
+
+    @mcp.tool(annotations=app, description="[데모: 사용자 앱] 재구매 주기와 '떨어지면 비서가 주문' 설정.")
+    def app_reorder_setAuto(product_id: str, auto_order: bool,
+                            cycle_days: Annotated[int | None, Field(ge=1)] = None) -> CallToolResult:
+        return _result(lambda: gw.reorder_set_auto(product_id, auto_order, cycle_days))
+
+    @mcp.tool(annotations=READ, description="[데모: 사용자 앱] 에이전트에게 준 위임 보기.")
+    def app_mandate_get() -> CallToolResult:
+        return _result(lambda: gw.mandate_get(gw.agent_id))
+
+    @mcp.tool(annotations=app, description="[데모: 사용자 앱] 위임 한도 변경 (원 단위).")
+    def app_mandate_update(idempotency_key: IdemKey, per_order: int | None = None, monthly: int | None = None,
+                           allowed_categories: list[str] | None = None,
+                           first_purchase_from_seller_requires_confirmation: bool | None = None) -> CallToolResult:
+        return _result(lambda: gw.mandate_update(
+            gw.agent_id, idempotency_key, per_order, monthly, allowed_categories, None,
+            first_purchase_from_seller_requires_confirmation))
+
+    @mcp.tool(annotations=READ, description="[데모: 사용자 앱] 대기 중인 구매 확인 요청.")
+    def app_confirmation_list() -> CallToolResult:
+        return _result(gw.confirmation_list)
+
+    @mcp.tool(annotations=app, description="[데모: 사용자 앱] 구매 확인 요청 승인·거절. 에이전트는 사용자가 직접 말할 때만 쓰세요.")
+    def app_confirmation_respond(confirmation_id: str, approve: bool, idempotency_key: IdemKey) -> CallToolResult:
+        return _result(lambda: gw.confirmation_respond(confirmation_id, approve, idempotency_key))
+
+    @mcp.tool(annotations=demo, description="[데모 전용: 운영 검수] pending_review 등록을 승인·거절. 승인 시 title·category(예: health/supplement/probiotics)를 고칠 수 있습니다.")
+    def demo_review_registration(registration_id: str, approve: bool, title: str | None = None,
+                                 category: str | None = None,
+                                 rejection_reason: Literal["not_a_product", "duplicate_photo", "prohibited_category", "fraud_suspected", "unreadable"] = "not_a_product") -> CallToolResult:
+        return _result(lambda: gw.review_registration_demo(registration_id, approve, title, category, rejection_reason))
+
+    @mcp.tool(annotations=demo, description="[데모 전용: 판매자] 등록된 상품에 판매 조건을 겁니다 (Claim). 최초 등록자에게 claim_bonus가 적립됩니다. 판매자: slr_BEAUTYSHOP01, slr_NEWSHOP0001, slr_GADGETMALL01.")
+    def demo_seller_claim(product_id: str, seller_id: str, item_price: Annotated[int, Field(ge=0)],
+                          shipping: Annotated[int, Field(ge=0)] = 0,
+                          stock: Annotated[int, Field(ge=0)] = 10) -> CallToolResult:
+        return _result(lambda: gw.seller_claim_demo(product_id, seller_id, item_price, shipping, stock))
 
     @mcp.tool(annotations=demo, description="[데모 전용: 운영팀] 역주문을 판매처에서 대신 구매한 결과. actual_cost는 판매처에 실제로 낸 금액(배송비 포함)이고, 없으면 판매처 품절로 처리합니다.")
     def demo_proxy_purchase(order_id: str, actual_cost: int | None = None) -> CallToolResult:
@@ -150,7 +212,7 @@ def build_server(gw: Gateway | None = None, demo_controls: bool = True) -> MCPSe
         actions = {
             "ship": lambda: gw.ship_demo(order_id),
             "deliver": lambda: gw.deliver_demo(order_id),
-            "confirm": lambda: gw.user_confirm_demo(order_id),
+            "confirm": lambda: gw.order_confirm_purchase(order_id, f"demo-confirm-{order_id}"),
             "accept_return": lambda: gw.resolve_return_demo(order_id, True),
             "reject_return": lambda: gw.resolve_return_demo(order_id, False),
         }

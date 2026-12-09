@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.aip.invalid/v0.2/mandate-check.schema.json",
+  "title": "MandateCheckResult (확인 없이 살 수 있는 범위)",
+  "type": "object",
+  "required": ["mandate_id", "allowed_without_confirmation", "limits", "expires_at"],
+  "properties": {
+    "mandate_id": { "$ref": "common.schema.json#/$defs/id" },
+    "allowed_without_confirmation": { "type": "boolean" },
+    "reason": { "enum": ["within_limits", "over_per_order_limit", "over_monthly_limit", "category_not_allowed", "first_purchase_from_seller"] },
+    "limits": {
+      "type": "object",
+      "required": ["per_order", "monthly_remaining"],
+      "properties": {
+        "per_order": { "$ref": "common.schema.json#/$defs/money" },
+        "monthly_remaining": { "$ref": "common.schema.json#/$defs/money" },
+        "allowed_categories": { "type": "array", "items": { "type": "string" } }
+      },
+      "additionalProperties": false
+    },
+    "expires_at": { "$ref": "common.schema.json#/$defs/timestamp" }
+  },
+  "additionalProperties": false
+}

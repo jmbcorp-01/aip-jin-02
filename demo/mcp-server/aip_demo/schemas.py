@@ -9,7 +9,7 @@ from jsonschema import Draft202012Validator, FormatChecker
 from referencing import Registry, Resource
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
-SCHEMA_DIR = REPO_ROOT / "schemas" / "v0.1"
+SCHEMA_DIR = REPO_ROOT / "schemas" / "v0.2"
 
 
 @lru_cache(maxsize=1)
@@ -31,6 +31,14 @@ def validator(name: str) -> Draft202012Validator:
 def errors(name: str, obj: dict) -> list[str]:
     """스키마 위반 목록. 비어 있으면 통과."""
     return [f"{list(e.absolute_path)}: {e.message}" for e in validator(name).iter_errors(obj)]
+
+
+def response_errors(envelope: str, obj: dict) -> list[str]:
+    """responses.schema.json의 $defs/<envelope>로 응답 봉투를 검증한다."""
+    schemas, registry = _load()
+    ref = {"$ref": schemas["responses"]["$id"] + "#/$defs/" + envelope}
+    v = Draft202012Validator(ref, registry=registry, format_checker=FormatChecker())
+    return [f"{list(e.absolute_path)}: {e.message}" for e in v.iter_errors(obj)]
 
 
 def check(name: str, obj: dict) -> dict:

@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.aip.invalid/v0.2/order.schema.json",
+  "title": "Order (주문·에스크로)",
+  "type": "object",
+  "required": ["order_id", "hold_id", "status", "merchant_of_record", "fulfillment_type", "total", "fee_policy_version", "created_at", "events"],
+  "properties": {
+    "order_id": { "$ref": "common.schema.json#/$defs/id" },
+    "hold_id": { "$ref": "common.schema.json#/$defs/id" },
+    "status": {
+      "enum": ["created", "failed", "paid", "proxy_queued", "proxy_purchased", "shipped", "delivered", "confirmed", "disputed", "cancelled", "refunded", "settled"]
+    },
+    "merchant_of_record": { "enum": ["seller", "gateway"] },
+    "fulfillment_type": { "enum": ["partner", "proxy"] },
+    "total": { "$ref": "common.schema.json#/$defs/money" },
+    "fee_policy_version": { "type": "string" },
+    "channel": { "$ref": "common.schema.json#/$defs/channel" },
+    "tracking": {
+      "type": "object",
+      "properties": {
+        "carrier": { "type": "string" },
+        "tracking_number": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "auto_confirm_at": { "$ref": "common.schema.json#/$defs/timestamp" },
+    "created_at": { "$ref": "common.schema.json#/$defs/timestamp" },
+    "events": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["status", "at"],
+        "properties": {
+          "status": { "type": "string" },
+          "at": { "$ref": "common.schema.json#/$defs/timestamp" },
+          "note": { "type": "string" }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

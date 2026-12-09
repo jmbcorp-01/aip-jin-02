@@ -1,0 +1,8 @@
+{
+  "reason": "OUT_OF_STOCK",
+  "retryable": false,
+  "message": "선택한 판매 조건의 재고가 없습니다.",
+  "next_actions": [
+    { "type": "choose_alternative", "offer_ids": ["off_01JPROXY00001"] }
+  ]
+}

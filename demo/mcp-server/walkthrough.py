@@ -96,10 +96,11 @@ async def main() -> None:
                    idempotency_key="walk-order-0002")
         cfm, _ = await call(c, "mandate_requestConfirmation", hold_id=hid,
                             message="미니 가습기 59,000원, 모레 도착. 살까요?", idempotency_key="walk-cfm-0002")
-        cid = cfm["confirmation_id"]
-        await call(c, "demo_user_respond", confirmation_id=cid, approve=True)
+        cid = cfm["confirmation"]["confirmation_id"]
+        await call(c, "app_confirmation_respond", confirmation_id=cid, approve=True,
+                   idempotency_key="walk-resp-0002")
         st, _ = await call(c, "mandate_getConfirmation", confirmation_id=cid)
-        say(f"  - 확인 결과: {st['status']}")
+        say(f"  - 확인 결과: {st['confirmation']['status']}")
         order, _ = await call(c, "order_create", hold_id=hid, shipping_address_ref=ADDR, payment_ref=CARD,
                               idempotency_key="walk-order-0002", confirmation_id=cid)
         say(f"  - 주문 상태: {order['order']['status']}\n")
@@ -116,6 +117,32 @@ async def main() -> None:
             f"{won(search['results'][0]['best_offer']['price']['total'])}")
         for o in search["sponsored"]:
             say(f"  - 광고: `{o['offer_id']}` {won(o['price']['total'])} (sponsored={o['sponsored']})")
+
+        # ------------------------------------------------------------ 5
+        say("\n## 5. 사용자가 집에 있는 상품을 등록하면 카탈로그와 수요 신호가 생기고, 리워드가 나뉘어 쌓인다\n")
+        r, _ = await call(c, "app_registration_create",
+                          images=[{"upload_ref": "upl_WALKFRONT1", "kind": "front"},
+                                  {"upload_ref": "upl_WALKBARC1", "kind": "barcode"}],
+                          barcode="8804444555566", repurchase_intent="yes", idempotency_key="walk-reg-0001")
+        reg = r["registration"]
+        say(f"  - 상태 {reg['status']}, 자동 분류 {reg['extracted']['category']['internal']} "
+            f"(신뢰도 {reg['extracted']['category']['confidence']}), 최초 등록자 {reg['is_first_registrant']}, "
+            f"리워드 {reg['reward']['status']} {won(reg['reward']['amount'])}")
+        pid = reg["product_id"]
+        offers, _ = await call(c, "offers_list", product_id=pid)
+        say(f"  - 판매 조건 {len(offers['offers'])}개: 아직 파는 곳이 없음 → 판매처를 찾아 역주문·가입 유도 대상")
+        offer, _ = await call(c, "demo_seller_claim", product_id=pid, seller_id="slr_BEAUTYSHOP01", item_price=8900)
+        hold, _ = await call(c, "hold_create", offer_id=offer["offer_id"], quantity=1, idempotency_key="walk-hold-0005")
+        await call(c, "order_create", hold_id=hold["hold"]["hold_id"], shipping_address_ref=ADDR,
+                   payment_ref=CARD, idempotency_key="walk-order-0005")
+        ledger, _ = await call(c, "app_reward_ledger")
+        for e in ledger["entries"]:
+            say(f"  - 리워드 {e['type']}: {won(e['amount'])} ({e['status']}, 확정 예정 {e['available_at']})")
+        say(f"  - 대기 합계 {won(ledger['pending'])}, 지급 가능 {won(ledger['balance'])}")
+        r, _ = await call(c, "app_registration_create",
+                          images=[{"upload_ref": "upl_WALKFRONT2", "kind": "front"}],
+                          barcode="8806666777788", idempotency_key="walk-reg-0002")
+        say(f"  - 분류 신뢰도 {r['registration']['extracted']['category']['confidence']} → {r['registration']['status']} (운영 검수)")
 
     print("\n".join(out))
 

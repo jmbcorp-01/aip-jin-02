@@ -46,6 +46,18 @@ async def test_purchase_flow_over_mcp(gw):
                                 idempotency_key="mcp-order-0001")
         assert not err and not schemas.errors("order", order["order"])
         assert order["order"]["status"] == "proxy_queued"
+        assert not schemas.response_errors("order", order)
+
+
+async def test_registration_over_mcp(gw):
+    async with Client(build_server(gw)) as c:
+        body, err = await call(c, "app_registration_create",
+                               images=[{"upload_ref": "upl_MCPFRONT01", "kind": "front"}],
+                               barcode="8805555666677", idempotency_key="mcp-reg-0001")
+        assert not err and not schemas.response_errors("registration", body)
+        assert body["registration"]["is_first_registrant"]
+        ledger, _ = await call(c, "app_reward_ledger")
+        assert ledger["pending"]["amount"] == 150
 
 
 async def test_errors_are_machine_readable(gw):

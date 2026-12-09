@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.aip.invalid/v0.2/mandate.schema.json",
+  "title": "Mandate (사용자가 에이전트에게 준 구매 위임)",
+  "type": "object",
+  "required": [
+    "mandate_id",
+    "agent_id",
+    "status",
+    "per_order",
+    "monthly",
+    "allowed_categories",
+    "expires_at"
+  ],
+  "properties": {
+    "mandate_id": {
+      "$ref": "common.schema.json#/$defs/id"
+    },
+    "agent_id": {
+      "$ref": "common.schema.json#/$defs/id"
+    },
+    "status": {
+      "enum": [
+        "active",
+        "revoked",
+        "expired"
+      ]
+    },
+    "per_order": {
+      "$ref": "common.schema.json#/$defs/money"
+    },
+    "monthly": {
+      "$ref": "common.schema.json#/$defs/money"
+    },
+    "allowed_categories": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "first_purchase_from_seller_requires_confirmation": {
+      "type": "boolean",
+      "default": false
+    },
+    "expires_at": {
+      "$ref": "common.schema.json#/$defs/timestamp"
+    }
+  },
+  "additionalProperties": false
+}

@@ -1,0 +1,16 @@
+{
+  "order_id": "ord_01JORDER00001",
+  "hold_id": "hld_01JHOLD000002",
+  "status": "proxy_queued",
+  "merchant_of_record": "gateway",
+  "fulfillment_type": "proxy",
+  "total": { "amount": 22500, "currency": "KRW" },
+  "fee_policy_version": "2026.12.1",
+  "channel": "mcp",
+  "created_at": "2026-12-09T11:30:00+09:00",
+  "events": [
+    { "status": "created", "at": "2026-12-09T11:30:00+09:00" },
+    { "status": "paid", "at": "2026-12-09T11:30:02+09:00", "note": "PG 에스크로 예치" },
+    { "status": "proxy_queued", "at": "2026-12-09T11:30:02+09:00" }
+  ]
+}

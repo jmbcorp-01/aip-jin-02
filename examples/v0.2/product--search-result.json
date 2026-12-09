@@ -1,0 +1,36 @@
+{
+  "product_id": "prd_01JCREAM00001",
+  "gtins": ["8801234567893"],
+  "title": "예시 브랜드 수분 크림 50ml",
+  "brand": "예시 브랜드",
+  "category": { "internal": "beauty/skincare/cream", "confidence": 0.98 },
+  "attributes": {
+    "volume": { "value": 50, "unit": "ml", "source": "barcode_db", "verified": true },
+    "skin_type": { "value": "건성", "source": "user_extracted", "verified": false }
+  },
+  "demand": {
+    "verified_owners": 128,
+    "repurchase_intent_ratio": 0.81,
+    "repurchase_intent_responses": 96,
+    "updated_at": "2026-12-09T10:00:00+09:00"
+  },
+  "manufacturer_verified": false,
+  "catalog_status": "approved",
+  "images": [{ "url": "https://cdn.example.com/p/prd_01JCREAM00001/front.webp", "kind": "front" }],
+  "seller_text": { "text": "촉촉함이 오래가는 크림입니다.", "trust": "untrusted" },
+  "best_offer": {
+    "offer_id": "off_01JPARTNER0001",
+    "product_id": "prd_01JCREAM00001",
+    "fulfillment_type": "partner",
+    "merchant_of_record": "seller",
+    "seller": { "seller_id": "slr_01JSELLER0001", "name": "예시 화장품 상점" },
+    "price": {
+      "item": { "amount": 18900, "currency": "KRW" },
+      "shipping": { "amount": 0, "currency": "KRW" },
+      "total": { "amount": 18900, "currency": "KRW" }
+    },
+    "delivery_estimate": { "earliest": "2026-12-11", "latest": "2026-12-12" },
+    "stock": { "status": "in_stock", "checked_at": "2026-12-09T11:20:05+09:00" },
+    "status": "active"
+  }
+}
