@@ -160,7 +160,7 @@ class MockGateway extends ChangeNotifier implements AipApi {
           reg: {
             'registration_id': _id('reg'),
             'status': 'processing',
-            'images': [for (final i in images) {'upload_ref': _id('upl'), 'kind': i.kind}],
+            'images': <Json>[for (final i in images) {'upload_ref': _id('upl'), 'kind': i.kind}],
             'repurchase_intent': repurchaseIntent,
             'reward': {'status': 'none'},
             'created_at': t,
@@ -182,7 +182,7 @@ class MockGateway extends ChangeNotifier implements AipApi {
       _call('registration.addPhotos', idempotencyKey: idempotencyKey, () {
         final rec = _regs[registrationId] ?? (throw RpcError('NOT_FOUND', '등록을 찾을 수 없어요.'));
         if (rec.reg['status'] != 'needs_photo') throw RpcError('INVALID_REQUEST', '사진을 더 받을 수 있는 상태가 아니에요.');
-        (rec.reg['images'] as List).addAll([for (final i in images) {'upload_ref': _id('upl'), 'kind': i.kind}]);
+        (rec.reg['images'] as List<Json>).addAll(<Json>[for (final i in images) {'upload_ref': _id('upl'), 'kind': i.kind}]);
         if (images.any((i) => i.kind == 'barcode')) rec.hasBarcodePhoto = true;
         rec.reg['updated_at'] = _iso(now);
         _process(rec);
