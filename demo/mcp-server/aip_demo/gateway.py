@@ -1,0 +1,806 @@
+"""게이트웨이 코어 (데모, 메모리 저장소).
+
+스펙 v0.1의 에이전트 메서드를 그대로 구현한다. 전송 계층(MCP, JSON-RPC)과 분리되어 있어
+테스트에서 직접 부를 수 있다. 실제 결제·배송은 없고, 운영·판매자·사용자 앱 쪽 행동은
+`*_demo` 메서드로 흉내 낸다.
+"""
+from __future__ import annotations
+
+import copy
+import hashlib
+import json
+import secrets
+from dataclasses import dataclass, field
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from typing import Any, Callable
+
+from . import schemas, seed
+
+SPEC_VERSION = "0.1"
+KST = timezone(timedelta(hours=9))
+CURRENCY = "KRW"
+POLICY_PATH = Path(__file__).with_name("fee-policy.demo.json")
+CANCELLABLE = {"created", "paid", "proxy_queued", "proxy_purchased"}
+SHIPPED_OR_LATER = {"shipped", "delivered", "confirmed", "disputed", "settled"}
+
+
+# ---------------------------------------------------------------- 공통 도구
+
+class Clock:
+    """현재 시각. 데모에서 시간을 앞당길 수 있다."""
+
+    def __init__(self, start: datetime | None = None):
+        self._base = start or datetime.now(timezone.utc)
+        self._real_start = datetime.now(timezone.utc)
+        self._frozen = start is not None
+        self.offset = timedelta(0)
+
+    def now(self) -> datetime:
+        if self._frozen:
+            return self._base + self.offset
+        return datetime.now(timezone.utc) + self.offset
+
+    def advance(self, seconds: int) -> None:
+        self.offset += timedelta(seconds=seconds)
+
+
+def ts(dt: datetime) -> str:
+    return dt.astimezone(KST).isoformat(timespec="seconds")
+
+
+def money(amount: int) -> dict:
+    return {"amount": int(amount), "currency": CURRENCY}
+
+
+def new_id(prefix: str) -> str:
+    alphabet = "ABCDEFGHJKMNPQRSTVWXYZ0123456789"
+    return prefix + "_" + "".join(secrets.choice(alphabet) for _ in range(16))
+
+
+class GatewayError(Exception):
+    """스펙 errors.md의 ErrorData를 담는 오류."""
+
+    def __init__(self, reason: str, message: str, *, retryable: bool = False,
+                 next_actions: list[dict] | None = None):
+        super().__init__(message)
+        self.reason = reason
+        self.message = message
+        self.retryable = retryable
+        self.next_actions = next_actions or []
+
+    @property
+    def code(self) -> int:
+        return -32602 if self.reason == "INVALID_REQUEST" else -32000
+
+    def data(self) -> dict:
+        d = {"reason": self.reason, "retryable": self.retryable, "message": self.message}
+        if self.next_actions:
+            d["next_actions"] = self.next_actions
+        return d
+
+    def to_jsonrpc(self) -> dict:
+        return {"code": self.code, "message": self.reason, "data": self.data()}
+
+
+def invalid(message: str) -> GatewayError:
+    return GatewayError("INVALID_REQUEST", message)
+
+
+# ---------------------------------------------------------------- 내부 상태
+
+@dataclass
+class OfferState:
+    offer_id: str
+    product_id: str
+    fulfillment_type: str
+    item: int
+    shipping: int
+    ship_days: tuple[int, int]
+    stock: int | None  # None = 역주문(재고 모름)
+    seller_id: str | None = None
+    sponsored: bool = False
+    status: str = "active"
+    reserved: int = 0
+    checked_at: datetime | None = None
+
+    @property
+    def available(self) -> int | None:
+        return None if self.stock is None else max(self.stock - self.reserved, 0)
+
+
+@dataclass
+class HoldState:
+    hold_id: str
+    offer_id: str
+    product_id: str
+    agent_id: str
+    quantity: int
+    total: int
+    item_cost: int
+    fee_policy_version: str
+    expires_at: datetime
+    status: str = "active"
+
+
+@dataclass
+class OrderState:
+    order_id: str
+    hold_id: str
+    offer_id: str
+    product_id: str
+    agent_id: str
+    fulfillment_type: str
+    seller_id: str | None
+    quantity: int
+    total: int
+    item_cost: int
+    fee_policy_version: str
+    created_at: datetime
+    status: str = "created"
+    events: list[dict] = field(default_factory=list)
+    tracking: dict | None = None
+    auto_confirm_at: datetime | None = None
+    proxy_cost: int | None = None
+    settlement: dict | None = None
+
+
+# ---------------------------------------------------------------- 게이트웨이
+
+class Gateway:
+    def __init__(self, clock: Clock | None = None, agent_id: str = seed.AGENT_ID,
+                 user_id: str = seed.USER_ID, policy: dict | None = None):
+        self.clock = clock or Clock()
+        self.agent_id = agent_id
+        self.user_id = user_id
+        self.blocked_agents: set[str] = set()
+        started = self.clock.now()
+
+        self.policies: list[dict] = []
+        self.set_fee_policy(policy or json.loads(POLICY_PATH.read_text(encoding="utf-8")))
+
+        self.sellers = {
+            sid: {**s, "joined_at": started - timedelta(days=s["joined_days_ago"])}
+            for sid, s in seed.SELLERS.items()
+        }
+        self.products = {p["product_id"]: copy.deepcopy(p) for p in seed.PRODUCTS}
+        self.offers: dict[str, OfferState] = {}
+        for o in seed.OFFERS:
+            self.offers[o["offer_id"]] = OfferState(
+                offer_id=o["offer_id"], product_id=o["product_id"],
+                fulfillment_type=o["fulfillment_type"], item=o["item"], shipping=o["shipping"],
+                ship_days=o["ship_days"], stock=o["stock"], seller_id=o.get("seller_id"),
+                sponsored=o.get("sponsored", False),
+                # 역주문 조건은 판매처 가격을 주기적으로 긁어 온 시각
+                checked_at=started - timedelta(hours=2) if o["stock"] is None else None,
+            )
+        self.reorder = [
+            {**r, "last_purchased_at": started - timedelta(days=r.pop("last_purchased_days_ago"))}
+            for r in copy.deepcopy(seed.REORDER)
+        ]
+        self.mandate = {
+            **seed.MANDATE,
+            "mandate_id": seed.MANDATE_ID,
+            "expires_at": started + timedelta(days=seed.MANDATE["valid_days"]),
+            "spent_this_month": 0,
+        }
+        self.holds: dict[str, HoldState] = {}
+        self.orders: dict[str, OrderState] = {}
+        self.confirmations: dict[str, dict] = {}
+        self._idem: dict[tuple, tuple[str, Any]] = {}
+        self.audit: list[dict] = []
+
+    # ------------------------------------------------------------ 정책
+
+    def set_fee_policy(self, policy: dict) -> dict:
+        """관제 콘솔에서 정책을 바꾸는 것에 해당. 새 홀드부터 새 버전이 적용된다."""
+        schemas.check("fee-policy", policy)
+        if any(p["version"] == policy["version"] for p in self.policies):
+            raise invalid(f"이미 있는 정책 버전입니다: {policy['version']}")
+        self.policies.append(copy.deepcopy(policy))
+        return {"version": policy["version"], "effective_from": policy["effective_from"]}
+
+    def current_policy(self) -> dict:
+        now = self.clock.now()
+        effective = [p for p in self.policies
+                     if datetime.fromisoformat(p["effective_from"]) <= now]
+        if not effective:
+            effective = self.policies[:1]
+        return max(effective, key=lambda p: datetime.fromisoformat(p["effective_from"]))
+
+    def policy(self, version: str) -> dict:
+        return next(p for p in self.policies if p["version"] == version)
+
+    # ------------------------------------------------------------ 공통 처리
+
+    def _guard(self) -> None:
+        if self.agent_id in self.blocked_agents:
+            raise GatewayError("AGENT_BLOCKED", "관제에서 차단된 에이전트입니다.")
+        self._sweep()
+
+    def _sweep(self) -> None:
+        """시간이 지나서 일어나는 전환: 홀드 만료, 확인 요청 만료, 자동 구매 확정."""
+        now = self.clock.now()
+        for h in self.holds.values():
+            if h.status == "active" and h.expires_at <= now:
+                h.status = "expired"
+                self._unreserve(h)
+        for c in self.confirmations.values():
+            if c["status"] == "pending" and self.holds[c["hold_id"]].status != "active":
+                c["status"] = "expired"
+        for o in self.orders.values():
+            if o.status == "delivered" and o.auto_confirm_at and o.auto_confirm_at <= now:
+                self._move(o, "confirmed", "자동 구매 확정")
+                self._settle(o)
+
+    def _idempotent(self, method: str, key: str, params: dict, fn: Callable[[], dict]) -> dict:
+        """같은 키로 다시 보내면 첫 성공 결과를 그대로 돌려준다. 실패는 저장하지 않는다."""
+        if not isinstance(key, str) or not 8 <= len(key) <= 128:
+            raise invalid("idempotency_key는 8~128자 문자열이어야 합니다.")
+        digest = hashlib.sha256(json.dumps(params, sort_keys=True, default=str).encode()).hexdigest()
+        slot = (self.agent_id, method, key)
+        if slot in self._idem:
+            prev_digest, result = self._idem[slot]
+            if prev_digest != digest:
+                raise invalid("같은 idempotency_key로 다른 요청을 보냈습니다.")
+            return copy.deepcopy(result)
+        result = fn()
+        self._idem[slot] = (digest, copy.deepcopy(result))
+        self.audit.append({"at": ts(self.clock.now()), "agent_id": self.agent_id,
+                           "user_id": self.user_id, "method": method, "idempotency_key": key})
+        return result
+
+    @staticmethod
+    def _envelope(**body) -> dict:
+        return {"spec_version": SPEC_VERSION, **body}
+
+    def _move(self, order: OrderState, status: str, note: str | None = None) -> None:
+        order.status = status
+        ev = {"status": status, "at": ts(self.clock.now())}
+        if note:
+            ev["note"] = note
+        order.events.append(ev)
+
+    def _unreserve(self, hold: HoldState) -> None:
+        offer = self.offers[hold.offer_id]
+        if offer.stock is not None:
+            offer.reserved = max(offer.reserved - hold.quantity, 0)
+
+    def _top_category(self, product_id: str) -> str:
+        return self.products[product_id]["category"]["internal"].split("/")[0]
+
+    # ------------------------------------------------------------ 표현 (스키마 모양)
+
+    def offer_view(self, offer: OfferState) -> dict:
+        now = self.clock.now()
+        today = now.astimezone(KST).date()
+        if offer.stock is None:
+            stock = {"status": "unknown", "checked_at": ts(offer.checked_at or now)}
+        else:
+            avail = offer.available
+            status = "out_of_stock" if avail == 0 else "low" if avail <= 3 else "in_stock"
+            stock = {"status": status, "available_quantity": avail, "checked_at": ts(now)}
+        view = {
+            "offer_id": offer.offer_id,
+            "product_id": offer.product_id,
+            "fulfillment_type": offer.fulfillment_type,
+            "merchant_of_record": "gateway" if offer.fulfillment_type == "proxy" else "seller",
+            "price": {
+                "item": money(offer.item),
+                "shipping": money(offer.shipping),
+                "total": money(offer.item + offer.shipping),
+            },
+            "delivery_estimate": {
+                "earliest": (today + timedelta(days=offer.ship_days[0])).isoformat(),
+                "latest": (today + timedelta(days=offer.ship_days[1])).isoformat(),
+                "ship_to_region": "KR",
+            },
+            "stock": stock,
+            "status": offer.status,
+        }
+        if offer.seller_id:
+            s = self.sellers[offer.seller_id]
+            view["seller"] = {"seller_id": offer.seller_id, "name": s["name"], "trust": s["trust"]}
+        if offer.sponsored:
+            view["sponsored"] = True
+        return view
+
+    def _buyable(self, offer: OfferState) -> bool:
+        return offer.status == "active" and (offer.stock is None or offer.available > 0)
+
+    def _best_offer(self, product_id: str) -> OfferState | None:
+        """대표 판매 조건: 살 수 있는 조건 중 배송비 포함 총액이 가장 낮은 것. 광고 여부는 순위에 쓰지 않는다."""
+        cands = [o for o in self.offers.values() if o.product_id == product_id and self._buyable(o)]
+        return min(cands, key=lambda o: (o.item + o.shipping, o.fulfillment_type != "partner"), default=None)
+
+    def product_view(self, product_id: str, fields: list[str] | None = None) -> dict:
+        p = copy.deepcopy(self.products[product_id])
+        p["demand"]["updated_at"] = ts(self.clock.now())
+        best = self._best_offer(product_id)
+        if best:
+            p["best_offer"] = self.offer_view(best)
+        if fields:
+            keep = set(fields) | {"product_id"}
+            p = {k: v for k, v in p.items() if k in keep}
+        return p
+
+    def hold_view(self, h: HoldState) -> dict:
+        return {
+            "hold_id": h.hold_id, "offer_id": h.offer_id, "quantity": h.quantity,
+            "status": h.status, "price_locked": money(h.total),
+            "fee_policy_version": h.fee_policy_version, "expires_at": ts(h.expires_at),
+        }
+
+    def order_view(self, o: OrderState) -> dict:
+        v = {
+            "order_id": o.order_id, "hold_id": o.hold_id, "status": o.status,
+            "merchant_of_record": "gateway" if o.fulfillment_type == "proxy" else "seller",
+            "fulfillment_type": o.fulfillment_type, "total": money(o.total),
+            "fee_policy_version": o.fee_policy_version, "channel": "mcp",
+            "created_at": ts(o.created_at), "events": copy.deepcopy(o.events),
+        }
+        if o.tracking:
+            v["tracking"] = dict(o.tracking)
+        if o.auto_confirm_at:
+            v["auto_confirm_at"] = ts(o.auto_confirm_at)
+        return v
+
+    def _own_hold(self, hold_id: str) -> HoldState:
+        h = self.holds.get(hold_id)
+        if not h or h.agent_id != self.agent_id:
+            raise invalid(f"홀드를 찾을 수 없습니다: {hold_id}")
+        return h
+
+    def _own_order(self, order_id: str) -> OrderState:
+        o = self.orders.get(order_id)
+        if not o or o.agent_id != self.agent_id:
+            raise invalid(f"주문을 찾을 수 없습니다: {order_id}")
+        return o
+
+    # ============================================================ 에이전트 메서드
+
+    def catalog_search(self, query: str | None = None, filters: dict | None = None,
+                       fields: list[str] | None = None, limit: int = 10,
+                       cursor: str | None = None) -> dict:
+        self._guard()
+        filters = filters or {}
+        unknown = set(filters) - {"category", "brand", "max_total", "available_only"}
+        if unknown:
+            raise invalid(f"알 수 없는 필터: {sorted(unknown)}")
+        if not 1 <= limit <= 50:
+            raise invalid("limit은 1~50입니다.")
+        tokens = [t.lower() for t in (query or "").split() if t]
+
+        scored = []
+        for pid, p in self.products.items():
+            if p["catalog_status"] != "approved":
+                continue
+            if "category" in filters and not p["category"]["internal"].startswith(filters["category"]):
+                continue
+            if "brand" in filters and p.get("brand") != filters["brand"]:
+                continue
+            best = self._best_offer(pid)
+            if filters.get("available_only") and not best:
+                continue
+            if "max_total" in filters and (not best or best.item + best.shipping > filters["max_total"]):
+                continue
+            # 검색 대상은 사람이 만든 정형 정보뿐. seller_text(판매자 문장)는 넣지 않는다.
+            hay = " ".join([p["title"], p.get("brand", ""), p["category"]["internal"]]
+                           + [str(a["value"]) for a in p["attributes"].values()]).lower()
+            score = sum(1 for t in tokens if t in hay)
+            if tokens and score == 0:
+                continue
+            scored.append((score, p["demand"]["verified_owners"], pid))
+        scored.sort(reverse=True)
+
+        try:
+            start = int(cursor) if cursor else 0
+        except ValueError:
+            raise invalid("cursor 값이 올바르지 않습니다.")
+        page = scored[start:start + limit]
+        next_cursor = str(start + limit) if start + limit < len(scored) else None
+        matched = {pid for _, _, pid in scored}
+        sponsored = [self.offer_view(o) for o in self.offers.values()
+                     if o.sponsored and o.product_id in matched and self._buyable(o)]
+        return self._envelope(
+            results=[self.product_view(pid, fields) for _, _, pid in page],
+            sponsored=sponsored,
+            next_cursor=next_cursor,
+        )
+
+    def catalog_get(self, product_id: str | None = None, gtin: str | None = None,
+                    fields: list[str] | None = None) -> dict:
+        self._guard()
+        if gtin and not product_id:
+            product_id = next((pid for pid, p in self.products.items() if gtin in p["gtins"]), None)
+        if not product_id or product_id not in self.products:
+            raise invalid("상품을 찾을 수 없습니다.")
+        return self._envelope(product=self.product_view(product_id, fields))
+
+    def offers_list(self, product_id: str, ship_to_region: str = "KR") -> dict:
+        self._guard()
+        if product_id not in self.products:
+            raise invalid("상품을 찾을 수 없습니다.")
+        if ship_to_region != "KR":
+            return self._envelope(offers=[])
+        offers = sorted((o for o in self.offers.values()
+                         if o.product_id == product_id and o.status == "active"),
+                        key=lambda o: (not self._buyable(o), o.item + o.shipping))
+        return self._envelope(offers=[self.offer_view(o) for o in offers])
+
+    def mandate_check(self, amount: int, category: str) -> dict:
+        self._guard()
+        return self._envelope(mandate=self._mandate_result(amount, category))
+
+    def _mandate_result(self, amount: int, category: str) -> dict:
+        m = self.mandate
+        if self.clock.now() >= m["expires_at"]:
+            raise GatewayError("MANDATE_INVALID", "위임이 만료되었습니다.",
+                               next_actions=[{"type": "reconnect_user"}])
+        remaining = max(m["monthly"] - m["spent_this_month"], 0)
+        top = category.split("/")[0]
+        if top not in m["allowed_categories"]:
+            reason = "category_not_allowed"
+        elif amount > m["per_order"]:
+            reason = "over_per_order_limit"
+        elif amount > remaining:
+            reason = "over_monthly_limit"
+        else:
+            reason = "within_limits"
+        return {
+            "mandate_id": m["mandate_id"],
+            "allowed_without_confirmation": reason == "within_limits",
+            "reason": reason,
+            "limits": {
+                "per_order": money(m["per_order"]),
+                "monthly_remaining": money(remaining),
+                "allowed_categories": list(m["allowed_categories"]),
+            },
+            "expires_at": ts(m["expires_at"]),
+        }
+
+    def mandate_request_confirmation(self, hold_id: str, message: str, idempotency_key: str) -> dict:
+        self._guard()
+
+        def run():
+            h = self._own_hold(hold_id)
+            if h.status != "active":
+                raise GatewayError("HOLD_EXPIRED", "홀드가 활성 상태가 아닙니다.",
+                                   next_actions=[{"type": "re_hold"}])
+            cid = new_id("cfm")
+            self.confirmations[cid] = {"confirmation_id": cid, "hold_id": hold_id,
+                                       "status": "pending", "message": message[:500],
+                                       "amount": h.total}
+            return self._envelope(confirmation_id=cid, status="pending",
+                                  expires_at=ts(h.expires_at))
+
+        return self._idempotent("mandate.requestConfirmation", idempotency_key,
+                                {"hold_id": hold_id, "message": message}, run)
+
+    def mandate_get_confirmation(self, confirmation_id: str) -> dict:
+        self._guard()
+        c = self.confirmations.get(confirmation_id)
+        if not c or self.holds[c["hold_id"]].agent_id != self.agent_id:
+            raise invalid("확인 요청을 찾을 수 없습니다.")
+        return self._envelope(confirmation_id=confirmation_id, status=c["status"],
+                              hold_id=c["hold_id"])
+
+    def hold_create(self, offer_id: str, quantity: int, idempotency_key: str) -> dict:
+        self._guard()
+
+        def run():
+            offer = self.offers.get(offer_id)
+            if not offer or offer.status != "active":
+                raise invalid(f"판매 조건을 찾을 수 없습니다: {offer_id}")
+            if not 1 <= quantity <= 10:
+                raise invalid("수량은 1~10입니다.")
+            policy = self.current_policy()
+            limit = policy["operational"]["max_active_holds_per_agent"]
+            active = [h for h in self.holds.values()
+                      if h.agent_id == self.agent_id and h.status == "active"]
+            if len(active) >= limit:
+                raise GatewayError("HOLD_LIMIT_EXCEEDED",
+                                   f"동시 홀드 한도({limit}개)를 넘었습니다. 쓰지 않는 홀드를 해제하세요.",
+                                   next_actions=[{"type": "release_holds"}])
+            if offer.stock is not None and offer.available < quantity:
+                alts = [o.offer_id for o in self.offers.values()
+                        if o.product_id == offer.product_id and o.offer_id != offer_id
+                        and self._buyable(o)]
+                raise GatewayError("OUT_OF_STOCK", "선택한 판매 조건의 재고가 부족합니다.",
+                                   next_actions=[{"type": "choose_alternative", "offer_ids": alts}]
+                                   if alts else [])
+            if offer.stock is not None:
+                offer.reserved += quantity
+            hid = new_id("hld")
+            h = HoldState(
+                hold_id=hid, offer_id=offer_id, product_id=offer.product_id,
+                agent_id=self.agent_id, quantity=quantity,
+                total=offer.item * quantity + offer.shipping, item_cost=offer.item * quantity,
+                fee_policy_version=policy["version"],
+                expires_at=self.clock.now() + timedelta(seconds=policy["operational"]["hold_ttl_seconds"]),
+            )
+            self.holds[hid] = h
+            return self._envelope(hold=self.hold_view(h))
+
+        return self._idempotent("hold.create", idempotency_key,
+                                {"offer_id": offer_id, "quantity": quantity}, run)
+
+    def hold_release(self, hold_id: str) -> dict:
+        self._guard()
+        h = self._own_hold(hold_id)
+        if h.status == "converted":
+            raise invalid("이미 주문으로 바뀐 홀드입니다.")
+        if h.status == "active":
+            h.status = "released"
+            self._unreserve(h)
+        return self._envelope(hold=self.hold_view(h))
+
+    def order_create(self, hold_id: str, shipping_address_ref: str, payment_ref: str,
+                     idempotency_key: str, confirmation_id: str | None = None) -> dict:
+        self._guard()
+        params = {"hold_id": hold_id, "shipping_address_ref": shipping_address_ref,
+                  "payment_ref": payment_ref, "confirmation_id": confirmation_id}
+
+        def run():
+            h = self._own_hold(hold_id)
+            if h.status == "expired":
+                raise GatewayError("HOLD_EXPIRED", "홀드가 만료되었습니다. 다시 잡아 주세요.",
+                                   next_actions=[{"type": "re_hold"}])
+            if h.status != "active":
+                raise invalid(f"홀드 상태가 {h.status}입니다.")
+            if shipping_address_ref not in seed.ADDRESS_REFS:
+                raise invalid("배송지 참조가 올바르지 않습니다.")
+            if payment_ref not in seed.PAYMENT_REFS:
+                raise invalid("결제 수단 참조가 올바르지 않습니다.")
+
+            check = self._mandate_result(h.total, self.products[h.product_id]["category"]["internal"])
+            if not check["allowed_without_confirmation"]:
+                c = self.confirmations.get(confirmation_id) if confirmation_id else None
+                if c and c["hold_id"] != hold_id:
+                    raise invalid("이 홀드에 대한 확인 요청이 아닙니다.")
+                if c and c["status"] == "rejected":
+                    raise GatewayError("CONFIRMATION_REJECTED", "사용자가 구매를 거절했습니다.")
+                if not c or c["status"] != "approved":
+                    raise GatewayError(
+                        "CONFIRMATION_REQUIRED",
+                        f"위임 범위를 넘습니다({check['reason']}). 사용자 앱 확인이 필요합니다."
+                        if not c else "사용자 확인을 기다리는 중입니다.",
+                        retryable=bool(c),
+                        next_actions=[{"type": "request_user_confirmation"}],
+                    )
+            if seed.PAYMENT_REFS[payment_ref] == "declined":
+                raise GatewayError("PAYMENT_DECLINED", "결제가 거절되었습니다. 다른 결제 수단이 필요합니다.",
+                                   next_actions=[{"type": "request_user_confirmation"}])
+
+            offer = self.offers[h.offer_id]
+            now = self.clock.now()
+            o = OrderState(
+                order_id=new_id("ord"), hold_id=hold_id, offer_id=h.offer_id,
+                product_id=h.product_id, agent_id=self.agent_id,
+                fulfillment_type=offer.fulfillment_type, seller_id=offer.seller_id,
+                quantity=h.quantity, total=h.total, item_cost=h.item_cost,
+                fee_policy_version=h.fee_policy_version, created_at=now,
+            )
+            self._move(o, "created")
+            self._move(o, "paid", "PG 에스크로 예치 (데모: 실제 결제 없음)")
+            if o.fulfillment_type == "proxy":
+                self._move(o, "proxy_queued", "운영팀 대행 주문 대기")
+            else:
+                offer.stock -= h.quantity  # 예약분을 판매분으로
+                offer.reserved -= h.quantity
+            h.status = "converted"
+            self.mandate["spent_this_month"] += h.total
+            self._remember_purchase(h.product_id, now)
+            self.orders[o.order_id] = o
+            return self._envelope(order=self.order_view(o))
+
+        return self._idempotent("order.create", idempotency_key, params, run)
+
+    def _remember_purchase(self, product_id: str, at: datetime) -> None:
+        for r in self.reorder:
+            if r["product_id"] == product_id:
+                r["last_purchased_at"] = at
+                return
+        self.reorder.append({"product_id": product_id, "source": "previous_order",
+                             "last_purchased_at": at, "cycle_days": None, "auto_order": False})
+
+    def order_get(self, order_id: str) -> dict:
+        self._guard()
+        return self._envelope(order=self.order_view(self._own_order(order_id)))
+
+    def order_cancel(self, order_id: str, reason: str, idempotency_key: str) -> dict:
+        self._guard()
+
+        def run():
+            o = self._own_order(order_id)
+            if o.status in SHIPPED_OR_LATER:
+                raise GatewayError("NOT_CANCELLABLE", "이미 출고되어 취소할 수 없습니다. 반품을 요청하세요.",
+                                   next_actions=[{"type": "request_return"}])
+            if o.status not in CANCELLABLE:
+                raise invalid(f"주문 상태가 {o.status}라서 취소할 수 없습니다.")
+            self._cancel(o, reason)
+            return self._envelope(order=self.order_view(o))
+
+        return self._idempotent("order.cancel", idempotency_key,
+                                {"order_id": order_id, "reason": reason}, run)
+
+    def _cancel(self, o: OrderState, note: str) -> None:
+        if o.fulfillment_type == "partner":
+            self.offers[o.offer_id].stock += o.quantity
+        self.mandate["spent_this_month"] = max(self.mandate["spent_this_month"] - o.total, 0)
+        self._move(o, "cancelled", note[:200])
+        self._move(o, "refunded", "PG 에스크로 환불 지시")
+
+    def order_request_return(self, order_id: str, reason: str, idempotency_key: str) -> dict:
+        self._guard()
+
+        def run():
+            o = self._own_order(order_id)
+            if o.status != "delivered":
+                raise invalid(f"배송 완료 후 구매 확정 전에만 반품을 요청할 수 있습니다 (현재 {o.status}).")
+            self._move(o, "disputed", f"반품 요청: {reason[:200]}")
+            return self._envelope(order=self.order_view(o))
+
+        return self._idempotent("order.requestReturn", idempotency_key,
+                                {"order_id": order_id, "reason": reason}, run)
+
+    def reorder_list(self, due_within_days: int | None = None) -> dict:
+        self._guard()
+        today = self.clock.now().astimezone(KST).date()
+        items = []
+        for r in self.reorder:
+            item = {
+                "product_id": r["product_id"],
+                "title": self.products[r["product_id"]]["title"],
+                "source": r["source"],
+                "last_purchased_at": ts(r["last_purchased_at"]),
+                "auto_order": r["auto_order"],
+            }
+            if r.get("cycle_days"):
+                due = (r["last_purchased_at"] + timedelta(days=r["cycle_days"])).astimezone(KST).date()
+                item["cycle_days"] = r["cycle_days"]
+                item["due_at"] = due.isoformat()
+                if due_within_days is not None and due > today + timedelta(days=due_within_days):
+                    continue
+            elif due_within_days is not None:
+                continue
+            items.append(item)
+        items.sort(key=lambda i: i.get("due_at", "9999"))
+        return self._envelope(items=items)
+
+    # ============================================================ 데모: 사용자 앱·판매자·운영
+
+    def user_respond_demo(self, confirmation_id: str, approve: bool) -> dict:
+        self._sweep()
+        c = self.confirmations.get(confirmation_id)
+        if not c:
+            raise invalid("확인 요청을 찾을 수 없습니다.")
+        if c["status"] != "pending":
+            raise invalid(f"이미 처리된 확인 요청입니다 ({c['status']}).")
+        c["status"] = "approved" if approve else "rejected"
+        return {"confirmation_id": confirmation_id, "status": c["status"]}
+
+    def proxy_purchase_demo(self, order_id: str, actual_cost: int | None) -> dict:
+        """운영팀이 판매처에서 대신 구매한 결과를 입력한다.
+
+        actual_cost는 판매처에 실제로 낸 금액(배송비 포함). None이면 판매처 품절.
+        고객이 낸 총액보다 비싸면 그 차액(손실)이 정책의 proxy_cost_cap 이내일 때만 게이트웨이가 부담한다.
+        """
+        self._sweep()
+        o = self.orders.get(order_id)
+        if not o or o.status != "proxy_queued":
+            raise invalid("대행 주문 대기 상태의 주문이 아닙니다.")
+        if actual_cost is None:
+            self._cancel(o, "판매처 품절로 대행 구매 불가")
+            return self.order_view(o)
+        cap = self._rule_amount(self.policy(o.fee_policy_version), "proxy_cost_cap", o, base=0)
+        loss = actual_cost - o.total
+        if loss > cap:
+            self._cancel(o, f"판매처 가격 상승: 손실 {loss}원이 부담 한도 {cap}원을 넘어 취소")
+            return self.order_view(o)
+        o.proxy_cost = actual_cost
+        note = "판매처에서 대행 구매 완료"
+        if loss > 0:
+            note += f", 가격 상승분 {loss}원은 게이트웨이 부담"
+        self._move(o, "proxy_purchased", note)
+        return self.order_view(o)
+
+    def ship_demo(self, order_id: str, carrier: str = "예시택배", tracking_number: str = "000000000000") -> dict:
+        self._sweep()
+        o = self.orders.get(order_id)
+        ok = {"paid"} if o and o.fulfillment_type == "partner" else {"proxy_purchased"}
+        if not o or o.status not in ok:
+            raise invalid("출고할 수 있는 상태가 아닙니다.")
+        o.tracking = {"carrier": carrier, "tracking_number": tracking_number}
+        self._move(o, "shipped", "송장 등록")
+        return self.order_view(o)
+
+    def deliver_demo(self, order_id: str) -> dict:
+        self._sweep()
+        o = self.orders.get(order_id)
+        if not o or o.status != "shipped":
+            raise invalid("배송 중인 주문이 아닙니다.")
+        days = self.policy(o.fee_policy_version)["operational"]["auto_confirm_days"]
+        o.auto_confirm_at = self.clock.now() + timedelta(days=days)
+        self._move(o, "delivered", "택배사 배송 완료")
+        return self.order_view(o)
+
+    def user_confirm_demo(self, order_id: str) -> dict:
+        self._sweep()
+        o = self.orders.get(order_id)
+        if not o or o.status != "delivered":
+            raise invalid("배송 완료 상태의 주문이 아닙니다.")
+        self._move(o, "confirmed", "사용자 앱에서 구매 확정")
+        self._settle(o)
+        return self.order_view(o)
+
+    def resolve_return_demo(self, order_id: str, accept: bool) -> dict:
+        self._sweep()
+        o = self.orders.get(order_id)
+        if not o or o.status != "disputed":
+            raise invalid("반품·분쟁 중인 주문이 아닙니다.")
+        if accept:
+            self._move(o, "refunded", "반품 입고 확인, PG 에스크로 환불 지시")
+        else:
+            self._settle(o, note="반품 거절, 정산 진행")
+        return self.order_view(o)
+
+    def advance_time_demo(self, seconds: int) -> dict:
+        self.clock.advance(seconds)
+        self._sweep()
+        return {"now": ts(self.clock.now())}
+
+    # ------------------------------------------------------------ 정산 (수수료 정책 버전대로)
+
+    def _rule_amount(self, policy: dict, fee_type: str, o: OrderState, base: int) -> int:
+        """해당 유형의 규칙 중 조건이 맞고 priority가 가장 높은 규칙 하나를 적용한다."""
+        rules = [r for r in policy["rules"]
+                 if r["type"] == fee_type and r["enabled"] and self._matches(r.get("conditions", {}), o)]
+        if not rules:
+            return 0
+        r = max(rules, key=lambda r: r["priority"])
+        return base * r.get("rate_bps", 0) // 10000 + r.get("fixed", {}).get("amount", 0)
+
+    def _matches(self, cond: dict, o: OrderState) -> bool:
+        cat = self.products[o.product_id]["category"]["internal"]
+        if "categories" in cond and not any(cat.startswith(c) for c in cond["categories"]):
+            return False
+        if "channels" in cond and "mcp" not in cond["channels"]:
+            return False
+        if "countries" in cond and "KR" not in cond["countries"]:
+            return False
+        if "from" in cond and o.created_at < datetime.fromisoformat(cond["from"]):
+            return False
+        if "until" in cond and o.created_at >= datetime.fromisoformat(cond["until"]):
+            return False
+        if "new_seller_days" in cond:
+            if not o.seller_id:
+                return False
+            joined = self.sellers[o.seller_id]["joined_at"]
+            if o.created_at - joined > timedelta(days=cond["new_seller_days"]):
+                return False
+        if "seller_tiers" in cond:
+            return False  # 데모에는 판매자 등급이 없다
+        return True
+
+    def _settle(self, o: OrderState, note: str = "PG에 정산 지시") -> None:
+        policy = self.policy(o.fee_policy_version)
+        fees = {t: self._rule_amount(policy, t, o, o.total)
+                for t in ("platform_fee", "payment_fee", "reward_fund")}
+        if o.fulfillment_type == "proxy":
+            fees["platform_fee"] = 0  # 역주문은 게이트웨이가 판매 주체라 플랫폼 수수료가 없다
+        s = {"order_id": o.order_id, "fee_policy_version": o.fee_policy_version,
+             "gross": o.total, "fees": fees}
+        if o.fulfillment_type == "partner":
+            s["seller_payout"] = o.total - sum(fees.values())
+        else:
+            s["proxy_cost"] = o.proxy_cost
+            s["gateway_net"] = o.total - (o.proxy_cost or 0) - fees["payment_fee"] - fees["reward_fund"]
+        o.settlement = s
+        self._move(o, "settled", note)
+
+    def settlement_demo(self, order_id: str) -> dict:
+        o = self.orders.get(order_id)
+        if not o:
+            raise invalid("주문을 찾을 수 없습니다.")
+        return o.settlement or {"order_id": order_id, "status": o.status, "settled": False}

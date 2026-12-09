@@ -22,3 +22,22 @@ jobs:
           python-version: "3.12"
       - run: pip install "jsonschema[format]>=4.18"
       - run: python3 scripts/validate.py
+
+  demo:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Clone
+        env:
+          TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+        run: git clone --depth 1 --branch "$BRANCH" "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" .
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r demo/mcp-server/requirements-dev.txt
+      - name: Tests
+        working-directory: demo/mcp-server
+        run: pytest -q
+      - name: Walkthrough over stdio
+        working-directory: demo/mcp-server
+        run: python walkthrough.py

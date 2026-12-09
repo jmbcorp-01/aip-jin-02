@@ -15,6 +15,7 @@ AI 에이전트가 사람 대신 상품을 찾고, 재고를 잡고, 결제하�
 | `schemas/v0.1/` | JSON Schema (draft 2020-12) |
 | `examples/v0.1/` | 요청·응답 예제. 모두 스키마 검증을 통과해야 합니다 |
 | `scripts/validate.py` | 예제 검증 스크립트 |
+| `demo/mcp-server/` | 스펙 v0.1을 구현한 MCP 데모 서버. AI 비서를 붙여 끝까지 써 볼 수 있습니다 |
 
 ## 검증
 
