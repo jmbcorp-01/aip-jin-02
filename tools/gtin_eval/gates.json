@@ -1,0 +1,8 @@
+{
+  "_comment": "출시 기준. 잘못된 상품에 수요·리워드가 붙는 것(틀린 자동 승인, GTIN 오독)을 가장 엄하게 본다. 값은 알파 전 실제 사진 묶음으로 다시 정한다.",
+  "min_read_rate": 0.85,
+  "max_wrong_gtin_rate": 0.005,
+  "min_auto_precision": 0.98,
+  "max_review_rate": 0.35,
+  "review_seconds_per_item": 40
+}
