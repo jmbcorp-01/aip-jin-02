@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../api/aip_api.dart';
+import '../barcode.dart';
 import '../main.dart';
 import '../samples.dart';
 import '../ui/kit.dart';
@@ -16,17 +17,21 @@ void startRegistration(BuildContext context) {
 
 /// 찍었거나 고른 사진
 class Shot {
-  Shot({required this.fingerprint, this.bytes, this.sample});
+  Shot({required this.fingerprint, this.bytes, this.sample, this.barcode});
   final String fingerprint;
   final Uint8List? bytes;
   final Sample? sample;
+
+  /// 사진에서 읽힌 바코드 (휴대폰에서 바로 읽음)
+  final String? barcode;
 }
 
 Future<Shot?> takePhoto() async {
   final f = await ImagePicker().pickImage(source: ImageSource.camera, maxWidth: 1600, imageQuality: 85);
   if (f == null) return null;
   final bytes = await f.readAsBytes();
-  return Shot(fingerprint: sha256.convert(bytes).toString(), bytes: bytes);
+  final barcode = await readGtinFromImage(f.path);
+  return Shot(fingerprint: sha256.convert(bytes).toString(), bytes: bytes, barcode: barcode);
 }
 
 class PhotoStep extends StatelessWidget {
@@ -166,7 +171,7 @@ class _ProcessingPageState extends State<ProcessingPage> {
     try {
       reg = (await gateway.registrationCreate(
         images: [PhotoInput(kind: 'front', fingerprint: widget.shot.fingerprint)],
-        barcode: widget.shot.sample?.frontBarcode, // 앞면에서 읽힌 바코드 (온디바이스)
+        barcode: widget.shot.barcode ?? widget.shot.sample?.frontBarcode, // 앞면에서 읽힌 바코드 (온디바이스)
         repurchaseIntent: widget.intent,
         idempotencyKey: newIdempotencyKey(),
       ))['registration'] as Json;
@@ -221,12 +226,12 @@ class _ResultPageState extends State<ResultPage> {
     if (r != null && mounted) setState(() => reg = r['registration'] as Json);
   }
 
-  /// 바코드를 찍고 숫자를 확인. (실시간 바코드 인식을 붙이기 전까지는 숫자를 직접 적음)
+  /// 카메라로 바코드를 비추면 바로 읽음. 카메라를 못 쓰면 숫자로 적음
   Future<void> _shootBarcode() async {
-    final shot = await takePhoto();
-    if (shot == null || !mounted) return;
-    final number = await Navigator.of(context).push<String>(MaterialPageRoute(builder: (_) => const BarcodeNumberPage()));
-    if (number != null) await _addBarcode(barcode: number, shot: shot);
+    final gtin = await Navigator.of(context).push<String>(
+      MaterialPageRoute(builder: (_) => BarcodeScanPage(manualEntry: () => const BarcodeNumberPage())),
+    );
+    if (gtin != null) await _addBarcode(barcode: gtin, shot: Shot(fingerprint: 'scan-$gtin-${DateTime.now().microsecondsSinceEpoch}'));
   }
 
   @override
@@ -283,7 +288,7 @@ class _ResultPageState extends State<ResultPage> {
           showBack: false,
           title: '바코드도 찍어 주세요',
           subtitle: '바코드는 보통 뒷면이나 바닥에 있어요.',
-          primaryLabel: '바코드 찍기',
+          primaryLabel: '바코드 비추기',
           onPrimary: _shootBarcode,
           secondaryLabel: sample?.barcodePhoto != null ? '샘플 바코드 사진 쓰기' : '나중에 할게요',
           onSecondary: sample?.barcodePhoto != null ? () => _addBarcode(barcode: sample!.barcodePhoto) : _home,
@@ -307,7 +312,7 @@ class _ResultPageState extends State<ResultPage> {
   }
 }
 
-/// 바코드 아래 숫자 입력 (실시간 바코드 인식 전까지)
+/// 바코드 아래 숫자 입력 (카메라를 못 쓸 때)
 class BarcodeNumberPage extends StatefulWidget {
   const BarcodeNumberPage({super.key});
   @override
@@ -336,7 +341,7 @@ class _BarcodeNumberPageState extends State<BarcodeNumberPage> {
   Widget build(BuildContext context) {
     return StepPage(
       title: '바코드 아래 숫자를 적어 주세요',
-      subtitle: '곧 찍기만 하면 자동으로 읽히게 바뀌어요.',
+      subtitle: '바코드 줄무늬 아래에 있는 숫자예요.',
       primaryLabel: '확인',
       onPrimary: _done,
       child: Column(children: [

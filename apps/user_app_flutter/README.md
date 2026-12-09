@@ -40,11 +40,19 @@ flutter run -d chrome --dart-define=AIP_GATEWAY_URL=http://127.0.0.1:8080/rpc
 유산균(검수행), 미니 가습기(다른 사람이 먼저 등록). 내 정보 → 데모 도구에서 운영 검수 승인, 판매자 연결,
 첫 거래, 비서 확인 요청, 시간 경과를 서버에 실제로 일으킬 수 있습니다.
 
+## 바코드 읽기
+
+- 앞면 사진을 찍으면 휴대폰에서 바로 사진 속 바코드를 읽어 함께 보냅니다 (안드로이드·iOS, `mobile_scanner`). 웹에서는 사진 속 바코드를 읽지 않습니다.
+- 서버가 바코드를 더 달라고 하면(`needs_photo`) 카메라로 비추는 화면이 열리고, 읽히는 순간 닫힙니다. 카메라를 못 쓰면 "숫자로 적을게요".
+- 읽힌 번호는 GTIN 체크 숫자를 검사해 잘못 읽힌 값은 버립니다. (데모 서버의 가짜 바코드 일부는 체크 숫자가 맞지 않아 직접 적을 때만 씁니다.)
+- iOS에서는 `ios/Runner/Info.plist`에 `NSCameraUsageDescription`(예: "제품과 바코드를 찍으려고 카메라를 써요")를 넣어야 합니다.
+
 ## 구조
 
 - `lib/api/aip_api.dart` — 스펙 v0.2 사용자 앱 메서드 인터페이스(비동기). 응답은 v0.2 응답 봉투 모양
 - `lib/api/rpc_gateway.dart` — 서버용 JSON-RPC 클라이언트
 - `lib/api/mock_gateway.dart` — 앱 안 가짜 게이트웨이 (데모 서버와 같은 판정 규칙·바코드)
+- `lib/barcode.dart` — 바코드 읽기(사진·실시간)와 GTIN 체크 숫자 검사
 - `lib/samples.dart` — 데모 샘플 사진과 그 사진에서 읽히는 바코드
 - `lib/screens/` — 화면, `lib/ui/kit.dart` — 단계 화면 틀(`StepPage`)과 색
 - `test/gateway_test.dart` — 판정 규칙, JSON-RPC 클라이언트, 첫 화면 테스트
@@ -63,7 +71,6 @@ CI(`user-app-flutter` 작업)는 분석, 테스트, 웹 빌드를 하고 빌드 
 
 ## 다음에 할 일
 
-- 바코드 실시간 인식 (지금은 바코드 사진을 찍은 뒤 숫자를 직접 적음)
 - 사진 업로드와 `upload_ref` 발급 메서드 (스펙에 없음)
 - 사용자 토큰 인증, 본인인증 연동 (지금은 앱 안에서만 확인)
 - 플랫폼 폴더 커밋
