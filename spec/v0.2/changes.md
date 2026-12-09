@@ -12,3 +12,13 @@ MCP 데모 서버를 만들며 찾은 빈 곳과, 사용자 앱이 쓸 메서드
 | 명확화 | 결제 즉시 거절 시 주문을 만들지 않고 홀드 유지. `failed`는 비동기 실패에만 |
 | 명확화 | 역주문 손실 기준 = 실제 구매 금액(배송비 포함) − 고객 결제 총액 |
 | 명확화 | 상품·주문 등이 없거나 남의 것이면 `NOT_FOUND` (v0.1은 `INVALID_REQUEST`) |
+
+## 관제 메서드 추가 (v0.2 안에서)
+
+| 구분 | 내용 |
+| --- | --- |
+| 추가 | 관제 메서드 `admin.*` 18개와 `POST /admin/rpc`, 운영자 역할 ([admin.md](admin.md)), 스키마 `admin` |
+| 추가 | 오류 코드 `ACCOUNT_SUSPENDED`(정지된 계정·판매자), `PERMISSION_DENIED`(운영자 역할 없음, 정책 자기 승인) |
+| 추가 | 상품 `catalog_status: suspended` (긴급 차단) |
+| 추가 | 정책 설정값 `operational.abuse`(다계정·기기 기준), `operational.claim_review_categories`(Claim 심사 카테고리) |
+| 명확화 | 정책 버전은 제안 → 다른 운영자 승인 뒤에만 적용 |

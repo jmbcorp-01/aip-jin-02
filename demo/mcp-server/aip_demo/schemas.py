@@ -46,3 +46,11 @@ def check(name: str, obj: dict) -> dict:
     if problems:
         raise ValueError(f"{name} 스키마 위반: {problems}")
     return obj
+
+
+def errors_def(schema: str, name: str, obj: dict) -> list[str]:
+    """<schema>.schema.json의 $defs/<name>으로 검증한다 (예: admin.schema.json#/$defs/admin.dashboard)."""
+    schemas, registry = _load()
+    ref = {"$ref": schemas[schema]["$id"] + "#/$defs/" + name}
+    v = Draft202012Validator(ref, registry=registry, format_checker=FormatChecker())
+    return [f"{list(e.absolute_path)}: {e.message}" for e in v.iter_errors(obj)]

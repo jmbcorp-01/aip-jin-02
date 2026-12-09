@@ -1,0 +1,121 @@
+/// 관제 콘솔이 부르는 API (spec/v0.2/admin.md, `POST /admin/rpc`).
+///
+/// 화면은 [AdminApi]만 씁니다. 백엔드는 두 가지입니다.
+/// - [HttpBackend]: 데모 서버 `python -m aip_demo --transport rpc-http` 의 `/admin/rpc` (운영자 토큰 필요)
+/// - [SampleBackend]: 서버 없이 둘러보는 미리보기. 서버에서 뽑은 응답(assets/sample_responses.json)을 보여 주고 저장은 안 됩니다.
+library;
+
+import 'dart:convert';
+import 'dart:math';
+
+import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
+
+typedef Json = Map<String, dynamic>;
+
+/// JSON-RPC 오류. [reason]은 schemas/v0.2/error.schema.json 의 이유 코드 (연결 실패는 NETWORK, 미리보기 저장은 PREVIEW).
+class RpcError implements Exception {
+  RpcError(this.reason, this.message, {this.retryable = false});
+  final String reason;
+  final String message;
+  final bool retryable;
+  @override
+  String toString() => '$reason: $message';
+}
+
+abstract class AdminBackend {
+  String get label;
+  Future<Json> call(String method, Json params);
+}
+
+class HttpBackend implements AdminBackend {
+  HttpBackend(this.endpoint, this.token, {http.Client? client}) : _client = client ?? http.Client();
+  final Uri endpoint;
+  final String token;
+  final http.Client _client;
+  int _id = 0;
+
+  @override
+  String get label => '서버: $endpoint';
+
+  @override
+  Future<Json> call(String method, Json params) async {
+    final http.Response res;
+    try {
+      res = await _client.post(
+        endpoint,
+        headers: {'content-type': 'application/json', 'authorization': 'Bearer $token'},
+        body: jsonEncode({'jsonrpc': '2.0', 'id': ++_id, 'method': method, 'params': params}),
+      );
+    } catch (_) {
+      throw RpcError('NETWORK', '서버에 연결할 수 없습니다. 주소와 서버 실행 여부를 확인하세요.', retryable: true);
+    }
+    final body = jsonDecode(utf8.decode(res.bodyBytes)) as Json;
+    final err = body['error'] as Json?;
+    if (err != null) {
+      final d = (err['data'] as Json?) ?? const {};
+      throw RpcError(
+        (d['reason'] as String?) ?? (err['message'] as String? ?? 'INTERNAL'),
+        (d['message'] as String?) ?? (err['message'] as String? ?? '오류가 났습니다.'),
+        retryable: d['retryable'] == true,
+      );
+    }
+    return body['result'] as Json;
+  }
+}
+
+/// 미리보기: 조회는 저장된 응답, 쓰기는 PREVIEW 오류.
+class SampleBackend implements AdminBackend {
+  SampleBackend(this.responses);
+  final Json responses;
+
+  @override
+  String get label => '미리보기 (샘플 데이터, 저장 안 됨)';
+
+  @override
+  Future<Json> call(String method, Json params) async {
+    if (params.containsKey('idempotency_key')) {
+      throw RpcError('PREVIEW', '미리보기라 저장되지 않습니다. 데모 서버에 연결하면 실제로 처리됩니다.');
+    }
+    final key = method == 'admin.policy.get' ? '$method:${params['version']}' : method;
+    final r = responses[key] ?? responses[method];
+    if (r == null) throw RpcError('NOT_FOUND', '샘플에 없는 응답입니다: $key');
+    return jsonDecode(jsonEncode(r)) as Json;
+  }
+}
+
+String newIdempotencyKey() {
+  final r = Random.secure();
+  return 'adm-${List.generate(16, (_) => r.nextInt(36).toRadixString(36)).join()}';
+}
+
+/// 운영자 세션. 쓰기가 성공하면 [revision]을 올려 화면이 다시 읽게 합니다.
+class AdminApi extends ChangeNotifier {
+  AdminApi(this.backend);
+  final AdminBackend backend;
+  Json? operator;
+  int revision = 0;
+
+  List<String> get roles => [for (final r in (operator?['roles'] as List? ?? const [])) r as String];
+  bool can(String role) => roles.contains(role);
+
+  Future<void> login() async {
+    operator = (await backend.call('admin.me', {}))['operator'] as Json;
+    notifyListeners();
+  }
+
+  void logout() {
+    operator = null;
+    notifyListeners();
+  }
+
+  Future<Json> read(String method, [Json params = const {}]) => backend.call(method, params);
+
+  /// 쓰기. 같은 요청을 다시 보낼 때 쓰도록 키를 받을 수 있습니다 (실패 후 재시도).
+  Future<Json> write(String method, Json params, {String? idempotencyKey}) async {
+    final r = await backend.call(method, {...params, 'idempotency_key': idempotencyKey ?? newIdempotencyKey()});
+    revision++;
+    notifyListeners();
+    return r;
+  }
+}

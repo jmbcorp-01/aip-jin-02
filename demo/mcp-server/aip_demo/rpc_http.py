@@ -3,6 +3,7 @@
 MCP 바인딩(server.py)과 같은 게이트웨이를 쓰고, 메서드 이름은 스펙 그대로(`registration.create` 등)입니다.
 데모라 사용자는 한 명(seed.USER_ID)이고 토큰 검사는 하지 않습니다. 실제 서비스에서는 사용자 본인 토큰이 필요합니다.
 `demo.*` 메서드는 운영자·판매자·에이전트 동작을 흉내 내는 데모 전용입니다.
+관제 콘솔은 `POST /admin/rpc`에 운영자 토큰(`Authorization: Bearer demo-op-alice`)을 붙여 `admin.*`를 부릅니다.
 
 실행: python -m aip_demo --transport rpc-http   (기본 127.0.0.1:8080, HOST·PORT 환경 변수로 변경)
 """
@@ -19,6 +20,7 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse
 from starlette.routing import Route
 
+from .admin import Admin, operator_for
 from .gateway import Gateway, GatewayError, invalid
 
 Params = dict[str, Any]
@@ -134,6 +136,33 @@ def handle(gw: Gateway, msg: Any) -> dict:
                       {"reason": "INVALID_REQUEST", "retryable": False, "message": f"필수 입력이 없거나 형식이 틀립니다: {e}"})
 
 
+def handle_admin(gw: Gateway, msg: Any, token: str | None) -> dict:
+    """관제 콘솔 JSON-RPC (`POST /admin/rpc`). 운영자 토큰이 없거나 틀리면 PERMISSION_DENIED."""
+    if not isinstance(msg, dict) or msg.get("jsonrpc") != "2.0" or not isinstance(msg.get("method"), str):
+        return _error(msg.get("id") if isinstance(msg, dict) else None, -32600, "Invalid Request")
+    id_ = msg.get("id")
+    op = operator_for(token)
+    if op is None:
+        return _error(id_, -32000, "PERMISSION_DENIED",
+                      {"reason": "PERMISSION_DENIED", "retryable": False, "message": "운영자 로그인이 필요합니다."})
+    params = msg.get("params") or {}
+    if not isinstance(params, dict):
+        return _error(id_, -32602, "INVALID_REQUEST",
+                      {"reason": "INVALID_REQUEST", "retryable": False, "message": "params는 객체여야 합니다."})
+    try:
+        return {"jsonrpc": "2.0", "id": id_, "result": Admin(gw, op).call(msg["method"], params)}
+    except GatewayError as e:
+        return {"jsonrpc": "2.0", "id": id_, "error": e.to_jsonrpc()}
+    except KeyError as e:
+        if e.args and e.args[0] == msg["method"]:
+            return _error(id_, -32601, "Method not found")
+        return _error(id_, -32602, "INVALID_REQUEST",
+                      {"reason": "INVALID_REQUEST", "retryable": False, "message": f"필수 입력이 없거나 형식이 틀립니다: {e}"})
+    except TypeError as e:
+        return _error(id_, -32602, "INVALID_REQUEST",
+                      {"reason": "INVALID_REQUEST", "retryable": False, "message": f"필수 입력이 없거나 형식이 틀립니다: {e}"})
+
+
 def build_app(gw: Gateway | None = None) -> Starlette:
     gw = gw or Gateway()
 
@@ -146,12 +175,24 @@ def build_app(gw: Gateway | None = None) -> Starlette:
             return JSONResponse([handle(gw, m) for m in msg] if msg else _error(None, -32600, "Invalid Request"))
         return JSONResponse(handle(gw, msg))
 
+    async def admin_rpc(request: Request) -> JSONResponse:
+        auth = request.headers.get("authorization", "")
+        token = auth.removeprefix("Bearer ").strip() if auth.startswith("Bearer ") else None
+        try:
+            msg = json.loads(await request.body())
+        except (ValueError, UnicodeDecodeError):
+            return JSONResponse(_error(None, -32700, "Parse error"))
+        res = handle_admin(gw, msg, token)
+        denied = res.get("error", {}).get("data", {}).get("reason") == "PERMISSION_DENIED" and operator_for(token) is None
+        return JSONResponse(res, status_code=401 if denied else 200)
+
     async def health(_: Request) -> JSONResponse:
         return JSONResponse({"ok": True, "methods": sorted(METHODS)})
 
     # 앱(웹 빌드 포함)이 다른 주소에서 부르므로 데모에서는 모든 출처를 허용한다.
     return Starlette(
-        routes=[Route("/rpc", rpc, methods=["POST"]), Route("/", health, methods=["GET"])],
+        routes=[Route("/rpc", rpc, methods=["POST"]), Route("/admin/rpc", admin_rpc, methods=["POST"]),
+                Route("/", health, methods=["GET"])],
         middleware=[Middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["POST", "GET"],
                                allow_headers=["content-type", "authorization"])],
     )

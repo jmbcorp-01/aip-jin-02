@@ -153,6 +153,34 @@
         "idempotency_ttl_hours": {
           "type": "integer",
           "minimum": 1
+        },
+        "abuse": {
+          "type": "object",
+          "description": "어뷰징 탐지 기준 (관제 콘솔에서 조정)",
+          "properties": {
+            "gtin_burst_users": {
+              "type": "integer",
+              "minimum": 2,
+              "description": "같은 GTIN을 이 수 이상의 계정이 창 안에 등록하면 검수로"
+            },
+            "gtin_burst_window_hours": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "shared_device_accounts": {
+              "type": "integer",
+              "minimum": 2,
+              "description": "한 기기에 이 수 이상의 계정이면 어뷰징 의심"
+            }
+          },
+          "additionalProperties": false
+        },
+        "claim_review_categories": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "이 최상위 카테고리에 판매 조건을 걸 때는 관제 심사(Claim 심사)를 거침"
         }
       },
       "additionalProperties": false

@@ -46,6 +46,7 @@
 - 사용자 앱: 사용자 본인 로그인 토큰. 에이전트 위임 토큰으로는 사용자 앱 메서드를 부를 수 없다.
 - 판매자 API: 별도 API 키와 OAuth.
 - 모든 요청은 `agent_id`를 식별할 수 있어야 하며, 관제 콘솔에서 에이전트 단위로 차단할 수 있다.
+- 관제: 운영자 토큰(사내 SSO)과 역할. 엔드포인트 `POST /admin/rpc` ([admin.md](admin.md)).
 
 ## 6. 문서 목록
 
@@ -58,6 +59,7 @@
 | [security.md](security.md) | 에이전트 특유 위협과 대응 |
 | [mapping.md](mapping.md) | MCP·UCP·ACP 대응 |
 | [registration.md](registration.md) | 사용자 상품 등록·자동 분류·리워드 |
+| [admin.md](admin.md) | 관제 메서드: 검수, Claim 심사, 어뷰징, 분쟁, 정책 승인, 긴급 차단, 감사 로그 |
 | [changes.md](changes.md) | v0.1 대비 바뀐 점 |
 
 ## 7. 버전

@@ -1,0 +1,1072 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.aip.invalid/v0.2/admin.schema.json",
+  "title": "관제 콘솔 응답 (admin.*)",
+  "$defs": {
+    "user_brief": {
+      "type": "object",
+      "required": [
+        "user_id",
+        "display",
+        "status"
+      ],
+      "properties": {
+        "user_id": {
+          "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/id"
+        },
+        "display": {
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "active",
+            "suspended"
+          ]
+        },
+        "device_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "signal": {
+      "enum": [
+        "duplicate_photo",
+        "gtin_burst",
+        "shared_device"
+      ]
+    },
+    "review_item": {
+      "type": "object",
+      "required": [
+        "registration_id",
+        "status",
+        "user",
+        "images",
+        "signals",
+        "same_gtin_registrations",
+        "created_at"
+      ],
+      "properties": {
+        "registration_id": {
+          "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/id"
+        },
+        "status": {
+          "$ref": "https://schemas.aip.invalid/v0.2/registration.schema.json#/properties/status"
+        },
+        "user": {
+          "$ref": "#/$defs/user_brief"
+        },
+        "images": {
+          "$ref": "https://schemas.aip.invalid/v0.2/registration.schema.json#/properties/images"
+        },
+        "signals": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/signal"
+          }
+        },
+        "same_gtin_registrations": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "existing_product_id": {
+          "oneOf": [
+            {
+              "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "gtin": {
+          "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/gtin"
+        },
+        "extracted": {
+          "$ref": "https://schemas.aip.invalid/v0.2/registration.schema.json#/properties/extracted"
+        },
+        "rejection_reason": {
+          "$ref": "https://schemas.aip.invalid/v0.2/registration.schema.json#/properties/rejection_reason"
+        },
+        "product_id": {
+          "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/id"
+        },
+        "created_at": {
+          "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/timestamp"
+        }
+      },
+      "additionalProperties": false
+    },
+    "claim": {
+      "type": "object",
+      "required": [
+        "claim_id",
+        "status",
+        "seller",
+        "product",
+        "terms",
+        "documents",
+        "competing_offers",
+        "submitted_at"
+      ],
+      "properties": {
+        "claim_id": {
+          "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/id"
+        },
+        "status": {
+          "enum": [
+            "pending",
+            "approved",
+            "rejected"
+          ]
+        },
+        "seller": {
+          "type": "object",
+          "required": [
+            "seller_id",
+            "name",
+            "status"
+          ],
+          "properties": {
+            "seller_id": {
+              "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/id"
+            },
+            "name": {
+              "type": "string"
+            },
+            "trust": {
+              "type": "object"
+            },
+            "joined_at": {
+              "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/timestamp"
+            },
+            "status": {
+              "enum": [
+                "active",
+                "suspended"
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        "product": {
+          "type": "object",
+          "required": [
+            "product_id",
+            "title",
+            "category",
+            "gtins"
+          ],
+          "properties": {
+            "product_id": {
+              "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/id"
+            },
+            "title": {
+              "type": "string"
+            },
+            "category": {
+              "type": "string"
+            },
+            "gtins": {
+              "type": "array",
+              "items": {
+                "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/gtin"
+              }
+            }
+          },
+          "additionalProperties": false
+        },
+        "terms": {
+          "type": "object",
+          "required": [
+            "item",
+            "shipping",
+            "total",
+            "stock",
+            "ship_days"
+          ],
+          "properties": {
+            "item": {
+              "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/money"
+            },
+            "shipping": {
+              "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/money"
+            },
+            "total": {
+              "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/money"
+            },
+            "stock": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "ship_days": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "minItems": 2,
+              "maxItems": 2
+            }
+          },
+          "additionalProperties": false
+        },
+        "documents": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "kind",
+              "ref"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string"
+              },
+              "ref": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "competing_offers": {
+          "type": "array",
+          "items": {
+            "$ref": "https://schemas.aip.invalid/v0.2/offer.schema.json"
+          }
+        },
+        "submitted_at": {
+          "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/timestamp"
+        },
+        "decided_at": {
+          "oneOf": [
+            {
+              "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/timestamp"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "decided_by": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "offer_id": {
+          "oneOf": [
+            {
+              "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "note": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "reward_item": {
+      "type": "object",
+      "required": [
+        "entry_id",
+        "user_id",
+        "type",
+        "amount",
+        "status",
+        "product_id",
+        "available_at"
+      ],
+      "properties": {
+        "entry_id": {
+          "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/id"
+        },
+        "user_id": {
+          "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/id"
+        },
+        "type": {
+          "enum": [
+            "first_registration",
+            "claim_bonus",
+            "first_order_bonus"
+          ]
+        },
+        "amount": {
+          "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/money"
+        },
+        "status": {
+          "enum": [
+            "pending",
+            "granted",
+            "revoked"
+          ]
+        },
+        "product_id": {
+          "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/id"
+        },
+        "available_at": {
+          "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/timestamp"
+        }
+      },
+      "additionalProperties": false
+    },
+    "abuse_case": {
+      "type": "object",
+      "required": [
+        "case_id",
+        "users",
+        "signals",
+        "registrations",
+        "rewards",
+        "pending_reward",
+        "resolved"
+      ],
+      "properties": {
+        "case_id": {
+          "type": "string"
+        },
+        "device_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "users": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "user_id",
+              "display",
+              "status",
+              "registrations",
+              "approved"
+            ],
+            "properties": {
+              "user_id": {
+                "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/id"
+              },
+              "display": {
+                "type": "string"
+              },
+              "status": {
+                "enum": [
+                  "active",
+                  "suspended"
+                ]
+              },
+              "device_id": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "registrations": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "approved": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "signals": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "code",
+              "label"
+            ],
+            "properties": {
+              "code": {
+                "$ref": "#/$defs/signal"
+              },
+              "label": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "registrations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/review_item"
+          }
+        },
+        "rewards": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/reward_item"
+          }
+        },
+        "pending_reward": {
+          "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/money"
+        },
+        "resolved": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "dispute": {
+      "type": "object",
+      "required": [
+        "order",
+        "product_title",
+        "agent_id",
+        "dispute_reason"
+      ],
+      "properties": {
+        "order": {
+          "$ref": "https://schemas.aip.invalid/v0.2/order.schema.json"
+        },
+        "product_title": {
+          "type": "string"
+        },
+        "agent_id": {
+          "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/id"
+        },
+        "dispute_reason": {
+          "type": "string"
+        },
+        "seller": {
+          "type": "object",
+          "required": [
+            "seller_id",
+            "name"
+          ],
+          "properties": {
+            "seller_id": {
+              "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/id"
+            },
+            "name": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "policy_change": {
+      "type": "object",
+      "required": [
+        "path",
+        "before",
+        "after"
+      ],
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "before": {},
+        "after": {}
+      },
+      "additionalProperties": false
+    },
+    "policy_version": {
+      "type": "object",
+      "required": [
+        "version",
+        "effective_from",
+        "status",
+        "proposed_by",
+        "proposed_at"
+      ],
+      "properties": {
+        "version": {
+          "type": "string"
+        },
+        "effective_from": {
+          "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/timestamp"
+        },
+        "status": {
+          "enum": [
+            "pending_approval",
+            "rejected",
+            "scheduled",
+            "active",
+            "superseded"
+          ]
+        },
+        "proposed_by": {
+          "type": "string"
+        },
+        "proposed_at": {
+          "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/timestamp"
+        },
+        "decided_by": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "decided_at": {
+          "oneOf": [
+            {
+              "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/timestamp"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "note": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "changes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/policy_change"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "block": {
+      "type": "object",
+      "required": [
+        "block_id",
+        "target_type",
+        "target_id",
+        "reason",
+        "created_by",
+        "created_at",
+        "suspended_offers",
+        "lifted_at"
+      ],
+      "properties": {
+        "block_id": {
+          "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/id"
+        },
+        "target_type": {
+          "enum": [
+            "agent",
+            "seller",
+            "offer",
+            "product",
+            "user"
+          ]
+        },
+        "target_id": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "created_by": {
+          "type": "string"
+        },
+        "created_at": {
+          "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/timestamp"
+        },
+        "suspended_offers": {
+          "type": "array",
+          "items": {
+            "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/id"
+          }
+        },
+        "released_holds": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "lifted_at": {
+          "oneOf": [
+            {
+              "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/timestamp"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "lifted_by": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "lift_reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "audit_entry": {
+      "type": "object",
+      "required": [
+        "audit_id",
+        "at",
+        "operator_id",
+        "operator_name",
+        "action",
+        "target_type",
+        "target_id",
+        "reason",
+        "detail"
+      ],
+      "properties": {
+        "audit_id": {
+          "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/id"
+        },
+        "at": {
+          "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/timestamp"
+        },
+        "operator_id": {
+          "type": "string"
+        },
+        "operator_name": {
+          "type": "string"
+        },
+        "action": {
+          "type": "string"
+        },
+        "target_type": {
+          "type": "string"
+        },
+        "target_id": {
+          "type": "string"
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "detail": {
+          "type": "object"
+        }
+      },
+      "additionalProperties": false
+    },
+    "admin.me": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "operator"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "operator": {
+          "type": "object",
+          "required": [
+            "operator_id",
+            "name",
+            "roles"
+          ],
+          "properties": {
+            "operator_id": {
+              "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/id"
+            },
+            "name": {
+              "type": "string"
+            },
+            "roles": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "reviewer",
+                  "trust_safety",
+                  "policy_admin"
+                ]
+              }
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "admin.dashboard": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "now",
+        "counts",
+        "policy"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "now": {
+          "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/timestamp"
+        },
+        "counts": {
+          "type": "object",
+          "required": [
+            "review_queue",
+            "claims_pending",
+            "abuse_cases",
+            "disputes_open",
+            "policies_pending",
+            "blocks_active",
+            "rewards_pending"
+          ],
+          "properties": {
+            "review_queue": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "claims_pending": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "abuse_cases": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "disputes_open": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "policies_pending": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "blocks_active": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "rewards_pending": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "additionalProperties": false
+        },
+        "policy": {
+          "type": "object",
+          "required": [
+            "version",
+            "effective_from"
+          ],
+          "properties": {
+            "version": {
+              "type": "string"
+            },
+            "effective_from": {
+              "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/timestamp"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "admin.review.list": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "items"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/review_item"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "admin.review.decide": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "item"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "item": {
+          "$ref": "#/$defs/review_item"
+        }
+      },
+      "additionalProperties": false
+    },
+    "admin.claim.list": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "items"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/claim"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "admin.claim.decide": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "item"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "item": {
+          "$ref": "#/$defs/claim"
+        }
+      },
+      "additionalProperties": false
+    },
+    "admin.abuse.list": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "items"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/abuse_case"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "admin.reward.revoke": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "revoked",
+        "demand_excluded"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "revoked": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/reward_item"
+          }
+        },
+        "demand_excluded": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
+    },
+    "admin.dispute.list": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "items"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/dispute"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "admin.dispute.resolve": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "item"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "item": {
+          "$ref": "#/$defs/dispute"
+        }
+      },
+      "additionalProperties": false
+    },
+    "admin.policy.list": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "items"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/policy_version"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "admin.policy.get": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "item",
+        "policy"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "item": {
+          "$ref": "#/$defs/policy_version"
+        },
+        "policy": {
+          "$ref": "https://schemas.aip.invalid/v0.2/fee-policy.schema.json"
+        }
+      },
+      "additionalProperties": false
+    },
+    "admin.policy.propose": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "item"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "item": {
+          "$ref": "#/$defs/policy_version"
+        }
+      },
+      "additionalProperties": false
+    },
+    "admin.policy.decide": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "item"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "item": {
+          "$ref": "#/$defs/policy_version"
+        }
+      },
+      "additionalProperties": false
+    },
+    "admin.block.list": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "items"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/block"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "admin.block.create": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "item"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "item": {
+          "$ref": "#/$defs/block"
+        }
+      },
+      "additionalProperties": false
+    },
+    "admin.block.lift": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "item"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "item": {
+          "$ref": "#/$defs/block"
+        }
+      },
+      "additionalProperties": false
+    },
+    "admin.audit.list": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "items"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/audit_entry"
+          }
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

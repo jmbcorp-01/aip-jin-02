@@ -1,0 +1,67 @@
+# 관제 메서드 (`admin.*`)
+
+운영팀이 관제 콘솔에서 부르는 메서드입니다. 에이전트·사용자·판매자에게는 노출하지 않습니다.
+스키마: `schemas/v0.2/admin.schema.json` (`$defs`의 메서드 이름이 응답 봉투).
+
+## 전송과 인증
+
+- 엔드포인트: `POST /admin/rpc` (JSON-RPC 2.0). 사용자 앱의 `/rpc`와 나눕니다.
+- 운영자 토큰: `Authorization: Bearer <token>`. 실서비스는 사내 SSO(OIDC) 토큰이고, 토큰이 없거나 틀리면 HTTP 401과 `PERMISSION_DENIED`.
+- 역할: `reviewer`(검수·Claim·분쟁), `trust_safety`(어뷰징·긴급 차단), `policy_admin`(정책 제안·승인). 조회는 로그인한 운영자 누구나.
+- 모든 쓰기는 `idempotency_key`를 받고(키 범위: 운영자, 메서드, 키), 관제 감사 로그에 운영자·시각·대상·사유를 남깁니다.
+- 거절·회수·차단·해제·분쟁 결정에는 사유(`reason` 또는 `note`)가 필수입니다.
+
+## 메서드
+
+| 메서드 | 역할 | 설명 |
+| --- | --- | --- |
+| `admin.me` | | 로그인한 운영자와 역할 |
+| `admin.dashboard` | | 처리할 일 개수(검수, Claim, 어뷰징 사건, 분쟁, 승인 대기 정책, 차단, 지급 대기 리워드)와 적용 중인 정책 |
+| `admin.review.list` | | 등록 검수 대기열 (`status`, 기본 `pending_review`). 어뷰징 신호, 같은 GTIN 등록 수, 카탈로그 존재 여부 |
+| `admin.review.decide` | reviewer | 승인(`title`·`brand`·`category` 수정 가능, 바코드 DB에 없는 상품은 필수) 또는 거절(`rejection_reason`) |
+| `admin.claim.list` | | 판매 조건 신청(Claim) 목록. 판매자 지표, 서류, 신청 조건, 이미 걸린 조건 |
+| `admin.claim.decide` | reviewer | 승인하면 판매 조건이 `active`가 되고 최초 등록자에게 `claim_bonus`. 거절은 사유 필수 |
+| `admin.abuse.list` | | 어뷰징 사건: 신호가 있는 등록을 기기 단위로 묶음. 계정, 등록, 리워드, 대기 금액 |
+| `admin.reward.revoke` | trust_safety | 계정들의 `pending` 리워드를 `revoked`로. 기본으로 그 계정들의 승인 등록을 실수요 신호(`verified_owners`)에서 뺌. 확정(`granted`)된 리워드는 대상 아님 |
+| `admin.dispute.list` | | 분쟁 중 주문 |
+| `admin.dispute.resolve` | reviewer | `refund`(PG 에스크로 환불 지시) 또는 `reject`(반품 거절, 정산 진행) |
+| `admin.policy.list`, `admin.policy.get` | | 정책 버전과 상태, 지금 적용 중인 정책과의 차이(`changes`) |
+| `admin.policy.propose` | policy_admin | 새 버전 제안. 스키마 검증, 지난 시각 적용 금지. 상태 `pending_approval` |
+| `admin.policy.decide` | policy_admin | **제안자와 다른 운영자**만 승인·반려. 승인되면 `effective_from`부터 새 홀드에 적용 |
+| `admin.block.list` | | 차단 기록 |
+| `admin.block.create` | trust_safety | 긴급 차단 (아래 표). 즉시 효력 |
+| `admin.block.lift` | trust_safety | 차단 해제. 차단 때 멈춘 판매 조건만 되살림 |
+| `admin.audit.list` | | 관제 감사 로그 (최근 순, `limit` 최대 500) |
+
+## 긴급 차단 대상
+
+| `target_type` | 효과 |
+| --- | --- |
+| `agent` | 그 에이전트의 모든 호출이 `AGENT_BLOCKED` |
+| `seller` | 판매자의 `active` 판매 조건을 모두 `suspended`, 진행 중 홀드 해제, 새 Claim 신청은 `ACCOUNT_SUSPENDED` |
+| `offer` | 그 판매 조건만 `suspended`, 진행 중 홀드 해제 |
+| `product` | 상품 `catalog_status`가 `suspended`: 검색·조회에서 빠지고 살 수 없음 (리콜 등). 진행 중 홀드 해제 |
+| `user` | 사용자 계정 정지: `registration.create`가 `ACCOUNT_SUSPENDED` |
+
+이미 들어온 주문은 차단으로 바꾸지 않습니다. 취소·분쟁 절차로 처리합니다.
+
+## 정책 버전 상태
+
+```
+pending_approval ─(다른 운영자 승인)─▶ scheduled ─(effective_from 도달)─▶ active ─(다음 버전 적용)─▶ superseded
+        └─(반려, 사유 필수)─▶ rejected
+```
+
+- 승인되지 않은 버전은 어디에도 적용되지 않습니다.
+- 주문은 홀드 때의 버전을 기록하므로, 정책이 바뀌어도 지난 주문의 정산은 바뀌지 않습니다 ([fee-policy.md](fee-policy.md)).
+
+## 어뷰징 신호 (등록 처리 때 서버가 붙임)
+
+| 신호 | 판정 | 결과 |
+| --- | --- | --- |
+| `duplicate_photo` | 다른 계정의 등록에 쓰인 사진 (실서비스: 지각 해시) | `rejected` (`duplicate_photo`) |
+| `gtin_burst` | 같은 GTIN을 `abuse.gtin_burst_window_hours` 안에 `abuse.gtin_burst_users` 이상의 계정이 등록 | `pending_review` |
+| `shared_device` | 한 기기에 `abuse.shared_device_accounts` 이상의 계정 | 신호만 붙이고 처리는 계속 (사건으로 묶여 관제에 보임) |
+
+기준값은 정책의 `operational.abuse`에 있고, 관제 콘솔에서 새 정책 버전으로 바꿉니다.
+리워드는 `pending_days` 동안 대기하므로 그 사이에 회수할 수 있습니다.

@@ -1,0 +1,160 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:aip_admin_console/api/admin_api.dart';
+import 'package:aip_admin_console/main.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+
+Json samples() => jsonDecode(File('assets/sample_responses.json').readAsStringSync()) as Json;
+
+Future<AdminApi> previewApi() async {
+  final api = AdminApi(SampleBackend(samples()));
+  await api.login();
+  return api;
+}
+
+Future<void> pumpConsole(WidgetTester t, AdminApi api) async {
+  t.view.physicalSize = const Size(1600, 1000);
+  t.view.devicePixelRatio = 1;
+  addTearDown(t.view.reset);
+  await t.pumpWidget(AdminConsoleApp(initial: api));
+  await t.pumpAndSettle();
+}
+
+Future<void> openTab(WidgetTester t, String label) async {
+  await t.tap(find.descendant(of: find.byType(NavigationRail), matching: find.text(label)));
+  await t.pumpAndSettle();
+}
+
+void main() {
+  group('HttpBackend', () {
+    test('운영자 토큰을 붙이고, 쓰기에는 idempotency_key를 넣는다', () async {
+      final seen = <Json>[];
+      final client = MockClient((req) async {
+        expect(req.headers['authorization'], 'Bearer demo-op-alice');
+        final body = jsonDecode(req.body) as Json;
+        seen.add(body);
+        final result = switch (body['method']) {
+          'admin.me' => {
+            'spec_version': '0.2',
+            'operator': {
+              'operator_id': 'opr_ALICE00001',
+              'name': '운영자 A',
+              'roles': ['reviewer'],
+            },
+          },
+          _ => {'spec_version': '0.2', 'item': {}},
+        };
+        return http.Response(
+          jsonEncode({'jsonrpc': '2.0', 'id': body['id'], 'result': result}),
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      });
+      final api = AdminApi(HttpBackend(Uri.parse('http://x/admin/rpc'), 'demo-op-alice', client: client));
+      await api.login();
+      expect(api.can('reviewer'), isTrue);
+      expect(api.can('policy_admin'), isFalse);
+      final rev = api.revision;
+      await api.write('admin.claim.decide', {'claim_id': 'clm_X00000001', 'approve': true});
+      expect((seen.last['params'] as Json)['idempotency_key'], startsWith('adm-'));
+      expect(api.revision, rev + 1);
+    });
+
+    test('JSON-RPC 오류는 이유 코드로 바뀐다', () async {
+      final client = MockClient(
+        (req) async => http.Response(
+          jsonEncode({
+            'jsonrpc': '2.0',
+            'id': 1,
+            'error': {
+              'code': -32000,
+              'message': 'PERMISSION_DENIED',
+              'data': {'reason': 'PERMISSION_DENIED', 'retryable': false, 'message': '제안한 사람은 승인할 수 없습니다.'},
+            },
+          }),
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        ),
+      );
+      final b = HttpBackend(Uri.parse('http://x/admin/rpc'), 't', client: client);
+      expect(() => b.call('admin.policy.decide', {}), throwsA(isA<RpcError>().having((e) => e.reason, 'reason', 'PERMISSION_DENIED')));
+    });
+  });
+
+  group('화면 (샘플 데이터)', () {
+    testWidgets('대시보드에 처리할 일이 보이고, 카드를 누르면 그 화면으로 간다', (t) async {
+      await pumpConsole(t, await previewApi());
+      expect(find.text('등록 검수 대기'), findsOneWidget);
+      expect(find.textContaining('운영자 A'), findsOneWidget);
+      await t.tap(find.text('Claim 심사 대기'));
+      await t.pumpAndSettle();
+      expect(find.textContaining('새로 온 생활용품점'), findsWidgets);
+      expect(find.textContaining('health_food_sales_permit'), findsOneWidget);
+    });
+
+    testWidgets('검수: 바코드 DB에 없는 상품과 다계정 신호', (t) async {
+      await pumpConsole(t, await previewApi());
+      await openTab(t, '등록 검수');
+      expect(find.textContaining('대기 2건'), findsOneWidget);
+      expect(find.text('단시간 다계정'), findsOneWidget);
+      // 미리보기에서는 저장하지 않는다
+      await t.tap(find.widgetWithText(FilledButton, '승인'));
+      await t.pumpAndSettle();
+      expect(find.textContaining('미리보기라 저장되지 않습니다'), findsOneWidget);
+    });
+
+    testWidgets('어뷰징: 한 기기 세 계정 사건과 대기 리워드', (t) async {
+      await pumpConsole(t, await previewApi());
+      await openTab(t, '리워드 어뷰징');
+      expect(find.textContaining('dev_SHAREDDEV01'), findsOneWidget);
+      expect(find.text('대기 리워드 150원'), findsOneWidget);
+      expect(find.text('한 기기에서 여러 계정'), findsOneWidget);
+    });
+
+    testWidgets('분쟁, 정책, 차단, 감사 로그', (t) async {
+      await pumpConsole(t, await previewApi());
+      await openTab(t, '분쟁');
+      expect(find.textContaining('용기가 깨져서'), findsWidgets);
+      await openTab(t, '정책 버전');
+      expect(find.text('2026.12.r2'), findsOneWidget);
+      expect(find.textContaining('operational.reward.first_registration.amount: 150 → 200'), findsOneWidget);
+      await openTab(t, '긴급 차단');
+      expect(find.text('차단 중'), findsOneWidget);
+      expect(find.text('해제됨'), findsOneWidget);
+      await openTab(t, '감사 로그');
+      expect(find.text('policy.propose'), findsOneWidget);
+    });
+
+    testWidgets('조회 전용 운영자는 결정 버튼이 꺼진다', (t) async {
+      final s = samples();
+      s['admin.me'] = {
+        'spec_version': '0.2',
+        'operator': {'operator_id': 'opr_VIEWER0001', 'name': '조회 전용', 'roles': <String>[]},
+      };
+      final api = AdminApi(SampleBackend(s));
+      await api.login();
+      await pumpConsole(t, api);
+      await openTab(t, '등록 검수');
+      final b = t.widget<FilledButton>(find.widgetWithText(FilledButton, '승인'));
+      expect(b.onPressed, isNull);
+    });
+
+    testWidgets('미리보기로 로그인', (t) async {
+      t.view.physicalSize = const Size(1600, 1000);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      await t.pumpWidget(const AdminConsoleApp());
+      expect(find.text('관제 콘솔'), findsOneWidget);
+      await t.runAsync(() async {
+        await t.tap(find.text('서버 없이 샘플 데이터로 둘러보기'));
+        await Future<void>.delayed(const Duration(milliseconds: 200));
+      });
+      await t.pumpAndSettle();
+      expect(find.text('대시보드'), findsWidgets);
+    });
+  });
+}
