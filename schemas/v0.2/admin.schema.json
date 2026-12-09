@@ -48,7 +48,8 @@
         "images",
         "signals",
         "same_gtin_registrations",
-        "created_at"
+        "created_at",
+        "source"
       ],
       "properties": {
         "registration_id": {
@@ -97,6 +98,13 @@
         },
         "created_at": {
           "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/timestamp"
+        },
+        "source": {
+          "enum": [
+            "user",
+            "seller"
+          ],
+          "description": "seller = 판매자의 카탈로그 등록 요청 (실수요·리워드에 넣지 않음)"
         }
       },
       "additionalProperties": false
@@ -461,6 +469,27 @@
             }
           },
           "additionalProperties": false
+        },
+        "seller_response": {
+          "type": "object",
+          "required": [
+            "accept",
+            "note",
+            "at"
+          ],
+          "properties": {
+            "accept": {
+              "type": "boolean"
+            },
+            "note": {
+              "type": "string"
+            },
+            "at": {
+              "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/timestamp"
+            }
+          },
+          "additionalProperties": false,
+          "description": "판매자가 반품 요청에 답한 내용. 거절하면 관제가 중재한다"
         }
       },
       "additionalProperties": false

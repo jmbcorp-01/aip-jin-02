@@ -32,7 +32,7 @@
   "spec_version": "0.2",
   "items": [
    {
-    "registration_id": "reg_N99YK3CV33TACG48",
+    "registration_id": "reg_5B4PEJ2TBFYVCW6F",
     "status": "pending_review",
     "user": {
      "user_id": "usr_FARMACCT003",
@@ -40,6 +40,7 @@
      "status": "active",
      "device_id": "dev_SHAREDDEV01"
     },
+    "source": "user",
     "images": [
      {
       "upload_ref": "upl_FARMPHOTO03",
@@ -51,7 +52,7 @@
      "shared_device"
     ],
     "same_gtin_registrations": 2,
-    "existing_product_id": "prd_K5G91FVHAZ4DTESD",
+    "existing_product_id": "prd_T3SAQEY1W74G1CDH",
     "created_at": "2026-12-09T08:20:00+09:00",
     "gtin": "8807777888899",
     "extracted": {
@@ -65,7 +66,7 @@
     }
    },
    {
-    "registration_id": "reg_S0JAN44YN49N75CS",
+    "registration_id": "reg_KAE3FJXSEN1QN9K8",
     "status": "pending_review",
     "user": {
      "user_id": "usr_KIMREGIST01",
@@ -73,6 +74,7 @@
      "status": "active",
      "device_id": "dev_KIMPHONE001"
     },
+    "source": "user",
     "images": [
      {
       "upload_ref": "upl_KIMPHOTO001",
@@ -233,7 +235,7 @@
     ],
     "registrations": [
      {
-      "registration_id": "reg_BY3B0AEPZ7FCNRXJ",
+      "registration_id": "reg_ABNWFZ0FBF6WGCXK",
       "status": "approved",
       "user": {
        "user_id": "usr_FARMACCT001",
@@ -241,6 +243,7 @@
        "status": "active",
        "device_id": "dev_SHAREDDEV01"
       },
+      "source": "user",
       "images": [
        {
         "upload_ref": "upl_FARMPHOTO01",
@@ -251,7 +254,7 @@
        "shared_device"
       ],
       "same_gtin_registrations": 2,
-      "existing_product_id": "prd_K5G91FVHAZ4DTESD",
+      "existing_product_id": "prd_T3SAQEY1W74G1CDH",
       "created_at": "2026-12-09T08:00:00+09:00",
       "gtin": "8807777888899",
       "extracted": {
@@ -271,10 +274,10 @@
         }
        }
       },
-      "product_id": "prd_K5G91FVHAZ4DTESD"
+      "product_id": "prd_T3SAQEY1W74G1CDH"
      },
      {
-      "registration_id": "reg_JQWE7533WA99J0SY",
+      "registration_id": "reg_MP3C0F3VZC55F3QH",
       "status": "rejected",
       "user": {
        "user_id": "usr_FARMACCT002",
@@ -282,6 +285,7 @@
        "status": "active",
        "device_id": "dev_SHAREDDEV01"
       },
+      "source": "user",
       "images": [
        {
         "upload_ref": "upl_FARMPHOTO01",
@@ -293,13 +297,13 @@
        "shared_device"
       ],
       "same_gtin_registrations": 2,
-      "existing_product_id": "prd_K5G91FVHAZ4DTESD",
+      "existing_product_id": "prd_T3SAQEY1W74G1CDH",
       "created_at": "2026-12-09T08:10:00+09:00",
       "gtin": "8807777888899",
       "rejection_reason": "duplicate_photo"
      },
      {
-      "registration_id": "reg_N99YK3CV33TACG48",
+      "registration_id": "reg_5B4PEJ2TBFYVCW6F",
       "status": "pending_review",
       "user": {
        "user_id": "usr_FARMACCT003",
@@ -307,6 +311,7 @@
        "status": "active",
        "device_id": "dev_SHAREDDEV01"
       },
+      "source": "user",
       "images": [
        {
         "upload_ref": "upl_FARMPHOTO03",
@@ -318,7 +323,7 @@
        "shared_device"
       ],
       "same_gtin_registrations": 2,
-      "existing_product_id": "prd_K5G91FVHAZ4DTESD",
+      "existing_product_id": "prd_T3SAQEY1W74G1CDH",
       "created_at": "2026-12-09T08:20:00+09:00",
       "gtin": "8807777888899",
       "extracted": {
@@ -334,7 +339,7 @@
     ],
     "rewards": [
      {
-      "entry_id": "rwd_MQTGQQ8P0C14VWA0",
+      "entry_id": "rwd_TZEGHMD1JQASDYVC",
       "user_id": "usr_FARMACCT001",
       "type": "first_registration",
       "amount": {
@@ -342,7 +347,7 @@
        "currency": "KRW"
       },
       "status": "pending",
-      "product_id": "prd_K5G91FVHAZ4DTESD",
+      "product_id": "prd_T3SAQEY1W74G1CDH",
       "available_at": "2026-12-16T11:00:00+09:00"
      }
     ],
@@ -360,7 +365,7 @@
    {
     "order": {
      "order_id": "ord_DISPUTE00001",
-     "hold_id": "hld_SCENARIO0001",
+     "hold_id": "hld_DISPUTE00001",
      "status": "disputed",
      "merchant_of_record": "seller",
      "fulfillment_type": "partner",
@@ -370,30 +375,30 @@
      },
      "fee_policy_version": "2026.12.demo",
      "channel": "mcp",
-     "created_at": "2026-12-05T11:00:00+09:00",
+     "created_at": "2026-12-05T10:00:00+09:00",
      "events": [
       {
        "status": "created",
-       "at": "2026-12-05T11:00:00+09:00"
+       "at": "2026-12-05T10:00:00+09:00"
       },
       {
        "status": "paid",
-       "at": "2026-12-05T11:00:00+09:00",
+       "at": "2026-12-05T10:00:00+09:00",
        "note": "PG 에스크로 예치"
       },
       {
        "status": "shipped",
-       "at": "2026-12-06T11:00:00+09:00",
+       "at": "2026-12-06T10:00:00+09:00",
        "note": "송장 등록"
       },
       {
        "status": "delivered",
-       "at": "2026-12-07T11:00:00+09:00",
+       "at": "2026-12-07T10:00:00+09:00",
        "note": "택배사 배송 완료"
       },
       {
        "status": "disputed",
-       "at": "2026-12-08T11:00:00+09:00",
+       "at": "2026-12-08T10:00:00+09:00",
        "note": "반품 요청: 용기가 깨져서 왔어요 (사진 첨부)"
       }
      ],
@@ -454,7 +459,7 @@
   "spec_version": "0.2",
   "items": [
    {
-    "block_id": "blk_R27JAST9SZV7YZTT",
+    "block_id": "blk_87SK96XYDXBNDXG0",
     "target_type": "agent",
     "target_id": "agt_SPAMAGENT01",
     "reason": "홀드 대비 주문 비율 0.2% (홀드 남용)",
@@ -466,7 +471,7 @@
     "lift_reason": "에이전트 운영사 소명 확인"
    },
    {
-    "block_id": "blk_HQ3BX1DM96KX531W",
+    "block_id": "blk_NGHBHYD3XRF8354F",
     "target_type": "offer",
     "target_id": "off_HUMIDGADGET1",
     "reason": "가품 신고 2건, 판매자 소명 대기",
@@ -486,7 +491,7 @@
   "spec_version": "0.2",
   "items": [
    {
-    "audit_id": "aud_3NDG9MQCESVE0AJZ",
+    "audit_id": "aud_A0CTRR7Y3DGTF26Z",
     "at": "2026-12-09T11:00:00+09:00",
     "operator_id": "opr_BOB0000001",
     "operator_name": "운영자 B",
@@ -499,7 +504,7 @@
     }
    },
    {
-    "audit_id": "aud_W2C0KVT51FZ57BDX",
+    "audit_id": "aud_86S9WVWMQFMTSXQK",
     "at": "2026-12-09T11:00:00+09:00",
     "operator_id": "opr_ALICE00001",
     "operator_name": "운영자 A",
@@ -510,7 +515,7 @@
     "detail": {}
    },
    {
-    "audit_id": "aud_QZTY64R3S25FA16X",
+    "audit_id": "aud_506VA4S4KR5R42DF",
     "at": "2026-12-09T11:00:00+09:00",
     "operator_id": "opr_ALICE00001",
     "operator_name": "운영자 A",
@@ -521,7 +526,7 @@
     "detail": {}
    },
    {
-    "audit_id": "aud_PAAYR73DR85YYZGR",
+    "audit_id": "aud_3C0VP890PD068EAC",
     "at": "2026-12-09T11:00:00+09:00",
     "operator_id": "opr_ALICE00001",
     "operator_name": "운영자 A",

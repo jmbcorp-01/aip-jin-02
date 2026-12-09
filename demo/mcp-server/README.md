@@ -112,6 +112,17 @@ curl -s localhost:8080/admin/rpc -H 'Authorization: Bearer demo-op-alice' \
   건강식품 판매 신청(Claim 심사), 깨진 크림 반품 요청(분쟁). 에이전트 데모 흐름에는 영향이 없습니다.
 - 등록 때 어뷰징 신호(중복 사진, 단시간 다계정, 한 기기 다계정)를 붙이고, 판매 조건 신청은 정책의 `claim_review_categories`면 심사로 보냅니다.
 
+## 판매자 콘솔용 HTTP JSON-RPC
+
+판매자 콘솔(apps/seller_console_flutter)은 `POST /seller/rpc`를 판매자 API 키와 함께 부릅니다 ([spec/v0.2/seller.md](../../spec/v0.2/seller.md)).
+
+```bash
+curl -s localhost:8080/seller/rpc -H 'Authorization: Bearer demo-seller-newshop' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"seller.catalog.lookup","params":{"gtin":"8801111222233"}}'
+```
+
+데모 판매자 키: `demo-seller-newshop`, `demo-seller-beauty`, `demo-seller-gadget`. 시나리오 주문: 출고 대기 1건, 반품 요청 1건, 정산 완료 1건(모두 새로 온 생활용품점).
+
 ## 응답과 오류
 
 - 성공: `structured_content`에 `{ "spec_version": "0.2", ... }`. 봉투 모양은 `schemas/v0.2/responses.schema.json`을 따릅니다.

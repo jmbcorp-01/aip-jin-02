@@ -42,7 +42,11 @@ class _ReviewPageState extends State<ReviewPage> {
                         onTap: () => setState(() => selected = i['registration_id'] as String),
                         title: Text((i['extracted'] as Json?)?['title'] as String? ?? '이름 없음 · ${i['gtin'] ?? ''}'),
                         subtitle: Text('${(i['user'] as Json)['display']} · ${when(i['created_at'])}'),
-                        trailing: (i['signals'] as List).isEmpty ? null : Pill.warn('신호 ${(i['signals'] as List).length}'),
+                        trailing: i['source'] == 'seller'
+                            ? Pill.mute('판매자 요청')
+                            : (i['signals'] as List).isEmpty
+                            ? null
+                            : Pill.warn('신호 ${(i['signals'] as List).length}'),
                       ),
                     ),
                 ],
@@ -112,6 +116,7 @@ class _ReviewDetailState extends State<ReviewDetail> {
               KV('같은 GTIN 등록', '${i['same_gtin_registrations']}건'),
               KV('카탈로그', i['existing_product_id'] == null ? '없음 (승인하면 새 상품, 최초 등록 리워드)' : '이미 있음 ${i['existing_product_id']} (리워드 없음)'),
               KV('자동 분류', conf == null ? '없음 (바코드 DB에 없는 상품)' : '${(ex['category'] as Json)['internal']} · 신뢰도 $conf'),
+              if (i['source'] == 'seller') const KV('출처', '판매자의 카탈로그 등록 요청 (보유자 수·리워드에 넣지 않음)'),
               KV('등록자', '${user['display']} (${user['user_id']}) · 기기 ${user['device_id'] ?? '-'}'),
               KV(
                 '사진',

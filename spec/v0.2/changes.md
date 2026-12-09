@@ -22,3 +22,12 @@ MCP 데모 서버를 만들며 찾은 빈 곳과, 사용자 앱이 쓸 메서드
 | 추가 | 상품 `catalog_status: suspended` (긴급 차단) |
 | 추가 | 정책 설정값 `operational.abuse`(다계정·기기 기준), `operational.claim_review_categories`(Claim 심사 카테고리) |
 | 명확화 | 정책 버전은 제안 → 다른 운영자 승인 뒤에만 적용 |
+
+## 판매자 메서드 정리 (v0.2 안에서)
+
+| 구분 | 내용 |
+| --- | --- |
+| 추가 | `POST /seller/rpc`와 판매자 메서드 11개 ([seller.md](seller.md)), 스키마 `seller` |
+| 추가 | `seller.catalog.lookup`(바코드로 상품·실수요·시장 조회), `seller.offer.setStatus`, `seller.offer.list`, `seller.settlement.list` |
+| 명확화 | 판매자의 상품 등록 요청은 관제 검수를 거치고 보유자 수·리워드에 넣지 않음 |
+| 명확화 | 판매자가 반품을 거절하면 관제 분쟁에서 운영팀이 중재 |

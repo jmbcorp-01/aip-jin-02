@@ -1,0 +1,22 @@
+name: aip_seller_console
+description: 판매자 콘솔 (바코드로 상품 찾기, 가격·재고·배송, 출고, 반품, 정산). 데모 서버 POST /seller/rpc.
+publish_to: none
+version: 0.1.0+1
+
+environment:
+  sdk: ">=3.8.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  http: ^1.2.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/sample_responses.json

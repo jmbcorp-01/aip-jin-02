@@ -147,6 +147,7 @@ class OrderState:
     auto_confirm_at: datetime | None = None
     proxy_cost: int | None = None
     settlement: dict | None = None
+    seller_response: dict | None = None  # 반품 요청에 대한 판매자 응답 (거절하면 관제가 중재)
 
 
 # ---------------------------------------------------------------- 게이트웨이
@@ -903,14 +904,18 @@ class Gateway:
             "demand": {"verified_owners": 0},
             "manufacturer_verified": False, "catalog_status": "approved",
         }
-        self.first_registrant[pid] = r["user_id"]
-        self._approve_registration(r, pid, first=True)
+        by_seller = r.get("source") == "seller"
+        if not by_seller:  # 판매자가 요청한 상품에는 최초 등록자(리워드 대상)가 없다
+            self.first_registrant[pid] = r["user_id"]
+        self._approve_registration(r, pid, first=not by_seller)
 
     def _approve_registration(self, r: dict, pid: str, first: bool) -> None:
         r["status"] = "approved"
         r["product_id"] = pid
         r["is_first_registrant"] = first
         r["updated_at"] = self.clock.now()
+        if r.get("source") == "seller":
+            return  # 판매자의 상품 등록 요청은 실수요가 아니다: 보유자 수·재구매 목록·리워드에 넣지 않는다
         d = self.products[pid]["demand"]
         d["verified_owners"] = d.get("verified_owners", 0) + 1
         intent = r.get("repurchase_intent")
@@ -1115,25 +1120,34 @@ class Gateway:
             self.claim_submit(c["seller_id"], c["product_id"], c["item"], c["shipping"], c["stock"],
                               c["ship_days"], c["documents"], at=started - timedelta(minutes=c["minutes_ago"]),
                               claim_id=c["claim_id"])
-        for d in seed.SCENARIO_DISPUTES:
+        steps = [("created", 0, None), ("paid", 0, "PG 에스크로 예치"), ("shipped", 1, "송장 등록"),
+                 ("delivered", 2, "택배사 배송 완료"), ("disputed", 3, None), ("confirmed", 9, "자동 구매 확정")]
+        for d in seed.SCENARIO_ORDERS:
             offer = self.offers[d["offer_id"]]
-            created = started - timedelta(days=d["days_ago"])
+            created = started - timedelta(days=d["days_ago"], hours=1)
             total = offer.item * d["quantity"] + offer.shipping
-            o = OrderState(order_id=d["order_id"], hold_id="hld_SCENARIO0001", offer_id=offer.offer_id,
+            o = OrderState(order_id=d["order_id"], hold_id="hld_" + d["order_id"][4:], offer_id=offer.offer_id,
                            product_id=offer.product_id, agent_id=d["agent_id"],
                            fulfillment_type=offer.fulfillment_type, seller_id=offer.seller_id,
                            quantity=d["quantity"], total=total, item_cost=offer.item * d["quantity"],
-                           fee_policy_version=self.current_policy()["version"], created_at=created,
-                           tracking={"carrier": "예시택배", "tracking_number": "123456789012"})
-            for status, days, note in (("created", 0, None), ("paid", 0, "PG 에스크로 예치"),
-                                       ("shipped", 1, "송장 등록"), ("delivered", 2, "택배사 배송 완료"),
-                                       ("disputed", 3, f"반품 요청: {d['reason']}")):
+                           fee_policy_version=self.current_policy()["version"], created_at=created)
+            path = [st for st in steps if (st[0] != "disputed" or d["until"] == "disputed")
+                    and (st[0] != "confirmed" or d["until"] == "settled")]
+            for status, days, note in path:
+                if status == "disputed":
+                    note = f"반품 요청: {d['reason']}"
                 o.status = status
                 ev = {"status": status, "at": ts(created + timedelta(days=days))}
                 if note:
                     ev["note"] = note
                 o.events.append(ev)
-            o.auto_confirm_at = None
+                if status == "shipped":
+                    o.tracking = {"carrier": "예시택배", "tracking_number": "123456789012"}
+                if status == d["until"]:
+                    break
+            if d["until"] == "settled":
+                self._settle(o)
+                o.events[-1]["at"] = ts(created + timedelta(days=9))
             self.orders[o.order_id] = o
 
     # ------------------------------------------------------------ 데모: 운영 검수·판매자 Claim

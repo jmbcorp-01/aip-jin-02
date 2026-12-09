@@ -1,0 +1,633 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.aip.invalid/v0.2/seller.schema.json",
+  "title": "판매자 콘솔 응답 (seller.*)",
+  "$defs": {
+    "offer_item": {
+      "type": "object",
+      "required": [
+        "offer",
+        "product_title",
+        "gtin",
+        "stock_total",
+        "reserved",
+        "sold",
+        "ship_days"
+      ],
+      "properties": {
+        "offer": {
+          "$ref": "https://schemas.aip.invalid/v0.2/offer.schema.json"
+        },
+        "product_title": {
+          "type": "string"
+        },
+        "gtin": {
+          "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/gtin"
+        },
+        "stock_total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "reserved": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "sold": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ship_days": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "minItems": 2,
+          "maxItems": 2
+        }
+      },
+      "additionalProperties": false
+    },
+    "claim": {
+      "type": "object",
+      "required": [
+        "claim_id",
+        "status",
+        "product_id",
+        "product_title",
+        "terms",
+        "submitted_at",
+        "note"
+      ],
+      "properties": {
+        "claim_id": {
+          "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/id"
+        },
+        "status": {
+          "enum": [
+            "pending",
+            "approved",
+            "rejected"
+          ]
+        },
+        "product_id": {
+          "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/id"
+        },
+        "product_title": {
+          "type": "string"
+        },
+        "terms": {
+          "type": "object",
+          "required": [
+            "item",
+            "shipping",
+            "stock",
+            "ship_days"
+          ],
+          "properties": {
+            "item": {
+              "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/money"
+            },
+            "shipping": {
+              "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/money"
+            },
+            "stock": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "ship_days": {
+              "type": "array",
+              "items": {
+                "type": "integer"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            }
+          },
+          "additionalProperties": false
+        },
+        "submitted_at": {
+          "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/timestamp"
+        },
+        "note": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "seller_response": {
+      "type": "object",
+      "required": [
+        "accept",
+        "note",
+        "at"
+      ],
+      "properties": {
+        "accept": {
+          "type": "boolean"
+        },
+        "note": {
+          "type": "string"
+        },
+        "at": {
+          "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/timestamp"
+        }
+      },
+      "additionalProperties": false
+    },
+    "order_item": {
+      "type": "object",
+      "required": [
+        "order",
+        "product_title",
+        "quantity",
+        "unit_price",
+        "ship_to_ref"
+      ],
+      "properties": {
+        "order": {
+          "$ref": "https://schemas.aip.invalid/v0.2/order.schema.json"
+        },
+        "product_title": {
+          "type": "string"
+        },
+        "quantity": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "unit_price": {
+          "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/money"
+        },
+        "ship_to_ref": {
+          "type": "string",
+          "description": "배송지 참조. 판매자에게 주소 원문을 주지 않음"
+        },
+        "ship_by": {
+          "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/date"
+        },
+        "return_reason": {
+          "type": "string"
+        },
+        "seller_response": {
+          "$ref": "#/$defs/seller_response"
+        }
+      },
+      "additionalProperties": false
+    },
+    "seller.me": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "seller"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "seller": {
+          "type": "object",
+          "required": [
+            "seller_id",
+            "name",
+            "status",
+            "joined_at",
+            "trust"
+          ],
+          "properties": {
+            "seller_id": {
+              "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/id"
+            },
+            "name": {
+              "type": "string"
+            },
+            "status": {
+              "enum": [
+                "active",
+                "suspended"
+              ]
+            },
+            "joined_at": {
+              "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/timestamp"
+            },
+            "trust": {
+              "$ref": "https://schemas.aip.invalid/v0.2/offer.schema.json#/properties/seller/properties/trust"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "seller.catalog.lookup": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "found",
+        "gtin"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "found": {
+          "type": "boolean"
+        },
+        "gtin": {
+          "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/gtin"
+        },
+        "product_request_pending": {
+          "type": "boolean"
+        },
+        "product": {
+          "type": "object",
+          "required": [
+            "product_id",
+            "title",
+            "brand",
+            "category",
+            "attributes",
+            "manufacturer_verified"
+          ],
+          "properties": {
+            "product_id": {
+              "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/id"
+            },
+            "title": {
+              "type": "string"
+            },
+            "brand": {
+              "type": "string"
+            },
+            "category": {
+              "type": "string"
+            },
+            "attributes": {
+              "type": "object",
+              "additionalProperties": {
+                "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/attribute"
+              }
+            },
+            "manufacturer_verified": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false
+        },
+        "demand": {
+          "type": "object",
+          "required": [
+            "verified_owners"
+          ],
+          "properties": {
+            "verified_owners": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "repurchase_intent_ratio": {
+              "type": [
+                "number",
+                "null"
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        "market": {
+          "type": "object",
+          "required": [
+            "offers",
+            "lowest_total",
+            "proxy_only"
+          ],
+          "properties": {
+            "offers": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "lowest_total": {
+              "oneOf": [
+                {
+                  "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/money"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "proxy_only": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false
+        },
+        "review_required": {
+          "type": "boolean"
+        },
+        "my_offer": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/offer_item"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "pending_claim": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/claim"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "if": {
+        "properties": {
+          "found": {
+            "const": true
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "product",
+          "demand",
+          "market",
+          "review_required",
+          "my_offer",
+          "pending_claim"
+        ]
+      },
+      "else": {
+        "required": [
+          "product_request_pending"
+        ]
+      }
+    },
+    "seller.offer.list": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "offers",
+        "claims"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "offers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/offer_item"
+          }
+        },
+        "claims": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/claim"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "seller.offer.upsert": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "result",
+        "offer",
+        "claim"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "result": {
+          "enum": [
+            "live",
+            "updated",
+            "pending_review"
+          ]
+        },
+        "offer": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/offer_item"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "claim": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/claim"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "seller.offer.setStock": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "offer"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "offer": {
+          "$ref": "#/$defs/offer_item"
+        }
+      },
+      "additionalProperties": false
+    },
+    "seller.offer.setStatus": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "offer"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "offer": {
+          "$ref": "#/$defs/offer_item"
+        }
+      },
+      "additionalProperties": false
+    },
+    "seller.product.request": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "request"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "request": {
+          "type": "object",
+          "required": [
+            "request_id",
+            "gtin",
+            "title",
+            "status",
+            "created_at"
+          ],
+          "properties": {
+            "request_id": {
+              "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/id"
+            },
+            "gtin": {
+              "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/gtin"
+            },
+            "title": {
+              "type": "string"
+            },
+            "status": {
+              "const": "pending_review"
+            },
+            "created_at": {
+              "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/timestamp"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "seller.order.list": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "orders"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "orders": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/order_item"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "seller.order.ship": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "order"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "order": {
+          "$ref": "#/$defs/order_item"
+        }
+      },
+      "additionalProperties": false
+    },
+    "seller.return.respond": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "order"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "order": {
+          "$ref": "#/$defs/order_item"
+        }
+      },
+      "additionalProperties": false
+    },
+    "seller.settlement.list": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "items",
+        "total_payout"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "order_id",
+              "product_title",
+              "fee_policy_version",
+              "gross",
+              "fees",
+              "payout",
+              "settled_at"
+            ],
+            "properties": {
+              "order_id": {
+                "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/id"
+              },
+              "product_title": {
+                "type": "string"
+              },
+              "fee_policy_version": {
+                "type": "string"
+              },
+              "gross": {
+                "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/money"
+              },
+              "fees": {
+                "type": "object",
+                "additionalProperties": {
+                  "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/money"
+                }
+              },
+              "payout": {
+                "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/money"
+              },
+              "settled_at": {
+                "oneOf": [
+                  {
+                    "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/timestamp"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "total_payout": {
+          "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/money"
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

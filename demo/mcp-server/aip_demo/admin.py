@@ -109,6 +109,9 @@ class Admin:
 
     def _user_brief(self, uid: str) -> dict:
         u = self.gw.users.get(uid, {})
+        if uid in self.gw.sellers:  # 판매자의 상품 등록 요청
+            s = self.gw.sellers[uid]
+            return {"user_id": uid, "display": f"판매자 {s['name']}", "status": s.get("status", "active"), "device_id": None}
         return {"user_id": uid, "display": u.get("display", uid), "status": u.get("status", "active"),
                 "device_id": u.get("device_id")}
 
@@ -119,6 +122,7 @@ class Admin:
                 if gtin and x["registration_id"] != r["registration_id"]
                 and (x.get("barcode") == gtin or (x.get("extracted") or {}).get("gtin") == gtin)]
         v = {"registration_id": r["registration_id"], "status": r["status"], "user": self._user_brief(r["user_id"]),
+             "source": r.get("source", "user"),
              "images": copy.deepcopy(r["images"]), "signals": list(r.get("signals") or []),
              "same_gtin_registrations": len(same), "existing_product_id": gw._product_by_gtin(gtin) if gtin else None,
              "created_at": ts(r["created_at"])}
@@ -303,6 +307,8 @@ class Admin:
             v["seller"] = {"seller_id": o.seller_id, "name": gw.sellers[o.seller_id]["name"]}
         req = next((e for e in reversed(o.events) if e["status"] == "disputed"), None)
         v["dispute_reason"] = (req or {}).get("note", "")
+        if o.seller_response:
+            v["seller_response"] = {**o.seller_response, "at": ts(o.seller_response["at"])}
         return v
 
     def m_dispute_list(self, status: str = "disputed") -> dict:
