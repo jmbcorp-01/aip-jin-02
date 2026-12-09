@@ -7,7 +7,7 @@
 
 - 엔드포인트: `POST /admin/rpc` (JSON-RPC 2.0). 사용자 앱의 `/rpc`와 나눕니다.
 - 운영자 토큰: `Authorization: Bearer <token>`. 실서비스는 사내 SSO(OIDC) 토큰이고, 토큰이 없거나 틀리면 HTTP 401과 `PERMISSION_DENIED`.
-- 역할: `reviewer`(검수·Claim·분쟁), `trust_safety`(어뷰징·긴급 차단), `policy_admin`(정책 제안·승인). 조회는 로그인한 운영자 누구나.
+- 역할: `reviewer`(검수·Claim·분쟁), `trust_safety`(어뷰징·긴급 차단), `policy_admin`(정책 제안·승인), `proxy_ops`(역주문 대행 구매, [proxy.md](proxy.md)). 조회는 로그인한 운영자 누구나.
 - 모든 쓰기는 `idempotency_key`를 받고(키 범위: 운영자, 메서드, 키), 관제 감사 로그에 운영자·시각·대상·사유를 남깁니다.
 - 거절·회수·차단·해제·분쟁 결정에는 사유(`reason` 또는 `note`)가 필수입니다.
 
@@ -16,7 +16,7 @@
 | 메서드 | 역할 | 설명 |
 | --- | --- | --- |
 | `admin.me` | | 로그인한 운영자와 역할 |
-| `admin.dashboard` | | 처리할 일 개수(검수, Claim, 어뷰징 사건, 분쟁, 승인 대기 정책, 차단, 지급 대기 리워드)와 적용 중인 정책 |
+| `admin.dashboard` | | 처리할 일 개수(검수, Claim, 어뷰징 사건, 분쟁, 승인 대기 정책, 차단, 지급 대기 리워드, 역주문 대기·지연)와 적용 중인 정책 |
 | `admin.review.list` | | 등록 검수 대기열 (`status`, 기본 `pending_review`). 어뷰징 신호, 같은 GTIN 등록 수, 카탈로그 존재 여부 |
 | `admin.review.decide` | reviewer | 승인(`title`·`brand`·`category` 수정 가능, 바코드 DB에 없는 상품은 필수) 또는 거절(`rejection_reason`) |
 | `admin.claim.list` | | 판매 조건 신청(Claim) 목록. 판매자 지표, 서류, 신청 조건, 이미 걸린 조건 |
@@ -32,6 +32,7 @@
 | `admin.block.create` | trust_safety | 긴급 차단 (아래 표). 즉시 효력 |
 | `admin.block.lift` | trust_safety | 차단 해제. 차단 때 멈춘 판매 조건만 되살림 |
 | `admin.audit.list` | | 관제 감사 로그 (최근 순, `limit` 최대 500) |
+| `admin.proxy.*` | proxy_ops | 역주문 대기열, 맡기, 구매 기록, 취소, 송장, 판매처와 가입 권유 ([proxy.md](proxy.md)) |
 
 ## 긴급 차단 대상
 

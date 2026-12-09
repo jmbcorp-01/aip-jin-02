@@ -77,7 +77,11 @@ class SampleBackend implements AdminBackend {
     if (params.containsKey('idempotency_key')) {
       throw RpcError('PREVIEW', '미리보기라 저장되지 않습니다. 데모 서버에 연결하면 실제로 처리됩니다.');
     }
-    final key = method == 'admin.policy.get' ? '$method:${params['version']}' : method;
+    final key = switch (method) {
+      'admin.policy.get' => '$method:${params['version']}',
+      'admin.proxy.queue' when params['status'] != null => '$method:${params['status']}',
+      _ => method,
+    };
     final r = responses[key] ?? responses[method];
     if (r == null) throw RpcError('NOT_FOUND', '샘플에 없는 응답입니다: $key');
     return jsonDecode(jsonEncode(r)) as Json;

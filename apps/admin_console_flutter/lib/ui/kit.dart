@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../api/admin_api.dart';
 
@@ -281,4 +282,74 @@ Widget guarded(AdminApi api, String role, Widget Function(bool enabled) build) {
   final ok = api.can(role);
   final w = build(ok);
   return ok ? w : Tooltip(message: "'$role' 역할이 필요합니다", child: w);
+}
+
+/// 짧은 입력 양식의 한 칸.
+class FormFieldSpec {
+  const FormFieldSpec(this.key, this.label, {this.initial = '', this.digits = false, this.required = true});
+  final String key;
+  final String label;
+  final String initial;
+  final bool digits;
+  final bool required;
+}
+
+/// 몇 칸짜리 입력 창. 값은 칸 key → 문자열, [toggle]이 있으면 'toggle' → bool.
+Future<Json?> formDialog(
+  BuildContext context, {
+  required String title,
+  required List<FormFieldSpec> fields,
+  String action = '확인',
+  (String, bool)? toggle,
+}) {
+  final cs = {for (final f in fields) f.key: TextEditingController(text: f.initial)};
+  var on = toggle?.$2 ?? false;
+  return showDialog<Json>(
+    context: context,
+    builder: (context) => StatefulBuilder(
+      builder: (context, setState) {
+        final ready = fields.every((f) => !f.required || cs[f.key]!.text.trim().isNotEmpty);
+        return AlertDialog(
+          title: Text(title),
+          content: SizedBox(
+            width: 420,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (final f in fields) ...[
+                  if (f != fields.first) const SizedBox(height: 12),
+                  TextField(
+                    controller: cs[f.key],
+                    keyboardType: f.digits ? TextInputType.number : null,
+                    inputFormatters: f.digits ? [FilteringTextInputFormatter.digitsOnly] : null,
+                    decoration: InputDecoration(labelText: f.label),
+                    onChanged: (_) => setState(() {}),
+                  ),
+                ],
+                if (toggle != null)
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(toggle.$1),
+                    value: on,
+                    onChanged: (v) => setState(() => on = v),
+                  ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(context), child: const Text('취소')),
+            FilledButton(
+              onPressed: ready
+                  ? () => Navigator.pop(context, <String, dynamic>{
+                      for (final f in fields) f.key: cs[f.key]!.text.trim(),
+                      if (toggle != null) 'toggle': on,
+                    })
+                  : null,
+              child: Text(action),
+            ),
+          ],
+        );
+      },
+    ),
+  );
 }

@@ -40,8 +40,10 @@ bob.call("admin.policy.propose", {"policy": pol, "note": "모두의 AI 확산 �
 
 out = {}
 for m in ["admin.me", "admin.dashboard", "admin.review.list", "admin.claim.list", "admin.abuse.list",
-          "admin.dispute.list", "admin.policy.list", "admin.block.list", "admin.audit.list"]:
+          "admin.dispute.list", "admin.policy.list", "admin.block.list", "admin.audit.list",
+          "admin.proxy.queue", "admin.proxy.stores"]:
     out[m] = alice.call(m, {})
+out["admin.proxy.queue:proxy_purchased"] = alice.call("admin.proxy.queue", {"status": "proxy_purchased"})
 for p in gw.policies:
     out["admin.policy.get:" + p["version"]] = alice.call("admin.policy.get", {"version": p["version"]})
 

@@ -148,6 +148,7 @@ class OrderState:
     proxy_cost: int | None = None
     settlement: dict | None = None
     seller_response: dict | None = None  # 반품 요청에 대한 판매자 응답 (거절하면 관제가 중재)
+    proxy: dict = field(default_factory=dict)  # 역주문: 담당자, 구매 기록(판매처·실제 금액·외부 주문 번호·영수증)
 
 
 # ---------------------------------------------------------------- 게이트웨이
@@ -218,7 +219,16 @@ class Gateway:
         self.claims: dict[str, dict] = {}
         self.blocks: list[dict] = []
         self.admin_audit: list[dict] = []
+        # 역주문: 가입하지 않은 판매처와 운영팀이 손으로 확인한 가격 (spec/v0.2/proxy.md)
+        self.proxy_stores = {s["store_id"]: {**copy.deepcopy(s), "seller_id": None, "note": None,
+                                             "updated_at": started} for s in seed.PROXY_STORES}
+        self.proxy_sources = {
+            p["source_id"]: {"source_id": p["source_id"], "store_id": p["store_id"], "product_id": p["product_id"],
+                             "item": p["item"], "shipping": p["shipping"], "available": True,
+                             "checked_at": started - timedelta(hours=p["hours_ago"]), "checked_by": "opr_ALICE00001"}
+            for p in seed.PROXY_SOURCES}
         self._seed_ops_scenario(started)
+        self._seed_proxy_scenario(started)
 
     # ------------------------------------------------------------ 정책
 
@@ -689,7 +699,8 @@ class Gateway:
     def _cancel(self, o: OrderState, note: str) -> None:
         if o.fulfillment_type == "partner":
             self.offers[o.offer_id].stock += o.quantity
-        self.mandate["spent_this_month"] = max(self.mandate["spent_this_month"] - o.total, 0)
+        if o.agent_id == self.agent_id:
+            self.mandate["spent_this_month"] = max(self.mandate["spent_this_month"] - o.total, 0)
         self._move(o, "cancelled", note[:200])
         self._move(o, "refunded", "PG 에스크로 환불 지시")
 
@@ -1150,6 +1161,37 @@ class Gateway:
                 o.events[-1]["at"] = ts(created + timedelta(days=9))
             self.orders[o.order_id] = o
 
+    def _seed_proxy_scenario(self, started: datetime) -> None:
+        for d in seed.SCENARIO_PROXY_ORDERS:
+            offer = self.offers[d["offer_id"]]
+            created = started - timedelta(hours=d["hours_ago"])
+            total = offer.item * d["quantity"] + offer.shipping
+            o = OrderState(order_id=d["order_id"], hold_id="hld_" + d["order_id"][4:], offer_id=offer.offer_id,
+                           product_id=offer.product_id, agent_id=d["agent_id"], fulfillment_type="proxy",
+                           seller_id=None, quantity=d["quantity"], total=total, item_cost=offer.item * d["quantity"],
+                           fee_policy_version=self.current_policy()["version"], created_at=created)
+            o.events = [{"status": "created", "at": ts(created)},
+                        {"status": "paid", "at": ts(created), "note": "PG 에스크로 예치"},
+                        {"status": "proxy_queued", "at": ts(created), "note": "운영팀 대행 주문 대기"}]
+            o.status = "proxy_queued"
+            buy = d.get("purchased")
+            if buy:
+                src = self.proxy_sources[buy["source_id"]]
+                at = created + timedelta(hours=2)
+                o.proxy_cost = buy["actual_cost"]
+                o.proxy = {"assigned_to": "opr_ALICE00001", "assigned_at": at,
+                           "purchase": {"store_id": src["store_id"], "source_id": src["source_id"],
+                                        "actual_cost": buy["actual_cost"], "external_order_ref": buy["external_order_ref"],
+                                        "receipt_ref": "doc_RECEIPT00001", "by": "opr_ALICE00001", "at": at}}
+                for status, days, note in (("proxy_purchased", 0, "판매처에서 대행 구매 완료"),
+                                           ("shipped", 1, "판매처 송장 입력"), ("delivered", 2, "택배사 배송 완료"),
+                                           ("confirmed", 9, "자동 구매 확정")):
+                    o.status = status
+                    o.events.append({"status": status, "at": ts(at + timedelta(days=days)), "note": note})
+                o.tracking = {"carrier": "예시택배", "tracking_number": "556677889900"}
+                self._settle(o)
+            self.orders[o.order_id] = o
+
     # ------------------------------------------------------------ 데모: 운영 검수·판매자 Claim
 
     def review_registration_demo(self, registration_id: str, approve: bool,
@@ -1219,7 +1261,7 @@ class Gateway:
         o.proxy_cost = actual_cost
         note = "판매처에서 대행 구매 완료"
         if loss > 0:
-            note += f", 가격 상승분 {loss}원은 게이트웨이 부담"
+            note += f", 차액 {loss:,}원은 판매자 확보 비용"
         self._move(o, "proxy_purchased", note)
         return self.order_view(o)
 
@@ -1307,6 +1349,8 @@ class Gateway:
             s["seller_payout"] = o.total - sum(fees.values())
         else:
             s["proxy_cost"] = o.proxy_cost
+            # 고객 결제액보다 비싸게 산 차액은 손실이 아니라 판매자 확보 비용(가입 유도 마케팅)으로 집계한다.
+            s["acquisition_cost"] = max((o.proxy_cost or 0) - o.total, 0)
             s["gateway_net"] = o.total - (o.proxy_cost or 0) - fees["payment_fee"] - fees["reward_fund"]
         o.settlement = s
         self._move(o, "settled", note)

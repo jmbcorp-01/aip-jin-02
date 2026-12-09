@@ -181,6 +181,23 @@
             "type": "string"
           },
           "description": "이 최상위 카테고리에 판매 조건을 걸 때는 관제 심사(Claim 심사)를 거침"
+        },
+        "proxy": {
+          "type": "object",
+          "description": "역주문(대행 구매) 운영 기준",
+          "properties": {
+            "purchase_sla_hours": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "결제 후 이 시간 안에 운영팀이 판매처에서 구매해야 함 (넘으면 관제 콘솔에 지연 표시)"
+            },
+            "source_stale_hours": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "판매처 가격 확인이 이 시간보다 오래되면 다시 확인하라고 표시"
+            }
+          },
+          "additionalProperties": false
         }
       },
       "additionalProperties": false

@@ -7,7 +7,8 @@
    "roles": [
     "reviewer",
     "trust_safety",
-    "policy_admin"
+    "policy_admin",
+    "proxy_ops"
    ]
   }
  },
@@ -21,7 +22,9 @@
    "disputes_open": 1,
    "policies_pending": 1,
    "blocks_active": 1,
-   "rewards_pending": 1
+   "rewards_pending": 1,
+   "proxy_queue": 1,
+   "proxy_overdue": 0
   },
   "policy": {
    "version": "2026.12.demo",
@@ -32,7 +35,7 @@
   "spec_version": "0.2",
   "items": [
    {
-    "registration_id": "reg_5B4PEJ2TBFYVCW6F",
+    "registration_id": "reg_TKRYCN3YEMMVFMPS",
     "status": "pending_review",
     "user": {
      "user_id": "usr_FARMACCT003",
@@ -52,7 +55,7 @@
      "shared_device"
     ],
     "same_gtin_registrations": 2,
-    "existing_product_id": "prd_T3SAQEY1W74G1CDH",
+    "existing_product_id": "prd_QN9B0RV9MCPAPK9C",
     "created_at": "2026-12-09T08:20:00+09:00",
     "gtin": "8807777888899",
     "extracted": {
@@ -66,7 +69,7 @@
     }
    },
    {
-    "registration_id": "reg_KAE3FJXSEN1QN9K8",
+    "registration_id": "reg_EEWBHB6T1FN0RCWV",
     "status": "pending_review",
     "user": {
      "user_id": "usr_KIMREGIST01",
@@ -235,7 +238,7 @@
     ],
     "registrations": [
      {
-      "registration_id": "reg_ABNWFZ0FBF6WGCXK",
+      "registration_id": "reg_J4J66A25YT29VHE4",
       "status": "approved",
       "user": {
        "user_id": "usr_FARMACCT001",
@@ -254,7 +257,7 @@
        "shared_device"
       ],
       "same_gtin_registrations": 2,
-      "existing_product_id": "prd_T3SAQEY1W74G1CDH",
+      "existing_product_id": "prd_QN9B0RV9MCPAPK9C",
       "created_at": "2026-12-09T08:00:00+09:00",
       "gtin": "8807777888899",
       "extracted": {
@@ -274,10 +277,10 @@
         }
        }
       },
-      "product_id": "prd_T3SAQEY1W74G1CDH"
+      "product_id": "prd_QN9B0RV9MCPAPK9C"
      },
      {
-      "registration_id": "reg_MP3C0F3VZC55F3QH",
+      "registration_id": "reg_VDPDQYYXEQK761KR",
       "status": "rejected",
       "user": {
        "user_id": "usr_FARMACCT002",
@@ -297,13 +300,13 @@
        "shared_device"
       ],
       "same_gtin_registrations": 2,
-      "existing_product_id": "prd_T3SAQEY1W74G1CDH",
+      "existing_product_id": "prd_QN9B0RV9MCPAPK9C",
       "created_at": "2026-12-09T08:10:00+09:00",
       "gtin": "8807777888899",
       "rejection_reason": "duplicate_photo"
      },
      {
-      "registration_id": "reg_5B4PEJ2TBFYVCW6F",
+      "registration_id": "reg_TKRYCN3YEMMVFMPS",
       "status": "pending_review",
       "user": {
        "user_id": "usr_FARMACCT003",
@@ -323,7 +326,7 @@
        "shared_device"
       ],
       "same_gtin_registrations": 2,
-      "existing_product_id": "prd_T3SAQEY1W74G1CDH",
+      "existing_product_id": "prd_QN9B0RV9MCPAPK9C",
       "created_at": "2026-12-09T08:20:00+09:00",
       "gtin": "8807777888899",
       "extracted": {
@@ -339,7 +342,7 @@
     ],
     "rewards": [
      {
-      "entry_id": "rwd_TZEGHMD1JQASDYVC",
+      "entry_id": "rwd_MN29THE9FHWHAJDC",
       "user_id": "usr_FARMACCT001",
       "type": "first_registration",
       "amount": {
@@ -347,7 +350,7 @@
        "currency": "KRW"
       },
       "status": "pending",
-      "product_id": "prd_T3SAQEY1W74G1CDH",
+      "product_id": "prd_QN9B0RV9MCPAPK9C",
       "available_at": "2026-12-16T11:00:00+09:00"
      }
     ],
@@ -370,7 +373,7 @@
      "merchant_of_record": "seller",
      "fulfillment_type": "partner",
      "total": {
-      "amount": 18900,
+      "amount": 20000,
       "currency": "KRW"
      },
      "fee_policy_version": "2026.12.demo",
@@ -410,8 +413,8 @@
     "product_title": "예시 브랜드 수분 크림 50ml",
     "agent_id": "agt_OTHERAGENT1",
     "seller": {
-     "seller_id": "slr_BEAUTYSHOP01",
-     "name": "예시 화장품 상점"
+     "seller_id": "slr_NEWSHOP0001",
+     "name": "새로 온 생활용품점"
     },
     "dispute_reason": "반품 요청: 용기가 깨져서 왔어요 (사진 첨부)"
    }
@@ -459,7 +462,7 @@
   "spec_version": "0.2",
   "items": [
    {
-    "block_id": "blk_87SK96XYDXBNDXG0",
+    "block_id": "blk_QC3W8SJDSXS33Q6X",
     "target_type": "agent",
     "target_id": "agt_SPAMAGENT01",
     "reason": "홀드 대비 주문 비율 0.2% (홀드 남용)",
@@ -471,7 +474,7 @@
     "lift_reason": "에이전트 운영사 소명 확인"
    },
    {
-    "block_id": "blk_NGHBHYD3XRF8354F",
+    "block_id": "blk_JFD5NHV9E82WEQ92",
     "target_type": "offer",
     "target_id": "off_HUMIDGADGET1",
     "reason": "가품 신고 2건, 판매자 소명 대기",
@@ -491,7 +494,7 @@
   "spec_version": "0.2",
   "items": [
    {
-    "audit_id": "aud_A0CTRR7Y3DGTF26Z",
+    "audit_id": "aud_KK65PKET8EA324TX",
     "at": "2026-12-09T11:00:00+09:00",
     "operator_id": "opr_BOB0000001",
     "operator_name": "운영자 B",
@@ -504,7 +507,7 @@
     }
    },
    {
-    "audit_id": "aud_86S9WVWMQFMTSXQK",
+    "audit_id": "aud_WS93DQ72T0YK133W",
     "at": "2026-12-09T11:00:00+09:00",
     "operator_id": "opr_ALICE00001",
     "operator_name": "운영자 A",
@@ -515,7 +518,7 @@
     "detail": {}
    },
    {
-    "audit_id": "aud_506VA4S4KR5R42DF",
+    "audit_id": "aud_0YS2ZF3BW1KB26Q9",
     "at": "2026-12-09T11:00:00+09:00",
     "operator_id": "opr_ALICE00001",
     "operator_name": "운영자 A",
@@ -526,7 +529,7 @@
     "detail": {}
    },
    {
-    "audit_id": "aud_3C0VP890PD068EAC",
+    "audit_id": "aud_D5D60A7HTXV3N6VF",
     "at": "2026-12-09T11:00:00+09:00",
     "operator_id": "opr_ALICE00001",
     "operator_name": "운영자 A",
@@ -537,6 +540,267 @@
     "detail": {}
    }
   ]
+ },
+ "admin.proxy.queue": {
+  "spec_version": "0.2",
+  "items": [
+   {
+    "order": {
+     "order_id": "ord_PROXYQUEUE01",
+     "hold_id": "hld_PROXYQUEUE01",
+     "status": "proxy_queued",
+     "merchant_of_record": "gateway",
+     "fulfillment_type": "proxy",
+     "total": {
+      "amount": 18800,
+      "currency": "KRW"
+     },
+     "fee_policy_version": "2026.12.demo",
+     "channel": "mcp",
+     "created_at": "2026-12-09T08:00:00+09:00",
+     "events": [
+      {
+       "status": "created",
+       "at": "2026-12-09T08:00:00+09:00"
+      },
+      {
+       "status": "paid",
+       "at": "2026-12-09T08:00:00+09:00",
+       "note": "PG 에스크로 예치"
+      },
+      {
+       "status": "proxy_queued",
+       "at": "2026-12-09T08:00:00+09:00",
+       "note": "운영팀 대행 주문 대기"
+      }
+     ]
+    },
+    "product_title": "예시 비타민D 1000IU 90정",
+    "quantity": 1,
+    "paid_at": "2026-12-09T08:00:00+09:00",
+    "purchase_due": "2026-12-10T08:00:00+09:00",
+    "overdue": false,
+    "cost_cap": {
+     "amount": 3000,
+     "currency": "KRW"
+    },
+    "assigned_to": null,
+    "candidates": [
+     {
+      "source_id": "pxp_VITPHARM001",
+      "store_id": "pxs_PHARMMALL001",
+      "store_name": "예시 약국몰",
+      "product_id": "prd_VITAMIND0001",
+      "product_title": "예시 비타민D 1000IU 90정",
+      "item": {
+       "amount": 16900,
+       "currency": "KRW"
+      },
+      "shipping": {
+       "amount": 0,
+       "currency": "KRW"
+      },
+      "available": true,
+      "checked_at": "2026-12-08T05:00:00+09:00",
+      "checked_by": "opr_ALICE00001",
+      "stale": true,
+      "expected_cost": {
+       "amount": 16900,
+       "currency": "KRW"
+      },
+      "expected_gap": -1900,
+      "within_cap": true
+     },
+     {
+      "source_id": "pxp_VITHEALTH01",
+      "store_id": "pxs_HEALTHMART01",
+      "store_name": "예시 건강마트 온라인",
+      "product_id": "prd_VITAMIND0001",
+      "product_title": "예시 비타민D 1000IU 90정",
+      "item": {
+       "amount": 15800,
+       "currency": "KRW"
+      },
+      "shipping": {
+       "amount": 3000,
+       "currency": "KRW"
+      },
+      "available": true,
+      "checked_at": "2026-12-09T09:00:00+09:00",
+      "checked_by": "opr_ALICE00001",
+      "stale": false,
+      "expected_cost": {
+       "amount": 18800,
+       "currency": "KRW"
+      },
+      "expected_gap": 0,
+      "within_cap": true
+     }
+    ]
+   }
+  ],
+  "sla_hours": 24
+ },
+ "admin.proxy.stores": {
+  "spec_version": "0.2",
+  "items": [
+   {
+    "store_id": "pxs_HEALTHMART01",
+    "name": "예시 건강마트 온라인",
+    "url": "https://healthmart.example",
+    "contact": "고객센터 1588-0000",
+    "lead_status": "new",
+    "seller_id": null,
+    "note": null,
+    "updated_at": "2026-12-09T11:00:00+09:00",
+    "stats": {
+     "proxy_orders": 1,
+     "gmv": {
+      "amount": 18800,
+      "currency": "KRW"
+     },
+     "acquisition_cost": {
+      "amount": 500,
+      "currency": "KRW"
+     },
+     "products": 1,
+     "verified_owners": 57
+    },
+    "sources": [
+     {
+      "source_id": "pxp_VITHEALTH01",
+      "store_id": "pxs_HEALTHMART01",
+      "store_name": "예시 건강마트 온라인",
+      "product_id": "prd_VITAMIND0001",
+      "product_title": "예시 비타민D 1000IU 90정",
+      "item": {
+       "amount": 15800,
+       "currency": "KRW"
+      },
+      "shipping": {
+       "amount": 3000,
+       "currency": "KRW"
+      },
+      "available": true,
+      "checked_at": "2026-12-09T09:00:00+09:00",
+      "checked_by": "opr_ALICE00001",
+      "stale": false
+     }
+    ]
+   },
+   {
+    "store_id": "pxs_LIVINGSHOP01",
+    "name": "예시 생활마켓",
+    "url": "https://living.example",
+    "contact": "",
+    "lead_status": "new",
+    "seller_id": null,
+    "note": null,
+    "updated_at": "2026-12-09T11:00:00+09:00",
+    "stats": {
+     "proxy_orders": 0,
+     "gmv": {
+      "amount": 0,
+      "currency": "KRW"
+     },
+     "acquisition_cost": {
+      "amount": 0,
+      "currency": "KRW"
+     },
+     "products": 2,
+     "verified_owners": 470
+    },
+    "sources": [
+     {
+      "source_id": "pxp_CREAMLIV001",
+      "store_id": "pxs_LIVINGSHOP01",
+      "store_name": "예시 생활마켓",
+      "product_id": "prd_CREAM0000001",
+      "product_title": "예시 브랜드 수분 크림 50ml",
+      "item": {
+       "amount": 19500,
+       "currency": "KRW"
+      },
+      "shipping": {
+       "amount": 3000,
+       "currency": "KRW"
+      },
+      "available": true,
+      "checked_at": "2026-12-09T06:00:00+09:00",
+      "checked_by": "opr_ALICE00001",
+      "stale": false
+     },
+     {
+      "source_id": "pxp_SHAMPLIV001",
+      "store_id": "pxs_LIVINGSHOP01",
+      "store_name": "예시 생활마켓",
+      "product_id": "prd_SHAMPOO00001",
+      "product_title": "예시 약산성 샴푸 1L",
+      "item": {
+       "amount": 13900,
+       "currency": "KRW"
+      },
+      "shipping": {
+       "amount": 3000,
+       "currency": "KRW"
+      },
+      "available": true,
+      "checked_at": "2026-12-09T06:00:00+09:00",
+      "checked_by": "opr_ALICE00001",
+      "stale": false
+     }
+    ]
+   },
+   {
+    "store_id": "pxs_PHARMMALL001",
+    "name": "예시 약국몰",
+    "url": "https://pharm.example",
+    "contact": "입점 문의 partner@pharm.example",
+    "lead_status": "contacted",
+    "seller_id": null,
+    "note": null,
+    "updated_at": "2026-12-09T11:00:00+09:00",
+    "stats": {
+     "proxy_orders": 0,
+     "gmv": {
+      "amount": 0,
+      "currency": "KRW"
+     },
+     "acquisition_cost": {
+      "amount": 0,
+      "currency": "KRW"
+     },
+     "products": 1,
+     "verified_owners": 57
+    },
+    "sources": [
+     {
+      "source_id": "pxp_VITPHARM001",
+      "store_id": "pxs_PHARMMALL001",
+      "store_name": "예시 약국몰",
+      "product_id": "prd_VITAMIND0001",
+      "product_title": "예시 비타민D 1000IU 90정",
+      "item": {
+       "amount": 16900,
+       "currency": "KRW"
+      },
+      "shipping": {
+       "amount": 0,
+       "currency": "KRW"
+      },
+      "available": true,
+      "checked_at": "2026-12-08T05:00:00+09:00",
+      "checked_by": "opr_ALICE00001",
+      "stale": true
+     }
+    ]
+   }
+  ]
+ },
+ "admin.proxy.queue:proxy_purchased": {
+  "spec_version": "0.2",
+  "items": [],
+  "sla_hours": 24
  },
  "admin.policy.get:2026.12.demo": {
   "spec_version": "0.2",
@@ -622,7 +886,11 @@
     },
     "claim_review_categories": [
      "health"
-    ]
+    ],
+    "proxy": {
+     "purchase_sla_hours": 24,
+     "source_stale_hours": 24
+    }
    }
   }
  },
@@ -720,7 +988,11 @@
     },
     "claim_review_categories": [
      "health"
-    ]
+    ],
+    "proxy": {
+     "purchase_sla_hours": 24,
+     "source_stale_hours": 24
+    }
    }
   }
  }

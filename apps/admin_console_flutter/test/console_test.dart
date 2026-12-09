@@ -129,6 +129,26 @@ void main() {
       expect(find.text('policy.propose'), findsOneWidget);
     });
 
+    testWidgets('역주문: 구매 후보와 부담 한도, 판매처 실적', (t) async {
+      await pumpConsole(t, await previewApi());
+      await openTab(t, '역주문');
+      expect(find.textContaining('예시 비타민D 1000IU 90정 × 1'), findsOneWidget);
+      expect(find.text('1,900원 남음'), findsOneWidget);
+      expect(find.textContaining('다시 확인'), findsWidgets);
+      expect(find.textContaining('3,000원까지 비싸게 사도 됨'), findsOneWidget);
+      await t.tap(find.widgetWithText(FilledButton, '맡기'));
+      await t.pumpAndSettle();
+      expect(find.textContaining('미리보기라 저장되지 않습니다'), findsOneWidget);
+      await t.tap(find.text('송장 입력'));
+      await t.pumpAndSettle();
+      expect(find.text('송장을 기다리는 주문이 없습니다.'), findsOneWidget);
+      await t.tap(find.text('판매처 · 가입 권유'));
+      await t.pumpAndSettle();
+      expect(find.text('예시 건강마트 온라인'), findsOneWidget);
+      expect(find.text('1건 · 18,800원'), findsOneWidget);
+      expect(find.text('500원'), findsOneWidget);
+    });
+
     testWidgets('조회 전용 운영자는 결정 버튼이 꺼진다', (t) async {
       final s = samples();
       s['admin.me'] = {
