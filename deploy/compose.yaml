@@ -19,6 +19,9 @@ services:
       AIP_CORS_ORIGINS: https://app.${DOMAIN},https://admin.${DOMAIN},https://seller.${DOMAIN}
     expose: ["8080"]
     mem_limit: 1g
+    logging: &logs  # 로그가 디스크를 채우지 않게: 컨테이너마다 10MB × 5개
+      driver: json-file
+      options: {max-size: "10m", max-file: "5"}
     stop_grace_period: 30s  # 멈추기 전 마지막 저장
     volumes:
       - api_data:/data
@@ -27,6 +30,7 @@ services:
     image: caddy:2
     restart: unless-stopped
     depends_on: [api]
+    logging: *logs
     ports: ["80:80", "443:443", "443:443/udp"]
     environment:
       DOMAIN: ${DOMAIN}

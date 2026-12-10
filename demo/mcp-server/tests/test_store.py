@@ -115,3 +115,33 @@ def test_attribute_added_in_new_code_keeps_its_default(tmp_path):
     new = Gateway()
     Persistence(new, s).load_into_gateway()
     assert new.proxy_stores  # 생성자 기본값 유지
+
+
+def test_health_reports_saving_that_keeps_failing(monkeypatch):
+    class Broken:
+        def load(self):
+            return None
+
+        def save(self, blob):
+            raise OSError("disk full")
+
+        def describe(self):
+            return "broken"
+
+    now = {"t": 1000.0}
+    monkeypatch.setattr(store_mod.time, "time", lambda: now["t"])
+    p = Persistence(Gateway(), Broken())
+    assert p.health()["ok"] and p.health()["failing_for_s"] is None
+    with pytest.raises(OSError):
+        p.write(b"x")
+    assert p.health()["ok"] and p.health()["failing_for_s"] == 0
+    now["t"] += 61
+    with pytest.raises(OSError):
+        p.write(b"x")
+    assert p.health()["ok"] is False and p.health()["failing_for_s"] == 61
+
+
+def test_health_endpoint_shows_state(tmp_path):
+    with TestClient(build_app(Gateway(), store=FileStore(str(tmp_path / "s.pkl")), photo_store=False)) as c:
+        r = c.get("/")
+        assert r.status_code == 200 and r.json()["state"]["ok"] and r.json()["state"]["saves"] >= 1
