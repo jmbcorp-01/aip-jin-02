@@ -10,6 +10,8 @@ services:
     environment:
       # 저장: .env에 AIP_DATABASE_URL이 있으면 PostgreSQL, 없으면 아래 파일(서버 디스크 볼륨). aip_demo/store.py
       AIP_STATE_FILE: /data/state.pkl
+      # 사진: .env에 AIP_PHOTO_BUCKET이 있으면 S3, 없으면 서버 디스크. aip_demo/photos.py
+      AIP_PHOTO_DIR: /data/photos
       AIP_ALLOWED_HOSTS: api.${DOMAIN}
       AIP_CORS_ORIGINS: https://app.${DOMAIN},https://admin.${DOMAIN},https://seller.${DOMAIN}
     expose: ["8080"]

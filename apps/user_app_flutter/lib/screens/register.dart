@@ -78,7 +78,7 @@ class _ResultPageState extends State<ResultPage> {
     final s = shot ?? Shot(fingerprint: 'barcode-${DateTime.now().microsecondsSinceEpoch}');
     final r = await run(context, () => gateway.registrationAddPhotos(
           registrationId: reg!['registration_id'] as String,
-          images: [PhotoInput(kind: 'barcode', fingerprint: s.fingerprint)],
+          images: [PhotoInput(kind: 'barcode', fingerprint: s.fingerprint, bytes: s.bytes)],
           barcode: barcode,
           idempotencyKey: newIdempotencyKey(),
         ));

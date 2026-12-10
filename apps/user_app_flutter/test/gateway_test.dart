@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:aip_user_app/api/aip_api.dart';
 import 'package:aip_user_app/api/mock_gateway.dart';
@@ -124,6 +125,37 @@ void main() {
       expect(sent['params']['images'][0]['kind'], 'front');
       expect(sent['params']['idempotency_key'], 'key-0001');
       await expectLater(g.rewardLedger(), throwsA(isA<RpcError>().having((e) => e.reason, 'reason', 'ALREADY_REGISTERED')));
+    });
+
+    test('사진을 받는 서버면 먼저 /upload로 올리고 받은 upload_ref를 보낸다', () async {
+      final seen = <Json>[];
+      var uploads = 0;
+      final client = MockClient((req) async {
+        if (req.method == 'GET') return http.Response(jsonEncode({'ok': true, 'photos': true}), 200);
+        if (req.url.path == '/upload') {
+          expect(req.headers['content-type'], startsWith('image/jpeg'));
+          expect(req.bodyBytes, [1, 2, 3]);
+          uploads++;
+          return http.Response(jsonEncode({'upload_ref': 'upl_REAL$uploads', 'width': 1, 'height': 1}), 200);
+        }
+        final body = jsonDecode(req.body) as Json;
+        seen.add(body);
+        final Json result = body['method'] == 'demo.policy'
+            ? {'policy': {'operational': defaultPolicy()}}
+            : {'spec_version': '0.2', 'registration': {'registration_id': 'reg_X', 'status': 'needs_photo'}};
+        return http.Response(jsonEncode({'jsonrpc': '2.0', 'id': body['id'], 'result': result}), 200);
+      });
+      final g = RpcGateway(Uri.parse('http://test/rpc'), client: client);
+      await g.init();
+      expect(g.photosEnabled, isTrue);
+      await g.registrationCreate(
+          images: [PhotoInput(kind: 'front', fingerprint: 'f', bytes: Uint8List.fromList([1, 2, 3]))],
+          repurchaseIntent: 'yes', idempotencyKey: 'key-0002');
+      expect(seen.last['params']['images'], [{'upload_ref': 'upl_REAL1', 'kind': 'front'}]);
+      // 카메라로 바코드 번호만 읽은 경우: 사진 없이 번호만
+      await g.registrationAddPhotos(registrationId: 'reg_X', images: [photo('scan-1', kind: 'barcode')], barcode: '8804444555566', idempotencyKey: 'key-0003');
+      expect(seen.last['params']['images'], isEmpty);
+      expect(uploads, 1);
     });
 
     test('서버에 못 붙으면 NETWORK', () async {

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 
@@ -19,10 +20,44 @@ class RpcGateway extends AipApi {
   @override
   String get modeLabel => '서버 연결: $endpoint';
 
+  /// 서버가 사진을 받는지 (`GET /`의 photos). 받으면 등록 전에 `POST /upload`로 사진을 올린다.
+  bool photosEnabled = false;
+
   @override
   Future<void> init() async {
+    try {
+      final h = await _client.get(endpoint.replace(path: '/'));
+      photosEnabled = (jsonDecode(utf8.decode(h.bodyBytes)) as Json)['photos'] == true;
+    } catch (_) {
+      photosEnabled = false;
+    }
     final r = await _rpc('demo.policy', {});
     policy = (r['policy'] as Json)['operational'] as Json;
+  }
+
+  /// 사진 한 장 올리고 upload_ref 받기
+  Future<String> _upload(Uint8List bytes) async {
+    final http.Response res;
+    try {
+      res = await _client.post(endpoint.replace(path: '/upload'), headers: {'content-type': 'image/jpeg'}, body: bytes);
+    } catch (_) {
+      throw RpcError('NETWORK', '사진을 올리지 못했어요. 잠시 뒤 다시 해 주세요.', retryable: true);
+    }
+    final body = jsonDecode(utf8.decode(res.bodyBytes)) as Json;
+    if (res.statusCode != 200) {
+      final e = (body['error'] as Json?) ?? const {};
+      throw RpcError((e['reason'] as String?) ?? 'INVALID_REQUEST', (e['message'] as String?) ?? '사진을 올리지 못했어요.');
+    }
+    return body['upload_ref'] as String;
+  }
+
+  /// 보낼 사진 목록. 사진을 받는 서버면 올려서 받은 upload_ref로, 사진 없는 항목(바코드 번호만)은 뺀다.
+  Future<List<Json>> _images(List<PhotoInput> images) async {
+    if (!photosEnabled) return [for (final i in images) i.toJson()];
+    return [
+      for (final i in images)
+        if (i.bytes != null) {'upload_ref': await _upload(i.bytes!), 'kind': i.kind},
+    ];
   }
 
   Future<Json> _rpc(String method, Json params, {bool write = false}) async {
@@ -54,19 +89,19 @@ class RpcGateway extends AipApi {
   }
 
   @override
-  Future<Json> registrationCreate({required List<PhotoInput> images, String? barcode, required String repurchaseIntent, required String idempotencyKey}) =>
+  Future<Json> registrationCreate({required List<PhotoInput> images, String? barcode, required String repurchaseIntent, required String idempotencyKey}) async =>
       _rpc('registration.create', {
-        'images': [for (final i in images) i.toJson()],
+        'images': await _images(images),
         'barcode': ?barcode,
         'repurchase_intent': repurchaseIntent,
         'idempotency_key': idempotencyKey,
       }, write: true);
 
   @override
-  Future<Json> registrationAddPhotos({required String registrationId, required List<PhotoInput> images, String? barcode, required String idempotencyKey}) =>
+  Future<Json> registrationAddPhotos({required String registrationId, required List<PhotoInput> images, String? barcode, required String idempotencyKey}) async =>
       _rpc('registration.addPhotos', {
         'registration_id': registrationId,
-        'images': [for (final i in images) i.toJson()],
+        'images': await _images(images),
         'barcode': ?barcode,
         'idempotency_key': idempotencyKey,
       }, write: true);

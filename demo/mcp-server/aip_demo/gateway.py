@@ -15,7 +15,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Callable
 
-from . import schemas, seed
+from . import photos, schemas, seed
 
 SPEC_VERSION = "0.2"
 KST = timezone(timedelta(hours=9))
@@ -214,6 +214,9 @@ class Gateway:
                 "reward": {"status": "none"},
                 "created_at": r["last_purchased_at"], "updated_at": r["last_purchased_at"],
             }
+        # 받은 사진 (aip_demo/photos.py, POST /upload): upload_ref → 주인·저장 위치·지각 해시
+        self.uploads: dict[str, dict] = {}
+        self.photos_required = False  # 사진 저장소가 있으면 True: 받은 사진의 upload_ref만 등록에 쓸 수 있다
         self.holds: dict[str, HoldState] = {}
         self.orders: dict[str, OrderState] = {}
         self.confirmations: dict[str, dict] = {}
@@ -765,6 +768,23 @@ class Gateway:
         v["updated_at"] = ts(r["updated_at"])
         return v
 
+    def _check_uploads(self, user_id: str, images: list[dict]) -> None:
+        """사진 저장소가 있는 서버에서는 /upload로 받은 그 사용자의 사진만 쓸 수 있다."""
+        if not self.photos_required:
+            return
+        for i in images:
+            u = self.uploads.get(i.get("upload_ref"))
+            if not u or u["user_id"] != user_id:
+                raise invalid(f"받지 않은 사진입니다: {i.get('upload_ref')}. 먼저 /upload로 사진을 올리세요.")
+
+    def photo_received(self, user_id: str, key: str, phash: str, width: int, height: int,
+                       upload_ref: str | None = None) -> dict:
+        """POST /upload로 받아 저장한 사진을 기록한다."""
+        ref = upload_ref or new_id("upl")
+        self.uploads[ref] = {"upload_ref": ref, "user_id": user_id, "key": key, "phash": phash,
+                             "width": width, "height": height, "created_at": self.clock.now()}
+        return {"upload_ref": ref, "width": width, "height": height}
+
     def registration_create(self, images: list[dict], idempotency_key: str,
                             barcode: str | None = None, repurchase_intent: str | None = None) -> dict:
         params = {"images": images, "barcode": barcode, "repurchase_intent": repurchase_intent}
@@ -785,6 +805,7 @@ class Gateway:
         if any(i.get("kind") not in {"front", "barcode", "label", "other"} or not i.get("upload_ref")
                for i in images):
             raise invalid("사진마다 upload_ref와 kind(front, barcode, label, other)가 필요합니다.")
+        self._check_uploads(user_id, images)
         if repurchase_intent not in (None, "yes", "no", "unknown"):
             raise invalid("repurchase_intent는 yes, no, unknown 중 하나입니다.")
         now = at or self.clock.now()
@@ -819,6 +840,13 @@ class Gateway:
             r = self._own_registration(registration_id)
             if r["status"] != "needs_photo":
                 raise invalid(f"사진을 더 받을 수 없는 상태입니다 ({r['status']}).")
+            # 카메라로 바코드만 읽은 경우는 사진 없이 번호만 온다 (앞면 사진은 이미 받음)
+            if not images and not barcode:
+                raise invalid("사진이나 바코드 번호가 필요합니다.")
+            if len(images) > 6 or any(i.get("kind") not in {"front", "barcode", "label", "other"} or not i.get("upload_ref")
+                                      for i in images):
+                raise invalid("사진은 최대 6장, 사진마다 upload_ref와 kind가 필요합니다.")
+            self._check_uploads(r["user_id"], images)
             r["images"] = (r["images"] + copy.deepcopy(images))[:6]
             if barcode:
                 r["barcode"] = barcode
@@ -858,7 +886,7 @@ class Gateway:
         signals = self._risk_signals(r)
         r["signals"] = signals
         if "duplicate_photo" in signals:
-            # 다른 계정이 이미 쓴 사진 (실서비스는 지각 해시, 데모는 upload_ref 비교)
+            # 다른 계정이 이미 쓴 사진 (받은 사진은 지각 해시, 데모 참조값은 upload_ref 비교)
             r["status"] = "rejected"
             r["rejection_reason"] = "duplicate_photo"
             return
@@ -896,7 +924,11 @@ class Gateway:
                   if x["user_id"] != r["user_id"] and x["registration_id"] != r["registration_id"]]
         signals = []
         refs = {i["upload_ref"] for i in r["images"]}
-        if any(i["upload_ref"] in refs for x in others for i in x["images"]):
+        mine = [self.uploads[ref]["phash"] for ref in refs if ref in self.uploads]
+        theirs = [(i["upload_ref"], self.uploads.get(i["upload_ref"], {}).get("phash"))
+                  for x in others for i in x["images"]]
+        if any(ref in refs or (h and any(photos.distance(h, m) <= photos.DUPLICATE_DISTANCE for m in mine))
+               for ref, h in theirs):
             signals.append("duplicate_photo")
         gtin = r.get("barcode")
         if gtin:
