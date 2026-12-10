@@ -54,7 +54,26 @@ abstract class AipApi extends ChangeNotifier {
   int rewardAmount(String type) => ((policy['reward'] as Map)[type]['amount'] as num).toInt();
   int get pendingDays => ((policy['reward'] as Map)['pending_days'] as num).toInt();
 
-  // ---- 1인 1계정 본인인증 (app_only: v0.2 범위 밖, 본인확인기관 연동 예정) ----
+  // ---- 로그인: 서버가 login_required면 네이버·카카오·애플·구글 + 휴대폰 확인 (RpcGateway) ----
+  /// 실제 로그인이 필요한 서버인지. 아니면 아래 데모 본인인증(번호 형식만 확인)을 쓴다.
+  bool get loginRequired => false;
+
+  /// 서버에 설정된 로그인 방법 [{id, name}]
+  List<Json> loginProviders = const [];
+
+  /// 로그인한 사용자 {user_id, display, providers, phone_verified, phone_last4}
+  Json? me;
+
+  /// 로그인에서 돌아왔을 때의 오류 문구
+  String? loginError;
+
+  Uri loginUrl(String provider) => throw UnimplementedError();
+  Future<void> completeLogin(String loginCode) async {}
+  Future<void> phoneStart(String phone) async {}
+  Future<void> phoneVerify(String code) async {}
+  Future<void> logout() async {}
+
+  // ---- 1인 1계정 본인인증 (데모: 형식만 확인) ----
   bool accountVerified = false;
   void verifyAccount(String phone) {
     if (!RegExp(r'^01\d{8,9}$').hasMatch(phone)) throw RpcError('INVALID_REQUEST', '휴대폰 번호 형식이 아니에요.');

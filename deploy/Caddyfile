@@ -6,9 +6,10 @@
 		Referrer-Policy strict-origin-when-cross-origin
 	}
 	# Flutter 웹: 없는 경로는 index.html, 진입 파일은 캐시하지 않음
+	# /privacy, /terms 같은 정적 문서는 {path}.html 로 찾는다 (deploy/legal)
 	@entry path / /index.html /flutter_bootstrap.js /flutter_service_worker.js
 	header @entry Cache-Control "no-cache"
-	try_files {path} /index.html
+	try_files {path} {path}.html /index.html
 	file_server
 }
 

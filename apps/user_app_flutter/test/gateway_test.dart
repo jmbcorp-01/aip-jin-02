@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 PhotoInput photo(String fp, {String kind = 'front'}) => PhotoInput(kind: kind, fingerprint: fp);
 
@@ -156,6 +157,57 @@ void main() {
       await g.registrationAddPhotos(registrationId: 'reg_X', images: [photo('scan-1', kind: 'barcode')], barcode: '8804444555566', idempotencyKey: 'key-0003');
       expect(seen.last['params']['images'], isEmpty);
       expect(uploads, 1);
+    });
+
+    test('로그인 서버: 제공자 목록, 코드 교환, 토큰 저장, 휴대폰 확인, 401이면 로그아웃', () async {
+      SharedPreferences.setMockInitialValues({});
+      final seen = <http.Request>[];
+      var phoneVerified = false;
+      var expired = false;
+      final client = MockClient((req) async {
+        seen.add(req);
+        Json j(Object o) => o as Json;
+        switch (req.url.path) {
+          case '/':
+            return http.Response(jsonEncode({'ok': true, 'photos': false, 'login_required': true}), 200);
+          case '/auth/providers':
+            return http.Response.bytes(utf8.encode(jsonEncode({'providers': [{'id': 'kakao', 'name': '카카오'}, {'id': 'google', 'name': '구글'}]})), 200);
+          case '/policy':
+            return http.Response(jsonEncode({'operational': defaultPolicy()}), 200);
+          case '/auth/exchange':
+            expect(req.headers['x-device-id'], startsWith('dev_'));
+            expect(j(jsonDecode(req.body))['login_code'], 'CODE1');
+            return http.Response(jsonEncode({'token': 'TOK', 'user': {'user_id': 'usr_A', 'phone_verified': false}}), 200);
+        }
+        if (expired) return http.Response('{}', 401);
+        expect(req.headers['authorization'], 'Bearer TOK');
+        final body = j(jsonDecode(req.body));
+        final Json result = switch (body['method']) {
+          'auth.phone.start' => {'sent': true},
+          'auth.phone.verify' => {'user': {'user_id': 'usr_A', 'phone_verified': phoneVerified = true}},
+          _ => {'registrations': []},
+        };
+        return http.Response(jsonEncode({'jsonrpc': '2.0', 'id': body['id'], 'result': result}), 200);
+      });
+      final g = RpcGateway(Uri.parse('https://api.test/rpc'), client: client);
+      await g.init();
+      expect(g.loginRequired, isTrue);
+      expect([for (final p in g.loginProviders) p['id']], ['kakao', 'google']);
+      expect(g.loginUrl('kakao').path, '/auth/kakao/start');
+      expect(g.loginUrl('kakao').queryParameters['redirect'], isNotEmpty);
+      await g.completeLogin('CODE1');
+      expect(g.me?['user_id'], 'usr_A');
+      expect(g.accountVerified, isFalse); // 구글: 휴대폰 확인 전
+      expect((await SharedPreferences.getInstance()).getString('nod.session'), 'TOK');
+      await g.phoneStart('01012345678');
+      await g.phoneVerify('123456');
+      expect(phoneVerified, isTrue);
+      expect(g.accountVerified, isTrue);
+      expired = true;
+      await expectLater(g.registrationList(), throwsA(isA<RpcError>().having((e) => e.reason, 'reason', 'PERMISSION_DENIED')));
+      expect(g.me, isNull);
+      expect(g.accountVerified, isFalse);
+      expect((await SharedPreferences.getInstance()).getString('nod.session'), isNull);
     });
 
     test('서버에 못 붙으면 NETWORK', () async {

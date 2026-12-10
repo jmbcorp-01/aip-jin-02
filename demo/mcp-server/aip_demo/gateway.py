@@ -201,6 +201,9 @@ class Gateway:
             "spent_this_month": 0,
         }
         self.bought_from_sellers: set[str] = set()
+        # 사용자별 상태: 요청마다 use_user()가 self.user_id·self.reorder·self.mandate를 그 사용자 것으로 바꿔 끼운다
+        self.reorders: dict[str, list] = {user_id: self.reorder}
+        self.mandates: dict[str, dict] = {user_id: self.mandate}
         # 상품 등록과 리워드 (사용자 앱)
         self.first_registrant = dict(seed.FIRST_REGISTRANTS)
         self.registrations: dict[str, dict] = {}
@@ -217,6 +220,7 @@ class Gateway:
         # 받은 사진 (aip_demo/photos.py, POST /upload): upload_ref → 주인·저장 위치·지각 해시
         self.uploads: dict[str, dict] = {}
         self.photos_required = False  # 사진 저장소가 있으면 True: 받은 사진의 upload_ref만 등록에 쓸 수 있다
+        self.require_phone = False  # 실제 로그인 서버면 True: 휴대폰 확인을 마친 사용자만 등록
         self.holds: dict[str, HoldState] = {}
         self.orders: dict[str, OrderState] = {}
         self.confirmations: dict[str, dict] = {}
@@ -240,6 +244,14 @@ class Gateway:
         self._seed_proxy_scenario(started)
 
     # ------------------------------------------------------------ 정책
+
+    def use_user(self, user_id: str) -> None:
+        """이번 요청의 사용자로 바꾼다. 요청은 이벤트 루프 한 스레드에서 차례로 처리되므로 겹치지 않는다."""
+        if user_id not in self.users:
+            raise GatewayError("PERMISSION_DENIED", "없는 사용자입니다.")
+        self.user_id = user_id
+        self.reorder = self.reorders.setdefault(user_id, [])
+        self.mandate = self.mandates.get(user_id) or {}
 
     def set_fee_policy(self, policy: dict, status: str = "approved", proposed_by: str | None = None) -> dict:
         """정책 버전을 추가한다. 데모 도구는 바로 승인, 관제 콘솔은 제안(pending_approval) 후 다른 운영자가 승인.
@@ -768,6 +780,10 @@ class Gateway:
         v["updated_at"] = ts(r["updated_at"])
         return v
 
+    def _check_phone(self) -> None:
+        if self.require_phone and not self.users.get(self.user_id, {}).get("phone_hash"):
+            raise GatewayError("PERMISSION_DENIED", "휴대폰 번호 확인을 먼저 해 주세요. 한 번호에 한 계정만 리워드를 받을 수 있어요.")
+
     def _check_uploads(self, user_id: str, images: list[dict]) -> None:
         """사진 저장소가 있는 서버에서는 /upload로 받은 그 사용자의 사진만 쓸 수 있다."""
         if not self.photos_required:
@@ -790,6 +806,7 @@ class Gateway:
         params = {"images": images, "barcode": barcode, "repurchase_intent": repurchase_intent}
 
         def run():
+            self._check_phone()
             return self._envelope(registration=self.registration_view(
                 self._register(self.user_id, images, barcode, repurchase_intent)))
 
@@ -973,9 +990,10 @@ class Gateway:
             yes = round(d.get("repurchase_intent_ratio", 0) * n) + (intent == "yes")
             d["repurchase_intent_responses"] = n + 1
             d["repurchase_intent_ratio"] = round(yes / (n + 1), 2)
-        if r["user_id"] == self.user_id and not any(x["product_id"] == pid for x in self.reorder):
+        reorder = self.reorders.setdefault(r["user_id"], [])  # 검수 승인처럼 다른 사람이 처리해도 등록자 목록에
+        if not any(x["product_id"] == pid for x in reorder):
             top = self.products[pid]["category"]["internal"].split("/")[0]
-            self.reorder.append({"product_id": pid, "source": "user_registered",
+            reorder.append({"product_id": pid, "source": "user_registered",
                                  "last_purchased_at": r["created_at"],
                                  "cycle_days": seed.DEFAULT_CYCLE_DAYS.get(top, 60), "auto_order": False})
         if first:
@@ -1042,7 +1060,7 @@ class Gateway:
                 "expires_at": ts(m["expires_at"])}
 
     def _own_mandate(self, agent_id: str) -> dict:
-        if agent_id != self.mandate["agent_id"]:
+        if not self.mandate or agent_id != self.mandate.get("agent_id"):
             raise not_found("이 에이전트에게 준 위임이 없습니다.")
         return self.mandate
 
@@ -1090,13 +1108,15 @@ class Gateway:
 
     def confirmation_list(self) -> dict:
         self._sweep()
-        pending = [self.confirmation_view(c) for c in self.confirmations.values() if c["status"] == "pending"]
+        mine = (self.mandate or {}).get("agent_id")
+        pending = [self.confirmation_view(c) for c in self.confirmations.values()
+                   if c["status"] == "pending" and self.holds[c["hold_id"]].agent_id == mine]
         return self._envelope(confirmations=pending)
 
     def confirmation_respond(self, confirmation_id: str, approve: bool, idempotency_key: str) -> dict:
         def run():
             c = self.confirmations.get(confirmation_id)
-            if not c:
+            if not c or self.holds[c["hold_id"]].agent_id != (self.mandate or {}).get("agent_id"):
                 raise not_found("확인 요청을 찾을 수 없습니다.")
             if c["status"] != "pending":
                 raise invalid(f"이미 처리된 확인 요청입니다 ({c['status']}).")
@@ -1109,7 +1129,7 @@ class Gateway:
     def order_confirm_purchase(self, order_id: str, idempotency_key: str) -> dict:
         def run():
             o = self.orders.get(order_id)
-            if not o:
+            if not o or o.agent_id != (self.mandate or {}).get("agent_id"):
                 raise not_found("주문을 찾을 수 없습니다.")
             if o.status != "delivered":
                 raise invalid(f"배송 완료 상태에서만 구매 확정할 수 있습니다 (현재 {o.status}).")

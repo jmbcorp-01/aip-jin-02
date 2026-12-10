@@ -13,7 +13,9 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import json
+import logging
 import os
+import urllib.parse
 import uuid
 from typing import Any, Callable
 
@@ -21,13 +23,14 @@ from starlette.applications import Starlette
 from starlette.middleware import Middleware
 from starlette.middleware.cors import CORSMiddleware
 from starlette.requests import Request
-from starlette.responses import JSONResponse
+from starlette.responses import JSONResponse, RedirectResponse
 from starlette.routing import Route
 
 from .admin import Admin, operator_for
 from .seller import Seller, seller_for
-from . import photos
+from . import auth, photos, seed
 from .gateway import Gateway, GatewayError, invalid, new_id
+from .limits import ProtectMiddleware, RateLimiter
 from .store import Persistence, Store, store_from_env
 
 Params = dict[str, Any]
@@ -122,12 +125,25 @@ def _error(id_: Any, code: int, message: str, data: dict | None = None) -> dict:
     return {"jsonrpc": "2.0", "id": id_, "error": err}
 
 
-def handle(gw: Gateway, msg: Any) -> dict:
-    """JSON-RPC 요청 하나를 처리해 응답 객체를 돌려준다."""
+def _auth_methods(token: str | None, sms: Callable[[str, str], None]) -> dict[str, Callable[[Gateway, Params], dict]]:
+    """로그인한 사용자 본인 정보·휴대폰 확인 (aip_demo/auth.py)"""
+    return {
+        "auth.me": lambda gw, p: {"user": auth.me(gw, gw.user_id)},
+        "auth.phone.start": lambda gw, p: auth.phone_start(gw, gw.user_id, p["phone"], sms),
+        "auth.phone.verify": lambda gw, p: auth.phone_verify(gw, gw.user_id, p["code"]),
+        "auth.logout": lambda gw, p: auth.logout(gw, token or ""),
+    }
+
+
+def handle(gw: Gateway, msg: Any, user_id: str | None = None, token: str | None = None,
+           sms: Callable[[str, str], None] | None = None, allow_demo: bool = True) -> dict:
+    """JSON-RPC 요청 하나를 처리해 응답 객체를 돌려준다. user_id가 있으면 그 사용자로 처리한다."""
     if not isinstance(msg, dict) or msg.get("jsonrpc") != "2.0" or not isinstance(msg.get("method"), str):
         return _error(msg.get("id") if isinstance(msg, dict) else None, -32600, "Invalid Request")
     id_ = msg.get("id")
-    fn = METHODS.get(msg["method"])
+    fn = METHODS.get(msg["method"]) or _auth_methods(token, sms or (lambda *_: None)).get(msg["method"])
+    if not allow_demo and msg["method"].startswith("demo."):
+        fn = None  # 실서비스에서는 데모 조작(검수 승인·시간 넘기기 등)을 막는다
     if fn is None:
         return _error(id_, -32601, "Method not found")
     params = msg.get("params") or {}
@@ -135,12 +151,17 @@ def handle(gw: Gateway, msg: Any) -> dict:
         return _error(id_, -32602, "INVALID_REQUEST",
                       {"reason": "INVALID_REQUEST", "retryable": False, "message": "params는 객체여야 합니다."})
     try:
+        if user_id:
+            gw.use_user(user_id)
         return {"jsonrpc": "2.0", "id": id_, "result": fn(gw, params)}
     except GatewayError as e:
         return {"jsonrpc": "2.0", "id": id_, "error": e.to_jsonrpc()}
     except (KeyError, TypeError) as e:
         return _error(id_, -32602, "INVALID_REQUEST",
                       {"reason": "INVALID_REQUEST", "retryable": False, "message": f"필수 입력이 없거나 형식이 틀립니다: {e}"})
+    finally:
+        if user_id and user_id != seed.USER_ID:
+            gw.use_user(seed.USER_ID)  # 에이전트(MCP)·데모 도구는 데모 사용자 기준
 
 
 def _handle_scoped(msg: Any, session: Any, who: str) -> dict:
@@ -182,7 +203,7 @@ def handle_seller(gw: Gateway, msg: Any, key: str | None) -> dict:
 
 
 def build_app(gw: Gateway | None = None, mcp: bool = False, store: Store | None | bool = None,
-              photo_store: photos.PhotoStore | None | bool = None) -> Starlette:
+              photo_store: photos.PhotoStore | None | bool = None, limiter: RateLimiter | None = None) -> Starlette:
     """store: None이면 환경 변수(AIP_DATABASE_URL, AIP_STATE_FILE)로 고르고, False면 저장하지 않는다.
     photo_store: None이면 환경 변수(AIP_PHOTO_BUCKET, AIP_PHOTO_DIR), False면 사진을 받지 않는다(데모)."""
     gw = gw or Gateway(extra_products=int(os.environ.get("AIP_DEMO_EXTRA_PRODUCTS", "0") or 0))
@@ -190,19 +211,93 @@ def build_app(gw: Gateway | None = None, mcp: bool = False, store: Store | None 
         store = store_from_env()
     persistence = Persistence(gw, store) if store else None
     photo_store = photos.photo_store_from_env() if photo_store is None else (photo_store or None)
-    gw.photos_required = photo_store is not None
     if persistence:
         # 서버가 요청을 받기 전에 불러온다. 읽을 수 없으면 StateError로 멈춘다(덮어쓰지 않음).
         persistence.load_into_gateway()
+    # 설정값은 불러온 상태가 아니라 지금 환경을 따른다
+    gw.photos_required = photo_store is not None
+
+    auth_required = os.environ.get("AIP_USER_AUTH", "").strip() == "required"
+    gw.require_phone = auth_required  # 실제 로그인 서버에서는 휴대폰 확인 전 등록 불가
+    sms = auth.sms_sender_from_env()
+
+    def _user(request: Request) -> tuple[str | None, str | None, JSONResponse | None]:
+        """(user_id, token, 거절 응답). 로그인 필수가 아니면 토큰 없는 요청은 데모 사용자."""
+        token = _bearer(request)
+        uid = auth.user_for_token(gw, token)
+        if uid is None and (auth_required or token):
+            return None, token, JSONResponse(
+                _error(None, -32000, "PERMISSION_DENIED", {"reason": "PERMISSION_DENIED", "retryable": False,
+                                                          "message": "로그인이 필요합니다."}), status_code=401)
+        return uid or seed.USER_ID, token, None
 
     async def rpc(request: Request) -> JSONResponse:
+        uid, token, denied = _user(request)
+        if denied:
+            return denied
         try:
             msg = json.loads(await request.body())
         except (ValueError, UnicodeDecodeError):
             return JSONResponse(_error(None, -32700, "Parse error"))
         if isinstance(msg, list):  # 배치
-            return JSONResponse([handle(gw, m) for m in msg] if msg else _error(None, -32600, "Invalid Request"))
-        return JSONResponse(handle(gw, msg))
+            if len(msg) > 20:
+                return JSONResponse(_error(None, -32600, "Invalid Request"))
+            return JSONResponse([handle(gw, m, uid, token, sms, not auth_required) for m in msg] if msg
+                                else _error(None, -32600, "Invalid Request"))
+        return JSONResponse(handle(gw, msg, uid, token, sms, not auth_required))
+
+    # ---------------------------------------------------------- 로그인 (aip_demo/auth.py)
+
+    async def policy(_: Request) -> JSONResponse:
+        """앱 문구용 운영 정책(리워드 금액 등). 로그인 전에도 읽는다."""
+        return JSONResponse({"operational": gw.current_policy()["operational"]})
+
+    async def auth_providers(_: Request) -> JSONResponse:
+        return JSONResponse({"providers": [{"id": p, "name": auth.PROVIDER_NAMES[p]}
+                                           for p in auth.PROVIDERS if auth.configured(p)]})
+
+    async def auth_start(request: Request):
+        provider = request.path_params["provider"]
+        redirect = request.query_params.get("redirect", "")
+        if provider not in auth.PROVIDERS or not auth.configured(provider):
+            return JSONResponse({"error": {"reason": "NOT_FOUND", "message": "쓸 수 없는 로그인 방법입니다."}}, 404)
+        if not auth.allowed_redirect(redirect):
+            return JSONResponse({"error": {"reason": "INVALID_REQUEST", "message": "돌아갈 앱 주소가 허용 목록에 없습니다."}}, 400)
+        return RedirectResponse(auth.authorize_url(provider, auth.make_state(gw, provider, redirect)), 302)
+
+    async def auth_callback(request: Request):
+        provider = request.path_params["provider"]
+        q = dict(request.query_params)
+        if request.method == "POST":  # 애플은 form_post
+            q.update({k: v for k, v in (await request.form()).items() if isinstance(v, str)})
+        try:
+            redirect = auth.read_state(gw, provider, q.get("state", ""))
+        except GatewayError as e:
+            return JSONResponse({"error": {"reason": "INVALID_REQUEST", "message": e.message}}, 400)
+
+        def back(**params) -> RedirectResponse:
+            sep = "&" if "?" in redirect else "?"
+            return RedirectResponse(redirect + sep + urllib.parse.urlencode(params), 303)
+        if q.get("error") or not q.get("code"):
+            return back(login_error="로그인을 취소했거나 실패했어요.")
+        try:
+            ident = await asyncio.to_thread(auth.fetch_identity, provider, q["code"], q.get("state", ""))
+            uid = auth.sign_in(gw, ident)
+        except GatewayError as e:
+            return back(login_error=e.message)
+        except Exception:  # noqa: BLE001 - 제공자 응답 이상
+            logging.getLogger("aip.auth").exception("%s 로그인 실패", provider)
+            return back(login_error="로그인 중 문제가 생겼어요. 다시 해 주세요.")
+        return back(login_code=auth.issue_login_code(gw, uid))
+
+    async def auth_exchange(request: Request) -> JSONResponse:
+        try:
+            body = json.loads(await request.body())
+            return JSONResponse(auth.exchange(gw, body.get("login_code", ""), request.headers.get("x-device-id")))
+        except (ValueError, AttributeError):
+            return JSONResponse({"error": {"reason": "INVALID_REQUEST", "message": "login_code가 필요합니다."}}, 400)
+        except GatewayError as e:
+            return JSONResponse({"error": {"reason": e.reason, "message": e.message}}, 400)
 
     def _bearer(request: Request) -> str | None:
         auth = request.headers.get("authorization", "")
@@ -225,6 +320,9 @@ def build_app(gw: Gateway | None = None, mcp: bool = False, store: Store | None 
             return JSONResponse({"error": {"reason": reason, "message": message}}, status_code=status)
         if photo_store is None:
             return fail(404, "NOT_AVAILABLE", "이 서버는 사진을 받지 않습니다(데모).")
+        uid, _, denied = _user(request)
+        if denied:
+            return denied
         ctype = request.headers.get("content-type", "").split(";")[0].strip().lower()
         if ctype not in photos.ALLOWED_TYPES:
             return fail(415, "INVALID_REQUEST", "JPEG, PNG, WebP 사진만 받습니다.")
@@ -243,10 +341,10 @@ def build_app(gw: Gateway | None = None, mcp: bool = False, store: Store | None 
         ref = new_id("upl")
         key = photos.key_for(ref, gw.clock.now())
         await asyncio.to_thread(photo_store.put, key, data)
-        return JSONResponse(gw.photo_received(gw.user_id, key, phash, w, h, upload_ref=ref))
+        return JSONResponse(gw.photo_received(uid, key, phash, w, h, upload_ref=ref))
 
     async def health(_: Request) -> JSONResponse:
-        return JSONResponse({"ok": True, "persisted": persistence is not None, "photos": photo_store is not None, "methods": sorted(METHODS)})
+        return JSONResponse({"ok": True, "persisted": persistence is not None, "photos": photo_store is not None, "login_required": auth_required, "methods": sorted(METHODS)})
 
     @contextlib.asynccontextmanager
     async def lifespan(app):
@@ -266,7 +364,12 @@ def build_app(gw: Gateway | None = None, mcp: bool = False, store: Store | None 
                         await task
                     persistence.save_now()  # 배포·재시작 직전 마지막 저장
 
-    routes = [Route("/rpc", rpc, methods=["POST"]), Route("/upload", upload, methods=["POST"]), Route("/admin/rpc", _scoped(handle_admin, operator_for), methods=["POST"]),
+    routes = [Route("/rpc", rpc, methods=["POST"]), Route("/upload", upload, methods=["POST"]),
+              Route("/policy", policy, methods=["GET"]),
+              Route("/auth/providers", auth_providers, methods=["GET"]),
+              Route("/auth/exchange", auth_exchange, methods=["POST"]),
+              Route("/auth/{provider}/start", auth_start, methods=["GET"]),
+              Route("/auth/{provider}/callback", auth_callback, methods=["GET", "POST"]), Route("/admin/rpc", _scoped(handle_admin, operator_for), methods=["POST"]),
               Route("/seller/rpc", _scoped(handle_seller, seller_for), methods=["POST"]),
               Route("/", health, methods=["GET"])]
     mcp_lifespan = None
@@ -291,6 +394,7 @@ def build_app(gw: Gateway | None = None, mcp: bool = False, store: Store | None 
         routes=routes,
         lifespan=lifespan,
         middleware=[Middleware(CORSMiddleware, allow_origins=origins, allow_methods=["POST", "GET", "DELETE"],
-                               allow_headers=["content-type", "authorization", "mcp-session-id", "mcp-protocol-version"],
-                               expose_headers=["mcp-session-id"])],
+                               allow_headers=["content-type", "authorization", "x-device-id", "mcp-session-id", "mcp-protocol-version"],
+                               expose_headers=["mcp-session-id"]),
+                    Middleware(ProtectMiddleware, limiter=limiter)],
     )
