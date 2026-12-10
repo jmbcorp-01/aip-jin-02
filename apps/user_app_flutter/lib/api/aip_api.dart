@@ -86,6 +86,8 @@ abstract class AipApi extends ChangeNotifier {
 
   /// `barcode`는 데모 서버 확장 (앱이 바코드 사진에서 읽은 번호)
   Future<Json> registrationAddPhotos({required String registrationId, required List<PhotoInput> images, String? barcode, required String idempotencyKey});
+  /// 등록한 뒤 "다 쓰면 다시 살지" 바꾸기 (yes, no, unknown)
+  Future<Json> registrationSetIntent({required String registrationId, required String repurchaseIntent, required String idempotencyKey});
   Future<Json> registrationList();
   Future<Json> rewardLedger();
   Future<Json> reorderList();

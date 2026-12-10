@@ -4,7 +4,7 @@ part of 'register.dart';
 class ShotItem {
   ShotItem(this.shot, this.intent);
   final Shot shot;
-  final String intent; // yes, no
+  String intent; // yes, no (등록 뒤에도 정리 화면에서 바꿀 수 있음)
   Json? reg;
   RpcError? error;
   bool busy = true;
@@ -67,6 +67,24 @@ Future<void> _addBarcode(BuildContext context, ShotItem it, VoidCallback changed
     ),
   );
   if (r != null) {
+    it.reg = r['registration'] as Json;
+    changed();
+  }
+}
+
+/// 정리 화면에서 "다시 살 것"을 바꿈. 등록이 끝난 제품만 (실패한 제품은 바꿀 게 없음)
+Future<void> _toggleIntent(BuildContext context, ShotItem it, VoidCallback changed) async {
+  final next = it.intent == 'yes' ? 'no' : 'yes';
+  final r = await run(
+    context,
+    () => gateway.registrationSetIntent(
+      registrationId: it.reg!['registration_id'] as String,
+      repurchaseIntent: next,
+      idempotencyKey: newIdempotencyKey(),
+    ),
+  );
+  if (r != null) {
+    it.intent = next;
     it.reg = r['registration'] as Json;
     changed();
   }
@@ -433,12 +451,16 @@ class _BatchPageState extends State<BatchPage> {
                                   onPressed: () => _addBarcode(context, it, _changed),
                                   child: Text(it.shot.sample?.barcodePhoto != null ? '샘플 바코드' : '바코드 비추기'),
                                 )
-                              : Padding(
-                                  padding: const EdgeInsets.only(right: 12),
-                                  child: Text(
-                                    it.intent == 'yes' ? '예' : '아니요',
-                                    style: TextStyle(color: it.intent == 'yes' ? context.nod.ink : context.nod.mute),
+                              : it.reg == null || it.status == 'rejected'
+                              ? const SizedBox.shrink()
+                              : TextButton(
+                                  key: Key('batch-intent-${items.indexOf(it)}'),
+                                  style: TextButton.styleFrom(
+                                    minimumSize: const Size(64, 40),
+                                    foregroundColor: it.intent == 'yes' ? context.nod.ink : context.nod.mute,
                                   ),
+                                  onPressed: () => _toggleIntent(context, it, _changed),
+                                  child: Text(it.intent == 'yes' ? '예' : '아니요'),
                                 ),
                         );
                       },
@@ -446,7 +468,7 @@ class _BatchPageState extends State<BatchPage> {
                   Padding(
                     padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
                     child: Text(
-                      '확인 중인 제품과 바코드가 필요한 제품은 홈의 할 일에 남아요.',
+                      '"다시 살 것"은 눌러서 바꿀 수 있어요. 확인 중인 제품과 바코드가 필요한 제품은 홈의 할 일에 남아요.',
                       style: TextStyle(fontSize: 13, color: context.nod.mute, height: 1.5),
                     ),
                   ),

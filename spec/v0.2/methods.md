@@ -53,6 +53,7 @@
 | --- | --- | --- | --- |
 | `registration.create` | 예 | 사진(앞면·바코드·라벨)과 바코드 번호로 상품 등록 | `images[]`, `barcode`(선택), `repurchase_intent`(선택), `idempotency_key` → `registration` |
 | `registration.addPhotos` | 예 | `needs_photo`일 때 사진 추가 | `registration_id`, `images[]`, `idempotency_key` → `registration` |
+| `registration.setIntent` | 예 | 등록한 뒤 "다 쓰면 다시 살지" 바꾸기. 승인된 등록이면 상품의 재구매 의향 비율도 고침. `rejected`는 불가 | `registration_id`, `repurchase_intent`(`yes`·`no`·`unknown`), `idempotency_key` → `registration` |
 | `registration.get` | 아니요 | 등록 상태 | `registration_id` → `registration` |
 | `registration.list` | 아니요 | 내 등록 목록 | `status`(선택), `cursor` → `registration.list` |
 | `reward.ledger` | 아니요 | 리워드 잔액·대기액·내역 | `cursor` → `reward.ledger` |

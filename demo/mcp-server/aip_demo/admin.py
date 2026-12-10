@@ -66,6 +66,8 @@ SIGNAL_LABELS = {
     "gtin_burst": "같은 상품을 짧은 시간에 여러 계정이 등록",
     "shared_device": "한 기기에서 여러 계정",
     "operator_flag": "검수자가 어뷰징 의심으로 보냄",
+    "barcode_mismatch": "앱이 읽은 바코드와 사진의 바코드가 다름",
+    "photo_not_product": "사진 인식: 상품 사진이 아닌 것 같음",
 }
 
 
@@ -159,6 +161,11 @@ class Admin(ProxyOps, CatalogOps):
             v["extracted"] = copy.deepcopy(r["extracted"])
         if r.get("rejection_reason"):
             v["rejection_reason"] = r["rejection_reason"]
+        if r.get("vision"):  # 사진 인식이 읽은 값 그대로 (extracted는 검수자가 고칠 수 있는 값)
+            v["photo_ai"] = {k: copy.deepcopy(r["vision"].get(k)) for k in
+                             ("is_product", "gtin", "gtin_unreadable", "title", "brand", "category", "model")}
+            if r.get("barcode_source"):
+                v["barcode_source"] = r["barcode_source"]
         if r.get("product_id"):
             v["product_id"] = r["product_id"]
         return v
