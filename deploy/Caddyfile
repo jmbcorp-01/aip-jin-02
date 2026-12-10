@@ -4,6 +4,11 @@
 		Strict-Transport-Security "max-age=31536000; includeSubDomains"
 		X-Content-Type-Options nosniff
 		Referrer-Policy strict-origin-when-cross-origin
+		# 다른 사이트가 화면을 틀(iframe) 안에 넣어 클릭을 가로채지 못하게
+		X-Frame-Options DENY
+		Content-Security-Policy "frame-ancestors 'none'"
+		Permissions-Policy "geolocation=(), microphone=()"
+		-Server
 	}
 	# Flutter 웹: 없는 경로는 index.html, 진입 파일은 캐시하지 않음
 	# /privacy, /terms 같은 정적 문서는 {path}.html 로 찾는다 (deploy/legal)
@@ -21,6 +26,11 @@
 		Strict-Transport-Security "max-age=31536000; includeSubDomains"
 		X-Content-Type-Options nosniff
 		Referrer-Policy strict-origin-when-cross-origin
+		# 다른 사이트가 화면을 틀(iframe) 안에 넣어 클릭을 가로채지 못하게
+		X-Frame-Options DENY
+		Content-Security-Policy "frame-ancestors 'none'"
+		Permissions-Policy "geolocation=(), microphone=()"
+		-Server
 	}
 	try_files {path} {path}.html
 	file_server
@@ -28,6 +38,13 @@
 
 api.{$DOMAIN} {
 	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy no-referrer
+		-Server
+	}
 	reverse_proxy api:8080 {
 		flush_interval -1
 	}

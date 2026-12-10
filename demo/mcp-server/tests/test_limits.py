@@ -21,6 +21,24 @@ def test_rate_limit_per_ip_and_token():
         assert _rpc(c, headers={"x-forwarded-for": "2.2.2.2"}).status_code == 200  # 다른 사람은 그대로
 
 
+def test_rotating_tokens_still_hits_ip_cap():
+    lim = RateLimiter({"rpc": 2})
+    with TestClient(build_app(Gateway(), store=False, photo_store=False, limiter=lim)) as c:
+        codes = [_rpc(c, headers={"x-forwarded-for": "3.3.3.3", "authorization": f"Bearer fake-token-{i:04d}"}).status_code
+                 for i in range(12)]
+    assert 429 not in codes[:10]  # 토큰마다 따로 세지만
+    assert codes[10:] == [429, 429]  # 같은 IP 전체로는 2×5=10번까지
+
+
+def test_login_endpoints_count_by_ip_even_with_token():
+    lim = RateLimiter({"auth": 2})
+    with TestClient(build_app(Gateway(), store=False, photo_store=False, limiter=lim)) as c:
+        codes = [c.post("/auth/operator/login", json={}, headers={"x-forwarded-for": "4.4.4.4",
+                                                                    "authorization": f"Bearer rot-{i:06d}"}).status_code
+                 for i in range(3)]
+    assert codes[-1] == 429
+
+
 def test_rate_limit_window_moves():
     now = [0.0]
     lim = RateLimiter({"auth": 1}, clock=lambda: now[0])

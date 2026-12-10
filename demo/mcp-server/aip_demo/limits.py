@@ -5,7 +5,10 @@
 - 본문 최대 1MB (사진 /upload는 photos.py가 따로 8MB로 검사)
 - 한도를 넘으면 429 + Retry-After. JSON-RPC 경로는 RATE_LIMITED 오류 모양으로 답한다.
 
-IP는 Caddy가 붙이는 X-Forwarded-For의 첫 값을 쓴다(api 컨테이너는 Caddy 뒤에서만 열려 있다).
+IP는 Caddy가 붙이는 X-Forwarded-For의 첫 값을 쓴다(api 컨테이너는 Caddy 뒤에서만 열려 있고, Caddy는 믿지 않는
+곳에서 온 X-Forwarded-For를 버리고 실제 접속 IP로 바꾼다).
+토큰을 마구 바꿔 한도를 피하지 못하게, 토큰 기준과 별도로 같은 IP 전체에 한도의 IP_FACTOR배를 건다.
+로그인(auth) 묶음은 토큰과 상관없이 IP 기준이다.
 """
 from __future__ import annotations
 
@@ -17,6 +20,7 @@ from collections import defaultdict, deque
 
 DEFAULTS = {"rpc": 120, "upload": 30, "auth": 20, "admin": 600, "seller": 300, "mcp": 300}
 MAX_BODY = 1024 * 1024
+IP_FACTOR = 5  # 한 IP(회사·통신사 NAT 뒤 여러 사람)에 거는 한도 = 묶음 한도 × 이 값
 
 
 def group_for(path: str) -> str | None:
@@ -47,8 +51,11 @@ class RateLimiter:
         self.hits: dict[tuple[str, str], deque] = defaultdict(deque)
 
     def check(self, group: str, who: str) -> float | None:
-        """허용이면 None, 막으면 다시 시도할 수 있는 초."""
-        limit = self.limits.get(group)
+        """허용이면 None, 막으면 다시 시도할 수 있는 초. "<묶음>:ip"는 그 묶음 한도 × IP_FACTOR."""
+        base, _, per_ip = group.partition(":")
+        limit = self.limits.get(base)
+        if limit and per_ip:
+            limit *= IP_FACTOR
         if not limit:
             return None
         now = self.clock()
@@ -64,11 +71,15 @@ class RateLimiter:
         return None
 
 
-def _who(scope) -> str:
+def _who(scope, group: str | None = None) -> str:
     headers = {k.decode().lower(): v.decode() for k, v in scope.get("headers", [])}
     auth = headers.get("authorization", "")
-    if auth.startswith("Bearer ") and len(auth) > 12:
+    if group != "auth" and auth.startswith("Bearer ") and len(auth) > 12:
         return "t:" + hashlib.sha256(auth.encode()).hexdigest()[:24]
+    return _ip(headers, scope)
+
+
+def _ip(headers: dict, scope) -> str:
     xff = headers.get("x-forwarded-for", "")
     ip = xff.split(",")[0].strip() if xff else (scope.get("client") or ("?",))[0]
     return "ip:" + ip
@@ -85,7 +96,11 @@ class ProtectMiddleware:
         path = scope["path"]
         group = group_for(path)
         if group:
-            wait = self.limiter.check(group, _who(scope))
+            who = _who(scope, group)
+            wait = self.limiter.check(group, who)
+            if wait is None and who.startswith("t:"):
+                headers = {k.decode().lower(): v.decode() for k, v in scope.get("headers", [])}
+                wait = self.limiter.check(group + ":ip", _ip(headers, scope))
             if wait is not None:
                 return await _reply(send, 429, {
                     "jsonrpc": "2.0", "id": None, "error": {"code": -32000, "message": "RATE_LIMITED", "data": {
