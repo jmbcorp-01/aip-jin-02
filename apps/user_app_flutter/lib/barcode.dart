@@ -86,13 +86,13 @@ class _BarcodeScanPageState extends State<BarcodeScanPage> {
       secondaryLabel: widget.manualEntry != null ? '숫자로 적을게요' : null,
       onSecondary: _manual,
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(4),
         child: Stack(fit: StackFit.expand, children: [
           MobileScanner(
             controller: _controller,
             onDetect: _onDetect,
             errorBuilder: (context, error) => Container(
-              color: Palette.sunPale,
+              color: Palette.fill,
               alignment: Alignment.center,
               padding: const EdgeInsets.all(24),
               child: const Text('카메라를 쓸 수 없어요.\n아래 "숫자로 적을게요"를 눌러 주세요.', textAlign: TextAlign.center, style: TextStyle(color: Palette.ink)),
@@ -103,7 +103,7 @@ class _BarcodeScanPageState extends State<BarcodeScanPage> {
               child: Container(
                 width: 260,
                 height: 140,
-                decoration: BoxDecoration(border: Border.all(color: Palette.sun, width: 4), borderRadius: BorderRadius.circular(16)),
+                decoration: BoxDecoration(border: Border.all(color: Colors.white, width: 3)),
               ),
             ),
           ),

@@ -175,7 +175,7 @@ class _OrderCard extends StatelessWidget {
           ],
           if (queued) ...[
             const SizedBox(height: 10),
-            const Text('구매 후보 (예상 구매비가 싼 순)', style: TextStyle(fontWeight: FontWeight.w700)),
+            const Text('구매 후보 (예상 구매비가 싼 순)', style: TextStyle(fontWeight: FontWeight.w600)),
             const SizedBox(height: 4),
             if ((d['candidates'] as List).isEmpty) const Text('확인된 판매처 가격이 없습니다. 판매처를 찾아 가격을 적어 주세요.'),
             for (final c in d['candidates'] as List) _CandidateRow(c: c as Json),
@@ -448,7 +448,7 @@ class _StoreCard extends StatelessWidget {
           if (s['seller_id'] != null) KV('가입 판매자', s['seller_id']),
           if (s['note'] != null) KV('메모', s['note']),
           const SizedBox(height: 8),
-          const Text('확인한 가격', style: TextStyle(fontWeight: FontWeight.w700)),
+          const Text('확인한 가격', style: TextStyle(fontWeight: FontWeight.w600)),
           for (final src in s['sources'] as List)
             Row(
               children: [

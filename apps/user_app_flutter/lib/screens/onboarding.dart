@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:nod_ui/nod_ui.dart';
 
 import '../api/aip_api.dart';
 import '../main.dart';
@@ -14,7 +15,7 @@ class WelcomePage extends StatelessWidget {
       showBack: false,
       title: '집에 있는 제품을 찍으면\n${won(r)}을 드려요',
       subtitle: '등록한 제품은 내 AI 비서가 떨어질 때쯤 챙겨 줘요.',
-      child: const Center(child: Icon(Icons.photo_camera_outlined, size: 120, color: Palette.sun)),
+      child: const Center(child: NodLogo(height: 64)),
       primaryLabel: '시작하기',
       onPrimary: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PhonePage())),
     );

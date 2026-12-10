@@ -80,7 +80,7 @@ class _BlocksPageState extends State<BlocksPage> {
                   ),
                 ),
                 FilledButton.icon(
-                  style: FilledButton.styleFrom(backgroundColor: Palette.coral),
+                  style: FilledButton.styleFrom(backgroundColor: Palette.red),
                   onPressed: ok ? _create : null,
                   icon: const Icon(Icons.block),
                   label: const Text('지금 차단'),

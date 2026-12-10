@@ -1,0 +1,58 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:nod_ui/nod_ui.dart';
+
+String hex(Color c) => '#${(c.toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase()}';
+
+void main() {
+  test('색 값이 docs/brand/tokens.json과 같다', () {
+    final j = jsonDecode(File('../../docs/brand/tokens.json').readAsStringSync()) as Map<String, dynamic>;
+    final c = (j['color'] as Map<String, dynamic>).map((k, v) => MapEntry(k, (v as Map)['value'] as String));
+    expect(hex(NodColors.black), c['black']);
+    expect(hex(NodColors.gray800), c['gray800']);
+    expect(hex(NodColors.gray600), c['gray600']);
+    expect(hex(NodColors.gray400), c['gray400']);
+    expect(hex(NodColors.gray200), c['gray200']);
+    expect(hex(NodColors.gray100), c['gray100']);
+    expect(hex(NodColors.white), c['white']);
+    expect(hex(NodColors.red), c['red']);
+    expect(hex(NodColors.redOnDark), c['redOnDark']);
+    expect(hex(NodColors.redTint), c['redTint']);
+  });
+
+  test('글자 대비: 본문·보조·레드가 흰 바탕에서 4.5:1 이상', () {
+    double lum(Color c) => c.computeLuminance();
+    double ratio(Color a, Color b) {
+      final x = lum(a), y = lum(b);
+      return (x > y ? x + 0.05 : y + 0.05) / (x > y ? y + 0.05 : x + 0.05);
+    }
+
+    for (final c in [NodColors.black, NodColors.gray800, NodColors.gray600, NodColors.red]) {
+      expect(ratio(c, NodColors.white), greaterThanOrEqualTo(4.5), reason: hex(c));
+    }
+    expect(ratio(NodColors.redOnDark, NodColors.black), greaterThanOrEqualTo(4.5));
+  });
+
+  test('테마 글자 굵기는 600을 넘지 않는다', () {
+    for (final d in NodDensity.values) {
+      final t = buildNodTheme(density: d).textTheme;
+      for (final s in [t.headlineMedium, t.titleLarge, t.titleMedium, t.bodyLarge, t.labelLarge]) {
+        expect((s!.fontWeight ?? FontWeight.w400).value, lessThanOrEqualTo(600));
+      }
+    }
+  });
+
+  testWidgets('로고가 그려진다', (tester) async {
+    await tester.pumpWidget(
+      const Directionality(
+        textDirection: TextDirection.ltr,
+        child: Center(child: Column(children: [NodLogo(height: 40), NodMark(size: 64)])),
+      ),
+    );
+    expect(find.byType(NodLogo), findsOneWidget);
+    expect(tester.getSize(find.byType(NodLogo)).width, closeTo(40 * NodLogo.aspectRatio, 0.01));
+  });
+}

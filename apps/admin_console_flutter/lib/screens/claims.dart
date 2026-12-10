@@ -54,7 +54,7 @@ class _ClaimCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('판매자', style: TextStyle(fontWeight: FontWeight.w700)),
+                    const Text('판매자', style: TextStyle(fontWeight: FontWeight.w600)),
                     KV('ID', s['seller_id']),
                     KV('가입', when(s['joined_at'])),
                     KV('정시 출고율', trust['on_time_ship_rate']),
@@ -76,7 +76,7 @@ class _ClaimCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('신청한 판매 조건', style: TextStyle(fontWeight: FontWeight.w700)),
+                    const Text('신청한 판매 조건', style: TextStyle(fontWeight: FontWeight.w600)),
                     KV('상품', '${p['product_id']} · ${p['category']}'),
                     KV('GTIN', (p['gtins'] as List).join(', ')),
                     KV('가격 / 배송비', '${won(t['item'])} / ${won(t['shipping'])}'),
@@ -90,7 +90,7 @@ class _ClaimCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
-          const Text('지금 걸려 있는 판매 조건', style: TextStyle(fontWeight: FontWeight.w700)),
+          const Text('지금 걸려 있는 판매 조건', style: TextStyle(fontWeight: FontWeight.w600)),
           const SizedBox(height: 4),
           if (competing.isEmpty) const Text('없음', style: TextStyle(color: Palette.mute)),
           for (final o in competing)

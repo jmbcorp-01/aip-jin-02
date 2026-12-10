@@ -63,7 +63,7 @@ class _ListProductPageState extends State<ListProductPage> {
                 '데모 카탈로그: 8801111222233 비타민D(건강식품, 심사), 8802222333344 가습기, 8801234567893 수분 크림',
                 style: TextStyle(fontSize: 12, color: Palette.mute),
               ),
-              if (error != null) ...[const SizedBox(height: 8), Text(error!, style: const TextStyle(color: Palette.coral))],
+              if (error != null) ...[const SizedBox(height: 8), Text(error!, style: const TextStyle(color: Palette.red))],
             ],
           ),
         ),
@@ -147,7 +147,7 @@ class _OfferFormState extends State<OfferForm> {
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(color: Palette.sunPale, borderRadius: BorderRadius.circular(10)),
+                decoration: const BoxDecoration(color: Palette.fill),
                 child: Text(
                   '이 상품을 실제로 가진 사람 ${d['verified_owners']}명'
                   '${ratio == null ? '' : ', 다시 살 의향 ${(ratio * 100).round()}%'}. '
@@ -178,7 +178,7 @@ class _OfferFormState extends State<OfferForm> {
                     if (l['review_required'] == true && mine == null)
                       const Padding(
                         padding: EdgeInsets.only(bottom: 10),
-                        child: Text('이 카테고리는 운영팀 심사 뒤 판매가 시작됩니다 (판매업 신고증 등).', style: TextStyle(color: Palette.coral)),
+                        child: Text('이 카테고리는 운영팀 심사 뒤 판매가 시작됩니다 (판매업 신고증 등).', style: TextStyle(color: Palette.red)),
                       ),
                     Wrap(
                       spacing: 12,
@@ -193,7 +193,7 @@ class _OfferFormState extends State<OfferForm> {
                     ),
                     const SizedBox(height: 16),
                     FilledButton(onPressed: widget.api.suspended ? null : _submit, child: Text(mine == null ? '이 조건으로 판매하기' : '바꾸기')),
-                    if (result != null) ...[const SizedBox(height: 10), Text(result!, style: const TextStyle(color: Palette.green))],
+                    if (result != null) ...[const SizedBox(height: 10), Text(result!, style: const TextStyle(color: Palette.ink))],
                   ],
                 ),
         ),

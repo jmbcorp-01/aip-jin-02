@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:nod_ui/nod_ui.dart';
 
 import '../api/aip_api.dart';
 import '../main.dart';
@@ -55,6 +56,8 @@ class HomeTab extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              const Align(alignment: Alignment.centerLeft, child: NodLogo(height: 22)),
+              const SizedBox(height: 20),
               Coupon(
                 label: '받은 리워드',
                 amount: won(ledger['balance']['amount'] as int),
@@ -63,12 +66,12 @@ class HomeTab extends StatelessWidget {
               const SizedBox(height: 16),
               if (pendingConf.isNotEmpty)
                 Card(
-                  color: Palette.sunPale,
-                  elevation: 0,
+                  color: Palette.fill,
+                  shape: const RoundedRectangleBorder(),
                   child: ListTile(
                     contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 6),
                     leading: const Icon(Icons.smart_toy_outlined, color: Palette.ink),
-                    title: const Text('비서가 사도 되는지 물어봐요', style: TextStyle(color: Palette.ink, fontWeight: FontWeight.w700)),
+                    title: const Text('비서가 사도 되는지 물어봐요', style: TextStyle(color: Palette.ink, fontWeight: FontWeight.w600)),
                     subtitle: Text('${pendingConf.first['product_title']} · ${won(pendingConf.first['amount']['amount'] as int)}', style: const TextStyle(color: Palette.ink)),
                     trailing: const Icon(Icons.chevron_right, color: Palette.ink),
                     onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ConfirmPage(confirmation: pendingConf.first))),

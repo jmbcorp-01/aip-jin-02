@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:nod_ui/nod_ui.dart';
 
 import '../api/aip_api.dart';
 import '../main.dart';
@@ -23,20 +24,21 @@ class ConfirmPage extends StatelessWidget {
     return StepPage(
       title: '사도 될까요?',
       subtitle: '정해 둔 한도를 넘거나 처음 보는 판매처라 비서가 물어봐요.',
+      decision: true,
       primaryLabel: '사도 돼요',
       onPrimary: () => _answer(context, true),
       secondaryLabel: '안 살래요',
       onSecondary: () => _answer(context, false),
       child: ListView(children: [
-        Text(confirmation['product_title'] as String? ?? '', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+        Text(confirmation['product_title'] as String? ?? '', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
         const SizedBox(height: 4),
-        Text(won(confirmation['amount']['amount'] as int), style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w900)),
+        Text(won(confirmation['amount']['amount'] as int), style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w600, fontFeatures: NodType.tabular)),
         const SizedBox(height: 20),
         Container(
           padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(color: Palette.sunPale, borderRadius: BorderRadius.circular(16)),
+          decoration: BoxDecoration(color: Palette.fill, borderRadius: BorderRadius.circular(4)),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('비서가 쓴 메모', style: TextStyle(color: Palette.mute, fontSize: 13, fontWeight: FontWeight.w700)),
+            const Text('비서가 쓴 메모', style: TextStyle(color: Palette.mute, fontSize: 13, fontWeight: FontWeight.w600)),
             const SizedBox(height: 4),
             Text(confirmation['message'] as String? ?? '', style: const TextStyle(color: Palette.ink, fontSize: 16)),
           ]),
@@ -91,7 +93,7 @@ class _MandateFormState extends State<_MandateForm> {
         padding: const EdgeInsets.all(24),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text('비서 권한을 끊었어요', style: t.headlineMedium),
-          const Expanded(child: BigMessage(icon: Icons.link_off, color: Palette.sunPale, lines: ['비서는 이제 대신 살 수 없어요.', '다시 쓰려면 비서 앱에서 다시 연결해 주세요.'])),
+          const Expanded(child: BigMessage(icon: Icons.link_off, color: Palette.fill, lines: ['비서는 이제 대신 살 수 없어요.', '다시 쓰려면 비서 앱에서 다시 연결해 주세요.'])),
         ]),
       );
     }
@@ -101,7 +103,7 @@ class _MandateFormState extends State<_MandateForm> {
       const SizedBox(height: 10),
       Text('이 금액까지는 묻지 않고 사요. 넘으면 물어봐요.', style: t.bodyLarge?.copyWith(color: Palette.mute)),
       const SizedBox(height: 28),
-      Text('한 번에 ${won(perOrder)}', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
+      Text('한 번에 ${won(perOrder)}', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w600)),
       Slider(
         value: perOrder,
         max: 200000,
@@ -110,7 +112,7 @@ class _MandateFormState extends State<_MandateForm> {
         onChangeEnd: (v) => _update(perOrder: v.round()),
       ),
       const SizedBox(height: 12),
-      Text('한 달에 ${won(monthly)}', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
+      Text('한 달에 ${won(monthly)}', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w600)),
       Slider(
         value: monthly,
         max: 1000000,
@@ -122,7 +124,7 @@ class _MandateFormState extends State<_MandateForm> {
       const SizedBox(height: 8),
       ExpansionTile(
         tilePadding: EdgeInsets.zero,
-        title: const Text('더 보기', style: TextStyle(fontWeight: FontWeight.w700)),
+        title: const Text('더 보기', style: TextStyle(fontWeight: FontWeight.w600)),
         children: [
           Align(
             alignment: Alignment.centerLeft,
@@ -142,7 +144,7 @@ class _MandateFormState extends State<_MandateForm> {
             onChanged: (v) => _update(newSeller: v),
           ),
           TextButton(
-            style: TextButton.styleFrom(foregroundColor: Palette.coral),
+            style: TextButton.styleFrom(foregroundColor: Palette.red),
             onPressed: () => run(context, gateway.mandateRevoke),
             child: const Text('비서 권한 끊기'),
           ),

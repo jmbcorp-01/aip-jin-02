@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:nod_ui/nod_ui.dart';
 import 'package:flutter/services.dart';
 
 import 'api/seller_api.dart';
@@ -36,7 +37,7 @@ class _SellerConsoleAppState extends State<SellerConsoleApp> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: '판매자 센터',
+      title: 'nod. 판매자 센터',
       debugShowCheckedModeBanner: false,
       theme: buildTheme(),
       home: api == null || api!.seller == null
@@ -98,7 +99,8 @@ class _LoginPageState extends State<LoginPage> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const Text('판매자 센터', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
+                    const Row(crossAxisAlignment: CrossAxisAlignment.end, children: [NodLogo(height: 28), SizedBox(width: 10), Text('판매자 센터', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600, height: 1.0))]),
+                  const SizedBox(height: 12),
                     const SizedBox(height: 4),
                     const Text('상품 정보는 산 사람들이 만듭니다. 바코드로 찾아 가격·재고·배송만 거세요.', style: TextStyle(color: Palette.mute)),
                     const SizedBox(height: 24),
@@ -114,7 +116,7 @@ class _LoginPageState extends State<LoginPage> {
                       items: [for (final e in demoSellers.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],
                       onChanged: (v) => setState(() => key = v!),
                     ),
-                    if (error != null) ...[const SizedBox(height: 12), Text(error!, style: const TextStyle(color: Palette.coral))],
+                    if (error != null) ...[const SizedBox(height: 12), Text(error!, style: const TextStyle(color: Palette.red))],
                     const SizedBox(height: 20),
                     FilledButton(
                       onPressed: busy ? null : () => _go(HttpBackend(Uri.parse(url.text.trim()), key)),
@@ -172,7 +174,7 @@ class _ShellState extends State<Shell> {
         if (api.suspended)
           Container(
             width: double.infinity,
-            color: const Color(0xFFFFE3DC),
+            color: NodColors.redTint,
             padding: const EdgeInsets.all(12),
             child: const Text('운영팀이 판매를 멈췄습니다. 판매 조건 수정과 출고 등록이 막혀 있어요. 운영팀에 문의하세요.'),
           ),
@@ -181,7 +183,9 @@ class _ShellState extends State<Shell> {
     );
     return Scaffold(
       appBar: AppBar(
-        title: Text(areaMeta[area]!.$1, style: const TextStyle(fontWeight: FontWeight.w800)),
+        leadingWidth: 76,
+        leading: const Padding(padding: EdgeInsets.only(left: 20), child: Center(child: NodLogo(height: 18))),
+        title: Text(areaMeta[area]!.$1, style: const TextStyle(fontWeight: FontWeight.w600)),
         actions: [
           if (wide)
             Padding(

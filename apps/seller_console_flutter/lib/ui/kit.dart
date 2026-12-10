@@ -1,52 +1,18 @@
 import 'package:flutter/material.dart';
+import 'package:nod_ui/nod_ui.dart';
 
 import '../api/seller_api.dart';
 
-/// 사용자 앱·관제 콘솔과 같은 색(해바라기 노랑 + 검정).
+/// 색은 nod. 디자인 시스템(packages/nod_ui)에서 온다. 여기서는 화면에서 쓰는 이름만 붙인다.
 class Palette {
-  static const sun = Color(0xFFFFD23F);
-  static const sunPale = Color(0xFFFFF4C2);
-  static const ink = Color(0xFF141414);
-  static const coral = Color(0xFFFF5A36);
-  static const mute = Color(0xFF6B675E);
-  static const green = Color(0xFF1F8A4C);
-  static const line = Color(0xFFE6E2D6);
+  static const ink = NodColors.black;
+  static const mute = NodColors.gray600;
+  static const fill = NodColors.gray100; // 선택된 행, 강조 바탕
+  static const line = NodColors.gray200;
+  static const red = NodColors.red; // 결정 버튼(긴급 차단 등)·오류에만
 }
 
-ThemeData buildTheme() {
-  final scheme = ColorScheme.fromSeed(seedColor: Palette.sun).copyWith(
-    primary: Palette.ink,
-    onPrimary: Colors.white,
-    secondary: Palette.sun,
-    onSecondary: Palette.ink,
-    error: Palette.coral,
-    surface: Colors.white,
-  );
-  return ThemeData(
-    useMaterial3: true,
-    colorScheme: scheme,
-    scaffoldBackgroundColor: const Color(0xFFFAF8F2),
-    visualDensity: VisualDensity.compact,
-    appBarTheme: const AppBarTheme(backgroundColor: Colors.white, elevation: 0, scrolledUnderElevation: 0),
-    cardTheme: CardThemeData(
-      color: Colors.white,
-      elevation: 0,
-      margin: EdgeInsets.zero,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: const BorderSide(color: Palette.line),
-      ),
-    ),
-    filledButtonTheme: FilledButtonThemeData(
-      style: FilledButton.styleFrom(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
-    ),
-    outlinedButtonTheme: OutlinedButtonThemeData(
-      style: OutlinedButton.styleFrom(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
-    ),
-    inputDecorationTheme: InputDecorationTheme(isDense: true, border: OutlineInputBorder(borderRadius: BorderRadius.circular(10))),
-    chipTheme: const ChipThemeData(side: BorderSide.none),
-  );
-}
+ThemeData buildTheme() => buildNodTheme(density: NodDensity.console);
 
 // ------------------------------------------------------------------ 형식
 
@@ -64,15 +30,15 @@ String when(Object? ts) {
 
 // ------------------------------------------------------------------ 위젯
 
+/// 상태 표시. 색 대신 글자로 말하고, 레드는 문제 상태에만 (NodTag).
 class Pill extends StatelessWidget {
-  const Pill(this.text, {super.key, this.color = Palette.sunPale, this.fg = Palette.ink});
+  const Pill(this.text, {super.key, this.tone = NodTagTone.waiting});
   final String text;
-  final Color color;
-  final Color fg;
+  final NodTagTone tone;
 
-  factory Pill.warn(String t) => Pill(t, color: const Color(0xFFFFE3DC), fg: const Color(0xFFB3301A));
-  factory Pill.ok(String t) => Pill(t, color: const Color(0xFFDDF3E4), fg: Palette.green);
-  factory Pill.mute(String t) => Pill(t, color: const Color(0xFFEFEDE6), fg: Palette.mute);
+  factory Pill.warn(String t) => Pill(t, tone: NodTagTone.problem);
+  factory Pill.ok(String t) => Pill(t, tone: NodTagTone.done);
+  factory Pill.mute(String t) => Pill(t, tone: NodTagTone.neutral);
 
   static Pill status(String s) => switch (s) {
     'pending' || 'pending_review' || 'pending_approval' || 'disputed' => Pill('대기 · $s'),
@@ -82,14 +48,7 @@ class Pill extends StatelessWidget {
   };
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-    decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(20)),
-    child: Text(
-      text,
-      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: fg),
-    ),
-  );
+  Widget build(BuildContext context) => NodTag(text, tone: tone);
 }
 
 class Section extends StatelessWidget {
@@ -108,7 +67,7 @@ class Section extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: Text(title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+                child: Text(title, style: const TextStyle(fontSize: NodType.heading, fontWeight: NodType.strong)),
               ),
               ?trailing,
             ],
@@ -222,7 +181,7 @@ Future<bool> runAction(BuildContext context, Future<void> Function() action, {St
   } on RpcError catch (e) {
     messenger.showSnackBar(
       SnackBar(
-        backgroundColor: e.reason == 'PREVIEW' ? Palette.ink : Palette.coral,
+        backgroundColor: e.reason == 'PREVIEW' ? Palette.ink : Palette.red,
         content: Text(e.reason == 'PREVIEW' ? e.message : '${e.message} (${e.reason})'),
       ),
     );
