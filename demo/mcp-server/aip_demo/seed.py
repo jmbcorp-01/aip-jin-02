@@ -5,6 +5,9 @@
 """
 from __future__ import annotations
 
+import json
+import os
+
 AGENT_ID = "agt_DEMOAGENT01"
 USER_ID = "usr_DEMOUSER01"
 MANDATE_ID = "mdt_DEMOMANDATE01"
@@ -201,6 +204,21 @@ OPERATORS = {
     "demo-op-viewer": {"operator_id": "opr_VIEWER0001", "name": "조회 전용", "roles": []},
 }
 
+
+def _from_env(name: str, default: dict) -> dict:
+    """실서버: 환경 변수(JSON)로 데모 고정 토큰을 통째로 바꾼다. 비어 있으면 데모값."""
+    raw = os.environ.get(name, "").strip()
+    if not raw:
+        return default
+    value = json.loads(raw)
+    if not isinstance(value, dict) or not value:
+        raise ValueError(f"{name}는 비어 있지 않은 JSON 객체여야 합니다.")
+    return value
+
+
+# 예: AIP_OPERATORS_JSON='{"<긴 무작위 토큰>": {"operator_id": "opr_ALICE00001", "name": "운영자 A", "roles": [...]}}'
+OPERATORS = _from_env("AIP_OPERATORS_JSON", OPERATORS)
+
 # 운영 시나리오: 관제 콘솔을 열면 바로 처리할 일이 보이도록 깔아 둔다 (분 단위, 시작 시각 기준 과거).
 SCENARIO_REGISTRATIONS = [
     # 한 기기를 쓰는 세 계정이 10분 간격으로 같은 새 상품을 등록: 1번 승인(리워드 대기),
@@ -240,6 +258,8 @@ SELLER_KEYS = {
     "demo-seller-beauty": "slr_BEAUTYSHOP01",
     "demo-seller-gadget": "slr_GADGETMALL01",
 }
+# 예: AIP_SELLER_KEYS_JSON='{"<긴 무작위 키>": "slr_NEWSHOP0001"}'
+SELLER_KEYS = _from_env("AIP_SELLER_KEYS_JSON", SELLER_KEYS)
 
 # ---------------------------------------------------------------- 역주문 (대행 구매)
 

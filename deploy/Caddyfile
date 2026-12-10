@@ -1,0 +1,40 @@
+(web) {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+	}
+	# Flutter 웹: 없는 경로는 index.html, 진입 파일은 캐시하지 않음
+	@entry path / /index.html /flutter_bootstrap.js /flutter_service_worker.js
+	header @entry Cache-Control "no-cache"
+	try_files {path} /index.html
+	file_server
+}
+
+{$DOMAIN} {
+	redir https://app.{$DOMAIN}{uri}
+}
+
+api.{$DOMAIN} {
+	encode zstd gzip
+	reverse_proxy api:8080 {
+		flush_interval -1
+	}
+}
+
+app.{$DOMAIN} {
+	root * /srv/web/app
+	import web
+}
+
+admin.{$DOMAIN} {
+	root * /srv/web/admin
+	header X-Robots-Tag "noindex"
+	import web
+}
+
+seller.{$DOMAIN} {
+	root * /srv/web/seller
+	import web
+}

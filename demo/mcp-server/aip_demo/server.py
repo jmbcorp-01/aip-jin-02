@@ -251,7 +251,7 @@ def main() -> None:
         import uvicorn
 
         from .rpc_http import build_app
-        uvicorn.run(build_app(), host=os.environ.get("HOST", "127.0.0.1"), port=int(os.environ.get("PORT", "8080")))
+        uvicorn.run(build_app(mcp=os.environ.get("AIP_MCP", "0") == "1"), proxy_headers=True, host=os.environ.get("HOST", "127.0.0.1"), port=int(os.environ.get("PORT", "8080")))
         return
     server = build_server(demo_controls=not args.no_demo_controls)
     if args.transport == "streamable-http":

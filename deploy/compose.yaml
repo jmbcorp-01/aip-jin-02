@@ -1,0 +1,31 @@
+# 서버 1대 구성: api(게이트웨이 + /mcp) 와 caddy(HTTPS 자동 인증서 + 웹 3개 정적 파일).
+# 서버의 /opt/noddot 에서 실행: docker compose up -d --build
+services:
+  api:
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile.api
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      AIP_ALLOWED_HOSTS: api.${DOMAIN}
+      AIP_CORS_ORIGINS: https://app.${DOMAIN},https://admin.${DOMAIN},https://seller.${DOMAIN}
+    expose: ["8080"]
+    mem_limit: 1g
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on: [api]
+    ports: ["80:80", "443:443", "443:443/udp"]
+    environment:
+      DOMAIN: ${DOMAIN}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./web:/srv/web:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  caddy_data:
+  caddy_config:

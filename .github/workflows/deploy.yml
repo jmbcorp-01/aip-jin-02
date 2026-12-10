@@ -1,0 +1,121 @@
+name: deploy
+# main에 병합되면(또는 수동 실행) 웹 3개를 빌드해 서울 Lightsail 서버 1대에 올린다. 구성은 deploy/README.md.
+# AWS 권한은 GitHub OIDC 임시 역할로 받고, 서버 SSH 키는 Lightsail에서 그때그때 받는다(저장해 둔 키 없음).
+# 운영자·판매자 토큰은 AWS Secrets Manager(noddot/alpha/app-tokens)에 있다. 처음 한 번 만드는 일은 deploy/bootstrap-aws.sh.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  id-token: write
+env:
+  # 역할 주소·서버 이름은 비밀이 아니다. 저장소 변수로 덮어쓸 수 있다.
+  ROLE_ARN: ${{ vars.AWS_DEPLOY_ROLE_ARN || 'arn:aws:iam::242126391246:role/noddot-github-deploy' }}
+  INSTANCE: ${{ vars.DEPLOY_INSTANCE || 'noddot-alpha' }}
+  DOMAIN: ${{ vars.DEPLOY_DOMAIN || 'noddot.app' }}
+  AWS_REGION: ap-northeast-2
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - { site: app, dir: apps/user_app_flutter, project: aip_user_app, define: AIP_GATEWAY_URL, path: /rpc }
+          - { site: admin, dir: apps/admin_console_flutter, project: aip_admin_console, define: AIP_ADMIN_URL, path: /admin/rpc }
+          - { site: seller, dir: apps/seller_console_flutter, project: aip_seller_console, define: AIP_SELLER_URL, path: /seller/rpc }
+    steps:
+      # 이 저장소는 SHA-256 객체 형식이라 actions/checkout 대신 git clone (validate.yml 참고)
+      - name: Clone
+        env:
+          TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.ref_name }}
+        run: git clone --depth 1 --branch "$BRANCH" "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" .
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Build web
+        working-directory: ${{ matrix.dir }}
+        run: |
+          flutter create --platforms=web --project-name ${{ matrix.project }} --org dev.aip .
+          git checkout -- README.md analysis_options.yaml 2>/dev/null || true
+          flutter pub get
+          flutter build web --release --dart-define=${{ matrix.define }}=https://api.${DOMAIN}${{ matrix.path }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web-${{ matrix.site }}
+          path: ${{ matrix.dir }}/build/web
+          retention-days: 3
+
+  deploy:
+    needs: web
+    runs-on: ubuntu-latest
+    steps:
+      - name: Clone
+        env:
+          TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.ref_name }}
+        run: git clone --depth 1 --branch "$BRANCH" "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" src
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: web-*
+          path: dl
+      - name: Bundle
+        run: |
+          mkdir -p bundle/demo/mcp-server bundle/web
+          cp -r src/deploy bundle/deploy
+          cp src/deploy/compose.yaml bundle/compose.yaml
+          cp -r src/demo/mcp-server/aip_demo src/demo/mcp-server/requirements.txt bundle/demo/mcp-server/
+          for s in app admin seller; do mv "dl/web-$s" "bundle/web/$s"; done
+          find bundle -name __pycache__ -prune -exec rm -rf {} +
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ env.ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+      - name: SSH access (Lightsail 임시 키)
+        run: |
+          install -m 700 -d ~/.ssh
+          aws lightsail get-instance-access-details --instance-name "$INSTANCE" --protocol ssh --output json > access.json
+          python3 - <<'PY'
+          import json, os
+          d = json.load(open("access.json"))["accessDetails"]
+          home = os.path.expanduser("~/.ssh")
+          open(f"{home}/id_lightsail", "w").write(d["privateKey"])
+          open(f"{home}/id_lightsail-cert.pub", "w").write(d["certKey"])
+          with open(f"{home}/known_hosts", "a") as f:
+              for k in d.get("hostKeys", []):
+                  f.write(f"{d['ipAddress']} {k['algorithm']} {k['publicKey']}\n")
+          with open(os.environ["GITHUB_ENV"], "a") as f:
+              f.write(f"HOST={d['ipAddress']}\nSSH_USER={d['username']}\n")
+          PY
+          rm access.json
+          chmod 600 ~/.ssh/id_lightsail
+          printf 'Host *\n  IdentityFile ~/.ssh/id_lightsail\n  CertificateFile ~/.ssh/id_lightsail-cert.pub\n  StrictHostKeyChecking yes\n' > ~/.ssh/config
+      - name: Upload
+        run: rsync -az --delete --exclude .env bundle/ "$SSH_USER@$HOST:/opt/noddot/"
+      - name: Write .env and start
+        run: |
+          aws secretsmanager get-secret-value --secret-id noddot/alpha/app-tokens --query SecretString --output text > tokens.json
+          python3 - <<'PY' > env.txt
+          import json, os
+          t = json.load(open("tokens.json"))
+          for k in ("AIP_OPERATORS_JSON", "AIP_SELLER_KEYS_JSON"):
+              assert isinstance(t[k], dict) and t[k], k
+              print(f"{k}={json.dumps(t[k], ensure_ascii=False, separators=(',', ':'))}")
+          print(f"DOMAIN={os.environ['DOMAIN']}")
+          PY
+          rm tokens.json
+          scp -q env.txt "$SSH_USER@$HOST:/opt/noddot/.env" && rm env.txt
+          ssh "$SSH_USER@$HOST" 'cd /opt/noddot && chmod 600 .env && docker compose up -d --build --remove-orphans && docker image prune -f'
+      - name: Health check
+        run: |
+          for i in $(seq 1 30); do
+            curl -fsS "https://api.$DOMAIN/" >/dev/null && curl -fsS "https://app.$DOMAIN/" >/dev/null && echo ok && exit 0
+            sleep 10
+          done
+          echo "health check failed"; exit 1
