@@ -69,6 +69,7 @@ jobs:
         run: |
           mkdir -p bundle/demo/mcp-server bundle/web
           cp -r src/deploy bundle/deploy
+          cp -r src/schemas bundle/schemas
           cp src/deploy/compose.yaml bundle/compose.yaml
           cp -r src/demo/mcp-server/aip_demo src/demo/mcp-server/requirements.txt bundle/demo/mcp-server/
           for s in app admin seller; do mv "dl/web-$s" "bundle/web/$s"; done
@@ -119,3 +120,6 @@ jobs:
             sleep 10
           done
           echo "health check failed"; exit 1
+      - name: Logs on failure
+        if: failure() && env.HOST != ''
+        run: ssh "$SSH_USER@$HOST" 'cd /opt/noddot && docker compose ps -a && docker compose logs --tail 60 api'

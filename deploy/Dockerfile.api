@@ -1,7 +1,9 @@
 FROM python:3.12-slim
-WORKDIR /srv
+# 저장소와 같은 폴더 구조를 유지한다: aip_demo/schemas.py가 <저장소>/schemas/v0.2 를 읽는다.
+WORKDIR /srv/repo/demo/mcp-server
 COPY demo/mcp-server/requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
+COPY schemas /srv/repo/schemas
 COPY demo/mcp-server/aip_demo ./aip_demo
 RUN useradd -r -u 10001 aip
 USER aip
