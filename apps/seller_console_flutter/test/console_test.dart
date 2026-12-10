@@ -167,6 +167,29 @@ void main() {
       expect(jsonEncode(mine), jsonEncode(server));
     });
 
+    test('고칠 행만 같은 열로 내려받고, 다시 올리면 같은 양식으로 알아본다', () {
+      final s = samples();
+      final table = BulkTable('sample', parseDelimited(File('assets/sample_bulk.csv').readAsStringSync()));
+      final mapping = <int, String>{};
+      for (var i = 0; i < table.headers.length; i++) {
+        final f = guessField(table.headers[i]);
+        if (f != null) mapping[i] = f;
+      }
+      final checked = sampleBulkCheck(s['seller.bulk.check:catalog'] as Json, table.rows(mapping));
+      final rows = [for (final r in checked['rows'] as List) r as Json];
+      final bad = rows.where((r) => (r['errors'] as List).isNotEmpty).length;
+      final priceCol = mapping.entries.firstWhere((e) => e.value == 'item_price').key;
+      final csv = fixRowsCsv(table, mapping, rows, edits: {37: {'item_price': '5,900'}}, skip: {52});
+      expect(csv.startsWith('\uFEFF'), isTrue);
+      final back = BulkTable('fix', parseDelimited(csv.substring(1)));
+      expect(back.headers.last, fixColumn);
+      expect(back.signature, table.signature); // 저장해 둔 열 매핑을 그대로 쓴다
+      expect(guessField(fixColumn), isNull);
+      expect(back.body.length, bad - 1); // 52행은 뺐다
+      final row37 = back.body.firstWhere((r) => r[priceCol] == '5,900'); // 화면에서 고친 값이 들어간다
+      expect(row37.last, isNotEmpty);
+    });
+
     testWidgets('샘플 파일 → 열 맞추기 → 문제 행만 보고 칸을 고치고 행을 빼고 → 먼저 등록', (t) async {
       final server = (samples()['seller.bulk.check:sample'] as Json)['summary'] as Json;
       await pumpConsole(t, await previewApi(), size: const Size(1500, 1000));

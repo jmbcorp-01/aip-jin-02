@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../api/bulk.dart';
 import '../api/seller_api.dart';
+import '../ui/download.dart';
 import '../ui/kit.dart';
 
 /// 대량 등록 (PC): 1 파일 올리기 → 2 확인·수정 → 3 등록.
@@ -193,6 +194,17 @@ class _BulkPageState extends State<BulkPage> {
       });
     });
     if (mounted) setState(() => busy = false);
+  }
+
+  /// 문제 있는 행만 올린 파일과 같은 열로 내려받는다. 엑셀에서 고쳐 다시 올리면 된다.
+  void _downloadFix() {
+    final rows = [for (final c in (checked?['rows'] as List? ?? const [])) c as Json];
+    final name = table!.name.replaceAll(RegExp(r'\.(xlsx|csv|txt)$', caseSensitive: false), '');
+    final csv = fixRowsCsv(table!, mapping, rows, edits: edits, skip: {...excluded, ...applied});
+    final saved = saveTextFile('${name}_고칠행.csv', csv);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(saved ? '고칠 행을 내려받았어요. 엑셀에서 고친 뒤 이 화면에 다시 올리세요.' : '이 화면에서는 내려받을 수 없어요.')),
+    );
   }
 
   Future<void> _continue() async {
@@ -424,8 +436,13 @@ class _BulkPageState extends State<BulkPage> {
                 if ((byField[e.key] as int? ?? 0) > 0 || (e.key == 'item_price' && warnCount > 0))
                   tab(e.key, '${e.value} ${(byField[e.key] as int? ?? 0) + (e.key == 'item_price' ? warnCount : 0)}'),
               const Spacer(),
-              Text('칸을 눌러 바로 고치세요', style: head),
-              const SizedBox(width: 8),
+              Text('칸을 눌러 바로 고치거나', style: head),
+              TextButton.icon(
+                key: const Key('download-fix'),
+                onPressed: (s['errors'] as int? ?? 0) > 0 ? _downloadFix : null,
+                icon: const Icon(Icons.download_outlined, size: 16),
+                label: const Text('고칠 행 내려받기'),
+              ),
             ],
           ),
         ),
@@ -499,6 +516,7 @@ class _BulkPageState extends State<BulkPage> {
           spacing: 8,
           children: [
             if (left > 0) FilledButton(onPressed: _continue, child: Text('빠진 $left개 이어서 고치기')),
+            if (left > 0) OutlinedButton(key: const Key('download-fix-done'), onPressed: _downloadFix, child: Text('빠진 $left개 내려받기')),
             OutlinedButton(onPressed: _reset, child: const Text('새 파일 올리기')),
           ],
         ),

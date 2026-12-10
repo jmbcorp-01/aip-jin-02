@@ -99,14 +99,49 @@ class BulkTable {
   final List<String> headers;
   final List<List<String>> body;
 
-  /// 같은 양식인지 알아보는 열쇠 (열 이름을 이어 붙임).
-  String get signature => headers.map((h) => h.trim()).join('|');
+  /// 같은 양식인지 알아보는 열쇠 (열 이름을 이어 붙임). 내려받은 고칠 행 파일의 "문제" 열은 빼고 본다.
+  String get signature => headers.map((h) => h.trim()).where((h) => h != fixColumn).join('|');
 
   /// 열 번호 → 칸. 매핑을 따라 서버에 보낼 행을 만든다. 행 번호는 엑셀과 같게 (열 이름 줄이 1행).
   List<Json> rows(Map<int, String> mapping) => [
     for (var i = 0; i < body.length; i++)
       {'row': i + 2, for (final e in mapping.entries) e.value: e.key < body[i].length ? body[i][e.key].trim() : ''},
   ];
+}
+
+// ---------------------------------------------------------------- 고칠 행 내려받기
+
+/// 고칠 행 파일에 덧붙이는 열. 다시 올리면 무시된다(열 이름으로 짐작되지 않고, 양식 열쇠에서도 빠짐).
+const fixColumn = '문제';
+
+String _csvCell(String v) => RegExp(r'[",\n\r]').hasMatch(v) ? '"${v.replaceAll('"', '""')}"' : v;
+
+/// 검사에서 문제가 나온 행만, 올린 파일과 같은 열 그대로 CSV로. 화면에서 고친 값은 반영하고 끝에 "문제" 열을 붙인다.
+/// 엑셀에서 열어 고친 뒤 그대로 다시 올리면 된다 (엑셀이 한글을 읽도록 BOM을 붙임).
+String fixRowsCsv(BulkTable t, Map<int, String> mapping, List<Json> checkedRows, {Map<int, Map<String, String>> edits = const {}, Set<int> skip = const {}}) {
+  final keep = [
+    for (var i = 0; i < t.headers.length; i++)
+      if (t.headers[i].trim() != fixColumn) i,
+  ];
+  final lines = <String>[
+    [for (final i in keep) t.headers[i], fixColumn].map(_csvCell).join(','),
+  ];
+  for (final c in checkedRows) {
+    final row = c['row'] as int;
+    final errs = (c['errors'] as List?) ?? const [];
+    if (errs.isEmpty || skip.contains(row) || row - 2 >= t.body.length) continue;
+    final src = t.body[row - 2];
+    final fixed = edits[row] ?? const {};
+    String value(int i) {
+      final f = mapping[i];
+      if (f != null && fixed.containsKey(f)) return fixed[f]!;
+      return i < src.length ? src[i] : '';
+    }
+
+    final msg = [for (final e in errs) (e as Json)['message'], for (final w in (c['warnings'] as List?) ?? const []) (w as Json)['message']].join(' / ');
+    lines.add([for (final i in keep) value(i), msg].map((v) => _csvCell('$v')).join(','));
+  }
+  return '\uFEFF${lines.join('\r\n')}\r\n';
 }
 
 // ---------------------------------------------------------------- 미리보기 검사
