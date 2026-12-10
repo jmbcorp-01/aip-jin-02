@@ -105,3 +105,13 @@ def test_empty_db_takes_over_file_data(tmp_path, monkeypatch):
                                  "params": {"registration_id": reg["registration_id"]}}).json()
         assert "result" in r, r
     assert PostgresStore(url).load() is not None
+
+
+def test_attribute_added_in_new_code_keeps_its_default(tmp_path):
+    old = Gateway()
+    del old.__dict__["proxy_stores"]  # 옛 코드에는 없던 속성이라고 치고 저장
+    s = FileStore(tmp_path / "s.pkl")
+    Persistence(old, s).save_now()
+    new = Gateway()
+    Persistence(new, s).load_into_gateway()
+    assert new.proxy_stores  # 생성자 기본값 유지

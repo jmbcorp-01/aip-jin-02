@@ -144,7 +144,7 @@ def restore(gw, blob: bytes) -> None:
             raise StateError(f"상태 버전 {version} → {version + 1} 변환이 없습니다.")
         MIGRATIONS[version](state)
         version += 1
-    gw.__dict__.clear()
+    # 덮어쓰기만 한다(지우지 않음): 코드에 새로 생긴 속성은 생성자가 만든 기본값이 남는다
     gw.__dict__.update(state)
 
 
