@@ -29,7 +29,7 @@ from starlette.routing import Route
 from . import accounts
 from .admin import Admin, operator_for
 from .seller import Seller, seller_for
-from . import auth, photos, seed
+from . import auth, photos, seed, vision
 from .gateway import Gateway, GatewayError, invalid, new_id
 from .limits import ProtectMiddleware, RateLimiter
 from .store import Persistence, Store, store_from_env
@@ -204,9 +204,11 @@ def handle_seller(gw: Gateway, msg: Any, key: str | None) -> dict:
 
 
 def build_app(gw: Gateway | None = None, mcp: bool = False, store: Store | None | bool = None,
-              photo_store: photos.PhotoStore | None | bool = None, limiter: RateLimiter | None = None) -> Starlette:
+              photo_store: photos.PhotoStore | None | bool = None, limiter: RateLimiter | None = None,
+              recognizer: vision.Recognizer | None | bool = None) -> Starlette:
     """store: None이면 환경 변수(AIP_DATABASE_URL, AIP_STATE_FILE)로 고르고, False면 저장하지 않는다.
-    photo_store: None이면 환경 변수(AIP_PHOTO_BUCKET, AIP_PHOTO_DIR), False면 사진을 받지 않는다(데모)."""
+    photo_store: None이면 환경 변수(AIP_PHOTO_BUCKET, AIP_PHOTO_DIR), False면 사진을 받지 않는다(데모).
+    recognizer: None이면 환경 변수(ANTHROPIC_API_KEY), False면 사진 인식을 하지 않는다. 사진 저장소가 있어야 쓴다."""
     gw = gw or Gateway(extra_products=int(os.environ.get("AIP_DEMO_EXTRA_PRODUCTS", "0") or 0))
     if store is None:
         store = store_from_env()
@@ -217,6 +219,23 @@ def build_app(gw: Gateway | None = None, mcp: bool = False, store: Store | None 
         persistence.load_into_gateway()
     # 설정값은 불러온 상태가 아니라 지금 환경을 따른다
     gw.photos_required = photo_store is not None
+    recognizer = (vision.recognizer_from_env() if recognizer is None else (recognizer or None)) if photo_store else None
+
+    async def read_photos(msg: Any, uid: str) -> None:
+        """등록 요청이면 처리 전에 사진을 읽어 둔다. API 호출은 다른 스레드에서 해 다른 요청을 막지 않는다."""
+        if recognizer is None or not isinstance(msg, dict):
+            return
+        target = gw.vision_targets(msg.get("method", ""), msg.get("params") or {}, uid)
+        if not target:
+            return
+        key, items = target
+        try:
+            images = [(kind, await asyncio.to_thread(photo_store.get, k)) for kind, k in items]
+            reading = await asyncio.to_thread(recognizer.recognize, images)
+        except Exception:  # 인식은 덤이다: 실패해도 등록은 지금처럼 처리한다
+            logging.getLogger("aip.vision").exception("사진 인식 실패")
+            return
+        gw.vision_put(key, reading)
 
     auth_required = os.environ.get("AIP_USER_AUTH", "").strip() == "required"
     gw.require_phone = auth_required  # 실제 로그인 서버에서는 휴대폰 확인 전 등록 불가
@@ -243,8 +262,11 @@ def build_app(gw: Gateway | None = None, mcp: bool = False, store: Store | None 
         if isinstance(msg, list):  # 배치
             if len(msg) > 20:
                 return JSONResponse(_error(None, -32600, "Invalid Request"))
+            for m in msg:
+                await read_photos(m, uid)
             return JSONResponse([handle(gw, m, uid, token, sms, not auth_required) for m in msg] if msg
                                 else _error(None, -32600, "Invalid Request"))
+        await read_photos(msg, uid)
         return JSONResponse(handle(gw, msg, uid, token, sms, not auth_required))
 
     # ---------------------------------------------------------- 로그인 (aip_demo/auth.py)
@@ -363,7 +385,8 @@ def build_app(gw: Gateway | None = None, mcp: bool = False, store: Store | None 
         state = persistence.health() if persistence else None
         ok = state is None or state["ok"]
         return JSONResponse({"ok": ok, "persisted": persistence is not None, "state": state,
-                             "photos": photo_store is not None, "login_required": auth_required,
+                             "photos": photo_store is not None, "photo_ai": recognizer is not None,
+                             "login_required": auth_required,
                              "methods": sorted(METHODS)}, status_code=200 if ok else 503)
 
     @contextlib.asynccontextmanager

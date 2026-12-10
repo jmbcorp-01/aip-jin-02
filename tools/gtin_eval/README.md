@@ -33,6 +33,7 @@ python tools/gtin_eval/gtin_eval.py \
 | `replay:<예측.jsonl>` | 다른 시스템(자체 모델, 외부 비전 API)을 미리 돌려 둔 결과를 채점. 한 줄에 `{"sample_id", "gtin", "category": {"internal", "confidence"}, "title", "brand"}` |
 | `lookup:<카탈로그.json>` | 앱이 기기에서 읽은 바코드(`device_barcode`)로 바코드 DB를 찾는 경로 (데모 서버와 같음). 바코드 DB 품질을 잴 때 |
 | `<모듈>:<함수>` | 파이썬 함수 `함수(sample) -> 위와 같은 dict`. 모델을 직접 붙일 때 |
+| `aip_demo.vision:eval_recognizer` | 서버가 실제로 쓰는 사진 인식(Claude API). `PYTHONPATH=demo/mcp-server`, `ANTHROPIC_API_KEY`, 사진 경로 기준 폴더 `GTIN_EVAL_ROOT`가 필요하고 사진마다 API 비용이 듭니다 |
 
 외부 API를 쓸 때는 사진을 보내기 전에 그 서비스의 데이터 보관·학습 사용 조건을 확인하세요.
 

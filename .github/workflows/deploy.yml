@@ -121,6 +121,10 @@ jobs:
           keys = ("KAKAO_REST_KEY", "KAKAO_CLIENT_SECRET", "NAVER_CLIENT_ID", "NAVER_CLIENT_SECRET",
                   "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "APPLE_TEAM_ID", "APPLE_KEY_ID", "APPLE_SERVICES_ID",
                   "APPLE_PRIVATE_KEY", "NHN_SMS_APP_KEY", "NHN_SMS_SECRET_KEY", "NHN_SMS_SEND_NO")
+          # 사진 인식(aip_demo/vision.py): 같은 비밀에 ANTHROPIC_API_KEY가 있으면 켜진다. 로그인 켜기와는 상관없다.
+          for k in ("ANTHROPIC_API_KEY", "AIP_VISION_MODEL", "AIP_VISION"):
+              if login.get(k):
+                  print(f"{k}={str(login[k]).strip()}")
           for k in keys:
               if login.get(k):
                   # .env 한 줄에 넣기: 줄바꿈(애플 .p8)은 \n 두 글자로 (서버가 되돌림)

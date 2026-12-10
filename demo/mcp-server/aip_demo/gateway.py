@@ -834,12 +834,14 @@ class Gateway:
         if len(todays) >= limit:
             raise GatewayError("REGISTRATION_LIMIT_EXCEEDED", f"오늘 등록 한도({limit}개)를 채웠습니다.",
                                next_actions=[{"type": "retry_after", "seconds": 3600}])
-        if barcode:
-            pid = self._product_by_gtin(barcode)
+        seen = barcode or (self.vision_readings.get(self._vision_key(images)) or {}).get("gtin")
+        if seen:  # 앱이 읽은 번호, 없으면 사진에서 읽은 번호
+            barcode_ = seen
+            pid = self._product_by_gtin(barcode_)
             mine = [r for r in self.registrations.values() if r["user_id"] == user_id
                     and r["status"] in ("approved", "pending_review", "processing")
                     and (r.get("product_id") == pid if pid else
-                         (r.get("extracted") or {}).get("gtin") == barcode)]
+                         (r.get("extracted") or {}).get("gtin") == barcode_)]
             if mine:
                 raise GatewayError("ALREADY_REGISTERED", "이미 등록한 상품입니다.")
         rid = new_id("reg")
@@ -892,6 +894,61 @@ class Gateway:
             raise not_found("등록을 찾을 수 없습니다.")
         return r
 
+    # ------------------------------------------------ 사진 인식 (aip_demo/vision.py)
+    # 인식기(API 클라이언트)는 저장되는 게이트웨이 상태에 두지 않는다. HTTP 계층이 요청 처리 전에
+    # vision_targets로 읽을 사진을 받아 인식하고, 결과(dict)를 vision_put으로 넣어 둔다.
+
+    @staticmethod
+    def _vision_key(images: list[dict]) -> str:
+        return "|".join(sorted(str(i.get("upload_ref")) for i in images))
+
+    def vision_targets(self, method: str, params: dict, user_id: str) -> tuple[str, list[tuple[str, str]]] | None:
+        """(결과 키, [(사진 종류, 저장소 키)]) 또는 None(인식이 필요 없음)."""
+        if not isinstance(params, dict):
+            return None
+        images, barcode = params.get("images"), params.get("barcode")
+        if method == "registration.addPhotos":
+            r = self.registrations.get(params.get("registration_id"))
+            if not r or r["user_id"] != user_id or r["status"] != "needs_photo" or not isinstance(images, list):
+                return None
+            images, barcode = (r["images"] + images)[:6], barcode or r.get("barcode")
+        elif method != "registration.create":
+            return None
+        if not isinstance(images, list) or not 1 <= len(images) <= 6 or not all(isinstance(i, dict) for i in images):
+            return None
+        if barcode and (self._product_by_gtin(barcode) or barcode in seed.BARCODE_DB):
+            return None  # 이미 아는 바코드: 사진을 읽을 필요가 없다
+        targets = []
+        for i in images:
+            u = self.uploads.get(i.get("upload_ref"))
+            if not u or u["user_id"] != user_id:
+                return None  # 받지 않은 사진: 등록 처리에서 거절된다
+            targets.append((i.get("kind", "other"), u["key"]))
+        key = self._vision_key(images)
+        return None if key in self.vision_readings else (key, targets)
+
+    def vision_put(self, key: str, reading: dict | None) -> None:
+        if reading is None:
+            return
+        self.vision_readings[key] = reading
+        while len(self.vision_readings) > 500:  # 오래된 것부터 버린다 (등록에는 따로 남는다)
+            self.vision_readings.pop(next(iter(self.vision_readings)))
+
+    @property
+    def vision_readings(self) -> dict:
+        return self.__dict__.setdefault("_vision_readings", {})  # 예전 저장 상태에도 없을 수 있다
+
+    def _apply_vision(self, r: dict) -> dict | None:
+        """이 등록의 사진 인식 결과를 붙이고, 앱이 바코드를 못 보냈으면 사진에서 읽은 번호를 쓴다."""
+        v = self.vision_readings.get(self._vision_key(r["images"]))
+        if not v:
+            return None
+        r["vision"] = copy.deepcopy(v)
+        if v.get("gtin") and not r.get("barcode"):
+            r["barcode"] = v["gtin"]
+            r["barcode_source"] = "photo_ai"
+        return v
+
     def _product_by_gtin(self, gtin: str) -> str | None:
         return next((pid for pid, p in self.products.items()
                      if gtin in p["gtins"] and p["catalog_status"] == "approved"), None)
@@ -899,16 +956,28 @@ class Gateway:
     def _process_registration(self, r: dict) -> None:
         """바코드 조회 → 기존 상품 연결 또는 새 상품 생성, 자동 분류 신뢰도에 따라 검수로."""
         r["updated_at"] = self.clock.now()
+        v = self._apply_vision(r)
         gtin = r.get("barcode")
         signals = self._risk_signals(r)
+        if v and v.get("gtin") and gtin and v["gtin"] != gtin:
+            signals.append("barcode_mismatch")  # 앱이 읽은 번호와 사진의 번호가 다름
+        if v and v.get("is_product") is False:
+            signals.append("photo_not_product")
         r["signals"] = signals
         if "duplicate_photo" in signals:
             # 다른 계정이 이미 쓴 사진 (받은 사진은 지각 해시, 데모 참조값은 upload_ref 비교)
             r["status"] = "rejected"
             r["rejection_reason"] = "duplicate_photo"
             return
+        if "photo_not_product" in signals:
+            if v.get("title"):
+                r["extracted"] = self._extracted_from_vision(v, gtin)
+            r["status"] = "pending_review"  # 사람이 보고 거절한다 (자동 거절하지 않음)
+            return
         if not gtin:
-            # 데모에는 사진 인식이 없다. 바코드 번호가 없으면 바코드 사진을 다시 받는다.
+            # 바코드 번호를 앱도 사진 인식도 읽지 못했다. 읽은 상품명은 보여 주고 바코드 사진을 다시 받는다.
+            if v and v.get("title"):
+                r["extracted"] = self._extracted_from_vision(v, None)
             r["status"] = "needs_photo"
             r["requested_photos"] = ["barcode"]
             return
@@ -917,15 +986,25 @@ class Gateway:
             p = self.products[pid]
             r["extracted"] = {"gtin": gtin, "title": p["title"], "brand": p.get("brand", ""),
                               "category": copy.deepcopy(p["category"])}
-            if "gtin_burst" in signals:
+            if "gtin_burst" in signals or "barcode_mismatch" in signals:
                 r["status"] = "pending_review"
                 return
             self._approve_registration(r, pid, first=False)
             return
         info = seed.BARCODE_DB.get(gtin)
         if not info:
-            r["extracted"] = {"gtin": gtin}
-            r["status"] = "pending_review"
+            if not v or not v.get("title"):
+                r["extracted"] = {"gtin": gtin}
+                r["status"] = "pending_review"
+                return
+            # 바코드 DB에 없는 새 상품: 사진에서 읽은 값으로 검수 화면을 채운다.
+            r["extracted"] = self._extracted_from_vision(v, gtin)
+            op = self.current_policy()["operational"]
+            if (op.get("photo_ai_auto_approve", False) and not signals
+                    and r["extracted"]["category"]["confidence"] >= op.get("category_auto_approve_confidence", 0.85)):
+                self._create_product_from(r)
+            else:
+                r["status"] = "pending_review"
             return
         r["extracted"] = {"gtin": gtin, **copy.deepcopy(info)}
         threshold = self.current_policy()["operational"].get("category_auto_approve_confidence", 0.85)
@@ -933,6 +1012,13 @@ class Gateway:
             self._create_product_from(r)
         else:
             r["status"] = "pending_review"
+
+    @staticmethod
+    def _extracted_from_vision(v: dict, gtin: str | None) -> dict:
+        ex = {"gtin": gtin, "title": v.get("title") or "", "brand": v.get("brand") or "",
+              "category": copy.deepcopy(v["category"]), "attributes": copy.deepcopy(v.get("attributes", {})),
+              "source": "photo_ai"}
+        return ex if gtin else {k: x for k, x in ex.items() if k != "gtin"}
 
     def _risk_signals(self, r: dict) -> list[str]:
         """registration.md "어뷰징 대응": 중복 사진, 같은 GTIN 단시간 다계정 등록, 한 기기 다계정."""
