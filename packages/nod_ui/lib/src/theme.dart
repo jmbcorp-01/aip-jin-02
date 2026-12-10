@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'palette.dart';
 import 'tokens.dart';
 
 /// [NodDensity.app]: 사용자 앱(한 화면 한 동작, 큰 버튼).
@@ -9,11 +10,15 @@ enum NodDensity { app, console }
 ThemeData buildNodTheme({NodDensity density = NodDensity.app, Brightness brightness = Brightness.light}) {
   final dark = brightness == Brightness.dark;
   final app = density == NodDensity.app;
-  final ink = dark ? NodColors.white : NodColors.black;
+  final ink = dark ? NodColors.darkInk : NodColors.black;
   final surface = dark ? NodColors.darkSurface : NodColors.white;
   final line = dark ? NodColors.darkLine : NodColors.gray200;
-  final mute = dark ? NodColors.gray400 : NodColors.gray600;
+  final strongLine = dark ? NodColors.darkLineStrong : const Color(0xFFC9C9C9);
+  final mute = dark ? NodColors.darkInk2 : NodColors.gray600;
+  final sunk = dark ? NodColors.darkSunk : NodColors.gray100;
+  // 레드: 글자·점은 밤에 밝게, 결정 버튼 면은 낮과 같은 레드에 흰 글자.
   final red = dark ? NodColors.redOnDark : NodColors.red;
+  final palette = NodPalette.of(brightness);
   final btnRadius = BorderRadius.circular(app ? NodRadius.md : NodRadius.sm);
   final btnShape = RoundedRectangleBorder(borderRadius: btnRadius);
   const strong = TextStyle(fontWeight: NodType.strong);
@@ -24,7 +29,7 @@ ThemeData buildNodTheme({NodDensity density = NodDensity.app, Brightness brightn
     onPrimary: surface,
     secondary: dark ? NodColors.gray200 : NodColors.gray800,
     onSecondary: surface,
-    tertiary: red,
+    tertiary: NodColors.red,
     onTertiary: NodColors.white,
     error: red,
     onError: NodColors.white,
@@ -34,13 +39,13 @@ ThemeData buildNodTheme({NodDensity density = NodDensity.app, Brightness brightn
     surfaceContainerLowest: surface,
     surfaceContainerLow: surface,
     surfaceContainer: surface,
-    surfaceContainerHigh: dark ? const Color(0xFF1A1A1A) : NodColors.gray100,
-    surfaceContainerHighest: dark ? const Color(0xFF222222) : NodColors.gray100,
-    secondaryContainer: dark ? const Color(0xFF222222) : NodColors.gray100,
+    surfaceContainerHigh: sunk,
+    surfaceContainerHighest: sunk,
+    secondaryContainer: sunk,
     onSecondaryContainer: ink,
-    primaryContainer: dark ? const Color(0xFF222222) : NodColors.gray100,
+    primaryContainer: sunk,
     onPrimaryContainer: ink,
-    errorContainer: dark ? const Color(0xFF3A1214) : NodColors.redTint,
+    errorContainer: dark ? NodColors.darkRedTint : NodColors.redTint,
     onErrorContainer: red,
     outline: line,
     outlineVariant: line,
@@ -70,6 +75,7 @@ ThemeData buildNodTheme({NodDensity density = NodDensity.app, Brightness brightn
   return ThemeData(
     useMaterial3: true,
     brightness: brightness,
+    extensions: [palette],
     colorScheme: scheme,
     textTheme: text,
     scaffoldBackgroundColor: surface,
@@ -116,7 +122,7 @@ ThemeData buildNodTheme({NodDensity density = NodDensity.app, Brightness brightn
         foregroundColor: ink,
         minimumSize: btnSize,
         shape: btnShape,
-        side: BorderSide(color: dark ? NodColors.gray600 : const Color(0xFFC9C9C9)),
+        side: BorderSide(color: strongLine),
         textStyle: btnText.copyWith(fontWeight: NodType.medium),
       ),
     ),
@@ -134,14 +140,16 @@ ThemeData buildNodTheme({NodDensity density = NodDensity.app, Brightness brightn
     inputDecorationTheme: InputDecorationTheme(
       isDense: !app,
       filled: false,
-      contentPadding: app ? const EdgeInsets.symmetric(horizontal: 16, vertical: 18) : const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+      contentPadding: app
+          ? const EdgeInsets.symmetric(horizontal: 16, vertical: 18)
+          : const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(NodRadius.sm),
         borderSide: BorderSide(color: line),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(NodRadius.sm),
-        borderSide: BorderSide(color: dark ? NodColors.gray600 : const Color(0xFFC9C9C9)),
+        borderSide: BorderSide(color: strongLine),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(NodRadius.sm),
@@ -152,7 +160,7 @@ ThemeData buildNodTheme({NodDensity density = NodDensity.app, Brightness brightn
         borderSide: BorderSide(color: red),
       ),
       labelStyle: TextStyle(color: mute),
-      hintStyle: TextStyle(color: dark ? NodColors.gray600 : NodColors.gray400),
+      hintStyle: TextStyle(color: dark ? NodColors.darkMute : NodColors.gray400),
     ),
     chipTheme: ChipThemeData(
       backgroundColor: surface,
@@ -166,7 +174,7 @@ ThemeData buildNodTheme({NodDensity density = NodDensity.app, Brightness brightn
     ),
     navigationRailTheme: NavigationRailThemeData(
       backgroundColor: surface,
-      indicatorColor: dark ? const Color(0xFF222222) : NodColors.gray100,
+      indicatorColor: sunk,
       indicatorShape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(NodRadius.sm)),
       selectedIconTheme: IconThemeData(color: ink),
       unselectedIconTheme: IconThemeData(color: mute),
@@ -175,7 +183,7 @@ ThemeData buildNodTheme({NodDensity density = NodDensity.app, Brightness brightn
     ),
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: surface,
-      indicatorColor: dark ? const Color(0xFF222222) : NodColors.gray100,
+      indicatorColor: sunk,
       indicatorShape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(NodRadius.sm)),
       elevation: 0,
       labelTextStyle: WidgetStateProperty.resolveWith(

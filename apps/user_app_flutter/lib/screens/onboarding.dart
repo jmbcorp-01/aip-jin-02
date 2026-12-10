@@ -55,7 +55,7 @@ class _PhonePageState extends State<PhonePage> {
           onSubmitted: (_) => _verify(),
         ),
         const SizedBox(height: 12),
-        const Text('데모에서는 형식만 확인하고 바로 인증돼요.', style: TextStyle(color: Palette.mute)),
+        Text('데모에서는 형식만 확인하고 바로 인증돼요.', style: TextStyle(color: context.nod.mute)),
       ]),
       primaryLabel: '인증하기',
       onPrimary: _verify,

@@ -1,3 +1,4 @@
+import 'package:nod_ui/nod_ui.dart';
 import 'package:flutter/material.dart';
 
 import '../api/admin_api.dart';
@@ -92,7 +93,7 @@ class _ClaimCard extends StatelessWidget {
           const SizedBox(height: 12),
           const Text('지금 걸려 있는 판매 조건', style: TextStyle(fontWeight: FontWeight.w600)),
           const SizedBox(height: 4),
-          if (competing.isEmpty) const Text('없음', style: TextStyle(color: Palette.mute)),
+          if (competing.isEmpty) Text('없음', style: TextStyle(color: context.nod.mute)),
           for (final o in competing)
             Text(
               '${o['fulfillment_type'] == 'proxy' ? '역주문(게이트웨이)' : (o['seller'] as Json)['name']} · '

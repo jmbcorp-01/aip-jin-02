@@ -1,3 +1,4 @@
+import 'package:nod_ui/nod_ui.dart';
 import 'package:flutter/material.dart';
 
 import '../api/admin_api.dart';
@@ -33,11 +34,11 @@ class _ReviewPageState extends State<ReviewPage> {
               child: ListView(
                 padding: const EdgeInsets.all(16),
                 children: [
-                  Text('대기 ${items.length}건 (먼저 들어온 순)', style: const TextStyle(color: Palette.mute)),
+                  Text('대기 ${items.length}건 (먼저 들어온 순)', style: TextStyle(color: context.nod.mute)),
                   const SizedBox(height: 8),
                   for (final i in items)
                     Card(
-                      color: i == cur ? Palette.fill : null,
+                      color: i == cur ? context.nod.fill : null,
                       child: ListTile(
                         onTap: () => setState(() => selected = i['registration_id'] as String),
                         title: Text((i['extracted'] as Json?)?['title'] as String? ?? '이름 없음 · ${i['gtin'] ?? ''}'),
@@ -129,7 +130,7 @@ class _ReviewDetailState extends State<ReviewDetail> {
                         width: 120,
                         height: 90,
                         alignment: Alignment.center,
-                        decoration: const BoxDecoration(color: Palette.fill),
+                        decoration: BoxDecoration(color: context.nod.fill),
                         child: Text(
                           '${img['kind']}\n${img['upload_ref']}',
                           textAlign: TextAlign.center,
@@ -149,9 +150,9 @@ class _ReviewDetailState extends State<ReviewDetail> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              Text(
                 '승인하면 카탈로그에 올라갑니다. 사실이 아닌 값은 고치세요. 카테고리 최상위는 beauty, household, health, appliance, electronics.',
-                style: TextStyle(color: Palette.mute, fontSize: 13),
+                style: TextStyle(color: context.nod.mute, fontSize: 13),
               ),
               const SizedBox(height: 12),
               TextField(

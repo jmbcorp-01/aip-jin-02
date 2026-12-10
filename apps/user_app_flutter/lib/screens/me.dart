@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:nod_ui/nod_ui.dart';
 
 import '../api/aip_api.dart';
 import '../api/mock_gateway.dart';
@@ -34,8 +35,8 @@ class MeTab extends StatelessWidget {
         const Divider(height: 32),
         ListTile(
           contentPadding: EdgeInsets.zero,
-          leading: const Icon(Icons.science_outlined, color: Palette.mute),
-          title: const Text('데모 도구', style: TextStyle(color: Palette.mute)),
+          leading: Icon(Icons.science_outlined, color: context.nod.mute),
+          title: Text('데모 도구', style: TextStyle(color: context.nod.mute)),
           subtitle: Text(gateway.modeLabel),
           trailing: const Icon(Icons.chevron_right),
           onTap: () => open(const DemoPage()),
@@ -73,11 +74,11 @@ class RewardsPage extends StatelessWidget {
             Coupon(label: '받은 리워드', amount: won(l['balance']['amount'] as int), note: '지급 대기 ${won(l['pending']['amount'] as int)}'),
             const SizedBox(height: 12),
             if (entries.isEmpty)
-              const Padding(padding: EdgeInsets.all(24), child: Text('처음 등록하는 제품마다 적립돼요.', textAlign: TextAlign.center, style: TextStyle(color: Palette.mute))),
+              Padding(padding: EdgeInsets.all(24), child: Text('처음 등록하는 제품마다 적립돼요.', textAlign: TextAlign.center, style: TextStyle(color: context.nod.mute))),
             for (final e in entries)
               ListTile(
                 contentPadding: EdgeInsets.zero,
-                leading: Icon(e['status'] == 'granted' ? Icons.check_circle : Icons.schedule, color: e['status'] == 'granted' ? Palette.ink : Palette.mute),
+                leading: Icon(e['status'] == 'granted' ? Icons.check_circle : Icons.schedule, color: e['status'] == 'granted' ? context.nod.ink : context.nod.mute),
                 title: Text(titles[e['product_id']] ?? '상품', style: const TextStyle(fontWeight: FontWeight.w600)),
                 subtitle: Text('${_type[e['type']]} · ${_status[e['status']]}${e['status'] == 'pending' ? ' · ${(e['available_at'] as String).substring(0, 10)}' : ''}'),
                 trailing: Text(won(e['amount']['amount'] as int), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
@@ -120,7 +121,7 @@ class DemoPage extends StatelessWidget {
       body: ListenableBuilder(
         listenable: gateway,
         builder: (context, _) => ListView(padding: const EdgeInsets.all(24), children: [
-          Text(gateway.modeLabel, style: const TextStyle(color: Palette.mute)),
+          Text(gateway.modeLabel, style: TextStyle(color: context.nod.mute)),
           const SizedBox(height: 16),
           const Text('다른 사람 동작', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
           const SizedBox(height: 8),

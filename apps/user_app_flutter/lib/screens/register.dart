@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter/material.dart';
+import 'package:nod_ui/nod_ui.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../api/aip_api.dart';
@@ -95,8 +96,8 @@ class _BigTarget extends StatelessWidget {
       borderRadius: BorderRadius.circular(4),
       onTap: onTap,
       child: Ink(
-        decoration: BoxDecoration(color: Palette.fill, borderRadius: BorderRadius.circular(4)),
-        child: Center(child: Icon(icon, size: 96, color: Palette.ink)),
+        decoration: BoxDecoration(color: context.nod.fill, borderRadius: BorderRadius.circular(4)),
+        child: Center(child: Icon(icon, size: 96, color: context.nod.ink)),
       ),
     );
   }
@@ -139,9 +140,9 @@ class _Thumb extends StatelessWidget {
         child: shot.bytes != null
             ? Image.memory(shot.bytes!, fit: BoxFit.cover)
             : Container(
-                color: Palette.fill,
+                color: context.nod.fill,
                 alignment: Alignment.center,
-                child: Text(shot.sample?.name ?? '', style: const TextStyle(color: Palette.ink, fontSize: 18, fontWeight: FontWeight.w600)),
+                child: Text(shot.sample?.name ?? '', style: TextStyle(color: context.nod.ink, fontSize: 18, fontWeight: FontWeight.w600)),
               ),
       ),
     );
@@ -243,7 +244,7 @@ class _ResultPageState extends State<ResultPage> {
         title: e.reason == 'ALREADY_REGISTERED' ? '이미 등록한 제품이에요' : '지금은 등록할 수 없어요',
         primaryLabel: '확인',
         onPrimary: _home,
-        child: BigMessage(icon: Icons.info_outline, color: Palette.fill, lines: [e.message]),
+        child: BigMessage(icon: Icons.info_outline, color: context.nod.fill, lines: [e.message]),
       );
     }
     final r = reg!;
@@ -272,7 +273,7 @@ class _ResultPageState extends State<ResultPage> {
           onPrimary: _home,
           secondaryLabel: '하나 더 등록',
           onSecondary: _again,
-          child: const BigMessage(icon: Icons.check, color: Palette.ink, lines: ['다른 분이 먼저 등록한 제품이라 리워드는 없어요.', '내 재구매 목록에는 들어갔어요.']),
+          child: BigMessage(icon: Icons.check, color: context.nod.ink, lines: ['다른 분이 먼저 등록한 제품이라 리워드는 없어요.', '내 재구매 목록에는 들어갔어요.']),
         );
       case 'pending_review':
         return StepPage(
@@ -281,7 +282,7 @@ class _ResultPageState extends State<ResultPage> {
           subtitle: title,
           primaryLabel: '확인',
           onPrimary: _home,
-          child: BigMessage(icon: Icons.hourglass_top, color: Palette.fill, lines: ['어떤 제품인지 한 번 더 보고 있어요.', '처음 등록한 제품이면 승인될 때 ${won(first)}이 적립돼요.']),
+          child: BigMessage(icon: Icons.hourglass_top, color: context.nod.fill, lines: ['어떤 제품인지 한 번 더 보고 있어요.', '처음 등록한 제품이면 승인될 때 ${won(first)}이 적립돼요.']),
         );
       case 'needs_photo':
         return StepPage(
@@ -304,7 +305,7 @@ class _ResultPageState extends State<ResultPage> {
           onSecondary: _home,
           child: BigMessage(
             icon: Icons.close,
-            color: Palette.red,
+            color: context.nod.red,
             lines: [r['rejection_reason'] == 'duplicate_photo' ? '이미 등록에 쓰인 사진이에요. 직접 찍은 새 사진으로 해 주세요.' : '제품 사진이 맞는지 확인해 주세요.'],
           ),
         );
@@ -380,8 +381,8 @@ class _RewardSteps extends StatelessWidget {
               width: 36,
               height: 36,
               alignment: Alignment.center,
-              color: i == 0 ? Palette.ink : Palette.fill,
-              child: Text('${i + 1}', style: TextStyle(color: i == 0 ? Colors.white : Palette.ink, fontWeight: FontWeight.w600)),
+              color: i == 0 ? context.nod.ink : context.nod.fill,
+              child: Text('${i + 1}', style: TextStyle(color: i == 0 ? Theme.of(context).colorScheme.onPrimary : context.nod.ink, fontWeight: FontWeight.w600)),
             ),
             title: Text(row.$2, style: const TextStyle(fontWeight: FontWeight.w600)),
             subtitle: Text(row.$3),

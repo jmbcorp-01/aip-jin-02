@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'palette.dart';
 import 'tokens.dart';
 
 /// 상태 표시. 색 대신 글자와 테두리로 구분하고, 레드는 문제 상태에만.
@@ -12,11 +13,13 @@ class NodTag extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = context.nod;
+    final surface = Theme.of(context).colorScheme.surface;
     final (bg, fg, border) = switch (tone) {
-      NodTagTone.neutral => (NodColors.white, NodColors.gray600, NodColors.gray200),
-      NodTagTone.done => (NodColors.white, NodColors.black, NodColors.black),
-      NodTagTone.waiting => (NodColors.gray100, NodColors.black, NodColors.gray100),
-      NodTagTone.problem => (NodColors.redTint, NodColors.red, NodColors.redTint),
+      NodTagTone.neutral => (surface, p.mute, p.line),
+      NodTagTone.done => (surface, p.ink, p.ink),
+      NodTagTone.waiting => (p.fill, p.ink, p.fill),
+      NodTagTone.problem => (p.redTint, p.red, p.redTint),
     };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),

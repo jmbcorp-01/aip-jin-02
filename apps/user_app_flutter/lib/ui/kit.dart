@@ -6,14 +6,6 @@ import '../api/aip_api.dart';
 import '../main.dart';
 
 /// 색은 nod. 디자인 시스템(packages/nod_ui)에서 온다. 여기서는 화면에서 쓰는 이름만 붙인다.
-class Palette {
-  static const ink = NodColors.black;
-  static const mute = NodColors.gray600;
-  static const fill = NodColors.gray100; // 강조 바탕
-  static const line = NodColors.gray200;
-  static const red = NodColors.red; // 결정·오류에만
-}
-
 ThemeData buildTheme(Brightness b) => buildNodTheme(density: NodDensity.app, brightness: b);
 
 /// 단계 화면 틀: 큰 제목 한 줄, 짧은 설명, 가운데 내용, 아래 주 버튼 하나.
@@ -53,7 +45,7 @@ class StepPage extends StatelessWidget {
         automaticallyImplyLeading: showBack,
         actions: [
           if (step != null)
-            Padding(padding: const EdgeInsets.only(right: 20), child: Center(child: Text(step!, style: t.bodyMedium?.copyWith(color: Palette.mute)))),
+            Padding(padding: const EdgeInsets.only(right: 20), child: Center(child: Text(step!, style: t.bodyMedium?.copyWith(color: context.nod.mute)))),
         ],
       ),
       body: SafeArea(
@@ -65,7 +57,7 @@ class StepPage extends StatelessWidget {
               Text(title, style: t.headlineMedium),
               if (subtitle != null) ...[
                 const SizedBox(height: 10),
-                Text(subtitle!, style: t.bodyLarge?.copyWith(color: Palette.mute)),
+                Text(subtitle!, style: t.bodyLarge?.copyWith(color: context.nod.mute)),
               ],
               const SizedBox(height: 24),
               Expanded(child: child ?? const SizedBox()),
@@ -98,7 +90,7 @@ class Coupon extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: const TextStyle(color: Palette.mute, fontSize: 14)),
+          Text(label, style: TextStyle(color: context.nod.mute, fontSize: 14)),
           const SizedBox(height: 4),
           FittedBox(
             fit: BoxFit.scaleDown,
@@ -107,7 +99,7 @@ class Coupon extends StatelessWidget {
           ),
           if (note != null) ...[
             const SizedBox(height: 6),
-            Text(note!, style: const TextStyle(color: Palette.mute, fontSize: 14)),
+            Text(note!, style: TextStyle(color: context.nod.mute, fontSize: 14)),
           ],
         ],
       ),
@@ -132,7 +124,7 @@ class BigMessage extends StatelessWidget {
           height: 88,
           color: color,
           alignment: Alignment.center,
-          child: Icon(icon, size: 44, color: color == Palette.ink ? Colors.white : Palette.ink),
+          child: Icon(icon, size: 44, color: color == context.nod.ink ? Theme.of(context).colorScheme.onPrimary : context.nod.ink),
         ),
         const SizedBox(height: 22),
         for (final l in lines)
@@ -148,7 +140,7 @@ class BigMessage extends StatelessWidget {
 void showError(BuildContext context, Object e) {
   ScaffoldMessenger.of(context).showSnackBar(SnackBar(
     content: Text(e is RpcError ? e.message : '$e'),
-    backgroundColor: Palette.red,
+    backgroundColor: context.nod.red,
   ));
 }
 

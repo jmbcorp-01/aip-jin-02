@@ -1,3 +1,4 @@
+import 'package:nod_ui/nod_ui.dart';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -24,8 +25,8 @@ class PolicyPage extends StatelessWidget {
           children: [
             Row(
               children: [
-                const Expanded(
-                  child: Text('제안한 사람은 승인할 수 없습니다. 승인된 버전은 적용 시각부터 새 홀드에 쓰입니다.', style: TextStyle(color: Palette.mute)),
+                Expanded(
+                  child: Text('제안한 사람은 승인할 수 없습니다. 승인된 버전은 적용 시각부터 새 홀드에 쓰입니다.', style: TextStyle(color: context.nod.mute)),
                 ),
                 guarded(
                   api,

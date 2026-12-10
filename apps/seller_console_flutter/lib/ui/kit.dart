@@ -4,15 +4,27 @@ import 'package:nod_ui/nod_ui.dart';
 import '../api/seller_api.dart';
 
 /// 색은 nod. 디자인 시스템(packages/nod_ui)에서 온다. 여기서는 화면에서 쓰는 이름만 붙인다.
-class Palette {
-  static const ink = NodColors.black;
-  static const mute = NodColors.gray600;
-  static const fill = NodColors.gray100; // 선택된 행, 강조 바탕
-  static const line = NodColors.gray200;
-  static const red = NodColors.red; // 결정 버튼(긴급 차단 등)·오류에만
-}
+ThemeData buildTheme([Brightness b = Brightness.light]) => buildNodTheme(density: NodDensity.console, brightness: b);
 
-ThemeData buildTheme() => buildNodTheme(density: NodDensity.console);
+/// 화면 모드. 처음엔 기기 설정을 따르고, 위쪽 버튼으로 기기 설정 → 낮 → 밤 순서로 바꾼다.
+final themeMode = ValueNotifier(ThemeMode.system);
+
+class ThemeModeButton extends StatelessWidget {
+  const ThemeModeButton({super.key});
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder(
+    valueListenable: themeMode,
+    builder: (context, mode, _) {
+      final (icon, label, next) = switch (mode) {
+        ThemeMode.system => (Icons.brightness_auto_outlined, '화면: 기기 설정', ThemeMode.light),
+        ThemeMode.light => (Icons.light_mode_outlined, '화면: 낮', ThemeMode.dark),
+        ThemeMode.dark => (Icons.dark_mode_outlined, '화면: 밤', ThemeMode.system),
+      };
+      return IconButton(tooltip: label, icon: Icon(icon), onPressed: () => themeMode.value = next);
+    },
+  );
+}
 
 // ------------------------------------------------------------------ 형식
 
@@ -67,7 +79,10 @@ class Section extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: Text(title, style: const TextStyle(fontSize: NodType.heading, fontWeight: NodType.strong)),
+                child: Text(
+                  title,
+                  style: const TextStyle(fontSize: NodType.heading, fontWeight: NodType.strong),
+                ),
               ),
               ?trailing,
             ],
@@ -94,7 +109,7 @@ class KV extends StatelessWidget {
       children: [
         SizedBox(
           width: 120,
-          child: Text(k, style: const TextStyle(color: Palette.mute, fontSize: 13)),
+          child: Text(k, style: TextStyle(color: context.nod.mute, fontSize: 13)),
         ),
         Expanded(child: v is Widget ? v as Widget : SelectableText('${v ?? '-'}', style: const TextStyle(fontSize: 13))),
       ],
@@ -109,7 +124,7 @@ class EmptyState extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.all(40),
     child: Center(
-      child: Text(text, style: const TextStyle(color: Palette.mute, fontSize: 15)),
+      child: Text(text, style: TextStyle(color: context.nod.mute, fontSize: 15)),
     ),
   );
 }
@@ -174,6 +189,7 @@ class _LoadedState extends State<Loaded> {
 /// 쓰기 버튼 공통 처리: 실패하면 이유를 보여 주고, 성공하면 짧게 알린다.
 Future<bool> runAction(BuildContext context, Future<void> Function() action, {String? done}) async {
   final messenger = ScaffoldMessenger.of(context);
+  final pal = context.nod;
   try {
     await action();
     if (done != null) messenger.showSnackBar(SnackBar(content: Text(done)));
@@ -181,7 +197,7 @@ Future<bool> runAction(BuildContext context, Future<void> Function() action, {St
   } on RpcError catch (e) {
     messenger.showSnackBar(
       SnackBar(
-        backgroundColor: e.reason == 'PREVIEW' ? Palette.ink : Palette.red,
+        backgroundColor: e.reason == 'PREVIEW' ? pal.ink : pal.red,
         content: Text(e.reason == 'PREVIEW' ? e.message : '${e.message} (${e.reason})'),
       ),
     );

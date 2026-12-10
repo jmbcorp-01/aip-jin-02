@@ -1,3 +1,4 @@
+import 'package:nod_ui/nod_ui.dart';
 import 'package:flutter/material.dart';
 
 import '../api/admin_api.dart';
@@ -92,7 +93,7 @@ class _CaseCard extends StatelessWidget {
             ),
           const SizedBox(height: 12),
           const Text('리워드', style: TextStyle(fontWeight: FontWeight.w600)),
-          if (rewards.isEmpty) const Text('없음', style: TextStyle(color: Palette.mute)),
+          if (rewards.isEmpty) Text('없음', style: TextStyle(color: context.nod.mute)),
           for (final e in rewards)
             Text(
               '${e['user_id']} · ${e['type']} · ${won(e['amount'])} · ${e['status']} · 확정 예정 ${when(e['available_at'])}',

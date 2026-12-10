@@ -1,3 +1,4 @@
+import 'package:nod_ui/nod_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -76,7 +77,7 @@ class _Queue extends StatelessWidget {
                   status == 'proxy_queued'
                       ? '결제 후 ${d['sla_hours']}시간 안에 판매처에서 직접 주문하세요. 맡은 사람만 구매·취소할 수 있습니다.'
                       : '판매처에서 받은 송장 번호를 넣으면 고객 주문이 배송 중이 됩니다.',
-                  style: const TextStyle(color: Palette.mute),
+                  style: TextStyle(color: context.nod.mute),
                 )
               : _OrderCard(api: api, d: items[n - 1]),
         );
@@ -381,7 +382,7 @@ class _Stores extends StatelessWidget {
           itemCount: items.length + 1,
           separatorBuilder: (_, _) => const SizedBox(height: 16),
           itemBuilder: (context, n) => n == 0
-              ? const Text('대신 판 금액이 큰 판매처부터 가입을 권하세요. "우리 사용자 N명이 갖고 있고, M건을 대신 샀다"가 영업 자료입니다.', style: TextStyle(color: Palette.mute))
+              ? Text('대신 판 금액이 큰 판매처부터 가입을 권하세요. "우리 사용자 N명이 갖고 있고, M건을 대신 샀다"가 영업 자료입니다.', style: TextStyle(color: context.nod.mute))
               : _StoreCard(api: api, s: items[n - 1]),
         );
       },

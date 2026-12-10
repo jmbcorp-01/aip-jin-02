@@ -14,9 +14,18 @@ abstract final class NodColors {
   static const redOnDark = Color(0xFFFF3B3B); // 검정 바탕 위 레드
   static const redTint = Color(0xFFFDF0F0); // 오류·주의 바탕
 
-  // 다크 모드 면
-  static const darkSurface = Color(0xFF121212);
-  static const darkLine = Color(0xFF2E2E2E);
+  // 밤(다크 모드). 순검정·순백 대신 짙은 회색과 밝은 회색으로 눈부심을 줄인다.
+  static const darkPage = Color(0xFF0B0B0B); // 콘솔 바닥
+  static const darkSurface = Color(0xFF151515); // 바탕
+  static const darkSunk = Color(0xFF1B1B1B); // 들어간 면, 선택된 행
+  static const darkInk = Color(0xFFEDEDED); // 글자, 기본 버튼(반전)
+  static const darkInk2 = Color(0xFFA8A8A8); // 보조 글자
+  static const darkMute = Color(0xFF7A7A7A); // 흐린 글자
+  static const darkLine = Color(0xFF2A2A2A); // 선
+  static const darkLineStrong = Color(0xFF3A3A3A); // 입력칸 테두리
+  static const darkRedTint = Color(0xFF2A1515); // 오류·주의 바탕
+  static const sidebar = Color(0xFF0A0A0A); // 콘솔 사이드바(낮)
+  static const darkSidebar = Color(0xFF070707); // 콘솔 사이드바(밤)
 }
 
 /// 모서리. 둥근 카드 대신 거의 직각.

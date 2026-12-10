@@ -1,3 +1,4 @@
+import 'package:nod_ui/nod_ui.dart';
 import 'package:flutter/material.dart';
 
 import '../api/admin_api.dart';
@@ -80,7 +81,7 @@ class _BlocksPageState extends State<BlocksPage> {
                   ),
                 ),
                 FilledButton.icon(
-                  style: FilledButton.styleFrom(backgroundColor: Palette.red),
+                  style: FilledButton.styleFrom(backgroundColor: context.nod.red),
                   onPressed: ok ? _create : null,
                   icon: const Icon(Icons.block),
                   label: const Text('지금 차단'),

@@ -36,11 +36,11 @@ class ConfirmPage extends StatelessWidget {
         const SizedBox(height: 20),
         Container(
           padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(color: Palette.fill, borderRadius: BorderRadius.circular(4)),
+          decoration: BoxDecoration(color: context.nod.fill, borderRadius: BorderRadius.circular(4)),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('비서가 쓴 메모', style: TextStyle(color: Palette.mute, fontSize: 13, fontWeight: FontWeight.w600)),
+            Text('비서가 쓴 메모', style: TextStyle(color: context.nod.mute, fontSize: 13, fontWeight: FontWeight.w600)),
             const SizedBox(height: 4),
-            Text(confirmation['message'] as String? ?? '', style: const TextStyle(color: Palette.ink, fontSize: 16)),
+            Text(confirmation['message'] as String? ?? '', style: TextStyle(color: context.nod.ink, fontSize: 16)),
           ]),
         ),
       ]),
@@ -93,7 +93,7 @@ class _MandateFormState extends State<_MandateForm> {
         padding: const EdgeInsets.all(24),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text('비서 권한을 끊었어요', style: t.headlineMedium),
-          const Expanded(child: BigMessage(icon: Icons.link_off, color: Palette.fill, lines: ['비서는 이제 대신 살 수 없어요.', '다시 쓰려면 비서 앱에서 다시 연결해 주세요.'])),
+          Expanded(child: BigMessage(icon: Icons.link_off, color: context.nod.fill, lines: ['비서는 이제 대신 살 수 없어요.', '다시 쓰려면 비서 앱에서 다시 연결해 주세요.'])),
         ]),
       );
     }
@@ -101,7 +101,7 @@ class _MandateFormState extends State<_MandateForm> {
     return ListView(padding: const EdgeInsets.fromLTRB(24, 8, 24, 24), children: [
       Text('비서 결제 한도', style: t.headlineMedium),
       const SizedBox(height: 10),
-      Text('이 금액까지는 묻지 않고 사요. 넘으면 물어봐요.', style: t.bodyLarge?.copyWith(color: Palette.mute)),
+      Text('이 금액까지는 묻지 않고 사요. 넘으면 물어봐요.', style: t.bodyLarge?.copyWith(color: context.nod.mute)),
       const SizedBox(height: 28),
       Text('한 번에 ${won(perOrder)}', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w600)),
       Slider(
@@ -120,7 +120,7 @@ class _MandateFormState extends State<_MandateForm> {
         onChanged: (v) => setState(() => monthly = v),
         onChangeEnd: (v) => _update(monthly: v.round()),
       ),
-      const Text('0원이면 모든 구매를 물어봐요.', style: TextStyle(color: Palette.mute)),
+      Text('0원이면 모든 구매를 물어봐요.', style: TextStyle(color: context.nod.mute)),
       const SizedBox(height: 8),
       ExpansionTile(
         tilePadding: EdgeInsets.zero,
@@ -144,7 +144,7 @@ class _MandateFormState extends State<_MandateForm> {
             onChanged: (v) => _update(newSeller: v),
           ),
           TextButton(
-            style: TextButton.styleFrom(foregroundColor: Palette.red),
+            style: TextButton.styleFrom(foregroundColor: context.nod.red),
             onPressed: () => run(context, gateway.mandateRevoke),
             child: const Text('비서 권한 끊기'),
           ),
