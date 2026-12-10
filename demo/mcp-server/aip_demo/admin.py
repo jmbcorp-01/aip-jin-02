@@ -10,7 +10,7 @@ import copy
 from datetime import datetime
 from typing import Any, Callable
 
-from . import schemas, seed
+from . import accounts, schemas, seed
 from .catalog_admin import CatalogOps
 from .proxy import ProxyOps
 from .gateway import SPEC_VERSION, Gateway, GatewayError, invalid, money, new_id, not_found, ts
@@ -49,6 +49,14 @@ ROLES: dict[str, str | None] = {
     "admin.job.undo": "reviewer",  # 판매 중지를 되돌리려면 trust_safety도 필요
     "admin.catalog.export": None,
     "admin.review.flag": "reviewer",
+    "admin.operator.list": None,
+    "admin.operator.create": "policy_admin",
+    "admin.operator.update": "policy_admin",
+    "admin.operator.reset_otp": "policy_admin",
+    "admin.seller.list": None,
+    "admin.seller.key.list": None,
+    "admin.seller.key.issue": "policy_admin",
+    "admin.seller.key.revoke": "policy_admin",
 }
 
 REJECTION_REASONS = {"not_a_product", "duplicate_photo", "prohibited_category", "fraud_suspected", "unreadable"}
@@ -548,6 +556,65 @@ class Admin(ProxyOps, CatalogOps):
 
     # ------------------------------------------------------------ 감사 로그
 
+    # ------------------------------------------------------------ 계정: 운영자, 판매자 API 키
+
+    def m_operator_list(self) -> dict:
+        return self._env(items=accounts.list_operators(self.gw))
+
+    def m_operator_create(self, name: str, roles: list[str], idempotency_key: str) -> dict:
+        def run():
+            out = accounts.create_operator(self.gw, name, roles, by=self.op["operator_id"])
+            self._log("operator.create", "operator", out["operator"]["operator_id"], roles=out["operator"]["roles"])
+            return self._env(**out)
+        return run()  # 비밀값이 멱등 저장소(스냅숏)에 남지 않도록 _write를 쓰지 않는다
+
+    def m_operator_update(self, operator_id: str, reason: str, idempotency_key: str,
+                          roles: list[str] | None = None, status: str | None = None) -> dict:
+        def run():
+            why = self._need_reason(reason)
+            if operator_id == self.op["operator_id"] and (status == "disabled" or
+                                                          (roles is not None and "policy_admin" not in roles)):
+                raise invalid("자기 계정은 끄거나 관리 권한을 뺄 수 없습니다. 다른 관리자에게 맡기세요.")
+            view = accounts.update_operator(self.gw, operator_id, roles=roles, status=status)
+            self._log("operator.update", "operator", operator_id, why, roles=view["roles"], status=view["status"])
+            return self._env(operator=view)
+        return self._write("admin.operator.update", idempotency_key,
+                           {"operator_id": operator_id, "roles": roles, "status": status}, run)
+
+    def m_operator_reset_otp(self, operator_id: str, reason: str, idempotency_key: str) -> dict:
+        def run():
+            why = self._need_reason(reason)
+            out = accounts.reset_otp(self.gw, operator_id)
+            self._log("operator.reset_otp", "operator", operator_id, why)
+            return self._env(**out)
+        return run()  # 비밀값이 멱등 저장소에 남지 않도록
+
+    def m_seller_list(self) -> dict:
+        keys = accounts.list_seller_keys(self.gw)
+        items = [{"seller_id": sid, "name": s.get("name"), "status": s.get("status", "active"),
+                  "active_keys": sum(1 for k in keys if k["seller_id"] == sid and k["status"] == "active")}
+                 for sid, s in self.gw.sellers.items()]
+        return self._env(items=items)
+
+    def m_seller_key_list(self, seller_id: str | None = None) -> dict:
+        return self._env(items=accounts.list_seller_keys(self.gw, seller_id))
+
+    def m_seller_key_issue(self, seller_id: str, idempotency_key: str, label: str | None = None) -> dict:
+        def run():
+            out = accounts.issue_seller_key(self.gw, seller_id, label or "", by=self.op["operator_id"])
+            self._log("seller.key.issue", "seller", seller_id, key_id=out["api_key"]["key_id"],
+                      label=out["api_key"]["label"])
+            return self._env(**out)
+        return run()  # 키 원문이 멱등 저장소에 남지 않도록 _write를 쓰지 않는다(다시 보내면 새 키가 하나 더 생김)
+
+    def m_seller_key_revoke(self, key_id: str, reason: str, idempotency_key: str) -> dict:
+        def run():
+            why = self._need_reason(reason)
+            view = accounts.revoke_seller_key(self.gw, key_id, by=self.op["operator_id"])
+            self._log("seller.key.revoke", "seller", view["seller_id"], why, key_id=key_id)
+            return self._env(api_key=view)
+        return self._write("admin.seller.key.revoke", idempotency_key, {"key_id": key_id}, run)
+
     def m_audit_list(self, limit: int = 100) -> dict:
         if not 1 <= limit <= 500:
             raise invalid("limit은 1~500입니다.")
@@ -579,6 +646,6 @@ def diff(old: Any, new: Any, path: str = "") -> list[dict]:
     return out
 
 
-def operator_for(token: str | None) -> dict | None:
-    """데모: 고정 토큰 → 운영자. 실서비스는 사내 SSO(OIDC) 토큰 검증."""
-    return seed.OPERATORS.get(token or "")
+def operator_for(token: str | None, gw: Gateway | None = None) -> dict | None:
+    """토큰 → 운영자. OTP 로그인 세션(nod_op_…) 또는 환경 변수로 넣은 고정 토큰 (accounts.py)."""
+    return accounts.operator_for(token, gw)

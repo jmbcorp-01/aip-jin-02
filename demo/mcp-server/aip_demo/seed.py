@@ -218,6 +218,7 @@ def _from_env(name: str, default: dict) -> dict:
 
 # 예: AIP_OPERATORS_JSON='{"<긴 무작위 토큰>": {"operator_id": "opr_ALICE00001", "name": "운영자 A", "roles": [...]}}'
 OPERATORS = _from_env("AIP_OPERATORS_JSON", OPERATORS)
+OPERATORS_FROM_ENV = bool(os.environ.get("AIP_OPERATORS_JSON", "").strip())
 
 # 운영 시나리오: 관제 콘솔을 열면 바로 처리할 일이 보이도록 깔아 둔다 (분 단위, 시작 시각 기준 과거).
 SCENARIO_REGISTRATIONS = [
@@ -260,6 +261,7 @@ SELLER_KEYS = {
 }
 # 예: AIP_SELLER_KEYS_JSON='{"<긴 무작위 키>": "slr_NEWSHOP0001"}'
 SELLER_KEYS = _from_env("AIP_SELLER_KEYS_JSON", SELLER_KEYS)
+SELLER_KEYS_FROM_ENV = bool(os.environ.get("AIP_SELLER_KEYS_JSON", "").strip())
 
 # ---------------------------------------------------------------- 역주문 (대행 구매)
 

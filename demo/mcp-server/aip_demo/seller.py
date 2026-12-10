@@ -304,6 +304,7 @@ class Seller(SellerBulkOps):
         return self._env(items=items, total_payout=money(total))
 
 
-def seller_for(key: str | None) -> str | None:
-    """데모: 고정 API 키 → 판매자 ID. 실서비스는 판매자별 발급 키 + OAuth."""
-    return seed.SELLER_KEYS.get(key or "")
+def seller_for(key: str | None, gw: Gateway | None = None) -> str | None:
+    """API 키 → 판매자 ID. 관제가 발급한 키(nod_sk_…) 또는 환경 변수로 넣은 고정 키 (accounts.py)."""
+    from . import accounts
+    return accounts.seller_for(key, gw)
