@@ -6,16 +6,26 @@ import '../ui/kit.dart';
 
 /// 상품 걸기: 바코드(GTIN)로 카탈로그에서 상품을 찾고, 가격·재고·배송만 넣는다. 상품 정보는 고칠 수 없다.
 class ListProductPage extends StatefulWidget {
-  const ListProductPage({super.key, required this.api});
+  const ListProductPage({super.key, required this.api, this.gtin});
   final SellerApi api;
+
+  /// 홈의 '판매 시작'에서 넘어오면 바코드를 채우고 바로 찾는다.
+  final String? gtin;
 
   @override
   State<ListProductPage> createState() => _ListProductPageState();
 }
 
 class _ListProductPageState extends State<ListProductPage> {
-  final gtin = TextEditingController();
+  late final gtin = TextEditingController(text: widget.gtin ?? '');
   Json? found;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.gtin != null) WidgetsBinding.instance.addPostFrameCallback((_) => _lookup());
+  }
+
   String? error;
   bool busy = false;
 

@@ -5,6 +5,9 @@ import 'package:nod_ui/nod_ui.dart';
 import 'package:flutter/services.dart';
 
 import 'api/seller_api.dart';
+import 'nav.dart';
+import 'screens/bulk.dart';
+import 'screens/home.dart';
 import 'screens/list_product.dart';
 import 'screens/offers.dart';
 import 'screens/orders.dart';
@@ -147,16 +150,6 @@ class _LoginPageState extends State<LoginPage> {
   }
 }
 
-enum Area { list, offers, orders, returns, settlement }
-
-const areaMeta = {
-  Area.list: ('상품 걸기', Icons.qr_code_scanner),
-  Area.offers: ('내 판매 조건', Icons.sell_outlined),
-  Area.orders: ('주문·출고', Icons.local_shipping_outlined),
-  Area.returns: ('반품', Icons.assignment_return_outlined),
-  Area.settlement: ('정산', Icons.account_balance_wallet_outlined),
-};
-
 class Shell extends StatefulWidget {
   const Shell({super.key, required this.api, required this.onLogout});
   final SellerApi api;
@@ -167,76 +160,120 @@ class Shell extends StatefulWidget {
 }
 
 class _ShellState extends State<Shell> {
-  Area area = Area.list;
+  Area area = Area.home;
+  String? gtin; // 홈에서 '판매 시작'으로 넘긴 바코드
+  int visit = 0; // 같은 화면을 다시 열 때도 새로 그리도록
+
+  void go(Area a, {String? gtin}) => setState(() {
+    area = a;
+    this.gtin = gtin;
+    visit++;
+  });
 
   @override
   Widget build(BuildContext context) {
     final api = widget.api;
-    final page = switch (area) {
-      Area.list => ListProductPage(api: api),
-      Area.offers => OffersPage(api: api),
-      Area.orders => OrdersPage(api: api),
-      Area.returns => ReturnsPage(api: api),
-      Area.settlement => SettlementPage(api: api),
-    };
-    // 판매자는 휴대폰으로도 쓴다: 좁으면 아래 탭, 넓으면 왼쪽 메뉴.
-    final wide = MediaQuery.sizeOf(context).width >= 800;
-    final body = Column(
-      children: [
-        if (api.suspended)
-          Container(
-            width: double.infinity,
-            color: context.nod.redTint,
-            padding: const EdgeInsets.all(12),
-            child: const Text('운영팀이 판매를 멈췄습니다. 판매 조건 수정과 출고 등록이 막혀 있어요. 운영팀에 문의하세요.'),
-          ),
-        Expanded(child: page),
-      ],
+    final p = context.nod;
+    final page = KeyedSubtree(
+      key: ValueKey('$area-$visit'),
+      child: switch (area) {
+        Area.home => HomePage(api: api, go: go),
+        Area.list => ListProductPage(api: api, gtin: gtin),
+        Area.bulk => BulkPage(api: api),
+        Area.offers => OffersPage(api: api),
+        Area.orders => OrdersPage(api: api),
+        Area.returns => ReturnsPage(api: api),
+        Area.settlement => SettlementPage(api: api),
+      },
     );
-    return Scaffold(
-      appBar: AppBar(
-        leadingWidth: 76,
-        leading: const Padding(
-          padding: EdgeInsets.only(left: 20),
-          child: Center(child: NodLogo(height: 18)),
-        ),
-        title: Text(areaMeta[area]!.$1, style: const TextStyle(fontWeight: FontWeight.w600)),
-        actions: [
+    // 판매자는 휴대폰으로도 쓴다: 좁으면 아래 탭, 넓으면 위쪽 메뉴.
+    final wide = MediaQuery.sizeOf(context).width >= 800;
+    final tabs = wide ? Area.values : phoneAreas;
+    final header = Container(
+      key: const Key('seller-header'),
+      height: 52,
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      decoration: BoxDecoration(
+        color: p.page,
+        border: Border(bottom: BorderSide(color: p.line)),
+      ),
+      child: Row(
+        children: [
+          const NodLogo(height: 18),
+          const SizedBox(width: 10),
+          Text(
+            wide ? '판매자 센터' : areaMeta[area]!.$1,
+            style: TextStyle(fontWeight: FontWeight.w600, color: p.ink),
+          ),
+          const SizedBox(width: 16),
           if (wide)
-            Padding(
-              padding: const EdgeInsets.only(right: 8),
-              child: Center(
-                child: Text(api.backend.label, style: TextStyle(color: context.nod.mute, fontSize: 12)),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 260),
+              child: Text(
+                '${api.seller?['name']}',
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: p.mute, fontSize: 13),
               ),
             ),
-          Chip(avatar: const Icon(Icons.storefront, size: 16), label: Text('${api.seller?['name']}')),
+          const Spacer(),
+          if (wide) Text(api.backend.label, style: TextStyle(color: p.mute, fontSize: 12)),
           const ThemeModeButton(),
           IconButton(tooltip: '로그아웃', onPressed: widget.onLogout, icon: const Icon(Icons.logout)),
-          const SizedBox(width: 8),
         ],
       ),
-      body: wide
-          ? Row(
-              children: [
-                NavigationRail(
-                  selectedIndex: area.index,
-                  labelType: NavigationRailLabelType.all,
-                  onDestinationSelected: (i) => setState(() => area = Area.values[i]),
-                  destinations: [
-                    for (final a in Area.values) NavigationRailDestination(icon: Icon(areaMeta[a]!.$2), label: Text(areaMeta[a]!.$1)),
-                  ],
+    );
+    final menu = Container(
+      key: const Key('seller-menu'),
+      height: 42,
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      decoration: BoxDecoration(
+        color: p.page,
+        border: Border(bottom: BorderSide(color: p.line)),
+      ),
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        children: [
+          for (final a in tabs)
+            InkWell(
+              onTap: () => go(a),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  border: Border(bottom: BorderSide(color: a == area ? p.ink : Colors.transparent, width: 2)),
                 ),
-                const VerticalDivider(width: 1),
-                Expanded(child: body),
-              ],
-            )
-          : body,
+                child: Text(
+                  areaMeta[a]!.$1,
+                  style: TextStyle(fontSize: 14, color: a == area ? p.ink : p.mute, fontWeight: a == area ? FontWeight.w600 : null),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+    return Scaffold(
+      body: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            header,
+            if (wide) menu,
+            if (api.suspended)
+              Container(
+                color: p.redTint,
+                padding: const EdgeInsets.all(12),
+                child: const Text('운영팀이 판매를 멈췄습니다. 판매 조건 수정과 출고 등록이 막혀 있어요. 운영팀에 문의하세요.'),
+              ),
+            Expanded(child: page),
+          ],
+        ),
+      ),
       bottomNavigationBar: wide
           ? null
           : NavigationBar(
-              selectedIndex: area.index,
-              onDestinationSelected: (i) => setState(() => area = Area.values[i]),
-              destinations: [for (final a in Area.values) NavigationDestination(icon: Icon(areaMeta[a]!.$2), label: areaMeta[a]!.$1)],
+              selectedIndex: phoneAreas.contains(area) ? phoneAreas.indexOf(area) : (area == Area.returns ? 2 : 0),
+              onDestinationSelected: (i) => go(phoneAreas[i]),
+              destinations: [for (final a in phoneAreas) NavigationDestination(icon: Icon(areaMeta[a]!.$2), label: areaMeta[a]!.$1)],
             ),
     );
   }

@@ -49,3 +49,9 @@ MCP 데모 서버를 만들며 찾은 빈 곳과, 사용자 앱이 쓸 메서드
 | --- | --- |
 | 추가 | `admin.catalog.search`(필터·정렬·커서 페이지, 총 개수·대분류 개수), `admin.catalog.bulk`(판매 중지·카테고리 변경, 고른 것 또는 필터 전부, 최대 10,000개), `admin.job.list` |
 | 추가 | 데모 서버 합성 상품 옵션 `AIP_DEMO_EXTRA_PRODUCTS` (기본 0) |
+
+## 판매자 홈·대량 등록 추가 (v0.2 안에서)
+
+| 구분 | 내용 |
+| --- | --- |
+| 추가 | `seller.home`, `seller.bulk.check`, `seller.bulk.apply`(최대 10,000행, 문제 행은 건너뜀), `seller.job.list` |
