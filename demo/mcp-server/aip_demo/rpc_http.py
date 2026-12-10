@@ -30,6 +30,7 @@ from .admin import Admin, operator_for
 from .seller import Seller, seller_for
 from . import auth, photos, seed
 from .gateway import Gateway, GatewayError, invalid, new_id
+from .limits import ProtectMiddleware, RateLimiter
 from .store import Persistence, Store, store_from_env
 
 Params = dict[str, Any]
@@ -135,12 +136,14 @@ def _auth_methods(token: str | None, sms: Callable[[str, str], None]) -> dict[st
 
 
 def handle(gw: Gateway, msg: Any, user_id: str | None = None, token: str | None = None,
-           sms: Callable[[str, str], None] | None = None) -> dict:
+           sms: Callable[[str, str], None] | None = None, allow_demo: bool = True) -> dict:
     """JSON-RPC 요청 하나를 처리해 응답 객체를 돌려준다. user_id가 있으면 그 사용자로 처리한다."""
     if not isinstance(msg, dict) or msg.get("jsonrpc") != "2.0" or not isinstance(msg.get("method"), str):
         return _error(msg.get("id") if isinstance(msg, dict) else None, -32600, "Invalid Request")
     id_ = msg.get("id")
     fn = METHODS.get(msg["method"]) or _auth_methods(token, sms or (lambda *_: None)).get(msg["method"])
+    if not allow_demo and msg["method"].startswith("demo."):
+        fn = None  # 실서비스에서는 데모 조작(검수 승인·시간 넘기기 등)을 막는다
     if fn is None:
         return _error(id_, -32601, "Method not found")
     params = msg.get("params") or {}
@@ -200,7 +203,7 @@ def handle_seller(gw: Gateway, msg: Any, key: str | None) -> dict:
 
 
 def build_app(gw: Gateway | None = None, mcp: bool = False, store: Store | None | bool = None,
-              photo_store: photos.PhotoStore | None | bool = None) -> Starlette:
+              photo_store: photos.PhotoStore | None | bool = None, limiter: RateLimiter | None = None) -> Starlette:
     """store: None이면 환경 변수(AIP_DATABASE_URL, AIP_STATE_FILE)로 고르고, False면 저장하지 않는다.
     photo_store: None이면 환경 변수(AIP_PHOTO_BUCKET, AIP_PHOTO_DIR), False면 사진을 받지 않는다(데모)."""
     gw = gw or Gateway(extra_products=int(os.environ.get("AIP_DEMO_EXTRA_PRODUCTS", "0") or 0))
@@ -237,9 +240,11 @@ def build_app(gw: Gateway | None = None, mcp: bool = False, store: Store | None 
         except (ValueError, UnicodeDecodeError):
             return JSONResponse(_error(None, -32700, "Parse error"))
         if isinstance(msg, list):  # 배치
-            return JSONResponse([handle(gw, m, uid, token, sms) for m in msg] if msg
+            if len(msg) > 20:
+                return JSONResponse(_error(None, -32600, "Invalid Request"))
+            return JSONResponse([handle(gw, m, uid, token, sms, not auth_required) for m in msg] if msg
                                 else _error(None, -32600, "Invalid Request"))
-        return JSONResponse(handle(gw, msg, uid, token, sms))
+        return JSONResponse(handle(gw, msg, uid, token, sms, not auth_required))
 
     # ---------------------------------------------------------- 로그인 (aip_demo/auth.py)
 
@@ -390,5 +395,6 @@ def build_app(gw: Gateway | None = None, mcp: bool = False, store: Store | None 
         lifespan=lifespan,
         middleware=[Middleware(CORSMiddleware, allow_origins=origins, allow_methods=["POST", "GET", "DELETE"],
                                allow_headers=["content-type", "authorization", "x-device-id", "mcp-session-id", "mcp-protocol-version"],
-                               expose_headers=["mcp-session-id"])],
+                               expose_headers=["mcp-session-id"]),
+                    Middleware(ProtectMiddleware, limiter=limiter)],
     )
