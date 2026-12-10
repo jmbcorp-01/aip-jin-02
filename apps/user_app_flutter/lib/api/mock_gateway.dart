@@ -145,6 +145,17 @@ class MockGateway extends AipApi {
         return {'registration': reg};
       });
 
+  @override
+  Future<Json> registrationSetIntent({required String registrationId, required String repurchaseIntent, required String idempotencyKey}) =>
+      _call('registration.setIntent', idempotencyKey: idempotencyKey, () {
+        if (!const {'yes', 'no', 'unknown'}.contains(repurchaseIntent)) throw RpcError('INVALID_REQUEST', '다시 살지는 예·아니요 중에 골라 주세요.');
+        final reg = _regs[registrationId] ?? (throw RpcError('NOT_FOUND', '등록을 찾을 수 없어요.'));
+        if (reg['status'] == 'rejected') throw RpcError('INVALID_REQUEST', '등록하지 못한 제품은 바꿀 수 없어요.');
+        reg['repurchase_intent'] = repurchaseIntent;
+        reg['updated_at'] = _iso(now);
+        return {'registration': reg};
+      });
+
   /// 중복 사진 → 바코드 없음 → 기존 상품 → 바코드 DB(신뢰도) → 검수
   void _process(Json reg, String? frontFingerprint) {
     if (frontFingerprint != null) {

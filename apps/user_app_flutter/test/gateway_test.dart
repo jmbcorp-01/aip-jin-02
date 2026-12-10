@@ -24,6 +24,20 @@ void main() {
     Future<Json> create(String? barcode, {String intent = 'yes'}) async =>
         (await g.registrationCreate(images: [photo('fp${n++}')], barcode: barcode, repurchaseIntent: intent, idempotencyKey: newIdempotencyKey()))['registration'] as Json;
 
+    test('등록한 뒤 다시 살지 바꾸기', () async {
+      final r = await create('8804444555566', intent: 'no');
+      final out = (await g.registrationSetIntent(
+        registrationId: r['registration_id'] as String,
+        repurchaseIntent: 'yes',
+        idempotencyKey: newIdempotencyKey(),
+      ))['registration'] as Json;
+      expect(out['repurchase_intent'], 'yes');
+      await expectLater(
+        g.registrationSetIntent(registrationId: 'reg_NOPE', repurchaseIntent: 'no', idempotencyKey: newIdempotencyKey()),
+        throwsA(isA<RpcError>().having((e) => e.reason, 'reason', 'NOT_FOUND')),
+      );
+    });
+
     test('새 상품은 승인, 최초 등록 리워드 대기', () async {
       final r = await create('8804444555566');
       expect(r['status'], 'approved');

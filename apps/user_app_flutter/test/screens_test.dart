@@ -55,6 +55,13 @@ void main() {
     await settle(t);
     expect(find.text('지금 300원 적립 · 확인 중 1'), findsOneWidget);
 
+    // 정리 화면에서 "다시 살 것"을 바꾼다 (유산균: 아니요 → 예)
+    final label = find.descendant(of: find.byKey(const Key('batch-intent-2')), matching: find.byType(Text));
+    expect((t.widget(label) as Text).data, '아니요');
+    await t.tap(find.byKey(const Key('batch-intent-2')));
+    await settle(t);
+    expect((t.widget(label) as Text).data, '예');
+
     await t.tap(find.byKey(const Key('batch-ok')));
     await settle(t);
     expect(find.text('할 일 1'), findsOneWidget);

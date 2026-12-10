@@ -210,6 +210,14 @@ class RpcGateway extends AipApi {
       }, write: true);
 
   @override
+  Future<Json> registrationSetIntent({required String registrationId, required String repurchaseIntent, required String idempotencyKey}) =>
+      _rpc('registration.setIntent', {
+        'registration_id': registrationId,
+        'repurchase_intent': repurchaseIntent,
+        'idempotency_key': idempotencyKey,
+      }, write: true);
+
+  @override
   Future<Json> registrationList() => _rpc('registration.list', {});
   @override
   Future<Json> rewardLedger() => _rpc('reward.ledger', {});
