@@ -141,7 +141,7 @@ void main() {
     await tester.enterText(find.byType(TextField), '01012345678');
     await tester.tap(find.text('인증하기'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('제품 찍고'), findsOneWidget);
+    expect(find.byKey(const Key('shoot')), findsOneWidget);
     expect(find.byType(NavigationBar), findsOneWidget);
   });
 }

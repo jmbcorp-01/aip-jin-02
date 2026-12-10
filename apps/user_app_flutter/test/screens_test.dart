@@ -1,0 +1,104 @@
+import 'package:aip_user_app/api/aip_api.dart';
+import 'package:aip_user_app/api/mock_gateway.dart';
+import 'package:aip_user_app/main.dart';
+import 'package:aip_user_app/screens/home.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+Future<void> settle(WidgetTester t) async {
+  for (var i = 0; i < 20; i++) {
+    await t.pump(const Duration(milliseconds: 100));
+  }
+}
+
+Future<void> sample(WidgetTester t, String name) async {
+  await t.tap(find.byKey(const Key('scan-sample')));
+  await settle(t);
+  await t.tap(find.text(name).last);
+  await settle(t);
+}
+
+void main() {
+  setUp(() {
+    gateway = MockGateway()..verifyAccount('01012345678');
+    homeTab.value = 0;
+  });
+
+  testWidgets('이어서 찍기 → 정리 → 바코드 더하기 → 홈 할 일·곧 떨어져요', (t) async {
+    t.view.physicalSize = const Size(390, 844);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(const AipApp());
+    await settle(t);
+    expect(find.text('할 일 없음'), findsOneWidget);
+
+    await t.tap(find.byKey(const Key('shoot')));
+    await settle(t);
+    await sample(t, '핸드크림');
+    expect(find.text('이번에 찍은 1개'), findsOneWidget);
+    expect(find.text('적립 150원'), findsOneWidget);
+
+    await t.tap(find.byKey(const Key('scan-again'))); // 다음 것은 다시 안 삼
+    await settle(t);
+    await sample(t, '주방세제');
+    await sample(t, '유산균');
+    expect(find.text('이번에 찍은 3개'), findsOneWidget);
+
+    await t.tap(find.byKey(const Key('scan-done')));
+    await settle(t);
+    expect(find.text('3개 찍었어요'), findsOneWidget);
+    expect(find.text('지금 150원 적립 · 확인 중 1 · 바코드 필요 1'), findsOneWidget);
+    expect(find.text('예'), findsOneWidget);
+    expect(find.text('아니요'), findsOneWidget);
+
+    await t.tap(find.byKey(const Key('batch-barcode-1')));
+    await settle(t);
+    expect(find.text('지금 300원 적립 · 확인 중 1'), findsOneWidget);
+
+    await t.tap(find.byKey(const Key('batch-ok')));
+    await settle(t);
+    expect(find.text('할 일 1'), findsOneWidget);
+    expect(find.text('확인 중인 등록 1건'), findsOneWidget);
+    expect(find.text('곧 떨어져요'), findsOneWidget);
+    expect(find.text('예시 핸드크림 50ml'), findsOneWidget);
+    expect(find.text('45일 뒤'), findsOneWidget);
+  });
+
+  testWidgets('재구매 검색·필터, 리워드 탭', (t) async {
+    t.view.physicalSize = const Size(390, 844);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    final g = gateway as MockGateway;
+    for (final (i, code) in ['8804444555566', '8802222333344'].indexed) {
+      await g.registrationCreate(
+        images: [PhotoInput(kind: 'front', fingerprint: 'fp$i')],
+        barcode: code,
+        repurchaseIntent: 'yes',
+        idempotencyKey: 'k$i-0000000',
+      );
+    }
+    await t.pumpWidget(const AipApp());
+    await settle(t);
+
+    await t.tap(find.text('재구매'));
+    await settle(t);
+    expect(find.text('전체 2'), findsOneWidget);
+    expect(find.text('이번 주'), findsNothing);
+    await t.enterText(find.byKey(const Key('reorder-search')), '가습기');
+    await settle(t);
+    expect(find.text('예시 미니 가습기 2L'), findsOneWidget);
+    expect(find.text('예시 핸드크림 50ml'), findsNothing);
+    await t.enterText(find.byKey(const Key('reorder-search')), '');
+    await t.tap(find.byKey(const Key('seg-1')));
+    await settle(t);
+    expect(find.text('맞는 제품이 없어요.'), findsOneWidget);
+
+    await t.tap(find.text('리워드').last);
+    await settle(t);
+    expect(find.text('처음 등록 150원 → 판매자 연결 300원 → 첫 거래 500원, 세 번 나눠 들어와요.'), findsOneWidget);
+    expect(find.textContaining('처음 등록 · '), findsOneWidget);
+    await t.tap(find.byKey(const Key('seg-2')));
+    await settle(t);
+    expect(find.text('해당하는 내역이 없어요.'), findsOneWidget);
+  });
+}

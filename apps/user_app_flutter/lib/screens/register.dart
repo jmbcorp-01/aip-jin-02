@@ -11,9 +11,11 @@ import '../main.dart';
 import '../samples.dart';
 import '../ui/kit.dart';
 
-/// 등록 흐름: 사진(1/2) → 다시 살 건가요?(2/2) → 확인 중 → 결과
+part 'scan.dart';
+
+/// 등록 흐름: 이어서 찍기(찍을 때마다 바로 등록) → 찍은 제품 정리
 void startRegistration(BuildContext context) {
-  Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PhotoStep()));
+  Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ScanPage()));
 }
 
 /// 찍었거나 고른 사진
@@ -35,56 +37,6 @@ Future<Shot?> takePhoto() async {
   return Shot(fingerprint: sha256.convert(bytes).toString(), bytes: bytes, barcode: barcode);
 }
 
-class PhotoStep extends StatelessWidget {
-  const PhotoStep({super.key});
-
-  Future<void> _shoot(BuildContext context) async {
-    final shot = await takePhoto();
-    if (shot != null && context.mounted) _next(context, shot);
-  }
-
-  void _next(BuildContext context, Shot shot) =>
-      Navigator.of(context).push(MaterialPageRoute(builder: (_) => AskStep(shot: shot)));
-
-  Future<void> _sample(BuildContext context) async {
-    final s = await showModalBottomSheet<Sample>(
-      context: context,
-      showDragHandle: true,
-      builder: (c) => SafeArea(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          const Padding(padding: EdgeInsets.only(bottom: 8), child: Text('샘플 사진 고르기', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600))),
-          for (final s in samples)
-            ListTile(
-              leading: const Icon(Icons.image_outlined),
-              title: Text(s.name),
-              subtitle: Text(s.hint),
-              onTap: () => Navigator.of(c).pop(s),
-            ),
-          const SizedBox(height: 12),
-        ]),
-      ),
-    );
-    if (s != null && context.mounted) {
-      // 샘플은 매번 새로 찍은 사진으로 친다 (같은 사진 재사용 검사는 내 사진으로 시험)
-      _next(context, Shot(fingerprint: 'sample-${s.id}-${DateTime.now().microsecondsSinceEpoch}', sample: s));
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return StepPage(
-      step: '1/2',
-      title: '제품 앞면을 찍어 주세요',
-      subtitle: '바코드까지 보이면 더 빨라요.',
-      primaryLabel: '사진 찍기',
-      onPrimary: () => _shoot(context),
-      secondaryLabel: '샘플 사진으로 해 보기',
-      onSecondary: () => _sample(context),
-      child: _BigTarget(icon: Icons.photo_camera_outlined, onTap: () => _shoot(context)),
-    );
-  }
-}
-
 class _BigTarget extends StatelessWidget {
   const _BigTarget({required this.icon, required this.onTap});
   final IconData icon;
@@ -99,100 +51,6 @@ class _BigTarget extends StatelessWidget {
         decoration: BoxDecoration(color: context.nod.fill, borderRadius: BorderRadius.circular(4)),
         child: Center(child: Icon(icon, size: 96, color: context.nod.ink)),
       ),
-    );
-  }
-}
-
-class AskStep extends StatelessWidget {
-  const AskStep({super.key, required this.shot});
-  final Shot shot;
-
-  void _answer(BuildContext context, String intent) {
-    Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => ProcessingPage(shot: shot, intent: intent)));
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return StepPage(
-      step: '2/2',
-      title: '다 쓰면 다시 살 건가요?',
-      subtitle: '"네"라고 하면 비서가 떨어질 때쯤 챙겨요.',
-      primaryLabel: '네, 또 살 거예요',
-      onPrimary: () => _answer(context, 'yes'),
-      secondaryLabel: '아니요',
-      onSecondary: () => _answer(context, 'no'),
-      child: Center(child: _Thumb(shot: shot)),
-    );
-  }
-}
-
-class _Thumb extends StatelessWidget {
-  const _Thumb({required this.shot});
-  final Shot shot;
-
-  @override
-  Widget build(BuildContext context) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(4),
-      child: SizedBox(
-        width: 180,
-        height: 180,
-        child: shot.bytes != null
-            ? Image.memory(shot.bytes!, fit: BoxFit.cover)
-            : Container(
-                color: context.nod.fill,
-                alignment: Alignment.center,
-                child: Text(shot.sample?.name ?? '', style: TextStyle(color: context.nod.ink, fontSize: 18, fontWeight: FontWeight.w600)),
-              ),
-      ),
-    );
-  }
-}
-
-/// 서버 판정을 기다리는 화면. 끝나면 결과 화면으로 바뀜
-class ProcessingPage extends StatefulWidget {
-  const ProcessingPage({super.key, required this.shot, required this.intent});
-  final Shot shot;
-  final String intent;
-  @override
-  State<ProcessingPage> createState() => _ProcessingPageState();
-}
-
-class _ProcessingPageState extends State<ProcessingPage> {
-  @override
-  void initState() {
-    super.initState();
-    _run();
-  }
-
-  Future<void> _run() async {
-    final started = DateTime.now();
-    Json? reg;
-    RpcError? err;
-    try {
-      reg = (await gateway.registrationCreate(
-        images: [PhotoInput(kind: 'front', fingerprint: widget.shot.fingerprint)],
-        barcode: widget.shot.barcode ?? widget.shot.sample?.frontBarcode, // 앞면에서 읽힌 바코드 (온디바이스)
-        repurchaseIntent: widget.intent,
-        idempotencyKey: newIdempotencyKey(),
-      ))['registration'] as Json;
-    } on RpcError catch (e) {
-      err = e;
-    }
-    // 너무 빨리 바뀌면 무슨 일이 있었는지 모르므로 잠깐은 보여 준다
-    final left = const Duration(milliseconds: 900) - DateTime.now().difference(started);
-    if (!left.isNegative) await Future<void>.delayed(left);
-    if (!mounted) return;
-    Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => ResultPage(registration: reg, error: err, shot: widget.shot)));
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return const StepPage(
-      showBack: false,
-      title: '확인하고 있어요',
-      subtitle: '같은 제품이 있는지 보고, 종류를 알아서 정해요.',
-      child: Center(child: SizedBox(width: 64, height: 64, child: CircularProgressIndicator(strokeWidth: 6))),
     );
   }
 }
@@ -213,7 +71,7 @@ class _ResultPageState extends State<ResultPage> {
   void _again() {
     final nav = Navigator.of(context);
     nav.popUntil((r) => r.isFirst);
-    nav.push(MaterialPageRoute(builder: (_) => const PhotoStep()));
+    nav.push(MaterialPageRoute(builder: (_) => const ScanPage()));
   }
 
   Future<void> _addBarcode({String? barcode, Shot? shot}) async {
