@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:nod_ui/nod_ui.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 import 'ui/kit.dart';
@@ -92,10 +93,10 @@ class _BarcodeScanPageState extends State<BarcodeScanPage> {
             controller: _controller,
             onDetect: _onDetect,
             errorBuilder: (context, error) => Container(
-              color: Palette.fill,
+              color: context.nod.fill,
               alignment: Alignment.center,
               padding: const EdgeInsets.all(24),
-              child: const Text('카메라를 쓸 수 없어요.\n아래 "숫자로 적을게요"를 눌러 주세요.', textAlign: TextAlign.center, style: TextStyle(color: Palette.ink)),
+              child: Text('카메라를 쓸 수 없어요.\n아래 "숫자로 적을게요"를 눌러 주세요.', textAlign: TextAlign.center, style: TextStyle(color: context.nod.ink)),
             ),
           ),
           IgnorePointer(

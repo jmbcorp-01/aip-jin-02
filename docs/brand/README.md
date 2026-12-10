@@ -44,6 +44,29 @@
 - 상태는 색이 아니라 글자로 말한다(`NodTag`: 완료=검정 테두리, 대기=회색 면, 문제=레드). 초록·노랑은 쓰지 않는다.
 - 글자 대비는 흰 바탕에서 4.5:1 이상(테스트로 확인).
 
+### 밤 (다크 모드)
+
+기기 설정을 따른다. 관제·판매자 콘솔은 위쪽 버튼으로 기기 설정 → 낮 → 밤을 직접 고를 수 있다.
+순검정·순백 대신 짙은 회색과 밝은 회색을 써서 눈부심을 줄인다.
+
+| 역할 | 낮 | 밤 |
+|---|---|---|
+| 바탕 | `#FFFFFF` | `#151515` |
+| 콘솔 바닥 | `#F2F2F2` | `#0B0B0B` |
+| 들어간 면, 선택된 행 | `#F2F2F2` | `#1B1B1B` |
+| 글자 | `#0A0A0A` | `#EDEDED` |
+| 보조 글자 | `#5C5C5C` | `#A8A8A8` |
+| 선 | `#E3E3E3` | `#2A2A2A` |
+| 기본 버튼 | 검정 면, 흰 글자 | 밝은 면(`#EDEDED`), 검정 글자 |
+| 결정 버튼 | `#D7191F` 면, 흰 글자 | 같음 |
+| 레드 글자·점·오류 | `#D7191F` | `#FF3B3B` |
+| 주의 바탕 | `#FDF0F0` | `#2A1515` |
+| 로고 | 검정 글자, `#D7191F` 점 | `#EDEDED` 글자, `#FF3B3B` 점 |
+| 앱 아이콘 | 검정 면 | 더 깊은 검정 면, `#EDEDED` 글자 |
+
+- 콘솔 사이드바처럼 낮에도 검정인 곳은 `NodLogo(inverse: true)`.
+- 밤 글자 대비도 4.5:1 이상(테스트로 확인).
+
 ## 4. 글자
 
 - 웹폰트를 내려받지 않는다. 기기 기본 글꼴(Apple SD Gothic Neo, 맑은 고딕, Roboto/Noto Sans KR).
@@ -79,8 +102,15 @@ import 'package:nod_ui/nod_ui.dart';
 
 MaterialApp(theme: buildNodTheme(density: NodDensity.app));      // 사용자 앱
 MaterialApp(theme: buildNodTheme(density: NodDensity.console));  // 콘솔
+MaterialApp(                                                     // 낮·밤
+  theme: buildNodTheme(),
+  darkTheme: buildNodTheme(brightness: Brightness.dark),
+  themeMode: ThemeMode.system,
+);
 
-const NodLogo(height: 24);          // 워드마크
+context.nod.mute;                   // 낮·밤에 맞는 색 (상수 대신)
+
+const NodLogo(height: 24);          // 워드마크 (테마의 낮·밤을 따른다)
 const NodMark(size: 48);            // 앱 아이콘 모양
 const NodTag('대기', tone: NodTagTone.waiting);
 FilledButton(style: nodDecisionButtonStyle(context), ...); // 레드 결정 버튼

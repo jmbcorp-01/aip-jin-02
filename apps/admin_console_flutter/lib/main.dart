@@ -42,13 +42,18 @@ class _AdminConsoleAppState extends State<AdminConsoleApp> {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'nod. 관제 콘솔',
-      debugShowCheckedModeBanner: false,
-      theme: buildTheme(),
-      home: api == null || api!.operator == null
-          ? LoginPage(onLogin: (a) => setState(() => api = a))
-          : Shell(api: api!, onLogout: () => setState(() => api = null)),
+    return ValueListenableBuilder(
+      valueListenable: themeMode,
+      builder: (context, mode, _) => MaterialApp(
+        title: 'nod. 관제 콘솔',
+        debugShowCheckedModeBanner: false,
+        theme: buildTheme(),
+        darkTheme: buildTheme(Brightness.dark),
+        themeMode: mode,
+        home: api == null || api!.operator == null
+            ? LoginPage(onLogin: (a) => setState(() => api = a))
+            : Shell(api: api!, onLogout: () => setState(() => api = null)),
+      ),
     );
   }
 }
@@ -105,10 +110,17 @@ class _LoginPageState extends State<LoginPage> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Row(crossAxisAlignment: CrossAxisAlignment.end, children: [NodLogo(height: 28), SizedBox(width: 10), Text('관제 콘솔', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600, height: 1.0))]),
+                  const Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      NodLogo(height: 28),
+                      SizedBox(width: 10),
+                      Text('관제 콘솔', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600, height: 1.0)),
+                    ],
+                  ),
                   const SizedBox(height: 12),
                   const SizedBox(height: 4),
-                  const Text('검수, Claim 심사, 어뷰징, 분쟁, 역주문, 정책, 긴급 차단', style: TextStyle(color: Palette.mute)),
+                  Text('검수, Claim 심사, 어뷰징, 분쟁, 역주문, 정책, 긴급 차단', style: TextStyle(color: context.nod.mute)),
                   const SizedBox(height: 24),
                   TextField(
                     controller: url,
@@ -122,7 +134,7 @@ class _LoginPageState extends State<LoginPage> {
                     items: [for (final e in demoOperators.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],
                     onChanged: (v) => setState(() => token = v!),
                   ),
-                  if (error != null) ...[const SizedBox(height: 12), Text(error!, style: const TextStyle(color: Palette.red))],
+                  if (error != null) ...[const SizedBox(height: 12), Text(error!, style: TextStyle(color: context.nod.red))],
                   const SizedBox(height: 20),
                   FilledButton(
                     onPressed: busy ? null : () => _go(HttpBackend(Uri.parse(url.text.trim()), token)),
@@ -185,19 +197,23 @@ class _ShellState extends State<Shell> {
     return Scaffold(
       appBar: AppBar(
         leadingWidth: 76,
-        leading: const Padding(padding: EdgeInsets.only(left: 20), child: Center(child: NodLogo(height: 18))),
+        leading: const Padding(
+          padding: EdgeInsets.only(left: 20),
+          child: Center(child: NodLogo(height: 18)),
+        ),
         title: Text(tabMeta[tab]!.$1, style: const TextStyle(fontWeight: FontWeight.w600)),
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 8),
             child: Center(
-              child: Text(api.backend.label, style: const TextStyle(color: Palette.mute, fontSize: 12)),
+              child: Text(api.backend.label, style: TextStyle(color: context.nod.mute, fontSize: 12)),
             ),
           ),
           Chip(
             avatar: const Icon(Icons.person_outline, size: 16),
             label: Text('${api.operator?['name']} · ${api.roles.isEmpty ? '조회 전용' : api.roles.join(', ')}'),
           ),
+          const ThemeModeButton(),
           IconButton(tooltip: '로그아웃', onPressed: widget.onLogout, icon: const Icon(Icons.logout)),
           const SizedBox(width: 8),
         ],

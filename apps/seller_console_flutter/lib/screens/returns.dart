@@ -1,3 +1,4 @@
+import 'package:nod_ui/nod_ui.dart';
 import 'package:flutter/material.dart';
 
 import '../api/seller_api.dart';
@@ -35,7 +36,7 @@ class ReturnsPage extends StatelessWidget {
                   KV('주문', '${order['order_id']} · ${when(order['created_at'])}'),
                   const SizedBox(height: 10),
                   if (resp != null)
-                    Text('반품을 거절했습니다 (${resp['note']}). 운영팀이 중재 중입니다.', style: const TextStyle(color: Palette.mute))
+                    Text('반품을 거절했습니다 (${resp['note']}). 운영팀이 중재 중입니다.', style: TextStyle(color: context.nod.mute))
                   else
                     Wrap(
                       spacing: 8,

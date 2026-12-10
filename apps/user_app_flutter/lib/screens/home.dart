@@ -66,21 +66,21 @@ class HomeTab extends StatelessWidget {
               const SizedBox(height: 16),
               if (pendingConf.isNotEmpty)
                 Card(
-                  color: Palette.fill,
+                  color: context.nod.fill,
                   shape: const RoundedRectangleBorder(),
                   child: ListTile(
                     contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 6),
-                    leading: const Icon(Icons.smart_toy_outlined, color: Palette.ink),
-                    title: const Text('비서가 사도 되는지 물어봐요', style: TextStyle(color: Palette.ink, fontWeight: FontWeight.w600)),
-                    subtitle: Text('${pendingConf.first['product_title']} · ${won(pendingConf.first['amount']['amount'] as int)}', style: const TextStyle(color: Palette.ink)),
-                    trailing: const Icon(Icons.chevron_right, color: Palette.ink),
+                    leading: Icon(Icons.smart_toy_outlined, color: context.nod.ink),
+                    title: Text('비서가 사도 되는지 물어봐요', style: TextStyle(color: context.nod.ink, fontWeight: FontWeight.w600)),
+                    subtitle: Text('${pendingConf.first['product_title']} · ${won(pendingConf.first['amount']['amount'] as int)}', style: TextStyle(color: context.nod.ink)),
+                    trailing: Icon(Icons.chevron_right, color: context.nod.ink),
                     onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ConfirmPage(confirmation: pendingConf.first))),
                   ),
                 ),
               if (working > 0)
                 Padding(
                   padding: const EdgeInsets.only(top: 8),
-                  child: Text('확인 중인 등록 $working건', textAlign: TextAlign.center, style: const TextStyle(color: Palette.mute)),
+                  child: Text('확인 중인 등록 $working건', textAlign: TextAlign.center, style: TextStyle(color: context.nod.mute)),
                 ),
               const Spacer(),
               FilledButton.icon(

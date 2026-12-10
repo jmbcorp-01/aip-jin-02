@@ -1,33 +1,43 @@
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 
 import 'tokens.dart';
 
 /// nod. 워드마크. 글꼴이 아니라 윤곽선(InterDisplay ExtraBold, OFL)으로 그려서
 /// 어느 기기에서나 똑같이 보인다. 원본: docs/brand/logo/nod-logo.svg
 class NodLogo extends StatelessWidget {
-  const NodLogo({super.key, this.height = 24, this.inverse = false, this.semanticLabel = 'nod.'});
+  const NodLogo({super.key, this.height = 24, this.inverse, this.semanticLabel = 'nod.'});
 
   /// 글자 'd'의 꼭대기부터 바닥까지 높이(px).
   final double height;
 
-  /// 어두운 바탕용(흰 글자, 밝은 레드 점).
-  final bool inverse;
+  /// 어두운 바탕용(밝은 글자, 밝은 레드 점). 비워 두면 테마의 낮·밤을 따른다.
+  /// 콘솔 사이드바처럼 낮에도 검정인 곳에서는 true.
+  final bool? inverse;
   final String semanticLabel;
 
   static const aspectRatio = 2.5736;
 
   @override
-  Widget build(BuildContext context) => Semantics(
-    label: semanticLabel,
-    image: true,
-    child: SizedBox(
-      width: height * aspectRatio,
-      height: height,
-      child: CustomPaint(
-        painter: _MarkPainter(word: _word, dot: _dot, ink: inverse ? NodColors.white : NodColors.black, accent: inverse ? NodColors.redOnDark : NodColors.red),
+  Widget build(BuildContext context) {
+    final onDark = inverse ?? (Theme.of(context).brightness == Brightness.dark);
+    final night = Theme.of(context).brightness == Brightness.dark;
+    return Semantics(
+      label: semanticLabel,
+      image: true,
+      child: SizedBox(
+        width: height * aspectRatio,
+        height: height,
+        child: CustomPaint(
+          painter: _MarkPainter(
+            word: _word,
+            dot: _dot,
+            ink: onDark ? (night ? NodColors.darkInk : NodColors.white) : NodColors.black,
+            accent: onDark ? NodColors.redOnDark : NodColors.red,
+          ),
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 /// 앱 아이콘 모양(검정 정사각형 안에 n.). 원본: docs/brand/logo/nod-app-icon.svg
@@ -40,16 +50,17 @@ class NodMark extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final h = size * 0.56 / _ar;
+    final night = Theme.of(context).brightness == Brightness.dark;
     return Container(
       width: size,
       height: size,
-      color: NodColors.black,
+      color: night ? const Color(0xFF000000) : NodColors.black,
       alignment: Alignment.center,
       child: SizedBox(
         width: h * _ar,
         height: h,
         child: CustomPaint(
-          painter: _MarkPainter(word: _word2, dot: _dot2, ink: NodColors.white, accent: NodColors.redOnDark),
+          painter: _MarkPainter(word: _word2, dot: _dot2, ink: night ? NodColors.darkInk : NodColors.white, accent: NodColors.redOnDark),
         ),
       ),
     );

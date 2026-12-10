@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:aip_seller_console/api/seller_api.dart';
 import 'package:aip_seller_console/main.dart';
+import 'package:aip_seller_console/ui/kit.dart' show themeMode;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -112,5 +113,18 @@ void main() {
       t.widget<FilledButton>(find.ancestor(of: find.text('송장 등록'), matching: find.byWidgetPredicate((w) => w is FilledButton))).onPressed,
       isNull,
     );
+  });
+  testWidgets('화면 모드 버튼: 기기 설정 → 낮 → 밤, 밤에도 화면이 그려진다', (t) async {
+    addTearDown(() => themeMode.value = ThemeMode.system);
+    await pumpConsole(t, await previewApi());
+    Brightness now() => Theme.of(t.element(find.byType(AppBar).first)).brightness;
+    await t.tap(find.byTooltip('화면: 기기 설정'));
+    await t.pumpAndSettle();
+    expect(now(), Brightness.light);
+    await t.tap(find.byTooltip('화면: 낮'));
+    await t.pumpAndSettle();
+    expect(now(), Brightness.dark);
+    expect(find.byTooltip('화면: 밤'), findsOneWidget);
+    expect(t.takeException(), isNull);
   });
 }

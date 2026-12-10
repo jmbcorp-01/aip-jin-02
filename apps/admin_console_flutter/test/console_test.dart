@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:aip_admin_console/api/admin_api.dart';
 import 'package:aip_admin_console/main.dart';
+import 'package:aip_admin_console/ui/kit.dart' show themeMode;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -86,6 +87,20 @@ void main() {
   });
 
   group('화면 (샘플 데이터)', () {
+    testWidgets('화면 모드 버튼: 기기 설정 → 낮 → 밤, 밤에도 화면이 그려진다', (t) async {
+      addTearDown(() => themeMode.value = ThemeMode.system);
+      await pumpConsole(t, await previewApi());
+      Brightness now() => Theme.of(t.element(find.byType(AppBar).first)).brightness;
+      await t.tap(find.byTooltip('화면: 기기 설정'));
+      await t.pumpAndSettle();
+      expect(now(), Brightness.light);
+      await t.tap(find.byTooltip('화면: 낮'));
+      await t.pumpAndSettle();
+      expect(now(), Brightness.dark);
+      expect(find.byTooltip('화면: 밤'), findsOneWidget);
+      expect(t.takeException(), isNull);
+    });
+
     testWidgets('대시보드에 처리할 일이 보이고, 카드를 누르면 그 화면으로 간다', (t) async {
       await pumpConsole(t, await previewApi());
       expect(find.text('등록 검수 대기'), findsOneWidget);

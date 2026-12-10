@@ -1,3 +1,4 @@
+import 'package:nod_ui/nod_ui.dart';
 import 'package:flutter/material.dart';
 
 import '../api/seller_api.dart';
@@ -59,11 +60,11 @@ class _ListProductPageState extends State<ListProductPage> {
                 ],
               ),
               const SizedBox(height: 6),
-              const Text(
+              Text(
                 '데모 카탈로그: 8801111222233 비타민D(건강식품, 심사), 8802222333344 가습기, 8801234567893 수분 크림',
-                style: TextStyle(fontSize: 12, color: Palette.mute),
+                style: TextStyle(fontSize: 12, color: context.nod.mute),
               ),
-              if (error != null) ...[const SizedBox(height: 8), Text(error!, style: const TextStyle(color: Palette.red))],
+              if (error != null) ...[const SizedBox(height: 8), Text(error!, style: TextStyle(color: context.nod.red))],
             ],
           ),
         ),
@@ -147,7 +148,7 @@ class _OfferFormState extends State<OfferForm> {
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(12),
-                decoration: const BoxDecoration(color: Palette.fill),
+                decoration: BoxDecoration(color: context.nod.fill),
                 child: Text(
                   '이 상품을 실제로 가진 사람 ${d['verified_owners']}명'
                   '${ratio == null ? '' : ', 다시 살 의향 ${(ratio * 100).round()}%'}. '
@@ -159,7 +160,7 @@ class _OfferFormState extends State<OfferForm> {
                 ),
               ),
               const SizedBox(height: 6),
-              const Text('상품 정보는 산 사람들의 등록으로 만들어집니다. 틀린 값은 운영팀에 알려 주세요.', style: TextStyle(fontSize: 12, color: Palette.mute)),
+              Text('상품 정보는 산 사람들의 등록으로 만들어집니다. 틀린 값은 운영팀에 알려 주세요.', style: TextStyle(fontSize: 12, color: context.nod.mute)),
             ],
           ),
         ),
@@ -176,9 +177,9 @@ class _OfferFormState extends State<OfferForm> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     if (l['review_required'] == true && mine == null)
-                      const Padding(
+                      Padding(
                         padding: EdgeInsets.only(bottom: 10),
-                        child: Text('이 카테고리는 운영팀 심사 뒤 판매가 시작됩니다 (판매업 신고증 등).', style: TextStyle(color: Palette.red)),
+                        child: Text('이 카테고리는 운영팀 심사 뒤 판매가 시작됩니다 (판매업 신고증 등).', style: TextStyle(color: context.nod.red)),
                       ),
                     Wrap(
                       spacing: 12,
@@ -193,7 +194,7 @@ class _OfferFormState extends State<OfferForm> {
                     ),
                     const SizedBox(height: 16),
                     FilledButton(onPressed: widget.api.suspended ? null : _submit, child: Text(mine == null ? '이 조건으로 판매하기' : '바꾸기')),
-                    if (result != null) ...[const SizedBox(height: 10), Text(result!, style: const TextStyle(color: Palette.ink))],
+                    if (result != null) ...[const SizedBox(height: 10), Text(result!, style: TextStyle(color: context.nod.ink))],
                   ],
                 ),
         ),

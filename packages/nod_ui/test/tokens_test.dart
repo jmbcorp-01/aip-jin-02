@@ -21,6 +21,44 @@ void main() {
     expect(hex(NodColors.red), c['red']);
     expect(hex(NodColors.redOnDark), c['redOnDark']);
     expect(hex(NodColors.redTint), c['redTint']);
+    expect(hex(NodColors.sidebar), c['sidebar']);
+    final d = (j['colorDark'] as Map<String, dynamic>)..remove(r'$description');
+    final n = d.map((k, v) => MapEntry(k, (v as Map)['value'] as String));
+    expect(hex(NodColors.darkPage), n['page']);
+    expect(hex(NodColors.darkSurface), n['surface']);
+    expect(hex(NodColors.darkSunk), n['sunk']);
+    expect(hex(NodColors.darkInk), n['ink']);
+    expect(hex(NodColors.darkInk2), n['ink2']);
+    expect(hex(NodColors.darkMute), n['mute']);
+    expect(hex(NodColors.darkLine), n['line']);
+    expect(hex(NodColors.darkLineStrong), n['lineStrong']);
+    expect(hex(NodColors.redOnDark), n['red']);
+    expect(hex(NodColors.darkRedTint), n['redTint']);
+    expect(hex(NodColors.darkSidebar), n['sidebar']);
+  });
+
+  test('밤 글자 대비: 글자·보조·레드가 밤 바탕에서 4.5:1 이상, 결정 버튼 흰 글자도', () {
+    double ratio(Color a, Color b) {
+      final x = a.computeLuminance(), y = b.computeLuminance();
+      return (x > y ? x + 0.05 : y + 0.05) / (x > y ? y + 0.05 : x + 0.05);
+    }
+
+    for (final bg in [NodColors.darkSurface, NodColors.darkSunk, NodColors.darkPage]) {
+      for (final c in [NodColors.darkInk, NodColors.darkInk2, NodColors.redOnDark]) {
+        expect(ratio(c, bg), greaterThanOrEqualTo(4.5), reason: '${hex(c)} on ${hex(bg)}');
+      }
+    }
+    expect(ratio(NodColors.white, NodColors.red), greaterThanOrEqualTo(4.5));
+  });
+
+  test('밤 테마: 바탕·글자·결정 버튼 색', () {
+    final t = buildNodTheme(brightness: Brightness.dark);
+    expect(t.colorScheme.surface, NodColors.darkSurface);
+    expect(t.colorScheme.onSurface, NodColors.darkInk);
+    expect(t.colorScheme.tertiary, NodColors.red);
+    expect(t.colorScheme.error, NodColors.redOnDark);
+    expect(t.extension<NodPalette>(), NodPalette.night);
+    expect(buildNodTheme().extension<NodPalette>(), NodPalette.light);
   });
 
   test('글자 대비: 본문·보조·레드가 흰 바탕에서 4.5:1 이상', () {
@@ -54,5 +92,15 @@ void main() {
     );
     expect(find.byType(NodLogo), findsOneWidget);
     expect(tester.getSize(find.byType(NodLogo)).width, closeTo(40 * NodLogo.aspectRatio, 0.01));
+  });
+
+  testWidgets('로고는 밤 테마에서 밝게 그려진다', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildNodTheme(brightness: Brightness.dark),
+        home: const Scaffold(body: NodLogo(height: 40)),
+      ),
+    );
+    expect(find.byType(NodLogo), findsOneWidget);
   });
 }

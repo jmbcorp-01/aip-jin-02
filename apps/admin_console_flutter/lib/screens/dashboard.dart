@@ -1,3 +1,4 @@
+import 'package:nod_ui/nod_ui.dart';
 import 'package:flutter/material.dart';
 
 import '../api/admin_api.dart';
@@ -45,18 +46,18 @@ class DashboardPage extends StatelessWidget {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(t.$1, style: const TextStyle(color: Palette.mute)),
+                              Text(t.$1, style: TextStyle(color: context.nod.mute)),
                               const SizedBox(height: 6),
                               Text(
                                 '${t.$2}',
                                 style: TextStyle(
                                   fontSize: 34,
                                   fontWeight: FontWeight.w600,
-                                  color: (t.$2 as int) > 0 ? Palette.ink : Palette.mute,
+                                  color: (t.$2 as int) > 0 ? context.nod.ink : context.nod.mute,
                                 ),
                               ),
                               const SizedBox(height: 4),
-                              Text(t.$4, style: const TextStyle(fontSize: 12, color: Palette.mute)),
+                              Text(t.$4, style: TextStyle(fontSize: 12, color: context.nod.mute)),
                             ],
                           ),
                         ),

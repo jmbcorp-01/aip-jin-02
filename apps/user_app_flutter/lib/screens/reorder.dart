@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:nod_ui/nod_ui.dart';
 
 import '../api/aip_api.dart';
 import '../main.dart';
@@ -18,7 +19,7 @@ class ReorderTab extends StatelessWidget {
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text('재구매 목록', style: Theme.of(context).textTheme.headlineMedium),
         const SizedBox(height: 6),
-        const Text('비서가 이 목록을 보고 떨어질 때쯤 챙겨요.', style: TextStyle(color: Palette.mute)),
+        Text('비서가 이 목록을 보고 떨어질 때쯤 챙겨요.', style: TextStyle(color: context.nod.mute)),
         const SizedBox(height: 12),
         Expanded(
           child: Loaded(
@@ -27,7 +28,7 @@ class ReorderTab extends StatelessWidget {
               final items = (d['items'] as List).cast<Json>();
               if (items.isEmpty) {
                 return Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  const Text('아직 등록한 제품이 없어요.', style: TextStyle(color: Palette.mute)),
+                  Text('아직 등록한 제품이 없어요.', style: TextStyle(color: context.nod.mute)),
                   const SizedBox(height: 16),
                   FilledButton(onPressed: () => startRegistration(context), child: const Text('첫 제품 등록하기')),
                 ]);
@@ -44,7 +45,7 @@ class ReorderTab extends StatelessWidget {
                     subtitle: Text(cycle == null ? '주기 없음' : '${_cycleText(cycle)}마다 · ${it['due_at']}쯤'),
                     trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                       if (it['auto_order'] == true)
-                        const Chip(label: Text('비서가 주문'), backgroundColor: Palette.fill, labelStyle: TextStyle(color: Palette.ink)),
+                        Chip(label: Text('비서가 주문'), backgroundColor: context.nod.fill, labelStyle: TextStyle(color: context.nod.ink)),
                       const Icon(Icons.chevron_right),
                     ]),
                     onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ReorderDetailPage(productId: it['product_id'] as String))),
