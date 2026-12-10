@@ -13,14 +13,14 @@
 - `compose.yaml`: `api`(파이썬 게이트웨이, 같은 프로세스에 `/mcp`) + `caddy`(Let's Encrypt 인증서 자동, 웹 정적 파일).
 - `lightsail-user-data.sh`: 첫 부팅 때 Docker 설치, `/opt/noddot` 준비, 스왑 2GB.
 - `.github/workflows/deploy.yml`: `main`에 병합되면 웹 3개를 빌드하고 서버에 rsync 후 `docker compose up -d --build`.
+  AWS 권한은 GitHub OIDC 임시 역할(`noddot-github-deploy`), SSH는 Lightsail 임시 키, 토큰은 Secrets Manager(`noddot/alpha/app-tokens`). 저장해 둔 키가 없습니다.
+- `bootstrap-aws.sh`: 처음 한 번, PC의 AWS SSO 로그인으로 역할·토큰 비밀·서버·고정 IP를 만듭니다.
+- `domain-aws.sh`: noddot.app 가격 확인(`check`), 구매(`register`), DNS 연결(`dns`).
 
-## 저장소 설정
+## 토큰
 
-- 변수: `DEPLOY_HOST`(서버 고정 IP), `DEPLOY_DOMAIN`(`noddot.app`)
-- 비밀: `DEPLOY_SSH_KEY`(서버 접속용 개인 키), `AIP_OPERATORS_JSON`, `AIP_SELLER_KEYS_JSON`
-
-`AIP_OPERATORS_JSON`·`AIP_SELLER_KEYS_JSON`이 있으면 데모 고정 토큰(`demo-op-alice` 등)은 서버에서 쓸 수 없습니다.
-형식은 `demo/mcp-server/aip_demo/seed.py`의 `OPERATORS`, `SELLER_KEYS`와 같습니다.
+운영자·판매자 토큰이 있으면 데모 고정 토큰(`demo-op-alice` 등)은 서버에서 쓸 수 없습니다.
+값은 AWS 콘솔 Secrets Manager `noddot/alpha/app-tokens`에서 봅니다. 형식은 `demo/mcp-server/aip_demo/seed.py`의 `OPERATORS`, `SELLER_KEYS`와 같습니다.
 
 ## DNS
 
