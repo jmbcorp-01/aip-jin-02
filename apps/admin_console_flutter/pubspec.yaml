@@ -9,6 +9,8 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  nod_ui:
+    path: ../../packages/nod_ui
   http: ^1.2.2
 
 dev_dependencies:

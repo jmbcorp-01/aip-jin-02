@@ -1,61 +1,20 @@
 import 'package:flutter/material.dart';
 
+import 'package:nod_ui/nod_ui.dart';
+
 import '../api/aip_api.dart';
 import '../main.dart';
 
-/// 앱 전체 색: 해바라기 노랑 + 검정. 버튼은 크게, 한 화면에 주 버튼 하나.
+/// 색은 nod. 디자인 시스템(packages/nod_ui)에서 온다. 여기서는 화면에서 쓰는 이름만 붙인다.
 class Palette {
-  static const sun = Color(0xFFFFD23F);
-  static const sunPale = Color(0xFFFFF4C2);
-  static const ink = Color(0xFF141414);
-  static const coral = Color(0xFFFF5A36);
-  static const mute = Color(0xFF6B675E);
+  static const ink = NodColors.black;
+  static const mute = NodColors.gray600;
+  static const fill = NodColors.gray100; // 강조 바탕
+  static const line = NodColors.gray200;
+  static const red = NodColors.red; // 결정·오류에만
 }
 
-ThemeData buildTheme(Brightness b) {
-  final dark = b == Brightness.dark;
-  final scheme = ColorScheme.fromSeed(seedColor: Palette.sun, brightness: b).copyWith(
-    primary: dark ? Palette.sun : Palette.ink,
-    onPrimary: dark ? Palette.ink : Colors.white,
-    secondary: Palette.sun,
-    onSecondary: Palette.ink,
-    error: Palette.coral,
-    surface: dark ? const Color(0xFF151515) : Colors.white,
-  );
-  return ThemeData(
-    useMaterial3: true,
-    colorScheme: scheme,
-    scaffoldBackgroundColor: scheme.surface,
-    appBarTheme: AppBarTheme(backgroundColor: scheme.surface, elevation: 0, scrolledUnderElevation: 0, centerTitle: false),
-    textTheme: const TextTheme(
-      headlineMedium: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, height: 1.25),
-      titleMedium: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
-      bodyLarge: TextStyle(fontSize: 17, height: 1.5),
-      bodyMedium: TextStyle(fontSize: 15, height: 1.5),
-    ),
-    filledButtonTheme: FilledButtonThemeData(
-      style: FilledButton.styleFrom(
-        minimumSize: const Size.fromHeight(58),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        textStyle: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
-      ),
-    ),
-    outlinedButtonTheme: OutlinedButtonThemeData(
-      style: OutlinedButton.styleFrom(
-        minimumSize: const Size.fromHeight(58),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        textStyle: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
-      ),
-    ),
-    textButtonTheme: TextButtonThemeData(
-      style: TextButton.styleFrom(minimumSize: const Size.fromHeight(48), textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
-    ),
-    inputDecorationTheme: InputDecorationTheme(
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
-    ),
-  );
-}
+ThemeData buildTheme(Brightness b) => buildNodTheme(density: NodDensity.app, brightness: b);
 
 /// 단계 화면 틀: 큰 제목 한 줄, 짧은 설명, 가운데 내용, 아래 주 버튼 하나.
 class StepPage extends StatelessWidget {
@@ -70,6 +29,7 @@ class StepPage extends StatelessWidget {
     this.secondaryLabel,
     this.onSecondary,
     this.showBack = true,
+    this.decision = false,
   });
 
   final String title;
@@ -81,6 +41,9 @@ class StepPage extends StatelessWidget {
   final String? secondaryLabel;
   final VoidCallback? onSecondary;
   final bool showBack;
+
+  /// 결제·승인처럼 되돌리기 어려운 결정이면 주 버튼을 레드로.
+  final bool decision;
 
   @override
   Widget build(BuildContext context) {
@@ -106,7 +69,7 @@ class StepPage extends StatelessWidget {
               ],
               const SizedBox(height: 24),
               Expanded(child: child ?? const SizedBox()),
-              if (primaryLabel != null) FilledButton(onPressed: onPrimary, child: Text(primaryLabel!)),
+              if (primaryLabel != null) FilledButton(style: decision ? nodDecisionButtonStyle(context) : null, onPressed: onPrimary, child: Text(primaryLabel!)),
               if (secondaryLabel != null) ...[
                 const SizedBox(height: 6),
                 TextButton(onPressed: onSecondary, child: Text(secondaryLabel!)),
@@ -119,7 +82,7 @@ class StepPage extends StatelessWidget {
   }
 }
 
-/// 노란 쿠폰 모양 금액 카드
+/// 금액 카드: 큰 숫자 하나. 색 대신 숫자로 말한다.
 class Coupon extends StatelessWidget {
   const Coupon({super.key, required this.label, required this.amount, this.note});
   final String label;
@@ -128,22 +91,23 @@ class Coupon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ink = Theme.of(context).colorScheme.onSurface;
     return Container(
-      padding: const EdgeInsets.all(22),
-      decoration: BoxDecoration(color: Palette.sun, borderRadius: BorderRadius.circular(22)),
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(border: Border.all(color: ink, width: 1.5)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: const TextStyle(color: Palette.ink, fontSize: 15)),
+          Text(label, style: const TextStyle(color: Palette.mute, fontSize: 14)),
           const SizedBox(height: 4),
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
-            child: Text(amount, style: const TextStyle(color: Palette.ink, fontSize: 46, fontWeight: FontWeight.w900, height: 1.1)),
+            child: Text(amount, style: TextStyle(color: ink, fontSize: 44, fontWeight: NodType.strong, height: 1.1, fontFeatures: NodType.tabular)),
           ),
           if (note != null) ...[
             const SizedBox(height: 6),
-            Text(note!, style: const TextStyle(color: Palette.ink, fontSize: 14)),
+            Text(note!, style: const TextStyle(color: Palette.mute, fontSize: 14)),
           ],
         ],
       ),
@@ -163,7 +127,13 @@ class BigMessage extends StatelessWidget {
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        CircleAvatar(radius: 46, backgroundColor: color, child: Icon(icon, size: 48, color: Palette.ink)),
+        Container(
+          width: 88,
+          height: 88,
+          color: color,
+          alignment: Alignment.center,
+          child: Icon(icon, size: 44, color: color == Palette.ink ? Colors.white : Palette.ink),
+        ),
         const SizedBox(height: 22),
         for (final l in lines)
           Padding(
@@ -178,8 +148,7 @@ class BigMessage extends StatelessWidget {
 void showError(BuildContext context, Object e) {
   ScaffoldMessenger.of(context).showSnackBar(SnackBar(
     content: Text(e is RpcError ? e.message : '$e'),
-    backgroundColor: Palette.coral,
-    behavior: SnackBarBehavior.floating,
+    backgroundColor: Palette.red,
   ));
 }
 

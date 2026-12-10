@@ -77,10 +77,10 @@ class RewardsPage extends StatelessWidget {
             for (final e in entries)
               ListTile(
                 contentPadding: EdgeInsets.zero,
-                leading: Icon(e['status'] == 'granted' ? Icons.check_circle : Icons.schedule, color: e['status'] == 'granted' ? Colors.green : Palette.mute),
-                title: Text(titles[e['product_id']] ?? '상품', style: const TextStyle(fontWeight: FontWeight.w700)),
+                leading: Icon(e['status'] == 'granted' ? Icons.check_circle : Icons.schedule, color: e['status'] == 'granted' ? Palette.ink : Palette.mute),
+                title: Text(titles[e['product_id']] ?? '상품', style: const TextStyle(fontWeight: FontWeight.w600)),
                 subtitle: Text('${_type[e['type']]} · ${_status[e['status']]}${e['status'] == 'pending' ? ' · ${(e['available_at'] as String).substring(0, 10)}' : ''}'),
-                trailing: Text(won(e['amount']['amount'] as int), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                trailing: Text(won(e['amount']['amount'] as int), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
               ),
           ]);
         },
@@ -122,7 +122,7 @@ class DemoPage extends StatelessWidget {
         builder: (context, _) => ListView(padding: const EdgeInsets.all(24), children: [
           Text(gateway.modeLabel, style: const TextStyle(color: Palette.mute)),
           const SizedBox(height: 16),
-          const Text('다른 사람 동작', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+          const Text('다른 사람 동작', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
           const SizedBox(height: 8),
           Wrap(spacing: 8, runSpacing: 8, children: [
             btn('운영 검수 승인', gateway.demoReview),
@@ -133,7 +133,7 @@ class DemoPage extends StatelessWidget {
           ]),
           if (mock != null) ...[
             const SizedBox(height: 24),
-            const Text('정책 설정값', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+            const Text('정책 설정값', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
             const SizedBox(height: 8),
             for (final (path, label) in _fields)
               Padding(
@@ -152,7 +152,7 @@ class DemoPage extends StatelessWidget {
             TextButton(onPressed: mock.reset, child: const Text('처음부터 다시')),
           ],
           const SizedBox(height: 16),
-          const Text('API 호출 기록 (쓰기)', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+          const Text('API 호출 기록 (쓰기)', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
           for (final c in gateway.callLog.take(20)) Text(c, style: const TextStyle(fontFamily: 'monospace', fontSize: 13)),
         ]),
       ),

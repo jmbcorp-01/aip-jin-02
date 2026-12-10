@@ -44,7 +44,7 @@ class _CaseCard extends StatelessWidget {
     ];
     return Section(
       title: '사건 ${c['case_id']}${c['device_id'] == null ? '' : ' · 기기 ${c['device_id']}'}',
-      trailing: Text('대기 리워드 ${won(c['pending_reward'])}', style: const TextStyle(fontWeight: FontWeight.w700)),
+      trailing: Text('대기 리워드 ${won(c['pending_reward'])}', style: const TextStyle(fontWeight: FontWeight.w600)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -73,7 +73,7 @@ class _CaseCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
-          const Text('등록', style: TextStyle(fontWeight: FontWeight.w700)),
+          const Text('등록', style: TextStyle(fontWeight: FontWeight.w600)),
           for (final r in regs)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 2),
@@ -91,7 +91,7 @@ class _CaseCard extends StatelessWidget {
               ),
             ),
           const SizedBox(height: 12),
-          const Text('리워드', style: TextStyle(fontWeight: FontWeight.w700)),
+          const Text('리워드', style: TextStyle(fontWeight: FontWeight.w600)),
           if (rewards.isEmpty) const Text('없음', style: TextStyle(color: Palette.mute)),
           for (final e in rewards)
             Text(

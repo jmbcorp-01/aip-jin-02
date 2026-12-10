@@ -51,7 +51,7 @@ class PhotoStep extends StatelessWidget {
       showDragHandle: true,
       builder: (c) => SafeArea(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          const Padding(padding: EdgeInsets.only(bottom: 8), child: Text('샘플 사진 고르기', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700))),
+          const Padding(padding: EdgeInsets.only(bottom: 8), child: Text('샘플 사진 고르기', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600))),
           for (final s in samples)
             ListTile(
               leading: const Icon(Icons.image_outlined),
@@ -92,10 +92,10 @@ class _BigTarget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return InkWell(
-      borderRadius: BorderRadius.circular(24),
+      borderRadius: BorderRadius.circular(4),
       onTap: onTap,
       child: Ink(
-        decoration: BoxDecoration(color: Palette.sunPale, borderRadius: BorderRadius.circular(24)),
+        decoration: BoxDecoration(color: Palette.fill, borderRadius: BorderRadius.circular(4)),
         child: Center(child: Icon(icon, size: 96, color: Palette.ink)),
       ),
     );
@@ -132,16 +132,16 @@ class _Thumb extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ClipRRect(
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: BorderRadius.circular(4),
       child: SizedBox(
         width: 180,
         height: 180,
         child: shot.bytes != null
             ? Image.memory(shot.bytes!, fit: BoxFit.cover)
             : Container(
-                color: Palette.sunPale,
+                color: Palette.fill,
                 alignment: Alignment.center,
-                child: Text(shot.sample?.name ?? '', style: const TextStyle(color: Palette.ink, fontSize: 18, fontWeight: FontWeight.w700)),
+                child: Text(shot.sample?.name ?? '', style: const TextStyle(color: Palette.ink, fontSize: 18, fontWeight: FontWeight.w600)),
               ),
       ),
     );
@@ -243,7 +243,7 @@ class _ResultPageState extends State<ResultPage> {
         title: e.reason == 'ALREADY_REGISTERED' ? '이미 등록한 제품이에요' : '지금은 등록할 수 없어요',
         primaryLabel: '확인',
         onPrimary: _home,
-        child: BigMessage(icon: Icons.info_outline, color: Palette.sunPale, lines: [e.message]),
+        child: BigMessage(icon: Icons.info_outline, color: Palette.fill, lines: [e.message]),
       );
     }
     final r = reg!;
@@ -272,7 +272,7 @@ class _ResultPageState extends State<ResultPage> {
           onPrimary: _home,
           secondaryLabel: '하나 더 등록',
           onSecondary: _again,
-          child: const BigMessage(icon: Icons.check, color: Palette.sun, lines: ['다른 분이 먼저 등록한 제품이라 리워드는 없어요.', '내 재구매 목록에는 들어갔어요.']),
+          child: const BigMessage(icon: Icons.check, color: Palette.ink, lines: ['다른 분이 먼저 등록한 제품이라 리워드는 없어요.', '내 재구매 목록에는 들어갔어요.']),
         );
       case 'pending_review':
         return StepPage(
@@ -281,7 +281,7 @@ class _ResultPageState extends State<ResultPage> {
           subtitle: title,
           primaryLabel: '확인',
           onPrimary: _home,
-          child: BigMessage(icon: Icons.hourglass_top, color: Palette.sunPale, lines: ['어떤 제품인지 한 번 더 보고 있어요.', '처음 등록한 제품이면 승인될 때 ${won(first)}이 적립돼요.']),
+          child: BigMessage(icon: Icons.hourglass_top, color: Palette.fill, lines: ['어떤 제품인지 한 번 더 보고 있어요.', '처음 등록한 제품이면 승인될 때 ${won(first)}이 적립돼요.']),
         );
       case 'needs_photo':
         return StepPage(
@@ -304,7 +304,7 @@ class _ResultPageState extends State<ResultPage> {
           onSecondary: _home,
           child: BigMessage(
             icon: Icons.close,
-            color: Palette.coral,
+            color: Palette.red,
             lines: [r['rejection_reason'] == 'duplicate_photo' ? '이미 등록에 쓰인 사진이에요. 직접 찍은 새 사진으로 해 주세요.' : '제품 사진이 맞는지 확인해 주세요.'],
           ),
         );
@@ -376,13 +376,16 @@ class _RewardSteps extends StatelessWidget {
         for (final (i, row) in rows.indexed)
           ListTile(
             contentPadding: EdgeInsets.zero,
-            leading: CircleAvatar(
-              backgroundColor: i == 0 ? Palette.sun : Palette.sunPale,
-              child: Text('${i + 1}', style: const TextStyle(color: Palette.ink, fontWeight: FontWeight.w800)),
+            leading: Container(
+              width: 36,
+              height: 36,
+              alignment: Alignment.center,
+              color: i == 0 ? Palette.ink : Palette.fill,
+              child: Text('${i + 1}', style: TextStyle(color: i == 0 ? Colors.white : Palette.ink, fontWeight: FontWeight.w600)),
             ),
-            title: Text(row.$2, style: const TextStyle(fontWeight: FontWeight.w700)),
+            title: Text(row.$2, style: const TextStyle(fontWeight: FontWeight.w600)),
             subtitle: Text(row.$3),
-            trailing: Text(won(gateway.rewardAmount(row.$1)), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+            trailing: Text(won(gateway.rewardAmount(row.$1)), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
           ),
       ],
     );

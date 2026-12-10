@@ -22,14 +22,14 @@ class SettlementPage extends StatelessWidget {
           children: [
             Section(
               title: '정산 받은 금액',
-              child: Text(won(d['total_payout']), style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w800)),
+              child: Text(won(d['total_payout']), style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w600)),
             ),
             const SizedBox(height: 12),
             if (items.isEmpty) const EmptyState('아직 정산된 주문이 없습니다.'),
             for (final i in items) ...[
               Section(
                 title: '${i['product_title']}',
-                trailing: Text(won(i['payout']), style: const TextStyle(fontWeight: FontWeight.w700)),
+                trailing: Text(won(i['payout']), style: const TextStyle(fontWeight: FontWeight.w600)),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [

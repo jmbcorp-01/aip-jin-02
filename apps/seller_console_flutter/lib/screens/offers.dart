@@ -57,7 +57,7 @@ class OffersPage extends StatelessWidget {
             for (final o in offers) ...[_offerCard(context, o), const SizedBox(height: 12)],
             if (claims.isNotEmpty) ...[
               const SizedBox(height: 8),
-              const Text('심사 신청', style: TextStyle(fontWeight: FontWeight.w700)),
+              const Text('심사 신청', style: TextStyle(fontWeight: FontWeight.w600)),
               const SizedBox(height: 8),
               for (final c in claims)
                 Card(

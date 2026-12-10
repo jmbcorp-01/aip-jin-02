@@ -38,7 +38,7 @@ class DashboardPage extends StatelessWidget {
                     width: 260,
                     child: Card(
                       child: InkWell(
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.zero,
                         onTap: () => open(t.$3),
                         child: Padding(
                           padding: const EdgeInsets.all(18),
@@ -51,7 +51,7 @@ class DashboardPage extends StatelessWidget {
                                 '${t.$2}',
                                 style: TextStyle(
                                   fontSize: 34,
-                                  fontWeight: FontWeight.w800,
+                                  fontWeight: FontWeight.w600,
                                   color: (t.$2 as int) > 0 ? Palette.ink : Palette.mute,
                                 ),
                               ),

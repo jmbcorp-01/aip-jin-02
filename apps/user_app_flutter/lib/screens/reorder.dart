@@ -40,11 +40,11 @@ class ReorderTab extends StatelessWidget {
                   final cycle = it['cycle_days'] as int?;
                   return ListTile(
                     contentPadding: const EdgeInsets.symmetric(vertical: 6),
-                    title: Text(it['title'] as String, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 17)),
+                    title: Text(it['title'] as String, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 17)),
                     subtitle: Text(cycle == null ? '주기 없음' : '${_cycleText(cycle)}마다 · ${it['due_at']}쯤'),
                     trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                       if (it['auto_order'] == true)
-                        const Chip(label: Text('비서가 주문'), backgroundColor: Palette.sunPale, labelStyle: TextStyle(color: Palette.ink)),
+                        const Chip(label: Text('비서가 주문'), backgroundColor: Palette.fill, labelStyle: TextStyle(color: Palette.ink)),
                       const Icon(Icons.chevron_right),
                     ]),
                     onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => ReorderDetailPage(productId: it['product_id'] as String))),
@@ -80,7 +80,7 @@ class ReorderDetailPage extends StatelessWidget {
           return ListView(padding: const EdgeInsets.fromLTRB(24, 8, 24, 24), children: [
             Text(it['title'] as String, style: Theme.of(context).textTheme.headlineMedium),
             const SizedBox(height: 24),
-            const Text('얼마마다 다시 사나요?', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+            const Text('얼마마다 다시 사나요?', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
             const SizedBox(height: 12),
             Wrap(spacing: 8, runSpacing: 8, children: [
               for (final e in _cycles.entries)
@@ -89,7 +89,7 @@ class ReorderDetailPage extends StatelessWidget {
             const SizedBox(height: 24),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
-              title: const Text('떨어지면 비서가 주문', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+              title: const Text('떨어지면 비서가 주문', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
               subtitle: Text(cycle == null ? '주기를 먼저 정해 주세요' : '정해 둔 결제 한도 안에서만 사요'),
               value: it['auto_order'] == true,
               onChanged: cycle == null ? null : (v) => change(auto: v),

@@ -1,0 +1,16 @@
+name: nod_ui
+description: nod. 디자인 시스템 (색·글자·모서리·로고·공통 테마). 사용자 앱과 두 콘솔이 같이 쓴다.
+publish_to: none
+version: 0.1.0
+
+environment:
+  sdk: ">=3.8.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0

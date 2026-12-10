@@ -77,7 +77,7 @@ class _VersionCard extends StatelessWidget {
             const SizedBox(height: 8),
             Text(
               changes.isEmpty ? '지금 적용 중인 정책과 같습니다.' : '지금 적용 중인 정책과 다른 점 ${changes.length}개',
-              style: const TextStyle(fontWeight: FontWeight.w700),
+              style: const TextStyle(fontWeight: FontWeight.w600),
             ),
             for (final c in changes)
               Text(

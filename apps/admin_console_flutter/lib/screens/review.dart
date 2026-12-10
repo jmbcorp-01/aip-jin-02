@@ -37,7 +37,7 @@ class _ReviewPageState extends State<ReviewPage> {
                   const SizedBox(height: 8),
                   for (final i in items)
                     Card(
-                      color: i == cur ? Palette.sunPale : null,
+                      color: i == cur ? Palette.fill : null,
                       child: ListTile(
                         onTap: () => setState(() => selected = i['registration_id'] as String),
                         title: Text((i['extracted'] as Json?)?['title'] as String? ?? '이름 없음 · ${i['gtin'] ?? ''}'),
@@ -129,7 +129,7 @@ class _ReviewDetailState extends State<ReviewDetail> {
                         width: 120,
                         height: 90,
                         alignment: Alignment.center,
-                        decoration: BoxDecoration(color: const Color(0xFFF1EEE4), borderRadius: BorderRadius.circular(8)),
+                        decoration: const BoxDecoration(color: Palette.fill),
                         child: Text(
                           '${img['kind']}\n${img['upload_ref']}',
                           textAlign: TextAlign.center,

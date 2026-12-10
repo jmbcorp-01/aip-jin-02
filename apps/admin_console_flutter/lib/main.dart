@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:nod_ui/nod_ui.dart';
 import 'package:flutter/services.dart';
 
 import 'api/admin_api.dart';
@@ -42,7 +43,7 @@ class _AdminConsoleAppState extends State<AdminConsoleApp> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: '관제 콘솔',
+      title: 'nod. 관제 콘솔',
       debugShowCheckedModeBanner: false,
       theme: buildTheme(),
       home: api == null || api!.operator == null
@@ -104,7 +105,8 @@ class _LoginPageState extends State<LoginPage> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Text('관제 콘솔', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
+                  const Row(crossAxisAlignment: CrossAxisAlignment.end, children: [NodLogo(height: 28), SizedBox(width: 10), Text('관제 콘솔', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600, height: 1.0))]),
+                  const SizedBox(height: 12),
                   const SizedBox(height: 4),
                   const Text('검수, Claim 심사, 어뷰징, 분쟁, 역주문, 정책, 긴급 차단', style: TextStyle(color: Palette.mute)),
                   const SizedBox(height: 24),
@@ -120,7 +122,7 @@ class _LoginPageState extends State<LoginPage> {
                     items: [for (final e in demoOperators.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],
                     onChanged: (v) => setState(() => token = v!),
                   ),
-                  if (error != null) ...[const SizedBox(height: 12), Text(error!, style: const TextStyle(color: Palette.coral))],
+                  if (error != null) ...[const SizedBox(height: 12), Text(error!, style: const TextStyle(color: Palette.red))],
                   const SizedBox(height: 20),
                   FilledButton(
                     onPressed: busy ? null : () => _go(HttpBackend(Uri.parse(url.text.trim()), token)),
@@ -182,7 +184,9 @@ class _ShellState extends State<Shell> {
     };
     return Scaffold(
       appBar: AppBar(
-        title: Text(tabMeta[tab]!.$1, style: const TextStyle(fontWeight: FontWeight.w800)),
+        leadingWidth: 76,
+        leading: const Padding(padding: EdgeInsets.only(left: 20), child: Center(child: NodLogo(height: 18))),
+        title: Text(tabMeta[tab]!.$1, style: const TextStyle(fontWeight: FontWeight.w600)),
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 8),

@@ -64,7 +64,7 @@ class _DisputeCard extends StatelessWidget {
           KV('송장', o['tracking'] == null ? '-' : '${o['tracking']['carrier']} ${o['tracking']['tracking_number']}'),
           KV('정책 버전', o['fee_policy_version']),
           const SizedBox(height: 8),
-          const Text('이력', style: TextStyle(fontWeight: FontWeight.w700)),
+          const Text('이력', style: TextStyle(fontWeight: FontWeight.w600)),
           for (final e in o['events'] as List)
             Text('${when(e['at'])}  ${e['status']}${e['note'] == null ? '' : '  ${e['note']}'}', style: const TextStyle(fontSize: 13)),
           const SizedBox(height: 16),
