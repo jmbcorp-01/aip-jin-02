@@ -18,7 +18,7 @@ from aip_demo.gateway import Clock, Gateway  # noqa: E402
 
 START = datetime(2026, 12, 9, 2, 0, tzinfo=timezone.utc)
 
-gw = Gateway(clock=Clock(START))
+gw = Gateway(clock=Clock(START), extra_products=300)  # 상품 조회 화면이 여러 페이지가 되도록 합성 상품을 더한다
 alice = Admin(gw, seed.OPERATORS["demo-op-alice"])
 bob = Admin(gw, seed.OPERATORS["demo-op-bob"])
 
@@ -38,12 +38,26 @@ pol["rules"][0]["rate_bps"] = 120
 bob.call("admin.policy.propose", {"policy": pol, "note": "모두의 AI 확산 대비 등록 리워드 상향 시험",
                                   "idempotency_key": "sample-0004"})
 
+alice.call("admin.catalog.bulk", {"action": "set_category", "category": "household/kitchen/cleaner",
+                                  "product_ids": ["prd_SYN000000003", "prd_SYN000000007"],
+                                  "reason": "주방 세제가 세탁 세제로 잘못 분류됨", "idempotency_key": "sample-0005"})
+
 out = {}
 for m in ["admin.me", "admin.dashboard", "admin.review.list", "admin.claim.list", "admin.abuse.list",
           "admin.dispute.list", "admin.policy.list", "admin.block.list", "admin.audit.list",
-          "admin.proxy.queue", "admin.proxy.stores"]:
+          "admin.proxy.queue", "admin.proxy.stores", "admin.job.list"]:
     out[m] = alice.call(m, {})
 out["admin.proxy.queue:proxy_purchased"] = alice.call("admin.proxy.queue", {"status": "proxy_purchased"})
+# 상품 조회는 앱이 샘플 행 전체를 받아 서버와 같은 규칙으로 거른다 (api/admin_api.dart sampleCatalogSearch).
+out["admin.catalog.search"] = alice.call("admin.catalog.search", {"limit": 50})
+rows, cur = [], None
+while True:
+    page = alice.call("admin.catalog.search", {"limit": 200, **({"cursor": cur} if cur else {})})
+    rows += page["items"]
+    cur = page["next_cursor"]
+    if cur is None:
+        break
+out["admin.catalog.search:all"] = {**page, "total": len(rows), "items": rows}
 for p in gw.policies:
     out["admin.policy.get:" + p["version"]] = alice.call("admin.policy.get", {"version": p["version"]})
 

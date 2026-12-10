@@ -5,6 +5,7 @@ import 'package:aip_admin_console/api/admin_api.dart';
 import 'package:aip_admin_console/main.dart';
 import 'package:aip_admin_console/ui/kit.dart' show themeMode;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -26,9 +27,11 @@ Future<void> pumpConsole(WidgetTester t, AdminApi api) async {
 }
 
 Future<void> openTab(WidgetTester t, String label) async {
-  await t.tap(find.descendant(of: find.byType(NavigationRail), matching: find.text(label)));
+  await t.tap(find.descendant(of: find.byKey(const Key('sidebar')), matching: find.text(label)));
   await t.pumpAndSettle();
 }
+
+String fmtCount(int n) => n.toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => ',');
 
 void main() {
   group('HttpBackend', () {
@@ -90,7 +93,7 @@ void main() {
     testWidgets('화면 모드 버튼: 기기 설정 → 낮 → 밤, 밤에도 화면이 그려진다', (t) async {
       addTearDown(() => themeMode.value = ThemeMode.system);
       await pumpConsole(t, await previewApi());
-      Brightness now() => Theme.of(t.element(find.byType(AppBar).first)).brightness;
+      Brightness now() => Theme.of(t.element(find.byKey(const Key('sidebar')))).brightness;
       await t.tap(find.byTooltip('화면: 기기 설정'));
       await t.pumpAndSettle();
       expect(now(), Brightness.light);
@@ -120,6 +123,70 @@ void main() {
       await t.tap(find.widgetWithText(FilledButton, '승인'));
       await t.pumpAndSettle();
       expect(find.textContaining('미리보기라 저장되지 않습니다'), findsOneWidget);
+    });
+
+    testWidgets('검수: J·K로 옮기고 A로 승인한다 (입력 칸에서는 글자로 들어간다)', (t) async {
+      final ids = [for (final i in (samples()['admin.review.list'] as Json)['items'] as List) (i as Json)['registration_id'] as String];
+      await pumpConsole(t, await previewApi());
+      await openTab(t, '등록 검수');
+      expect(find.text('J·K 이동   A 승인   R 거절'), findsOneWidget);
+      expect(find.text('등록 ${ids[0]}'), findsOneWidget);
+      await t.sendKeyEvent(LogicalKeyboardKey.keyJ);
+      await t.pumpAndSettle();
+      expect(find.text('등록 ${ids[1]}'), findsOneWidget);
+      await t.sendKeyEvent(LogicalKeyboardKey.keyK);
+      await t.pumpAndSettle();
+      expect(find.text('등록 ${ids[0]}'), findsOneWidget);
+      // 메모 칸에 쓰는 중에는 J가 이동이 아니다
+      await t.tap(find.widgetWithText(TextField, '메모 (감사 로그)'));
+      await t.pumpAndSettle();
+      await t.sendKeyEvent(LogicalKeyboardKey.keyJ);
+      await t.pumpAndSettle();
+      expect(find.text('등록 ${ids[0]}'), findsOneWidget);
+      // 목록 행을 누르면 단축키가 다시 듣는다
+      await t.tap(find.byKey(Key('review-row-${ids[0]}')));
+      await t.pumpAndSettle();
+      await t.sendKeyEvent(LogicalKeyboardKey.keyA);
+      await t.pumpAndSettle();
+      expect(find.textContaining('미리보기라 저장되지 않습니다'), findsOneWidget);
+    });
+
+    testWidgets('상품 조회: 50개씩 넘기고, 검색·보기로 좁히고, 결과 전체를 고른다', (t) async {
+      final all = (samples()['admin.catalog.search:all'] as Json)['items'] as List;
+      await pumpConsole(t, await previewApi());
+      await openTab(t, '상품 조회');
+      expect(find.text('결과 ${fmtCount(all.length)}개'), findsOneWidget);
+      expect(find.text('1–50 / ${fmtCount(all.length)}'), findsOneWidget);
+      await t.tap(find.text('다음 50개'));
+      await t.pumpAndSettle();
+      expect(find.text('51–100 / ${fmtCount(all.length)}'), findsOneWidget);
+      await t.tap(find.text('이전'));
+      await t.pumpAndSettle();
+      expect(find.text('1–50 / ${fmtCount(all.length)}'), findsOneWidget);
+
+      final first = all.first as Json;
+      await t.enterText(find.byType(TextField).first, first['gtin'] as String);
+      await t.tap(find.text('찾기'));
+      await t.pumpAndSettle();
+      expect(find.text('결과 1개'), findsOneWidget);
+      expect(find.text(first['title'] as String), findsOneWidget);
+
+      await t.enterText(find.byType(TextField).first, '');
+      await t.tap(find.text('보유 1,000+'));
+      await t.pumpAndSettle();
+      final big = all.where((r) => ((r as Json)['verified_owners'] as int) >= 1000).length;
+      expect(find.text('결과 ${fmtCount(big)}개'), findsOneWidget);
+
+      // 첫 행을 고르면 일괄 처리 막대가 뜨고, 필터에 걸린 전부를 고를 수 있다
+      await t.tap(find.byType(Checkbox).at(1));
+      await t.pumpAndSettle();
+      expect(find.text('판매 중지'), findsOneWidget);
+      await t.tap(find.text('결과 전체 ${fmtCount(big)}개 선택'));
+      await t.pumpAndSettle();
+      expect(find.textContaining('${fmtCount(big)}개 선택'), findsWidgets);
+      // 작업 기록
+      expect(find.textContaining('카테고리 변경'), findsWidgets);
+      expect(t.takeException(), isNull);
     });
 
     testWidgets('어뷰징: 한 기기 세 계정 사건과 대기 리워드', (t) async {

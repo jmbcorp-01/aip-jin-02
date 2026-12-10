@@ -8,6 +8,7 @@ import 'api/admin_api.dart';
 import 'screens/abuse.dart';
 import 'screens/audit.dart';
 import 'screens/blocks.dart';
+import 'screens/catalog.dart';
 import 'screens/claims.dart';
 import 'screens/dashboard.dart';
 import 'screens/disputes.dart';
@@ -163,10 +164,11 @@ class Shell extends StatefulWidget {
   State<Shell> createState() => _ShellState();
 }
 
-enum Area { dashboard, review, claims, abuse, disputes, proxy, policy, blocks, audit }
+enum Area { dashboard, catalog, review, claims, abuse, disputes, proxy, policy, blocks, audit }
 
 const tabMeta = {
   Area.dashboard: ('대시보드', Icons.space_dashboard_outlined),
+  Area.catalog: ('상품 조회', Icons.inventory_2_outlined),
   Area.review: ('등록 검수', Icons.fact_check_outlined),
   Area.claims: ('Claim 심사', Icons.storefront_outlined),
   Area.abuse: ('리워드 어뷰징', Icons.gpp_maybe_outlined),
@@ -177,14 +179,59 @@ const tabMeta = {
   Area.audit: ('감사 로그', Icons.history),
 };
 
+/// 사이드바 숫자: 대시보드의 처리할 일 개수.
+const areaCount = {
+  Area.review: 'review_queue',
+  Area.claims: 'claims_pending',
+  Area.abuse: 'abuse_cases',
+  Area.disputes: 'disputes_open',
+  Area.proxy: 'proxy_queue',
+  Area.policy: 'policies_pending',
+  Area.blocks: 'blocks_active',
+};
+
+/// 숫자를 레드로 보여 줄 곳(사람·돈이 걸린 일).
+const urgentAreas = {Area.abuse, Area.disputes};
+
+/// 아래쪽에 흐리게 두는 관리 메뉴.
+const adminAreas = {Area.policy, Area.blocks, Area.audit};
+
 class _ShellState extends State<Shell> {
   Area tab = Area.dashboard;
+  Json counts = {};
+  int _rev = -1;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.api.addListener(_refreshCounts);
+    _refreshCounts();
+  }
+
+  @override
+  void dispose() {
+    widget.api.removeListener(_refreshCounts);
+    super.dispose();
+  }
+
+  Future<void> _refreshCounts() async {
+    if (_rev == widget.api.revision) return;
+    _rev = widget.api.revision;
+    try {
+      final d = await widget.api.read('admin.dashboard');
+      if (mounted) setState(() => counts = d['counts'] as Json);
+    } on RpcError {
+      // 숫자는 보조 정보라 못 읽어도 화면은 쓴다.
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final api = widget.api;
+    final p = context.nod;
     final page = switch (tab) {
       Area.dashboard => DashboardPage(api: api, open: (t) => setState(() => tab = t)),
+      Area.catalog => CatalogPage(api: api),
       Area.review => ReviewPage(api: api),
       Area.claims => ClaimsPage(api: api),
       Area.abuse => AbusePage(api: api),
@@ -195,39 +242,142 @@ class _ShellState extends State<Shell> {
       Area.audit => AuditPage(api: api),
     };
     return Scaffold(
-      appBar: AppBar(
-        leadingWidth: 76,
-        leading: const Padding(
-          padding: EdgeInsets.only(left: 20),
-          child: Center(child: NodLogo(height: 18)),
-        ),
-        title: Text(tabMeta[tab]!.$1, style: const TextStyle(fontWeight: FontWeight.w600)),
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 8),
-            child: Center(
-              child: Text(api.backend.label, style: TextStyle(color: context.nod.mute, fontSize: 12)),
+      body: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Sidebar(
+            key: const Key('sidebar'),
+            current: tab,
+            counts: counts,
+            operator: '${api.operator?['name']}',
+            roles: api.roles.isEmpty ? '조회 전용' : api.roles.join(' · '),
+            onSelect: (t) => setState(() => tab = t),
+          ),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Container(
+                  height: 52,
+                  padding: const EdgeInsets.only(left: 24, right: 8),
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.surface,
+                    border: Border(bottom: BorderSide(color: p.line)),
+                  ),
+                  child: Row(
+                    children: [
+                      Text(tabMeta[tab]!.$1, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                      const Spacer(),
+                      Text(api.backend.label, style: TextStyle(color: p.mute, fontSize: 12)),
+                      const SizedBox(width: 8),
+                      const ThemeModeButton(),
+                      IconButton(tooltip: '로그아웃', onPressed: widget.onLogout, icon: const Icon(Icons.logout)),
+                    ],
+                  ),
+                ),
+                Expanded(child: page),
+              ],
             ),
           ),
-          Chip(
-            avatar: const Icon(Icons.person_outline, size: 16),
-            label: Text('${api.operator?['name']} · ${api.roles.isEmpty ? '조회 전용' : api.roles.join(', ')}'),
-          ),
-          const ThemeModeButton(),
-          IconButton(tooltip: '로그아웃', onPressed: widget.onLogout, icon: const Icon(Icons.logout)),
-          const SizedBox(width: 8),
         ],
       ),
-      body: Row(
-        children: [
-          NavigationRail(
-            selectedIndex: tab.index,
-            labelType: NavigationRailLabelType.all,
-            onDestinationSelected: (i) => setState(() => tab = Area.values[i]),
-            destinations: [for (final t in Area.values) NavigationRailDestination(icon: Icon(tabMeta[t]!.$2), label: Text(tabMeta[t]!.$1))],
+    );
+  }
+}
+
+/// 왼쪽 검정 사이드바. 낮에도 검정이라 로고는 밝은 버전, 지금 메뉴는 레드 선으로 표시.
+class Sidebar extends StatelessWidget {
+  const Sidebar({
+    super.key,
+    required this.current,
+    required this.counts,
+    required this.operator,
+    required this.roles,
+    required this.onSelect,
+  });
+  final Area current;
+  final Json counts;
+  final String operator;
+  final String roles;
+  final ValueChanged<Area> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.nod;
+    const text = Color(0xFFBDBDBD);
+    const dim = Color(0xFF7A7A7A);
+    Widget item(Area a) {
+      final on = a == current;
+      final n = counts[areaCount[a]] as int?;
+      final admin = adminAreas.contains(a);
+      return InkWell(
+        onTap: () => onSelect(a),
+        child: Container(
+          height: 38,
+          padding: const EdgeInsets.only(left: 16, right: 16),
+          decoration: BoxDecoration(
+            color: on ? const Color(0xFF1E1E1E) : null,
+            border: Border(left: BorderSide(color: on ? NodColors.redOnDark : Colors.transparent, width: 2)),
           ),
-          const VerticalDivider(width: 1),
-          Expanded(child: page),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  tabMeta[a]!.$1,
+                  style: TextStyle(
+                    color: on ? NodColors.white : (admin ? dim : text),
+                    fontSize: 13,
+                    fontWeight: on ? NodType.medium : NodType.regular,
+                  ),
+                ),
+              ),
+              if (n != null && n > 0)
+                Text(
+                  '$n',
+                  style: TextStyle(
+                    color: urgentAreas.contains(a) ? NodColors.redOnDark : (on ? NodColors.white : text),
+                    fontSize: 12,
+                    fontFeatures: NodType.tabular,
+                  ),
+                ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      width: 208,
+      decoration: BoxDecoration(
+        color: p.sidebar,
+        border: p.dark ? Border(right: BorderSide(color: p.line)) : null,
+      ),
+      padding: const EdgeInsets.symmetric(vertical: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Padding(
+            padding: EdgeInsets.fromLTRB(18, 0, 18, 18),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                NodLogo(height: 18, inverse: true),
+                SizedBox(width: 8),
+                Text('관제', style: TextStyle(color: dim, fontSize: 12, height: 1.0)),
+              ],
+            ),
+          ),
+          for (final a in Area.values.where((a) => !adminAreas.contains(a))) item(a),
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 12),
+            child: Divider(height: 1, color: Color(0xFF2A2A2A)),
+          ),
+          for (final a in Area.values.where(adminAreas.contains)) item(a),
+          const Spacer(),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 18),
+            child: Text('$operator\n$roles', style: const TextStyle(color: dim, fontSize: 12, height: 1.5)),
+          ),
         ],
       ),
     );

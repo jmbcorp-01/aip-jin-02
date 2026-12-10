@@ -273,3 +273,51 @@ SCENARIO_PROXY_ORDERS = [
      "quantity": 1, "hours_ago": 24 * 9, "purchased": {"source_id": "pxp_VITHEALTH01", "actual_cost": 19300,
                                                        "external_order_ref": "HM-20261130-1182"}},
 ]
+
+
+# ------------------------------------------------------------ 대량 데이터 시험용 합성 카탈로그
+# 관제 콘솔의 상품 조회(필터·페이지·일괄 처리)를 많은 데이터로 확인할 때만 쓴다.
+# Gateway(extra_products=N) 또는 서버 환경 변수 AIP_DEMO_EXTRA_PRODUCTS=N. 기본 0(기존 데모와 같음).
+
+_SYN_KINDS = [
+    ("beauty/skincare/cream", "수분 크림", "ml", [50, 80, 100]),
+    ("beauty/skincare/mask", "마스크팩", "매", [5, 10, 30]),
+    ("beauty/suncare", "선크림", "ml", [50, 70]),
+    ("household/bath/shampoo", "샴푸", "ml", [500, 1000]),
+    ("household/bath/bodywash", "바디워시", "ml", [500, 900]),
+    ("household/kitchen/detergent", "주방세제", "ml", [500, 1000, 1200]),
+    ("household/laundry", "섬유유연제", "L", [2, 3]),
+    ("household/paper/tissue", "물티슈", "매", [70, 100]),
+    ("health/supplement/vitamin", "비타민D", "정", [60, 90, 120]),
+    ("health/supplement/probiotics", "유산균", "포", [30, 60]),
+    ("health/supplement/omega3", "오메가3", "캡슐", [60, 90]),
+    ("household/oral/toothpaste", "치약", "g", [100, 120, 150]),
+]
+_SYN_BRANDS = ["예시 브랜드", "예시 헤어", "예시 헬스", "예시 생활", "예시 키친", "예시 랩", "예시 데일리", "예시 그린"]
+
+
+def _gtin13(body12: str) -> str:
+    s = sum(int(d) * (3 if i % 2 else 1) for i, d in enumerate(body12))
+    return body12 + str((10 - s % 10) % 10)
+
+
+def synthetic_products(n: int) -> list[dict]:
+    """결정적으로 만든 n개 상품. 판매 조건은 없다(판매자 0명)."""
+    out = []
+    for i in range(n):
+        cat, kind, unit, sizes = _SYN_KINDS[i % len(_SYN_KINDS)]
+        brand = _SYN_BRANDS[(i * 7) % len(_SYN_BRANDS)]
+        size = sizes[(i // len(_SYN_KINDS)) % len(sizes)]
+        owners = (i * 37) % 2400
+        out.append({
+            "product_id": f"prd_SYN{i:09d}",
+            "gtins": [_gtin13(f"880{5000000 + i:09d}")],
+            "title": f"{brand} {kind} {size}{unit}",
+            "brand": brand,
+            "category": {"internal": cat, "confidence": round(0.6 + (i % 40) / 100, 2)},
+            "attributes": {},
+            "demand": {"verified_owners": owners},
+            "manufacturer_verified": False,
+            "catalog_status": "approved",
+        })
+    return out

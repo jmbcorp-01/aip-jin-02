@@ -1,5 +1,6 @@
 import 'package:nod_ui/nod_ui.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../api/admin_api.dart';
 import '../ui/kit.dart';
@@ -15,51 +16,220 @@ class ReviewPage extends StatefulWidget {
 
 class _ReviewPageState extends State<ReviewPage> {
   String? selected;
+  List<Json> items = const [];
+  final focus = FocusNode(debugLabel: 'review');
+  final detailKeys = <String, GlobalKey<_ReviewDetailState>>{};
+  String? curId;
+  GlobalKey<_ReviewDetailState>? get detail => detailKeys[curId];
+
+  @override
+  void dispose() {
+    focus.dispose();
+    super.dispose();
+  }
+
+  void _move(int step) {
+    if (items.isEmpty) return;
+    final at = items.indexWhere((i) => i['registration_id'] == curId);
+    final next = ((at < 0 ? 0 : at) + step).clamp(0, items.length - 1);
+    setState(() => selected = items[next]['registration_id'] as String);
+  }
+
+  /// J/K 이동, A 승인, R 거절. 입력 칸에 글을 쓰는 중에는 단축키를 쓰지 않는다.
+  KeyEventResult _onKey(FocusNode _, KeyEvent e) {
+    if (e is! KeyDownEvent) return KeyEventResult.ignored;
+    final ctx = FocusManager.instance.primaryFocus?.context;
+    if (ctx != null && (ctx.widget is EditableText || ctx.findAncestorWidgetOfExactType<EditableText>() != null)) {
+      return KeyEventResult.ignored;
+    }
+    final k = e.logicalKey;
+    if (k == LogicalKeyboardKey.keyJ || k == LogicalKeyboardKey.arrowDown) {
+      _move(1);
+    } else if (k == LogicalKeyboardKey.keyK || k == LogicalKeyboardKey.arrowUp) {
+      _move(-1);
+    } else if (k == LogicalKeyboardKey.keyA) {
+      detail?.currentState?.decideByKey(true);
+    } else if (k == LogicalKeyboardKey.keyR) {
+      detail?.currentState?.decideByKey(false);
+    } else {
+      return KeyEventResult.ignored;
+    }
+    return KeyEventResult.handled;
+  }
 
   @override
   Widget build(BuildContext context) {
     final api = widget.api;
-    return Loaded(
-      api: api,
-      load: () => api.read('admin.review.list', {'status': 'pending_review'}),
-      builder: (context, d) {
-        final items = [for (final i in d['items'] as List) i as Json];
-        if (items.isEmpty) return const EmptyState('검수할 등록이 없습니다.');
-        final cur = items.firstWhere((i) => i['registration_id'] == selected, orElse: () => items.first);
-        return Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            SizedBox(
-              width: 340,
-              child: ListView(
-                padding: const EdgeInsets.all(16),
-                children: [
-                  Text('대기 ${items.length}건 (먼저 들어온 순)', style: TextStyle(color: context.nod.mute)),
-                  const SizedBox(height: 8),
-                  for (final i in items)
-                    Card(
-                      color: i == cur ? context.nod.fill : null,
-                      child: ListTile(
-                        onTap: () => setState(() => selected = i['registration_id'] as String),
-                        title: Text((i['extracted'] as Json?)?['title'] as String? ?? '이름 없음 · ${i['gtin'] ?? ''}'),
-                        subtitle: Text('${(i['user'] as Json)['display']} · ${when(i['created_at'])}'),
-                        trailing: i['source'] == 'seller'
-                            ? Pill.mute('판매자 요청')
-                            : (i['signals'] as List).isEmpty
-                            ? null
-                            : Pill.warn('신호 ${(i['signals'] as List).length}'),
+    return Focus(
+      focusNode: focus,
+      autofocus: true,
+      onKeyEvent: _onKey,
+      child: Loaded(
+        api: api,
+        load: () => api.read('admin.review.list', {'status': 'pending_review'}),
+        builder: (context, d) {
+          items = [for (final i in d['items'] as List) i as Json];
+          if (items.isEmpty) return const EmptyState('검수할 등록이 없습니다.');
+          final cur = items.firstWhere((i) => i['registration_id'] == selected, orElse: () => items.first);
+          curId = cur['registration_id'] as String;
+          final p = context.nod;
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(
+                width: 380,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                      child: Text('대기 ${items.length}건 (먼저 들어온 순)', style: TextStyle(color: p.mute, fontSize: 13)),
+                    ),
+                    _ReviewHeader(),
+                    Expanded(
+                      child: ListView.builder(
+                        itemCount: items.length,
+                        itemExtent: 52,
+                        itemBuilder: (context, n) {
+                          final i = items[n];
+                          return _ReviewRow(
+                            key: Key('review-row-${i['registration_id']}'),
+                            item: i,
+                            active: i == cur,
+                            onTap: () {
+                              setState(() => selected = i['registration_id'] as String);
+                              focus.requestFocus();
+                            },
+                          );
+                        },
                       ),
                     ),
+                    Container(
+                      key: const Key('review-keys'),
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                      decoration: BoxDecoration(
+                        border: Border(top: BorderSide(color: p.line)),
+                      ),
+                      child: Text('J·K 이동   A 승인   R 거절', style: TextStyle(color: p.mute, fontSize: 12)),
+                    ),
+                  ],
+                ),
+              ),
+              VerticalDivider(width: 1, color: p.line),
+              Expanded(
+                child: ReviewDetail(
+                  key: detailKeys.putIfAbsent(cur['registration_id'] as String, GlobalKey<_ReviewDetailState>.new),
+                  api: api,
+                  item: cur,
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _ReviewHeader extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final p = context.nod;
+    final st = TextStyle(color: p.mute, fontSize: 12);
+    return Container(
+      height: 30,
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      decoration: BoxDecoration(
+        color: p.fill,
+        border: Border.symmetric(horizontal: BorderSide(color: p.line)),
+      ),
+      child: Row(
+        children: [
+          Expanded(child: Text('상품 · 등록자', style: st)),
+          SizedBox(width: 72, child: Text('신호', style: st)),
+          SizedBox(
+            width: 56,
+            child: Text('대기', style: st, textAlign: TextAlign.right),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 대기 시간: 분·시간·일 단위로 짧게.
+String waited(Object? ts) {
+  final t = DateTime.tryParse('${ts ?? ''}');
+  if (t == null) return '-';
+  final m = DateTime.now().toUtc().difference(t.toUtc()).inMinutes;
+  if (m < 60) return '${m < 0 ? 0 : m}분';
+  if (m < 60 * 24) return '${m ~/ 60}시간';
+  return '${m ~/ (60 * 24)}일';
+}
+
+class _ReviewRow extends StatelessWidget {
+  const _ReviewRow({super.key, required this.item, required this.active, required this.onTap});
+  final Json item;
+  final bool active;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.nod;
+    final i = item;
+    final signals = i['signals'] as List;
+    return InkWell(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        decoration: BoxDecoration(
+          color: active ? p.fill : null,
+          border: Border(
+            left: BorderSide(color: active ? p.ink : Colors.transparent, width: 2),
+            bottom: BorderSide(color: p.line),
+          ),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    (i['extracted'] as Json?)?['title'] as String? ?? '이름 없음 · ${i['gtin'] ?? ''}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 13),
+                  ),
+                  Text(
+                    '${(i['user'] as Json)['display']} · ${i['gtin'] ?? ''}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: p.mute, fontSize: 12),
+                  ),
                 ],
               ),
             ),
-            const VerticalDivider(width: 1),
-            Expanded(
-              child: ReviewDetail(key: ValueKey(cur['registration_id']), api: api, item: cur),
+            SizedBox(
+              width: 72,
+              child: i['source'] == 'seller'
+                  ? Text('판매자', style: TextStyle(color: p.mute, fontSize: 12))
+                  : signals.isEmpty
+                  ? Text('-', style: TextStyle(color: p.faint, fontSize: 12))
+                  : Text('신호 ${signals.length}', style: TextStyle(color: p.red, fontSize: 12)),
+            ),
+            SizedBox(
+              width: 56,
+              child: Text(
+                waited(i['created_at']),
+                textAlign: TextAlign.right,
+                style: const TextStyle(fontSize: 12, fontFeatures: [FontFeature.tabularFigures()]),
+              ),
             ),
           ],
-        );
-      },
+        ),
+      ),
     );
   }
 }
@@ -80,6 +250,11 @@ class _ReviewDetailState extends State<ReviewDetail> {
   late final category = TextEditingController(text: (ex['category'] as Json?)?['internal'] as String? ?? '');
   final note = TextEditingController();
   String rejection = 'fraud_suspected';
+
+  /// 키보드 단축키에서 부른다. 권한이 없으면 아무것도 하지 않는다.
+  void decideByKey(bool approve) {
+    if (widget.api.can('reviewer')) _decide(approve);
+  }
 
   Future<void> _decide(bool approve) async {
     final api = widget.api;

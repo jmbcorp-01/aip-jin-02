@@ -155,7 +155,7 @@ class OrderState:
 
 class Gateway:
     def __init__(self, clock: Clock | None = None, agent_id: str = seed.AGENT_ID,
-                 user_id: str = seed.USER_ID, policy: dict | None = None):
+                 user_id: str = seed.USER_ID, policy: dict | None = None, extra_products: int = 0):
         self.clock = clock or Clock()
         self.agent_id = agent_id
         self.user_id = user_id
@@ -171,6 +171,10 @@ class Gateway:
             for sid, s in seed.SELLERS.items()
         }
         self.products = {p["product_id"]: copy.deepcopy(p) for p in seed.PRODUCTS}
+        # 대량 데이터 시험용 합성 상품 (기본 0)
+        self.products.update({p["product_id"]: p for p in seed.synthetic_products(extra_products)})
+        self.product_updated_at: dict[str, datetime] = {}
+        self.admin_jobs: list[dict] = []
         self.offers: dict[str, OfferState] = {}
         for o in seed.OFFERS:
             self.offers[o["offer_id"]] = OfferState(

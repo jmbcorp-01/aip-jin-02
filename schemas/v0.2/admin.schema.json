@@ -1514,6 +1514,241 @@
         }
       },
       "additionalProperties": false
+    },
+    "catalog_row": {
+      "type": "object",
+      "required": [
+        "product_id",
+        "gtin",
+        "title",
+        "brand",
+        "category",
+        "catalog_status",
+        "seller_count",
+        "best_total",
+        "verified_owners",
+        "updated_at"
+      ],
+      "properties": {
+        "product_id": {
+          "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/id"
+        },
+        "gtin": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "brand": {
+          "type": "string"
+        },
+        "category": {
+          "type": "string"
+        },
+        "catalog_status": {
+          "enum": [
+            "approved",
+            "pending",
+            "suspended"
+          ]
+        },
+        "seller_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "best_total": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "description": "판매 중인 조건 중 가장 싼 상품가+배송비(원). 없으면 null"
+        },
+        "verified_owners": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "updated_at": {
+          "oneOf": [
+            {
+              "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/timestamp"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "admin_job": {
+      "type": "object",
+      "required": [
+        "job_id",
+        "action",
+        "requested",
+        "done",
+        "skipped",
+        "failed",
+        "reason",
+        "created_by",
+        "created_at",
+        "status"
+      ],
+      "properties": {
+        "job_id": {
+          "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/id"
+        },
+        "action": {
+          "enum": [
+            "suspend",
+            "set_category"
+          ]
+        },
+        "requested": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "done": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "skipped": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "failed": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "product_id",
+              "reason"
+            ],
+            "properties": {
+              "product_id": {
+                "type": "string"
+              },
+              "reason": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "reason": {
+          "type": "string"
+        },
+        "category": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "by_filter": {
+          "type": "boolean"
+        },
+        "created_by": {
+          "type": "string"
+        },
+        "created_at": {
+          "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/timestamp"
+        },
+        "status": {
+          "enum": [
+            "running",
+            "done"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "admin.catalog.search": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "total",
+        "items",
+        "next_cursor",
+        "categories"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/catalog_row"
+          }
+        },
+        "next_cursor": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "categories": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "category",
+              "count"
+            ],
+            "properties": {
+              "category": {
+                "type": "string"
+              },
+              "count": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "admin.catalog.bulk": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "job"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "job": {
+          "$ref": "#/$defs/admin_job"
+        }
+      },
+      "additionalProperties": false
+    },
+    "admin.job.list": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "items"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/admin_job"
+          }
+        }
+      },
+      "additionalProperties": false
     }
   }
 }
