@@ -175,6 +175,7 @@ class Gateway:
         self.products.update({p["product_id"]: p for p in seed.synthetic_products(extra_products)})
         self.product_updated_at: dict[str, datetime] = {}
         self.admin_jobs: list[dict] = []
+        self.admin_job_undo: dict[str, list] = {}  # 일괄 작업 되돌리기 정보 (작업 ID → 상품별 이전 상태)
         self.seller_jobs: dict[str, list[dict]] = {}  # 판매자 대량 등록 기록
         self.offers: dict[str, OfferState] = {}
         for o in seed.OFFERS:

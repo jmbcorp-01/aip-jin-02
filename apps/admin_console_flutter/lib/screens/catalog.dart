@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:nod_ui/nod_ui.dart';
 
 import '../api/admin_api.dart';
+import '../ui/download.dart';
 import '../ui/kit.dart';
 
 /// 상품 조회: 상품이 많아도 버티도록 필터로 먼저 좁히고 50개씩 본다.
@@ -172,6 +173,37 @@ class _CatalogPageState extends State<CatalogPage> {
     }, done: '일괄 처리를 마쳤습니다. 아래 작업 기록에서 결과를 확인하세요.');
   }
 
+  Future<void> _export() async {
+    final why = await askReason(context, title: '내보내기 · 결과 ${fmtInt(total)}개', hint: '사유 (누가 왜 내보냈는지 감사 로그에 남습니다)', action: '내보내기');
+    if (why == null || !mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    await runAction(context, () async {
+      final r = await widget.api.write('admin.catalog.export', {'filter': filter, 'sort': sort, 'reason': why});
+      final saved = saveTextFile(r['file_name'] as String, r['csv'] as String);
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            '${fmtInt((r['job'] as Json)['requested'] as int)}행을 내보냈습니다'
+            '${saved ? ' (${r['file_name']})' : ''}',
+          ),
+        ),
+      );
+    });
+  }
+
+  Future<void> _undo(Json job) async {
+    final why = await askReason(context, title: '되돌리기 · ${jobName(job)} ${fmtInt(job['done'] as int)}개', action: '되돌리기');
+    if (why == null || !mounted) return;
+    await runAction(context, () async {
+      final r = await widget.api.write('admin.job.undo', {'job_id': job['job_id'], 'reason': why});
+      final skipped = r['skipped'] as int;
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('${fmtInt(r['restored'] as int)}개를 되돌렸습니다${skipped > 0 ? ' · 그 뒤 또 바뀐 $skipped개는 그대로' : ''}')));
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = context.nod;
@@ -253,6 +285,12 @@ class _CatalogPageState extends State<CatalogPage> {
                 Text(
                   '결과 ${fmtInt(total)}개',
                   style: TextStyle(color: p.mute, fontFeatures: NodType.tabular),
+                ),
+              if (data != null)
+                OutlinedButton.icon(
+                  onPressed: total == 0 || total > 10000 ? null : _export,
+                  icon: const Icon(Icons.download_outlined, size: 16),
+                  label: Text(total > 10000 ? '내보내기 (1만 개 이하로 좁히기)' : '내보내기'),
                 ),
             ],
           ),
@@ -356,7 +394,16 @@ class _CatalogPageState extends State<CatalogPage> {
               OutlinedButton(onPressed: cursors.length > 1 && !loading ? _prev : null, child: const Text('이전')),
               OutlinedButton(onPressed: data?['next_cursor'] != null && !loading ? _next : null, child: const Text('다음 50개')),
               const SizedBox(width: 16),
-              for (final j in jobs) _JobChip(job: j),
+              for (final j in jobs)
+                _JobChip(
+                  job: j,
+                  onUndo:
+                      j['undoable'] == true &&
+                          j['status'] == 'done' &&
+                          widget.api.can(j['action'] == 'suspend' ? 'trust_safety' : 'reviewer')
+                      ? () => _undo(j)
+                      : null,
+                ),
             ],
           ),
         ),
@@ -549,25 +596,50 @@ class _CatalogTable extends StatelessWidget {
   Widget _pad(Widget w) => Padding(padding: const EdgeInsets.symmetric(horizontal: 6), child: w);
 }
 
+String jobName(Json job) => switch (job['action']) {
+  'suspend' => '판매 중지',
+  'set_category' => '카테고리 변경',
+  'export' => '내보내기',
+  _ => '${job['action']}',
+};
+
 class _JobChip extends StatelessWidget {
-  const _JobChip({required this.job});
+  const _JobChip({required this.job, this.onUndo});
   final Json job;
+  final VoidCallback? onUndo;
 
   @override
   Widget build(BuildContext context) {
     final p = context.nod;
     final failed = (job['failed'] as List).length;
-    final name = job['action'] == 'suspend' ? '판매 중지' : '카테고리 변경';
+    final undone = job['status'] == 'undone';
     return Tooltip(
-      message: '${job['reason']}${failed > 0 ? '\n실패 $failed개' : ''}',
+      message: '${job['reason']}${failed > 0 ? '\n실패 $failed개' : ''}${undone ? '\n${when(job['undone_at'])} 되돌림' : ''}',
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        padding: EdgeInsets.fromLTRB(10, 0, onUndo == null ? 10 : 0, 0),
+        height: 32,
         decoration: BoxDecoration(border: Border.all(color: p.line)),
-        child: Text(
-          '$name ${fmtInt(job['done'] as int)}/${fmtInt(job['requested'] as int)}'
-          '${job['skipped'] != 0 ? ' · 건너뜀 ${fmtInt(job['skipped'] as int)}' : ''}'
-          '${failed > 0 ? ' · 실패 $failed' : ''} · ${when(job['created_at'])}',
-          style: TextStyle(fontSize: 12, color: failed > 0 ? p.red : p.mute, fontFeatures: NodType.tabular),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              '${jobName(job)} ${fmtInt(job['done'] as int)}/${fmtInt(job['requested'] as int)}'
+              '${job['skipped'] != 0 ? ' · 건너뜀 ${fmtInt(job['skipped'] as int)}' : ''}'
+              '${failed > 0 ? ' · 실패 $failed' : ''} · ${when(job['created_at'])}${undone ? ' · 되돌림' : ''}',
+              style: TextStyle(
+                fontSize: 12,
+                color: failed > 0 ? p.red : p.mute,
+                fontFeatures: NodType.tabular,
+                decoration: undone ? TextDecoration.lineThrough : null,
+              ),
+            ),
+            if (onUndo != null)
+              TextButton(
+                key: Key('undo-${job['job_id']}'),
+                onPressed: onUndo,
+                child: const Text('되돌리기', style: TextStyle(fontSize: 12)),
+              ),
+          ],
         ),
       ),
     );

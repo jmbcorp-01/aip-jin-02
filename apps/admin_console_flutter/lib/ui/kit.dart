@@ -41,7 +41,7 @@ String when(Object? ts) {
   return '${ts.substring(5, 7)}/${ts.substring(8, 10)} ${ts.substring(11, 16)}';
 }
 
-const signalLabels = {'duplicate_photo': '중복 사진', 'gtin_burst': '단시간 다계정', 'shared_device': '한 기기 여러 계정'};
+const signalLabels = {'duplicate_photo': '중복 사진', 'gtin_burst': '단시간 다계정', 'shared_device': '한 기기 여러 계정', 'operator_flag': '검수자 의심'};
 
 const rejectionLabels = {
   'not_a_product': '상품 아님',

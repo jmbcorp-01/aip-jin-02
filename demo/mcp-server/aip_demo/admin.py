@@ -46,6 +46,9 @@ ROLES: dict[str, str | None] = {
     "admin.catalog.search": None,
     "admin.catalog.bulk": "reviewer",  # 판매 중지(suspend)는 trust_safety도 필요
     "admin.job.list": None,
+    "admin.job.undo": "reviewer",  # 판매 중지를 되돌리려면 trust_safety도 필요
+    "admin.catalog.export": None,
+    "admin.review.flag": "reviewer",
 }
 
 REJECTION_REASONS = {"not_a_product", "duplicate_photo", "prohibited_category", "fraud_suspected", "unreadable"}
@@ -54,6 +57,7 @@ SIGNAL_LABELS = {
     "duplicate_photo": "다른 계정이 쓴 사진",
     "gtin_burst": "같은 상품을 짧은 시간에 여러 계정이 등록",
     "shared_device": "한 기기에서 여러 계정",
+    "operator_flag": "검수자가 어뷰징 의심으로 보냄",
 }
 
 
@@ -189,6 +193,28 @@ class Admin(ProxyOps, CatalogOps):
             return self._env(item=self._review_view(r))
 
         return self._write("admin.review.decide", idempotency_key, params, run)
+
+    def m_review_flag(self, registration_id: str, reason: str, idempotency_key: str) -> dict:
+        """검수 중 어뷰징이 의심되면 어뷰징 사건으로 보낸다. 등록은 검수 대기로 두고(승인·거절은 사건을 본 뒤),
+        같은 기기를 쓰는 계정과 함께 리워드 어뷰징 화면에 한 사건으로 묶인다."""
+        def run():
+            r = self.gw.registrations.get(registration_id)
+            if not r:
+                raise not_found("등록을 찾을 수 없습니다.")
+            if r["status"] != "pending_review":
+                raise invalid(f"검수 대기 중인 등록이 아닙니다 ({r['status']}).")
+            if r.get("source") == "seller":
+                raise invalid("판매자의 등록 요청은 리워드가 없어 어뷰징 사건으로 보내지 않습니다. 거절하세요.")
+            why = self._need_reason(reason)
+            sig = r.setdefault("signals", [])
+            if "operator_flag" in sig:
+                raise invalid("이미 어뷰징 사건으로 보낸 등록입니다.")
+            sig.append("operator_flag")
+            self._log("review.flag", "registration", registration_id, why, user_id=r["user_id"])
+            return self._env(item=self._review_view(r))
+
+        return self._write("admin.review.flag", idempotency_key,
+                           {"registration_id": registration_id, "reason": reason}, run)
 
     # ------------------------------------------------------------ Claim 심사
 

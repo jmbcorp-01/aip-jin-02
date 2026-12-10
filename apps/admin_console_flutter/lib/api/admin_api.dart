@@ -74,10 +74,14 @@ class SampleBackend implements AdminBackend {
 
   @override
   Future<Json> call(String method, Json params) async {
+    final allRows = (responses['admin.catalog.search:all'] as Json?)?['items'];
+    if (method == 'admin.catalog.export' && allRows is List) {
+      // 내보내기는 아무것도 바꾸지 않으니 미리보기에서도 샘플로 파일을 만든다.
+      return sampleCatalogExport([for (final r in allRows) r as Json], params);
+    }
     if (params.containsKey('idempotency_key')) {
       throw RpcError('PREVIEW', '미리보기라 저장되지 않습니다. 데모 서버에 연결하면 실제로 처리됩니다.');
     }
-    final allRows = (responses['admin.catalog.search:all'] as Json?)?['items'];
     if (method == 'admin.catalog.search' && allRows is List) {
       return sampleCatalogSearch([for (final r in allRows) r as Json], params);
     }
@@ -147,6 +151,54 @@ Json sampleCatalogSearch(List<Json> all, Json params) {
     'categories': [
       for (final k in cats.keys.toList()..sort()) {'category': k, 'count': cats[k]},
     ],
+  };
+}
+
+/// 미리보기 내보내기: 서버 admin.catalog.export와 같은 열로 CSV를 만든다.
+Json sampleCatalogExport(List<Json> all, Json params) {
+  final filter = (params['filter'] as Json?) ?? const {};
+  final rows = sampleCatalogSearch(all, {...filter, 'sort': params['sort'], 'limit': all.length})['items'] as List;
+  const cols = [
+    ('gtin', '바코드'),
+    ('title', '상품명'),
+    ('brand', '브랜드'),
+    ('category', '분류'),
+    ('catalog_status', '상태'),
+    ('seller_count', '판매자 수'),
+    ('best_total', '최저가'),
+    ('verified_owners', '보유 사용자'),
+    ('product_id', '상품 ID'),
+  ];
+  String cell(Object? v) {
+    final t = v == null ? '' : '$v';
+    return t.contains(',') || t.contains('"') ? '"${t.replaceAll('"', '""')}"' : t;
+  }
+
+  final csv = StringBuffer('\ufeff${cols.map((c) => c.$2).join(',')}\n');
+  for (final r in rows) {
+    csv.writeln(cols.map((c) => cell((r as Json)[c.$1])).join(','));
+  }
+  return {
+    'spec_version': '0.2',
+    'job': {
+      'job_id': 'job_PREVIEW00000001',
+      'action': 'export',
+      'requested': rows.length,
+      'done': rows.length,
+      'skipped': 0,
+      'failed': <Json>[],
+      'reason': params['reason'],
+      'category': null,
+      'by_filter': true,
+      'created_by': 'preview',
+      'created_at': DateTime.now().toIso8601String(),
+      'status': 'done',
+      'undoable': false,
+      'undone_at': null,
+      'undone_by': null,
+    },
+    'file_name': '상품목록_미리보기.csv',
+    'csv': csv.toString(),
   };
 }
 

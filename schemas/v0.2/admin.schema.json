@@ -36,7 +36,8 @@
       "enum": [
         "duplicate_photo",
         "gtin_burst",
-        "shared_device"
+        "shared_device",
+        "operator_flag"
       ]
     },
     "review_item": {
@@ -1593,7 +1594,10 @@
         "reason",
         "created_by",
         "created_at",
-        "status"
+        "status",
+        "undoable",
+        "undone_at",
+        "undone_by"
       ],
       "properties": {
         "job_id": {
@@ -1602,7 +1606,8 @@
         "action": {
           "enum": [
             "suspend",
-            "set_category"
+            "set_category",
+            "export"
           ]
         },
         "requested": {
@@ -1657,7 +1662,27 @@
         "status": {
           "enum": [
             "running",
-            "done"
+            "done",
+            "undone"
+          ]
+        },
+        "undoable": {
+          "type": "boolean"
+        },
+        "undone_at": {
+          "oneOf": [
+            {
+              "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/timestamp"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "undone_by": {
+          "type": [
+            "string",
+            "null"
           ]
         }
       },
@@ -1746,6 +1771,72 @@
           "items": {
             "$ref": "#/$defs/admin_job"
           }
+        }
+      },
+      "additionalProperties": false
+    },
+    "admin.job.undo": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "job",
+        "restored",
+        "skipped"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "job": {
+          "$ref": "#/$defs/admin_job"
+        },
+        "restored": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "skipped": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
+    },
+    "admin.catalog.export": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "job",
+        "file_name",
+        "csv"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "job": {
+          "$ref": "#/$defs/admin_job"
+        },
+        "file_name": {
+          "type": "string"
+        },
+        "csv": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "admin.review.flag": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "item"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "item": {
+          "$ref": "#/$defs/review_item"
         }
       },
       "additionalProperties": false
