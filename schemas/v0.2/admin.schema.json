@@ -1840,6 +1840,313 @@
         }
       },
       "additionalProperties": false
+    },
+    "operator_account": {
+      "type": "object",
+      "required": [
+        "operator_id",
+        "name",
+        "roles",
+        "status",
+        "created_at",
+        "created_by",
+        "last_login_at",
+        "otp_ready"
+      ],
+      "properties": {
+        "operator_id": {
+          "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/id"
+        },
+        "name": {
+          "type": "string"
+        },
+        "roles": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "reviewer",
+              "trust_safety",
+              "policy_admin",
+              "proxy_ops"
+            ]
+          }
+        },
+        "status": {
+          "enum": [
+            "active",
+            "disabled"
+          ]
+        },
+        "created_at": {
+          "type": "integer"
+        },
+        "created_by": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "last_login_at": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "유닉스 시각(초)"
+        },
+        "otp_ready": {
+          "type": "boolean",
+          "description": "한 번이라도 OTP로 로그인했는지"
+        }
+      },
+      "additionalProperties": false
+    },
+    "seller_api_key": {
+      "type": "object",
+      "required": [
+        "key_id",
+        "seller_id",
+        "label",
+        "prefix",
+        "created_at",
+        "created_by",
+        "last_used_at",
+        "revoked_at",
+        "revoked_by",
+        "status"
+      ],
+      "properties": {
+        "key_id": {
+          "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/id"
+        },
+        "seller_id": {
+          "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/id"
+        },
+        "label": {
+          "type": "string"
+        },
+        "prefix": {
+          "type": "string",
+          "description": "키 앞 12자(구분용). 원문은 저장하지 않음"
+        },
+        "created_at": {
+          "type": "integer"
+        },
+        "created_by": {
+          "type": "string"
+        },
+        "last_used_at": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "유닉스 시각(초)"
+        },
+        "revoked_at": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "유닉스 시각(초)"
+        },
+        "revoked_by": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "status": {
+          "enum": [
+            "active",
+            "revoked"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "admin.operator.list": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "items"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/operator_account"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "admin.operator.create": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "operator",
+        "otp_secret",
+        "otpauth_uri"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "operator": {
+          "$ref": "#/$defs/operator_account"
+        },
+        "otp_secret": {
+          "type": "string",
+          "description": "Base32. 이 응답에서 한 번만"
+        },
+        "otpauth_uri": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "admin.operator.reset_otp": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "operator",
+        "otp_secret",
+        "otpauth_uri"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "operator": {
+          "$ref": "#/$defs/operator_account"
+        },
+        "otp_secret": {
+          "type": "string",
+          "description": "Base32. 이 응답에서 한 번만"
+        },
+        "otpauth_uri": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "admin.operator.update": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "operator"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "operator": {
+          "$ref": "#/$defs/operator_account"
+        }
+      },
+      "additionalProperties": false
+    },
+    "admin.seller.list": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "items"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "seller_id",
+              "name",
+              "status",
+              "active_keys"
+            ],
+            "properties": {
+              "seller_id": {
+                "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/id"
+              },
+              "name": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "status": {
+                "type": "string"
+              },
+              "active_keys": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "admin.seller.key.list": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "items"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/seller_api_key"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "admin.seller.key.issue": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "key",
+        "api_key"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "key": {
+          "type": "string",
+          "description": "nod_sk_… 원문. 이 응답에서 한 번만"
+        },
+        "api_key": {
+          "$ref": "#/$defs/seller_api_key"
+        }
+      },
+      "additionalProperties": false
+    },
+    "admin.seller.key.revoke": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "api_key"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "api_key": {
+          "$ref": "#/$defs/seller_api_key"
+        }
+      },
+      "additionalProperties": false
     }
   }
 }
