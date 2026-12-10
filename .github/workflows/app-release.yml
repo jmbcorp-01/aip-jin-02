@@ -1,20 +1,32 @@
 name: App release build
 
 # 손으로 실행: Actions > App release build > Run workflow.
-# 안드로이드: 출시 키로 서명한 .aab → Play Console에 올린다.
-# iOS: 서명 없이 빌드가 되는지 확인 (실제 업로드는 docs/app-store-release.md 참고).
+# 안드로이드: 출시 키로 서명한 .aab를 만들고, 비밀이 있으면 Play 테스트 트랙에 올린다.
+# iOS: GitHub의 Mac에서 서명(App Store Connect API 키로 인증서·프로필 자동)하고 TestFlight에 올린다.
+# 필요한 GitHub 비밀과 만드는 법: docs/app-store-release.md
 on:
   workflow_dispatch:
     inputs:
       build_number:
-        description: "빌드 번호 (스토어에 올릴 때마다 1씩 올림, 비우면 실행 번호)"
+        description: "빌드 번호 (스토어에 올릴 때마다 커져야 함, 비우면 실행 번호)"
         required: false
+      platforms:
+        description: "만들 플랫폼"
+        type: choice
+        options: [both, android, ios]
+        default: both
+      play_track:
+        description: "안드로이드를 올릴 Play 트랙 (none이면 파일만 만듦)"
+        type: choice
+        options: [internal, alpha, none]
+        default: internal
 
 permissions:
   contents: read
 
 jobs:
   android:
+    if: inputs.platforms != 'ios'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -42,7 +54,7 @@ jobs:
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           if [ -z "$KEYSTORE_B64" ]; then
-            echo "::error::GitHub 비밀 ANDROID_KEYSTORE_BASE64 가 없습니다. docs/app-store-release.md 의 '업로드 키' 참고"; exit 1
+            echo "::error::GitHub 비밀 ANDROID_KEYSTORE_BASE64 가 없습니다. docs/app-store-release.md 1-1 참고"; exit 1
           fi
           echo "$KEYSTORE_B64" | base64 -d > android/upload.jks
           printf 'storeFile=../upload.jks\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
@@ -52,20 +64,35 @@ jobs:
         env:
           NUM: ${{ inputs.build_number || github.run_number }}
         run: flutter build appbundle --release --build-number "$NUM"
+      - name: Clean key
+        if: always()
+        run: rm -f android/upload.jks android/key.properties
       - uses: actions/upload-artifact@v4
         with:
           name: nod-android-aab
           path: apps/user_app_flutter/build/app/outputs/bundle/release/app-release.aab
           retention-days: 30
-      - name: Clean key
-        if: always()
-        run: rm -f android/upload.jks android/key.properties
+      # 첫 번째 .aab는 Play Console에서 손으로 올려야 한다(구글 규칙). 그 뒤부터 여기서 자동으로 올라간다.
+      - name: Upload to Google Play
+        if: inputs.play_track != 'none'
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: app.noddot.user
+          releaseFiles: apps/user_app_flutter/build/app/outputs/bundle/release/app-release.aab
+          track: ${{ inputs.play_track }}
+          status: completed
 
   ios:
-    runs-on: macos-latest
+    if: inputs.platforms != 'android'
+    runs-on: macos-26
     defaults:
       run:
         working-directory: apps/user_app_flutter
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      NUM: ${{ inputs.build_number || github.run_number }}
     steps:
       - name: Clone
         working-directory: .
@@ -77,8 +104,59 @@ jobs:
         with:
           channel: stable
           cache: true
-      - run: flutter pub get
-      - name: Build (no codesign)
+      - name: App Store Connect API key
         env:
-          NUM: ${{ inputs.build_number || github.run_number }}
-        run: flutter build ios --release --no-codesign --build-number "$NUM"
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          if [ -z "$ASC_KEY_ID" ] || [ -z "$ASC_ISSUER_ID" ] || [ -z "$ASC_KEY_P8" ]; then
+            echo "::error::GitHub 비밀 ASC_KEY_ID / ASC_ISSUER_ID / ASC_KEY_P8 이 필요합니다. docs/app-store-release.md 2-2 참고"; exit 1
+          fi
+          mkdir -p ~/.appstoreconnect/private_keys
+          printf '%s\n' "$ASC_KEY_P8" > ~/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8
+          echo "ASC_KEY_PATH=$HOME/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8" >> "$GITHUB_ENV"
+      - run: flutter pub get
+      # Flutter 설정(버전·빌드 번호)과 CocoaPods 준비만 하고, 서명은 아래 xcodebuild가 한다.
+      - name: Prepare
+        run: |
+          flutter build ios --release --config-only --build-number "$NUM"
+          pod install --project-directory=ios
+      - name: Archive (자동 서명)
+        run: |
+          xcodebuild -workspace ios/Runner.xcworkspace -scheme Runner -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/nod.xcarchive" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_KEY_PATH" -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            CODE_SIGN_STYLE=Automatic DEVELOPMENT_TEAM=3U34CQC5NT archive
+      - name: Export .ipa
+        run: |
+          cat > "$RUNNER_TEMP/export.plist" <<'PLIST'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>export</string>
+            <key>teamID</key><string>3U34CQC5NT</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+            <key>uploadSymbols</key><true/>
+          </dict></plist>
+          PLIST
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/nod.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/export.plist" -exportPath "$RUNNER_TEMP/ipa" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_KEY_PATH" -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+          ls "$RUNNER_TEMP/ipa"
+      - name: Upload to TestFlight
+        run: |
+          xcrun altool --upload-app -t ios -f "$RUNNER_TEMP"/ipa/*.ipa \
+            --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nod-ios-ipa
+          path: ${{ runner.temp }}/ipa/*.ipa
+          retention-days: 30
+      - name: Clean key
+        if: always()
+        run: rm -rf ~/.appstoreconnect

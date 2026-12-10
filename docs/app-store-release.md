@@ -20,7 +20,7 @@
 - 카메라·사진 권한 문구(한국어), 암호화 수출 신고 불필요 표시(`ITSAppUsesNonExemptEncryption=false`).
 - 앱 안 탈퇴(내 정보 > 탈퇴하기): 카카오 연결 끊기, 애플 토큰 회수(앱 스토어 규정 5.1.1(v)), 올린 사진 파일 삭제.
 - 심사용 번호: 심사원은 한국 문자를 못 받는다. 비밀에 `AIP_REVIEW_PHONE`·`AIP_REVIEW_CODE`를 넣으면 그 번호는 문자 없이 정해 둔 인증번호로 통과한다.
-- CI: PR마다 안드로이드 빌드 확인. 출시 빌드는 Actions > **App release build** (손으로 실행).
+- CI: PR마다 안드로이드 빌드 확인. 출시는 Actions > **App release build** (손으로 실행): 안드로이드 서명 → Play 테스트 트랙, iOS는 GitHub의 Mac(macos-26, Xcode 26)에서 서명 → TestFlight. Mac이 따로 필요 없다.
 - 안드로이드 target SDK 36 (Flutter 기본값). 구글 플레이는 2026-08-31부터 새 앱·업데이트에 Android 16(API 36) 이상을 요구한다.
 
 ## 1. 구글 플레이
@@ -40,7 +40,7 @@ base64로 바꾼다.
 - macOS: `base64 -i nod-upload.jks | pbcopy` (클립보드에 복사됨)
 - Windows PowerShell: `[Convert]::ToBase64String([IO.File]::ReadAllBytes("nod-upload.jks")) | Set-Clipboard`
 
-### 1-2. GitHub 비밀 넣기
+### 1-2. GitHub 비밀 넣기 (안드로이드 서명)
 
 저장소 > Settings > Secrets and variables > Actions > New repository secret 에 네 개:
 
@@ -53,7 +53,17 @@ base64로 바꾼다.
 
 ### 1-3. 출시 빌드 만들기
 
-Actions > App release build > Run workflow (브랜치 main). 끝나면 실행 화면 아래 Artifacts의 `nod-android-aab`를 내려받아 압축을 풀면 `app-release.aab`가 나온다.
+Actions > App release build > Run workflow (브랜치 main, platforms `android`, play_track `none`). 끝나면 실행 화면 아래 Artifacts의 `nod-android-aab`를 내려받아 압축을 풀면 `app-release.aab`가 나온다. **첫 번째 파일은 구글 규칙상 Play Console에서 손으로 올려야 한다** (1-4의 4번).
+
+### 1-3-1. 자동 업로드 연결 (두 번째부터)
+
+1. Google Cloud 콘솔(로그인 때 만든 프로젝트 그대로 써도 됨) > IAM 및 관리자 > 서비스 계정 > 만들기 (이름 `play-upload`), 역할은 비워 둔다.
+2. 만든 서비스 계정 > 키 > 키 추가 > JSON → 파일이 내려받아진다.
+3. 같은 프로젝트에서 API 및 서비스 > 라이브러리 > **Google Play Android Developer API** 사용 설정.
+4. Play Console > 사용자 및 권한 > 새 사용자 초대 > 서비스 계정 메일(`play-upload@…iam.gserviceaccount.com`) 입력 → 앱 nod. 에 "출시 관리"(테스트 트랙에 출시) 권한.
+5. GitHub 비밀 `PLAY_SERVICE_ACCOUNT_JSON` 에 JSON 파일 내용을 통째로 붙여 넣는다.
+
+이후엔 Run workflow 한 번이면 내부 테스트(internal) 트랙까지 올라간다. 빌드 번호는 매번 커져야 한다(비워 두면 실행 번호를 쓴다).
 
 ### 1-4. Play Console
 
@@ -92,12 +102,26 @@ Actions > App release build > Run workflow (브랜치 main). 끝나면 실행 �
 
 ### 2-2. 빌드 올리기
 
-애플은 2026-04-28부터 Xcode 26 이상, iOS 26 SDK로 만든 빌드만 받는다. 방법은 둘이다.
+애플은 2026-04-28부터 Xcode 26 이상, iOS 26 SDK로 만든 빌드만 받는다. GitHub의 macos-26 실행기가 Xcode 26이라 Mac 없이 된다.
+
+1. App Store Connect > 사용자 및 액세스 > 통합 > App Store Connect API > 팀 키 > **키 생성**. 이름 `github-release`, 액세스 **관리자(Admin)**. 배포 인증서를 애플 클라우드에서 자동으로 만들고 쓰려면 관리자 권한이 필요하다.
+2. `.p8` 파일 내려받기(한 번만 받을 수 있음), 화면의 **키 ID**와 위쪽 **발급자 ID(Issuer ID)** 를 적어 둔다.
+3. GitHub 비밀 세 개:
+
+| 이름 | 값 |
+|---|---|
+| `ASC_KEY_ID` | 키 ID |
+| `ASC_ISSUER_ID` | 발급자 ID |
+| `ASC_KEY_P8` | `.p8` 파일을 메모장으로 열어 BEGIN~END 줄까지 통째로 |
+
+4. Actions > App release build > Run workflow (platforms `ios` 또는 `both`). 서명 인증서·프로필은 처음 실행 때 자동으로 만들어지고, 끝나면 TestFlight에 빌드가 보인다(처리 10~30분).
+
+로그인용 애플 키(`APPLE_PRIVATE_KEY`, Sign in with Apple)와는 다른 키다. 섞지 않는다.
+
+<details><summary>Mac에서 직접 올리는 방법 (참고)</summary>
 
 - **Mac이 있으면**: Xcode 26 설치 → 저장소 받기 → `cd apps/user_app_flutter && flutter build ipa --release` → 생긴 `build/ios/ipa/*.ipa`를 Transporter 앱으로 업로드. 처음 한 번은 Xcode에서 `ios/Runner.xcworkspace`를 열어 Signing & Capabilities에서 팀(3U34CQC5NT)이 잡혔는지 본다. 애플 로그인은 서버 웹 로그인(Services ID `app.noddot.signin`)을 쓰므로 앱에 별도 기능을 켤 필요는 없다.
-- **Mac이 없으면**: CI(macOS 실행기)에서 서명·업로드까지 하도록 추가 작업이 필요하다. App Store Connect API 키(.p8)와 배포 인증서를 GitHub 비밀로 넣는 방식. 원하면 이어서 만든다.
-
-지금 CI의 iOS 작업은 서명 없이 빌드가 되는지만 확인한다.
+</details>
 
 ### 2-3. 앱 정보 입력
 
