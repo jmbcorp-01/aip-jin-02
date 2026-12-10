@@ -77,6 +77,10 @@ class SampleBackend implements AdminBackend {
     if (params.containsKey('idempotency_key')) {
       throw RpcError('PREVIEW', '미리보기라 저장되지 않습니다. 데모 서버에 연결하면 실제로 처리됩니다.');
     }
+    final allRows = (responses['admin.catalog.search:all'] as Json?)?['items'];
+    if (method == 'admin.catalog.search' && allRows is List) {
+      return sampleCatalogSearch([for (final r in allRows) r as Json], params);
+    }
     final key = switch (method) {
       'admin.policy.get' => '$method:${params['version']}',
       'admin.proxy.queue' when params['status'] != null => '$method:${params['status']}',
@@ -86,6 +90,64 @@ class SampleBackend implements AdminBackend {
     if (r == null) throw RpcError('NOT_FOUND', '샘플에 없는 응답입니다: $key');
     return jsonDecode(jsonEncode(r)) as Json;
   }
+}
+
+/// 미리보기용 상품 조회: 데모 서버 admin.catalog.search 와 같은 규칙으로 샘플 행을 거르고 정렬해 나눈다.
+Json sampleCatalogSearch(List<Json> all, Json params) {
+  final terms = '${params['query'] ?? ''}'.split(',').map((t) => t.trim().toLowerCase()).where((t) => t.isNotEmpty).toList();
+  final category = params['category'] as String?;
+  final status = params['status'] as String?;
+  final sellerMax = params['seller_count_max'] as int?;
+  final minOwners = params['min_owners'] as int?;
+  final rows = [
+    for (final r in all)
+      if ((category == null || (r['category'] as String).startsWith(category)) &&
+          (status == null || r['catalog_status'] == status) &&
+          (sellerMax == null || (r['seller_count'] as int) <= sellerMax) &&
+          (minOwners == null || (r['verified_owners'] as int) >= minOwners) &&
+          (terms.isEmpty || terms.any('${r['title']} ${r['brand']} ${r['gtin']} ${r['product_id']}'.toLowerCase().contains)))
+        r,
+  ];
+  int byId(Json a, Json b) => (a['product_id'] as String).compareTo(b['product_id'] as String);
+  final sort = params['sort'] as String? ?? 'owners_desc';
+  rows.sort(
+    (a, b) => switch (sort) {
+      'price_asc' => () {
+        final x = a['best_total'] as int?, y = b['best_total'] as int?;
+        if (x == null || y == null) return x == y ? byId(a, b) : (x == null ? 1 : -1);
+        return x != y ? x.compareTo(y) : byId(a, b);
+      }(),
+      'title' => () {
+        final c = (a['title'] as String).compareTo(b['title'] as String);
+        return c != 0 ? c : byId(a, b);
+      }(),
+      'recent' => () {
+        final c = '${b['updated_at'] ?? ''}'.compareTo('${a['updated_at'] ?? ''}');
+        return c != 0 ? c : byId(b, a);
+      }(),
+      _ => () {
+        final c = (b['verified_owners'] as int).compareTo(a['verified_owners'] as int);
+        return c != 0 ? c : byId(a, b);
+      }(),
+    },
+  );
+  final cats = <String, int>{};
+  for (final r in rows) {
+    final top = (r['category'] as String).split('/').first;
+    cats[top] = (cats[top] ?? 0) + 1;
+  }
+  final start = int.tryParse('${params['cursor'] ?? 0}') ?? 0;
+  final limit = params['limit'] as int? ?? 50;
+  final end = min(start + limit, rows.length);
+  return {
+    'spec_version': '0.2',
+    'total': rows.length,
+    'items': rows.sublist(min(start, rows.length), end),
+    'next_cursor': end < rows.length ? '$end' : null,
+    'categories': [
+      for (final k in cats.keys.toList()..sort()) {'category': k, 'count': cats[k]},
+    ],
+  };
 }
 
 String newIdempotencyKey() {

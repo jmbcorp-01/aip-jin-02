@@ -11,6 +11,7 @@ MCP 바인딩(server.py)과 같은 게이트웨이를 쓰고, 메서드 이름�
 from __future__ import annotations
 
 import json
+import os
 import uuid
 from typing import Any, Callable
 
@@ -177,7 +178,7 @@ def handle_seller(gw: Gateway, msg: Any, key: str | None) -> dict:
 
 
 def build_app(gw: Gateway | None = None) -> Starlette:
-    gw = gw or Gateway()
+    gw = gw or Gateway(extra_products=int(os.environ.get("AIP_DEMO_EXTRA_PRODUCTS", "0") or 0))
 
     async def rpc(request: Request) -> JSONResponse:
         try:

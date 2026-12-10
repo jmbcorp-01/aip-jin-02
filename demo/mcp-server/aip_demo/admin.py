@@ -11,6 +11,7 @@ from datetime import datetime
 from typing import Any, Callable
 
 from . import schemas, seed
+from .catalog_admin import CatalogOps
 from .proxy import ProxyOps
 from .gateway import SPEC_VERSION, Gateway, GatewayError, invalid, money, new_id, not_found, ts
 
@@ -42,6 +43,9 @@ ROLES: dict[str, str | None] = {
     "admin.proxy.stores": None,
     "admin.proxy.source.upsert": "proxy_ops",
     "admin.proxy.store.update": "proxy_ops",
+    "admin.catalog.search": None,
+    "admin.catalog.bulk": "reviewer",  # 판매 중지(suspend)는 trust_safety도 필요
+    "admin.job.list": None,
 }
 
 REJECTION_REASONS = {"not_a_product", "duplicate_photo", "prohibited_category", "fraud_suspected", "unreadable"}
@@ -53,7 +57,7 @@ SIGNAL_LABELS = {
 }
 
 
-class Admin(ProxyOps):
+class Admin(ProxyOps, CatalogOps):
     """운영자 한 명의 세션. 운영자 정보는 전송 계층이 토큰으로 찾아 넘긴다."""
 
     def __init__(self, gw: Gateway, operator: dict):

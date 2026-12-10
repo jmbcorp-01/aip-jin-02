@@ -32,6 +32,9 @@
 | `admin.block.create` | trust_safety | 긴급 차단 (아래 표). 즉시 효력 |
 | `admin.block.lift` | trust_safety | 차단 해제. 차단 때 멈춘 판매 조건만 되살림 |
 | `admin.audit.list` | | 관제 감사 로그 (최근 순, `limit` 최대 500) |
+| `admin.catalog.search` | | 상품 조회. 필터(`query` 쉼표로 여러 개·바코드·이름·브랜드, `category` 앞부분 일치, `status`, `seller_count_max`, `min_owners`)와 정렬(`owners_desc`·`price_asc`·`title`·`recent`). `limit` 최대 200, `next_cursor`로 다음 페이지. 총 개수와 대분류별 개수(`categories`) |
+| `admin.catalog.bulk` | reviewer (+ `suspend`는 trust_safety) | 여러 상품에 한 번에: `suspend`(상품 차단과 같음) 또는 `set_category`. 대상은 `product_ids` 또는 `filter`(조회와 같은 조건, 지금 걸린 전부) 중 하나, 최대 10,000개, 사유 필수. 결과는 작업(`job`): 요청·처리·건너뜀·실패와 이유 |
+| `admin.job.list` | | 최근 일괄 작업 |
 | `admin.proxy.*` | proxy_ops | 역주문 대기열, 맡기, 구매 기록, 취소, 송장, 판매처와 가입 권유 ([proxy.md](proxy.md)) |
 
 ## 긴급 차단 대상
@@ -66,3 +69,10 @@ pending_approval ─(다른 운영자 승인)─▶ scheduled ─(effective_from
 
 기준값은 정책의 `operational.abuse`에 있고, 관제 콘솔에서 새 정책 버전으로 바꿉니다.
 리워드는 `pending_days` 동안 대기하므로 그 사이에 회수할 수 있습니다.
+
+## 대량 데이터
+
+- 상품 조회는 필터로 먼저 좁히고 페이지로 나눠 받는다. 화면은 한 번에 50개를 그린다.
+- 일괄 처리는 같은 `idempotency_key`로 다시 보내면 같은 작업 결과를 돌려준다. 이미 같은 상태인 상품은 건너뛴다(`skipped`).
+- 상품마다 감사 로그가 남고, 작업 자체도 `catalog.bulk`로 남는다.
+- 데모 서버에서 많은 상품으로 시험하려면 `AIP_DEMO_EXTRA_PRODUCTS=5000`처럼 합성 상품을 더한다(기본 0).
