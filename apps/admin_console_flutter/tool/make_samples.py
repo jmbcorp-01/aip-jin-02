@@ -42,10 +42,15 @@ alice.call("admin.catalog.bulk", {"action": "set_category", "category": "househo
                                   "product_ids": ["prd_SYN000000003", "prd_SYN000000007"],
                                   "reason": "주방 세제가 세탁 세제로 잘못 분류됨", "idempotency_key": "sample-0005"})
 
+# 계정 화면: OTP 운영자 한 명과 판매자 키 하나 (비밀값은 샘플에 넣지 않는다)
+alice.call("admin.operator.create", {"name": "검수 담당 C", "roles": ["reviewer"], "idempotency_key": "sample-0006"})
+alice.call("admin.seller.key.issue", {"seller_id": "slr_NEWSHOP0001", "label": "사무실 PC", "idempotency_key": "sample-0007"})
+
 out = {}
 for m in ["admin.me", "admin.dashboard", "admin.review.list", "admin.claim.list", "admin.abuse.list",
           "admin.dispute.list", "admin.policy.list", "admin.block.list", "admin.audit.list",
-          "admin.proxy.queue", "admin.proxy.stores", "admin.job.list"]:
+          "admin.proxy.queue", "admin.proxy.stores", "admin.job.list", "admin.operator.list", "admin.seller.list",
+          "admin.seller.key.list"]:
     out[m] = alice.call(m, {})
 out["admin.proxy.queue:proxy_purchased"] = alice.call("admin.proxy.queue", {"status": "proxy_purchased"})
 # 상품 조회는 앱이 샘플 행 전체를 받아 서버와 같은 규칙으로 거른다 (api/admin_api.dart sampleCatalogSearch).

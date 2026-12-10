@@ -74,6 +74,7 @@ jobs:
           cp -r src/demo/mcp-server/aip_demo src/demo/mcp-server/requirements.txt bundle/demo/mcp-server/
           for s in app admin seller; do mv "dl/web-$s" "bundle/web/$s"; done
           cp src/deploy/legal/*.html bundle/web/app/
+          cp -r src/deploy/site bundle/web/site && cp src/deploy/legal/*.html bundle/web/site/
           find bundle -name __pycache__ -prune -exec rm -rf {} +
       - uses: aws-actions/configure-aws-credentials@v4
         with:

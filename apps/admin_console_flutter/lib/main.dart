@@ -1,11 +1,14 @@
 import 'dart:convert';
 
+import 'package:http/http.dart' as http;
+
 import 'package:flutter/material.dart';
 import 'package:nod_ui/nod_ui.dart';
 import 'package:flutter/services.dart';
 
 import 'api/admin_api.dart';
 import 'screens/abuse.dart';
+import 'screens/accounts.dart';
 import 'screens/audit.dart';
 import 'screens/blocks.dart';
 import 'screens/catalog.dart';
@@ -73,7 +76,10 @@ class LoginPage extends StatefulWidget {
 
 class _LoginPageState extends State<LoginPage> {
   final url = TextEditingController(text: defaultUrl);
-  String token = demoOperators.keys.first;
+  final operatorId = TextEditingController();
+  final code = TextEditingController();
+  final token = TextEditingController(text: demoOperators.keys.first);
+  bool withToken = false;
   String? error;
   bool busy = false;
 
@@ -93,6 +99,32 @@ class _LoginPageState extends State<LoginPage> {
     }
   }
 
+  /// 운영자 ID + 인증 앱 6자리 → 세션 토큰 (POST /auth/operator/login).
+  Future<void> _otp() async {
+    setState(() {
+      busy = true;
+      error = null;
+    });
+    final endpoint = Uri.parse(url.text.trim());
+    try {
+      final res = await http.post(
+        endpoint.replace(path: '/auth/operator/login'),
+        headers: {'content-type': 'application/json'},
+        body: jsonEncode({'operator_id': operatorId.text.trim(), 'code': code.text.trim()}),
+      );
+      final body = jsonDecode(utf8.decode(res.bodyBytes)) as Json;
+      if (res.statusCode != 200) {
+        setState(() => error = ((body['error'] as Json?)?['message'] as String?) ?? '로그인하지 못했습니다.');
+        return;
+      }
+      await _go(HttpBackend(endpoint, body['token'] as String));
+    } catch (_) {
+      setState(() => error = '서버에 연결할 수 없습니다. 주소를 확인하세요.');
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
   Future<void> _preview() async {
     final raw = await rootBundle.loadString('assets/sample_responses.json');
     await _go(SampleBackend(jsonDecode(raw) as Json));
@@ -100,6 +132,7 @@ class _LoginPageState extends State<LoginPage> {
 
   @override
   Widget build(BuildContext context) {
+    final ready = operatorId.text.trim().isNotEmpty && code.text.trim().length == 6;
     return Scaffold(
       body: Center(
         child: SizedBox(
@@ -119,8 +152,7 @@ class _LoginPageState extends State<LoginPage> {
                       Text('관제 콘솔', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600, height: 1.0)),
                     ],
                   ),
-                  const SizedBox(height: 12),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 16),
                   Text('검수, Claim 심사, 어뷰징, 분쟁, 역주문, 정책, 긴급 차단', style: TextStyle(color: context.nod.mute)),
                   const SizedBox(height: 24),
                   TextField(
@@ -128,20 +160,49 @@ class _LoginPageState extends State<LoginPage> {
                     decoration: const InputDecoration(labelText: '서버 주소 (/admin/rpc)'),
                   ),
                   const SizedBox(height: 12),
-                  DropdownButtonFormField<String>(
-                    isExpanded: true,
-                    initialValue: token,
-                    decoration: const InputDecoration(labelText: '운영자 (데모 토큰, 실서비스는 사내 SSO)'),
-                    items: [for (final e in demoOperators.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],
-                    onChanged: (v) => setState(() => token = v!),
-                  ),
+                  if (!withToken) ...[
+                    TextField(
+                      key: const Key('operator-id'),
+                      controller: operatorId,
+                      decoration: const InputDecoration(labelText: '운영자 ID (opr_…)'),
+                      onChanged: (_) => setState(() {}),
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      key: const Key('otp-code'),
+                      controller: code,
+                      keyboardType: TextInputType.number,
+                      maxLength: 6,
+                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                      decoration: const InputDecoration(labelText: '인증 앱 6자리 코드', counterText: ''),
+                      onChanged: (_) => setState(() {}),
+                      onSubmitted: (_) => ready && !busy ? _otp() : null,
+                    ),
+                  ] else ...[
+                    TextField(
+                      key: const Key('token'),
+                      controller: token,
+                      decoration: const InputDecoration(
+                        labelText: '운영자 토큰',
+                        helperText: '데모: demo-op-alice · demo-op-bob · demo-op-viewer',
+                      ),
+                    ),
+                  ],
                   if (error != null) ...[const SizedBox(height: 12), Text(error!, style: TextStyle(color: context.nod.red))],
                   const SizedBox(height: 20),
                   FilledButton(
-                    onPressed: busy ? null : () => _go(HttpBackend(Uri.parse(url.text.trim()), token)),
+                    onPressed: busy
+                        ? null
+                        : withToken
+                        ? () => _go(HttpBackend(Uri.parse(url.text.trim()), token.text.trim()))
+                        : (ready ? _otp : null),
                     child: const Padding(padding: EdgeInsets.all(12), child: Text('로그인')),
                   ),
                   const SizedBox(height: 8),
+                  TextButton(
+                    onPressed: busy ? null : () => setState(() => withToken = !withToken),
+                    child: Text(withToken ? '인증 앱 코드로 로그인' : '토큰으로 로그인 (처음 설정·데모)'),
+                  ),
                   TextButton(onPressed: busy ? null : _preview, child: const Text('서버 없이 샘플 데이터로 둘러보기')),
                 ],
               ),
@@ -164,7 +225,7 @@ class Shell extends StatefulWidget {
   State<Shell> createState() => _ShellState();
 }
 
-enum Area { dashboard, catalog, review, claims, abuse, disputes, proxy, policy, blocks, audit }
+enum Area { dashboard, catalog, review, claims, abuse, disputes, proxy, policy, blocks, accounts, audit }
 
 const tabMeta = {
   Area.dashboard: ('대시보드', Icons.space_dashboard_outlined),
@@ -176,6 +237,7 @@ const tabMeta = {
   Area.proxy: ('역주문', Icons.shopping_bag_outlined),
   Area.policy: ('정책 버전', Icons.tune),
   Area.blocks: ('긴급 차단', Icons.block),
+  Area.accounts: ('계정', Icons.badge_outlined),
   Area.audit: ('감사 로그', Icons.history),
 };
 
@@ -194,7 +256,7 @@ const areaCount = {
 const urgentAreas = {Area.abuse, Area.disputes};
 
 /// 아래쪽에 흐리게 두는 관리 메뉴.
-const adminAreas = {Area.policy, Area.blocks, Area.audit};
+const adminAreas = {Area.policy, Area.blocks, Area.accounts, Area.audit};
 
 class _ShellState extends State<Shell> {
   Area tab = Area.dashboard;
@@ -239,6 +301,7 @@ class _ShellState extends State<Shell> {
       Area.proxy => ProxyPage(api: api),
       Area.policy => PolicyPage(api: api),
       Area.blocks => BlocksPage(api: api),
+      Area.accounts => AccountsPage(api: api),
       Area.audit => AuditPage(api: api),
     };
     return Scaffold(
@@ -271,7 +334,10 @@ class _ShellState extends State<Shell> {
                       Text(api.backend.label, style: TextStyle(color: p.mute, fontSize: 12)),
                       const SizedBox(width: 8),
                       const ThemeModeButton(),
-                      IconButton(tooltip: '로그아웃', onPressed: widget.onLogout, icon: const Icon(Icons.logout)),
+                      IconButton(tooltip: '로그아웃', onPressed: () {
+                        api.backend.logout();
+                        widget.onLogout();
+                      }, icon: const Icon(Icons.logout)),
                     ],
                   ),
                 ),

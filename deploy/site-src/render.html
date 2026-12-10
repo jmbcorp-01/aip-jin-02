@@ -1,0 +1,7 @@
+<!DOCTYPE html><html><body style="margin:0;background:transparent">
+<canvas id="c" style="width:100vw;height:100vh;display:block"></canvas>
+<script src="shelf.bundle.js"></script>
+<script>
+const q = new URLSearchParams(location.search);
+nodShelf.start(document.getElementById('c'), { shot: q.get('shot'), productIndex: +(q.get('i')||0), turn: q.has('t') ? +q.get('t') : -0.35 });
+</script></body></html>

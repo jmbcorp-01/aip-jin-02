@@ -26,6 +26,7 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse, RedirectResponse
 from starlette.routing import Route
 
+from . import accounts
 from .admin import Admin, operator_for
 from .seller import Seller, seller_for
 from . import auth, photos, seed
@@ -192,13 +193,13 @@ def _handle_scoped(msg: Any, session: Any, who: str) -> dict:
 
 def handle_admin(gw: Gateway, msg: Any, token: str | None) -> dict:
     """관제 콘솔 JSON-RPC (`POST /admin/rpc`). 운영자 토큰이 없거나 틀리면 PERMISSION_DENIED."""
-    op = operator_for(token)
+    op = operator_for(token, gw)
     return _handle_scoped(msg, Admin(gw, op) if op else None, "운영자")
 
 
 def handle_seller(gw: Gateway, msg: Any, key: str | None) -> dict:
     """판매자 콘솔 JSON-RPC (`POST /seller/rpc`). 판매자 API 키가 없거나 틀리면 PERMISSION_DENIED."""
-    sid = seller_for(key)
+    sid = seller_for(key, gw)
     return _handle_scoped(msg, Seller(gw, sid) if sid else None, "판매자")
 
 
@@ -314,6 +315,20 @@ def build_app(gw: Gateway | None = None, mcp: bool = False, store: Store | None 
             return JSONResponse(res, status_code=401 if lookup(token) is None and "error" in res else 200)
         return endpoint
 
+    async def operator_login(request: Request) -> JSONResponse:
+        """관제 운영자 로그인: {operator_id, code(인증 앱 6자리)} → {token, expires_in, operator}."""
+        try:
+            body = json.loads(await request.body())
+            return JSONResponse(accounts.login(gw, str(body.get("operator_id", "")), str(body.get("code", ""))))
+        except (ValueError, AttributeError):
+            return JSONResponse({"error": {"reason": "INVALID_REQUEST", "message": "operator_id와 code가 필요합니다."}}, 400)
+        except GatewayError as e:
+            return JSONResponse({"error": {"reason": e.reason, "message": e.message}},
+                                429 if e.reason == "RATE_LIMITED" else 401)
+
+    async def operator_logout(request: Request) -> JSONResponse:
+        return JSONResponse(accounts.logout(gw, _bearer(request)))
+
     async def upload(request: Request) -> JSONResponse:
         """사진 한 장 받기: 본문은 사진 바이트, Content-Type은 image/jpeg·png·webp. 응답 {upload_ref, width, height}."""
         def fail(status: int, reason: str, message: str) -> JSONResponse:
@@ -344,7 +359,12 @@ def build_app(gw: Gateway | None = None, mcp: bool = False, store: Store | None 
         return JSONResponse(gw.photo_received(uid, key, phash, w, h, upload_ref=ref))
 
     async def health(_: Request) -> JSONResponse:
-        return JSONResponse({"ok": True, "persisted": persistence is not None, "photos": photo_store is not None, "login_required": auth_required, "methods": sorted(METHODS)})
+        """감시(uptime) 확인용. 저장이 계속 실패하면 503."""
+        state = persistence.health() if persistence else None
+        ok = state is None or state["ok"]
+        return JSONResponse({"ok": ok, "persisted": persistence is not None, "state": state,
+                             "photos": photo_store is not None, "login_required": auth_required,
+                             "methods": sorted(METHODS)}, status_code=200 if ok else 503)
 
     @contextlib.asynccontextmanager
     async def lifespan(app):
@@ -369,8 +389,11 @@ def build_app(gw: Gateway | None = None, mcp: bool = False, store: Store | None 
               Route("/auth/providers", auth_providers, methods=["GET"]),
               Route("/auth/exchange", auth_exchange, methods=["POST"]),
               Route("/auth/{provider}/start", auth_start, methods=["GET"]),
-              Route("/auth/{provider}/callback", auth_callback, methods=["GET", "POST"]), Route("/admin/rpc", _scoped(handle_admin, operator_for), methods=["POST"]),
-              Route("/seller/rpc", _scoped(handle_seller, seller_for), methods=["POST"]),
+              Route("/auth/{provider}/callback", auth_callback, methods=["GET", "POST"]), 
+              Route("/auth/operator/login", operator_login, methods=["POST"]),
+              Route("/auth/operator/logout", operator_logout, methods=["POST"]),
+              Route("/admin/rpc", _scoped(handle_admin, lambda t: operator_for(t, gw)), methods=["POST"]),
+              Route("/seller/rpc", _scoped(handle_seller, lambda k: seller_for(k, gw)), methods=["POST"]),
               Route("/", health, methods=["GET"])]
     mcp_lifespan = None
     if mcp:
