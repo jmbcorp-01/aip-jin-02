@@ -177,7 +177,7 @@ def handle_seller(gw: Gateway, msg: Any, key: str | None) -> dict:
     return _handle_scoped(msg, Seller(gw, sid) if sid else None, "판매자")
 
 
-def build_app(gw: Gateway | None = None) -> Starlette:
+def build_app(gw: Gateway | None = None, mcp: bool = False) -> Starlette:
     gw = gw or Gateway(extra_products=int(os.environ.get("AIP_DEMO_EXTRA_PRODUCTS", "0") or 0))
 
     async def rpc(request: Request) -> JSONResponse:
@@ -207,11 +207,31 @@ def build_app(gw: Gateway | None = None) -> Starlette:
     async def health(_: Request) -> JSONResponse:
         return JSONResponse({"ok": True, "methods": sorted(METHODS)})
 
-    # 앱(웹 빌드 포함)이 다른 주소에서 부르므로 데모에서는 모든 출처를 허용한다.
+    routes = [Route("/rpc", rpc, methods=["POST"]), Route("/admin/rpc", _scoped(handle_admin, operator_for), methods=["POST"]),
+              Route("/seller/rpc", _scoped(handle_seller, seller_for), methods=["POST"]),
+              Route("/", health, methods=["GET"])]
+    lifespan = None
+    if mcp:
+        # 에이전트용 MCP(streamable HTTP)를 같은 프로세스·같은 게이트웨이로 `/mcp`에 붙인다.
+        # 공개 서버에서는 데모 조작 도구(demo_*)를 기본으로 숨긴다 (AIP_MCP_DEMO_CONTROLS=1이면 노출).
+        from mcp.server.transport_security import TransportSecuritySettings
+
+        from .server import build_server
+        server = build_server(gw, demo_controls=os.environ.get("AIP_MCP_DEMO_CONTROLS", "0") == "1")
+        hosts = [h.strip() for h in os.environ.get("AIP_ALLOWED_HOSTS", "").split(",") if h.strip()]
+        security = (TransportSecuritySettings(enable_dns_rebinding_protection=True, allowed_hosts=hosts,
+                                              allowed_origins=[f"https://{h}" for h in hosts])
+                    if hosts else TransportSecuritySettings(enable_dns_rebinding_protection=False))
+        mcp_app = server.streamable_http_app(streamable_http_path="/mcp", transport_security=security)
+        routes += list(mcp_app.routes)
+        lifespan = mcp_app.router.lifespan_context
+
+    # 앱(웹 빌드 포함)이 다른 주소에서 부른다. AIP_CORS_ORIGINS(쉼표 구분)가 없으면 데모처럼 모든 출처 허용.
+    origins = [o.strip() for o in os.environ.get("AIP_CORS_ORIGINS", "").split(",") if o.strip()] or ["*"]
     return Starlette(
-        routes=[Route("/rpc", rpc, methods=["POST"]), Route("/admin/rpc", _scoped(handle_admin, operator_for), methods=["POST"]),
-                Route("/seller/rpc", _scoped(handle_seller, seller_for), methods=["POST"]),
-                Route("/", health, methods=["GET"])],
-        middleware=[Middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["POST", "GET"],
-                               allow_headers=["content-type", "authorization"])],
+        routes=routes,
+        lifespan=lifespan,
+        middleware=[Middleware(CORSMiddleware, allow_origins=origins, allow_methods=["POST", "GET", "DELETE"],
+                               allow_headers=["content-type", "authorization", "mcp-session-id", "mcp-protocol-version"],
+                               expose_headers=["mcp-session-id"])],
     )
