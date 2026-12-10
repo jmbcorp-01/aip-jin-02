@@ -102,6 +102,8 @@ jobs:
       - name: Write .env and start
         run: |
           aws secretsmanager get-secret-value --secret-id noddot/alpha/app-tokens --query SecretString --output text > tokens.json
+          # 로그인 키(대표님이 콘솔에서 만든 비밀). 있으면 실제 로그인을 켠다.
+          aws secretsmanager get-secret-value --secret-id noddot/alpha/app-tokens-login --query SecretString --output text > login.json 2>/dev/null || echo '{}' > login.json
           python3 - <<'PY' > env.txt
           import json, os
           t = json.load(open("tokens.json"))
@@ -113,8 +115,18 @@ jobs:
               if t.get(k):
                   print(f"{k}={t[k]}")
           print(f"DOMAIN={os.environ['DOMAIN']}")
+          login = json.load(open("login.json"))
+          keys = ("KAKAO_REST_KEY", "KAKAO_CLIENT_SECRET", "NAVER_CLIENT_ID", "NAVER_CLIENT_SECRET",
+                  "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "APPLE_TEAM_ID", "APPLE_KEY_ID", "APPLE_SERVICES_ID",
+                  "APPLE_PRIVATE_KEY", "NHN_SMS_APP_KEY", "NHN_SMS_SECRET_KEY", "NHN_SMS_SEND_NO")
+          for k in keys:
+              if login.get(k):
+                  # .env 한 줄에 넣기: 줄바꿈(애플 .p8)은 \n 두 글자로 (서버가 되돌림)
+                  print(f"{k}={str(login[k]).strip().replace(chr(10), chr(92) + 'n')}")
+          if any(login.get(k) for k in keys):
+              print("AIP_USER_AUTH=required")
           PY
-          rm tokens.json
+          rm tokens.json login.json
           scp -q env.txt "$SSH_USER@$HOST:/opt/noddot/.env" && rm env.txt
           ssh "$SSH_USER@$HOST" 'cd /opt/noddot && chmod 600 .env && docker compose up -d --build --remove-orphans && docker image prune -f'
       - name: Health check

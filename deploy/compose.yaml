@@ -12,6 +12,9 @@ services:
       AIP_STATE_FILE: /data/state.pkl
       # 사진: .env에 AIP_PHOTO_BUCKET이 있으면 S3, 없으면 서버 디스크. aip_demo/photos.py
       AIP_PHOTO_DIR: /data/photos
+      # 로그인: 비밀 noddot/alpha/app-tokens-login 이 있으면 deploy.yml이 .env에 제공자 키와 AIP_USER_AUTH=required를 넣는다
+      AIP_PUBLIC_API: https://api.${DOMAIN}
+      AIP_APP_ORIGINS: https://app.${DOMAIN}
       AIP_ALLOWED_HOSTS: api.${DOMAIN}
       AIP_CORS_ORIGINS: https://app.${DOMAIN},https://admin.${DOMAIN},https://seller.${DOMAIN}
     expose: ["8080"]

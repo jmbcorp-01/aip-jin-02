@@ -36,6 +36,14 @@
 서버는 위치정보(EXIF)를 지우고 긴 변 2000px JPEG로 다시 저장하며, 지각 해시로 다른 계정의 같은 사진을 잡습니다.
 저장 위치는 비밀에 `AIP_PHOTO_BUCKET`이 있으면 S3, 없으면 서버 디스크 `/data/photos`. 사진을 받는 서버에서는 받지 않은 `upload_ref`로 등록할 수 없습니다.
 
+## 로그인
+
+사용자 앱은 네이버·카카오·애플·구글로 로그인합니다(`demo/mcp-server/aip_demo/auth.py`).
+제공자 키는 AWS 콘솔에서 만든 비밀 `noddot/alpha/app-tokens-login`(키/값)에 넣습니다. 이 비밀에 키가 하나라도 있으면
+배포할 때 `AIP_USER_AUTH=required`가 켜져 `/rpc`, `/upload`에 로그인이 필요해집니다(없으면 예전처럼 데모 사용자).
+콜백 주소: `https://api.noddot.app/auth/{kakao,naver,google,apple}/callback`.
+애플·구글 가입자는 문자 인증을 한 번 합니다. 문자 키(`NHN_SMS_APP_KEY`, `NHN_SMS_SECRET_KEY`, `NHN_SMS_SEND_NO`)가 없으면 문자를 보내지 않고 서버 로그에만 남깁니다.
+
 ## 토큰
 
 운영자·판매자 토큰이 있으면 데모 고정 토큰(`demo-op-alice` 등)은 서버에서 쓸 수 없습니다.

@@ -1,0 +1,376 @@
+"""사용자 로그인: 네이버·카카오·애플·구글 + 휴대폰 번호 확인 (한 번호에 한 계정).
+
+흐름 (웹·앱 같음)
+1) 앱이 `GET /auth/<제공자>/start?redirect=<앱 주소>`를 연다 → 제공자 로그인 화면으로 이동
+2) 제공자가 `/auth/<제공자>/callback`으로 돌려보냄 → 서버가 code를 토큰으로 바꾸고 사용자 정보를 받음
+3) 사용자를 찾거나 만들고, 1회용 로그인 코드를 붙여 앱 주소로 돌려보냄 (`?login_code=...`)
+4) 앱이 `POST /auth/exchange {login_code}` → 세션 토큰. 이후 `/rpc`, `/upload`에 `Authorization: Bearer <토큰>`
+
+휴대폰 번호
+- 네이버·카카오는 제공자가 확인한 번호를 받는다(동의항목 필수).
+- 애플·구글은 번호를 주지 않으므로 가입 후 문자 인증 한 번(`auth.phone.start` → `auth.phone.verify`).
+- 같은 번호가 이미 다른 계정에 있으면: 제공자가 준 번호면 그 계정에 이 로그인 방법을 이어 붙이고,
+  문자 인증이면 거절한다(그 계정의 로그인 방법으로 들어오라고 안내).
+- 번호는 HMAC 값과 끝 4자리만 저장한다.
+
+설정 (환경 변수, 값은 Secrets Manager noddot/alpha/app-tokens-login)
+KAKAO_REST_KEY, KAKAO_CLIENT_SECRET, NAVER_CLIENT_ID, NAVER_CLIENT_SECRET, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET,
+APPLE_TEAM_ID, APPLE_KEY_ID, APPLE_SERVICES_ID, APPLE_PRIVATE_KEY, AIP_PUBLIC_API (예: https://api.noddot.app),
+AIP_APP_ORIGINS (돌려보낼 수 있는 앱 주소, 쉼표 구분)
+"""
+from __future__ import annotations
+
+import base64
+import hashlib
+import hmac
+import json
+import os
+import re
+import secrets
+import time
+import urllib.parse
+import urllib.request
+from dataclasses import dataclass
+from datetime import timedelta
+from typing import Callable
+
+from .gateway import Gateway, GatewayError, invalid, new_id
+
+SESSION_DAYS = 30
+LOGIN_CODE_SECONDS = 120
+STATE_SECONDS = 600
+OTP_SECONDS = 180
+OTP_MAX_TRIES = 5
+OTP_SENDS_PER_HOUR = 5
+
+PROVIDERS = ("kakao", "naver", "google", "apple")
+PROVIDER_NAMES = {"kakao": "카카오", "naver": "네이버", "google": "구글", "apple": "애플"}
+NEEDS_SMS = {"google", "apple"}  # 휴대폰 번호를 주지 않는 제공자
+
+
+# ---------------------------------------------------------------- HTTP (테스트에서 바꿔 끼운다)
+
+def http_json(method: str, url: str, data: dict | None = None, headers: dict | None = None) -> dict:
+    body = urllib.parse.urlencode(data).encode() if data is not None else None
+    req = urllib.request.Request(url, data=body, method=method, headers={
+        "accept": "application/json", **({"content-type": "application/x-www-form-urlencoded"} if body else {}),
+        **(headers or {})})
+    with urllib.request.urlopen(req, timeout=10) as r:  # noqa: S310 - 고정된 제공자 주소만 부른다
+        return json.loads(r.read().decode())
+
+
+HTTP: Callable[..., dict] = http_json
+
+
+def _b64url(b: bytes) -> str:
+    return base64.urlsafe_b64encode(b).rstrip(b"=").decode()
+
+
+def _b64url_decode(s: str) -> bytes:
+    return base64.urlsafe_b64decode(s + "=" * (-len(s) % 4))
+
+
+def jwt_payload(token: str) -> dict:
+    """토큰 엔드포인트에서 TLS로 직접 받은 id_token이라 서명 검사 없이 내용만 읽는다 (OIDC Core 3.1.3.7)."""
+    return json.loads(_b64url_decode(token.split(".")[1]))
+
+
+def normalize_phone(raw: str | None) -> str | None:
+    """+82 10-1234-5678, 010-1234-5678, +821012345678 → 01012345678. 한국 휴대폰이 아니면 None."""
+    if not raw:
+        return None
+    d = re.sub(r"\D", "", raw)
+    if d.startswith("82"):
+        d = "0" + d[2:]
+    return d if re.fullmatch(r"01\d{8,9}", d) else None
+
+
+# ---------------------------------------------------------------- 제공자
+
+@dataclass
+class Identity:
+    provider: str
+    subject: str
+    name: str | None = None
+    phone: str | None = None  # 제공자가 확인한 번호 (정규화)
+
+
+def _env(k: str) -> str:
+    return os.environ.get(k, "").strip()
+
+
+def configured(provider: str) -> bool:
+    need = {"kakao": ["KAKAO_REST_KEY"], "naver": ["NAVER_CLIENT_ID", "NAVER_CLIENT_SECRET"],
+            "google": ["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET"],
+            "apple": ["APPLE_TEAM_ID", "APPLE_KEY_ID", "APPLE_SERVICES_ID", "APPLE_PRIVATE_KEY"]}[provider]
+    return all(_env(k) for k in need)
+
+
+def callback_url(provider: str) -> str:
+    return f"{_env('AIP_PUBLIC_API') or 'http://127.0.0.1:8080'}/auth/{provider}/callback"
+
+
+def authorize_url(provider: str, state: str) -> str:
+    cb = callback_url(provider)
+    if provider == "kakao":
+        return "https://kauth.kakao.com/oauth/authorize?" + urllib.parse.urlencode(
+            {"client_id": _env("KAKAO_REST_KEY"), "redirect_uri": cb, "response_type": "code", "state": state})
+    if provider == "naver":
+        return "https://nid.naver.com/oauth2.0/authorize?" + urllib.parse.urlencode(
+            {"client_id": _env("NAVER_CLIENT_ID"), "redirect_uri": cb, "response_type": "code", "state": state})
+    if provider == "google":
+        return "https://accounts.google.com/o/oauth2/v2/auth?" + urllib.parse.urlencode(
+            {"client_id": _env("GOOGLE_CLIENT_ID"), "redirect_uri": cb, "response_type": "code",
+             "scope": "openid profile", "state": state, "prompt": "select_account"})
+    return "https://appleid.apple.com/auth/authorize?" + urllib.parse.urlencode(
+        {"client_id": _env("APPLE_SERVICES_ID"), "redirect_uri": cb, "response_type": "code",
+         "response_mode": "form_post", "scope": "name", "state": state})
+
+
+def apple_client_secret(now: int | None = None) -> str:
+    """애플 client_secret: 팀 키(.p8)로 서명한 ES256 JWT (최대 6개월, 여기선 10분)."""
+    from cryptography.hazmat.primitives import hashes, serialization
+    from cryptography.hazmat.primitives.asymmetric import ec
+    from cryptography.hazmat.primitives.asymmetric.utils import decode_dss_signature
+
+    now = now or int(time.time())
+    header = {"alg": "ES256", "kid": _env("APPLE_KEY_ID")}
+    claims = {"iss": _env("APPLE_TEAM_ID"), "iat": now, "exp": now + 600, "aud": "https://appleid.apple.com",
+              "sub": _env("APPLE_SERVICES_ID")}
+    signing = f"{_b64url(json.dumps(header).encode())}.{_b64url(json.dumps(claims).encode())}"
+    pem = _env("APPLE_PRIVATE_KEY").replace("\\n", "\n").encode()
+    key = serialization.load_pem_private_key(pem, password=None)
+    r, s = decode_dss_signature(key.sign(signing.encode(), ec.ECDSA(hashes.SHA256())))
+    return f"{signing}.{_b64url(r.to_bytes(32, 'big') + s.to_bytes(32, 'big'))}"
+
+
+def fetch_identity(provider: str, code: str, state: str) -> Identity:
+    cb = callback_url(provider)
+    if provider == "kakao":
+        tok = HTTP("POST", "https://kauth.kakao.com/oauth/token", {
+            "grant_type": "authorization_code", "client_id": _env("KAKAO_REST_KEY"), "redirect_uri": cb, "code": code,
+            **({"client_secret": _env("KAKAO_CLIENT_SECRET")} if _env("KAKAO_CLIENT_SECRET") else {})})
+        me = HTTP("GET", "https://kapi.kakao.com/v2/user/me", headers={"authorization": f"Bearer {tok['access_token']}"})
+        acct = me.get("kakao_account") or {}
+        return Identity("kakao", str(me["id"]), acct.get("name") or (acct.get("profile") or {}).get("nickname"),
+                        normalize_phone(acct.get("phone_number")))
+    if provider == "naver":
+        tok = HTTP("POST", "https://nid.naver.com/oauth2.0/token", {
+            "grant_type": "authorization_code", "client_id": _env("NAVER_CLIENT_ID"),
+            "client_secret": _env("NAVER_CLIENT_SECRET"), "code": code, "state": state})
+        me = HTTP("GET", "https://openapi.naver.com/v1/nid/me", headers={"authorization": f"Bearer {tok['access_token']}"})
+        r = me.get("response") or {}
+        return Identity("naver", str(r["id"]), r.get("name") or r.get("nickname"),
+                        normalize_phone(r.get("mobile_e164") or r.get("mobile")))
+    if provider == "google":
+        tok = HTTP("POST", "https://oauth2.googleapis.com/token", {
+            "grant_type": "authorization_code", "client_id": _env("GOOGLE_CLIENT_ID"),
+            "client_secret": _env("GOOGLE_CLIENT_SECRET"), "redirect_uri": cb, "code": code})
+        p = jwt_payload(tok["id_token"])
+        return Identity("google", str(p["sub"]), p.get("name"))
+    tok = HTTP("POST", "https://appleid.apple.com/auth/token", {
+        "grant_type": "authorization_code", "client_id": _env("APPLE_SERVICES_ID"),
+        "client_secret": apple_client_secret(), "redirect_uri": cb, "code": code})
+    p = jwt_payload(tok["id_token"])
+    return Identity("apple", str(p["sub"]))
+
+
+# ---------------------------------------------------------------- 계정·세션 (게이트웨이 상태에 저장)
+
+def _secret(gw: Gateway) -> bytes:
+    if not getattr(gw, "auth_secret", None):
+        gw.auth_secret = secrets.token_bytes(32)
+    return gw.auth_secret
+
+
+def _h(gw: Gateway, purpose: str, value: str) -> str:
+    return hmac.new(_secret(gw), f"{purpose}:{value}".encode(), hashlib.sha256).hexdigest()
+
+
+def _now(gw: Gateway) -> float:
+    return gw.clock.now().timestamp()
+
+
+def make_state(gw: Gateway, provider: str, redirect: str) -> str:
+    body = _b64url(json.dumps({"p": provider, "r": redirect, "n": secrets.token_hex(8),
+                               "e": int(_now(gw)) + STATE_SECONDS}).encode())
+    return f"{body}.{_h(gw, 'state', body)[:32]}"
+
+
+def read_state(gw: Gateway, provider: str, state: str) -> str:
+    """state를 검사하고 돌아갈 앱 주소를 준다."""
+    try:
+        body, sig = state.split(".")
+        ok = hmac.compare_digest(sig, _h(gw, "state", body)[:32])
+        d = json.loads(_b64url_decode(body))
+    except (ValueError, json.JSONDecodeError) as e:
+        raise invalid("로그인 요청이 올바르지 않습니다.") from e
+    if not ok or d.get("p") != provider or d.get("e", 0) < _now(gw):
+        raise invalid("로그인 요청이 만료됐거나 올바르지 않습니다. 다시 시도하세요.")
+    return d["r"]
+
+
+def allowed_redirect(url: str) -> bool:
+    origins = [o.strip().rstrip("/") for o in _env("AIP_APP_ORIGINS").split(",") if o.strip()]
+    p = urllib.parse.urlparse(url)
+    origin = f"{p.scheme}://{p.netloc}"
+    if origins:
+        return origin in origins
+    return p.scheme in ("http", "https") and p.hostname in ("localhost", "127.0.0.1")
+
+
+def _auth_state(gw: Gateway) -> None:
+    for k in ("identities", "phone_index", "sessions", "login_codes", "otps"):
+        if not hasattr(gw, k):
+            setattr(gw, k, {})
+
+
+def sign_in(gw: Gateway, ident: Identity, device_id: str | None = None) -> str:
+    """제공자 신원으로 사용자를 찾거나 만들고 user_id를 준다."""
+    _auth_state(gw)
+    key = f"{ident.provider}:{ident.subject}"
+    uid = gw.identities.get(key)
+    phone_key = _h(gw, "phone", ident.phone) if ident.phone else None
+    if uid is None and phone_key and phone_key in gw.phone_index:
+        uid = gw.phone_index[phone_key]  # 같은 사람이 다른 로그인 방법으로 옴 → 이어 붙임
+    if uid is None:
+        uid = new_id("usr")
+        gw.users[uid] = {"user_id": uid, "status": "active", "display": ident.name or "사용자",
+                         "device_id": device_id, "joined_at": gw.clock.now(), "providers": [],
+                         "phone_hash": None, "phone_last4": None}
+    u = gw.users[uid]
+    if u.get("status") == "suspended":
+        raise GatewayError("ACCOUNT_SUSPENDED", "이용이 정지된 계정입니다. 고객센터에 문의하세요.")
+    gw.identities[key] = uid
+    if ident.provider not in u.setdefault("providers", []):
+        u["providers"].append(ident.provider)
+    if phone_key and not u.get("phone_hash"):
+        u["phone_hash"], u["phone_last4"] = phone_key, ident.phone[-4:]
+        gw.phone_index[phone_key] = uid
+    if device_id:
+        u["device_id"] = device_id
+    return uid
+
+
+def issue_login_code(gw: Gateway, uid: str) -> str:
+    _auth_state(gw)
+    code = secrets.token_urlsafe(24)
+    gw.login_codes[_h(gw, "code", code)] = {"user_id": uid, "exp": _now(gw) + LOGIN_CODE_SECONDS}
+    return code
+
+
+def exchange(gw: Gateway, code: str, device_id: str | None = None) -> dict:
+    _auth_state(gw)
+    c = gw.login_codes.pop(_h(gw, "code", code or ""), None)
+    if not c or c["exp"] < _now(gw):
+        raise invalid("로그인 코드가 만료됐습니다. 다시 로그인하세요.")
+    token = secrets.token_urlsafe(32)
+    gw.sessions[_h(gw, "session", token)] = {"user_id": c["user_id"], "exp": _now(gw) + SESSION_DAYS * 86400,
+                                             "device_id": device_id, "created_at": _now(gw)}
+    if device_id:
+        gw.users[c["user_id"]]["device_id"] = device_id
+    return {"token": token, "expires_in": SESSION_DAYS * 86400, "user": me(gw, c["user_id"])}
+
+
+def user_for_token(gw: Gateway, token: str | None) -> str | None:
+    if not token:
+        return None
+    _auth_state(gw)
+    s = gw.sessions.get(_h(gw, "session", token))
+    if not s or s["exp"] < _now(gw):
+        return None
+    if gw.users.get(s["user_id"], {}).get("status") == "suspended":
+        return None
+    return s["user_id"]
+
+
+def logout(gw: Gateway, token: str) -> dict:
+    _auth_state(gw)
+    gw.sessions.pop(_h(gw, "session", token), None)
+    return {"ok": True}
+
+
+def me(gw: Gateway, uid: str) -> dict:
+    u = gw.users[uid]
+    return {"user_id": uid, "display": u.get("display"), "providers": list(u.get("providers", [])),
+            "phone_verified": bool(u.get("phone_hash")), "phone_last4": u.get("phone_last4")}
+
+
+# ---------------------------------------------------------------- 문자 인증 (애플·구글 가입자)
+
+def phone_start(gw: Gateway, uid: str, phone_raw: str, send: Callable[[str, str], None]) -> dict:
+    _auth_state(gw)
+    phone = normalize_phone(phone_raw)
+    if not phone:
+        raise invalid("휴대폰 번호 형식이 아니에요. 010으로 시작하는 번호를 넣어 주세요.")
+    if gw.users[uid].get("phone_hash"):
+        raise invalid("이미 휴대폰 확인을 마쳤습니다.")
+    pk = _h(gw, "phone", phone)
+    if gw.phone_index.get(pk) not in (None, uid):
+        raise GatewayError("ALREADY_REGISTERED", "이미 다른 계정에서 쓰는 번호예요. 처음 가입한 방법(네이버·카카오 등)으로 로그인해 주세요.")
+    now = _now(gw)
+    recent = max(len([t for t in gw.otps.get(k, []) if t > now - 3600]) for k in (f"sent:{uid}", f"sent:{pk}"))
+    if recent >= OTP_SENDS_PER_HOUR:  # 계정별·번호별 각각 시간당 한도
+        raise GatewayError("RATE_LIMITED", "인증 문자를 너무 많이 보냈어요. 1시간 뒤 다시 해 주세요.", retryable=True,
+                           next_actions=[{"type": "retry_after", "seconds": 3600}])
+    code = f"{secrets.randbelow(1_000_000):06d}"
+    gw.otps[uid] = {"phone_hash": pk, "last4": phone[-4:], "code_hash": _h(gw, "otp", code), "exp": now + OTP_SECONDS,
+                    "tries": 0}
+    for k in (f"sent:{uid}", f"sent:{pk}"):
+        gw.otps[k] = [t for t in gw.otps.get(k, []) if t > now - 3600] + [now]
+    send(phone, f"[nod.] 인증번호 {code} (3분 안에 입력)")
+    return {"sent": True, "expires_in": OTP_SECONDS}
+
+
+def phone_verify(gw: Gateway, uid: str, code: str) -> dict:
+    _auth_state(gw)
+    o = gw.otps.get(uid)
+    if not o or o["exp"] < _now(gw):
+        raise invalid("인증번호가 만료됐어요. 다시 받아 주세요.")
+    o["tries"] += 1
+    if o["tries"] > OTP_MAX_TRIES:
+        gw.otps.pop(uid, None)
+        raise invalid("인증번호를 너무 많이 틀렸어요. 다시 받아 주세요.")
+    if not hmac.compare_digest(o["code_hash"], _h(gw, "otp", str(code).strip())):
+        raise invalid("인증번호가 맞지 않아요.")
+    if gw.phone_index.get(o["phone_hash"]) not in (None, uid):
+        raise GatewayError("ALREADY_REGISTERED", "이미 다른 계정에서 쓰는 번호예요.")
+    gw.otps.pop(uid, None)
+    u = gw.users[uid]
+    u["phone_hash"], u["phone_last4"] = o["phone_hash"], o["last4"]
+    gw.phone_index[o["phone_hash"]] = uid
+    return {"user": me(gw, uid)}
+
+
+# ---------------------------------------------------------------- 문자 보내기
+
+def sms_sender_from_env() -> Callable[[str, str], None]:
+    """NHN Cloud SMS (NHN_SMS_APP_KEY, NHN_SMS_SECRET_KEY, NHN_SMS_SEND_NO). 없으면 서버 로그에만 남김(개발용)."""
+    app_key, secret_key, send_no = _env("NHN_SMS_APP_KEY"), _env("NHN_SMS_SECRET_KEY"), _env("NHN_SMS_SEND_NO")
+    if not (app_key and secret_key and send_no):
+        import logging
+
+        log = logging.getLogger("aip.sms")
+
+        def dev_send(phone: str, text: str) -> None:
+            log.warning("문자 발송 설정 없음. %s****%s 에게 보낼 문자: %s", phone[:3], phone[-4:], text)
+            DEV_OUTBOX.append((phone, text))
+        return dev_send
+
+    def nhn_send(phone: str, text: str) -> None:
+        body = json.dumps({"body": text, "sendNo": send_no, "recipientList": [{"recipientNo": phone}]}).encode()
+        req = urllib.request.Request(
+            f"https://api-sms.cloud.toast.com/sms/v3.0/appKeys/{app_key}/sender/sms", data=body, method="POST",
+            headers={"content-type": "application/json;charset=UTF-8", "X-Secret-Key": secret_key})
+        with urllib.request.urlopen(req, timeout=10) as r:  # noqa: S310
+            res = json.loads(r.read().decode())
+        if not (res.get("header") or {}).get("isSuccessful"):
+            raise GatewayError("INVALID_REQUEST", "인증 문자를 보내지 못했어요. 잠시 뒤 다시 해 주세요.", retryable=True)
+    return nhn_send
+
+
+DEV_OUTBOX: list[tuple[str, str]] = []
+
+
+def session_days() -> timedelta:
+    return timedelta(days=SESSION_DAYS)

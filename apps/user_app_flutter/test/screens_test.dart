@@ -101,4 +101,48 @@ void main() {
     await settle(t);
     expect(find.text('해당하는 내역이 없어요.'), findsOneWidget);
   });
+
+  testWidgets('로그인 서버: 시작 → 로그인 방법(설정된 것만) / 휴대폰 확인 → 홈', (t) async {
+    t.view.physicalSize = const Size(390, 844);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    final g = _LoginGateway()..loginProviders = [{'id': 'google', 'name': '구글'}, {'id': 'kakao', 'name': '카카오'}];
+    gateway = g;
+    await t.pumpWidget(const AipApp());
+    await t.tap(find.text('시작하기'));
+    await settle(t);
+    expect(find.byKey(const Key('login-kakao')), findsOneWidget);
+    expect(find.byKey(const Key('login-google')), findsOneWidget);
+    expect(find.byKey(const Key('login-naver')), findsNothing);
+    // 구글로 돌아왔다고 치고: 로그인은 됐지만 휴대폰 확인 전
+    g.me = {'user_id': 'usr_A', 'phone_verified': false};
+    await t.pumpWidget(const SizedBox()); // 로그인은 페이지를 새로 여는 것과 같다
+    await t.pumpWidget(const AipApp());
+    await settle(t);
+    expect(find.text('휴대폰 번호를 확인할게요'), findsOneWidget);
+    await t.enterText(find.byKey(const Key('sms-phone')), '010-1234-5678');
+    await t.tap(find.text('인증번호 받기'));
+    await settle(t);
+    expect(g.sentTo, '01012345678');
+    await t.enterText(find.byKey(const Key('sms-code')), '123456');
+    await t.tap(find.text('확인'));
+    await settle(t);
+    expect(find.byType(HomeShell), findsOneWidget);
+  });
+}
+
+/// 로그인이 필요한 서버를 흉내 (애플·구글 가입자는 휴대폰 확인 화면부터)
+class _LoginGateway extends MockGateway {
+  @override
+  bool get loginRequired => true;
+  String? sentTo;
+  @override
+  Future<void> phoneStart(String phone) async => sentTo = phone;
+  @override
+  Future<void> phoneVerify(String code) async {
+    if (code != '123456') throw RpcError('INVALID_REQUEST', '인증번호가 맞지 않아요.');
+    me = {...?me, 'phone_verified': true};
+    accountVerified = true;
+    notifyListeners();
+  }
 }

@@ -1,7 +1,9 @@
 import 'dart:convert';
+import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'aip_api.dart';
 
@@ -23,23 +25,119 @@ class RpcGateway extends AipApi {
   /// 서버가 사진을 받는지 (`GET /`의 photos). 받으면 등록 전에 `POST /upload`로 사진을 올린다.
   bool photosEnabled = false;
 
+  bool _loginRequired = false;
+  @override
+  bool get loginRequired => _loginRequired;
+
+  String? _token;
+  static const _tokenKey = 'nod.session';
+  static const _deviceKey = 'nod.device';
+
+  Map<String, String> get _auth => {if (_token != null) 'authorization': 'Bearer $_token'};
+
   @override
   Future<void> init() async {
     try {
-      final h = await _client.get(endpoint.replace(path: '/'));
-      photosEnabled = (jsonDecode(utf8.decode(h.bodyBytes)) as Json)['photos'] == true;
+      final h = jsonDecode(utf8.decode((await _client.get(endpoint.replace(path: '/'))).bodyBytes)) as Json;
+      photosEnabled = h['photos'] == true;
+      _loginRequired = h['login_required'] == true;
     } catch (_) {
       photosEnabled = false;
     }
-    final r = await _rpc('demo.policy', {});
-    policy = (r['policy'] as Json)['operational'] as Json;
+    if (_loginRequired) {
+      try {
+        final p = jsonDecode(utf8.decode((await _client.get(endpoint.replace(path: '/auth/providers'))).bodyBytes)) as Json;
+        loginProviders = [for (final x in p['providers'] as List) x as Json];
+      } catch (_) {}
+      _token = (await SharedPreferences.getInstance()).getString(_tokenKey);
+      if (_token != null) {
+        try {
+          _setMe((await _rpc('auth.me', {}))['user'] as Json);
+        } on RpcError {
+          // 만료된 토큰은 _rpc가 지운다
+        }
+      }
+    }
+    try {
+      final r = jsonDecode(utf8.decode((await _client.get(endpoint.replace(path: '/policy'))).bodyBytes)) as Json;
+      policy = r['operational'] as Json;
+    } catch (_) {
+      final r = await _rpc('demo.policy', {});
+      policy = (r['policy'] as Json)['operational'] as Json;
+    }
+  }
+
+  void _setMe(Json? u) {
+    me = u;
+    accountVerified = u != null && u['phone_verified'] == true;
+    notifyListeners();
+  }
+
+  Future<void> _forget() async {
+    _token = null;
+    (await SharedPreferences.getInstance()).remove(_tokenKey);
+    _setMe(null);
+  }
+
+  Future<String> _deviceId() async {
+    final prefs = await SharedPreferences.getInstance();
+    var id = prefs.getString(_deviceKey);
+    if (id == null) {
+      final r = Random.secure();
+      id = 'dev_${List.generate(16, (_) => 'ABCDEFGHJKMNPQRSTVWXYZ0123456789'[r.nextInt(32)]).join()}';
+      await prefs.setString(_deviceKey, id);
+    }
+    return id;
+  }
+
+  /// 로그인 시작 주소. 로그인이 끝나면 서버가 지금 앱 주소로 `?login_code=`를 붙여 돌려보낸다.
+  @override
+  Uri loginUrl(String provider) => endpoint.replace(
+        path: '/auth/$provider/start',
+        queryParameters: {'redirect': Uri.base.replace(query: '', fragment: '').toString().replaceAll(RegExp(r'[?#]+$'), '')},
+      );
+
+  @override
+  Future<void> completeLogin(String loginCode) async {
+    final http.Response res;
+    try {
+      res = await _client.post(endpoint.replace(path: '/auth/exchange'),
+          headers: {'content-type': 'application/json', 'x-device-id': await _deviceId()},
+          body: jsonEncode({'login_code': loginCode}));
+    } catch (_) {
+      throw RpcError('NETWORK', '서버에 연결할 수 없어요. 잠시 뒤 다시 해 주세요.', retryable: true);
+    }
+    final body = jsonDecode(utf8.decode(res.bodyBytes)) as Json;
+    if (res.statusCode != 200) {
+      final e = (body['error'] as Json?) ?? const {};
+      throw RpcError((e['reason'] as String?) ?? 'INVALID_REQUEST', (e['message'] as String?) ?? '로그인하지 못했어요.');
+    }
+    _token = body['token'] as String;
+    await (await SharedPreferences.getInstance()).setString(_tokenKey, _token!);
+    _setMe(body['user'] as Json);
+  }
+
+  @override
+  Future<void> phoneStart(String phone) => _rpc('auth.phone.start', {'phone': phone});
+
+  @override
+  Future<void> phoneVerify(String code) async => _setMe((await _rpc('auth.phone.verify', {'code': code}))['user'] as Json);
+
+  @override
+  Future<void> logout() async {
+    try {
+      await _rpc('auth.logout', {});
+    } on RpcError {
+      // 이미 만료돼도 기기에서는 지운다
+    }
+    await _forget();
   }
 
   /// 사진 한 장 올리고 upload_ref 받기
   Future<String> _upload(Uint8List bytes) async {
     final http.Response res;
     try {
-      res = await _client.post(endpoint.replace(path: '/upload'), headers: {'content-type': 'image/jpeg'}, body: bytes);
+      res = await _client.post(endpoint.replace(path: '/upload'), headers: {'content-type': 'image/jpeg', ..._auth}, body: bytes);
     } catch (_) {
       throw RpcError('NETWORK', '사진을 올리지 못했어요. 잠시 뒤 다시 해 주세요.', retryable: true);
     }
@@ -65,12 +163,17 @@ class RpcGateway extends AipApi {
     try {
       res = await _client.post(
         endpoint,
-        headers: {'content-type': 'application/json'},
+        headers: {'content-type': 'application/json', ..._auth},
         body: jsonEncode({'jsonrpc': '2.0', 'id': ++_id, 'method': method, 'params': params}),
       );
     } catch (_) {
       callLog.insert(0, '$method ✗ NETWORK');
       throw RpcError('NETWORK', '서버에 연결할 수 없어요. 잠시 뒤 다시 해 주세요.', retryable: true);
+    }
+    if (res.statusCode == 401) {
+      callLog.insert(0, '$method ✗ 로그인 필요');
+      await _forget();
+      throw RpcError('PERMISSION_DENIED', '다시 로그인해 주세요.');
     }
     final body = jsonDecode(utf8.decode(res.bodyBytes)) as Json;
     final err = body['error'] as Json?;

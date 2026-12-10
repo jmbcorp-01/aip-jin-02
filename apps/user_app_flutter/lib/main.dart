@@ -17,6 +17,17 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   try {
     await gateway.init();
+    // 로그인에서 돌아옴: ?login_code=... 또는 ?login_error=...
+    final q = Uri.base.queryParameters;
+    gateway.loginError = q['login_error'];
+    final code = q['login_code'];
+    if (gateway.loginRequired && code != null && gateway.me == null) {
+      try {
+        await gateway.completeLogin(code);
+      } on RpcError catch (e) {
+        gateway.loginError = e.message;
+      }
+    }
   } catch (_) {
     // 서버에 못 붙어도 앱은 띄우고, 화면마다 "다시 시도"를 보여 준다.
   }
@@ -35,7 +46,11 @@ class AipApp extends StatelessWidget {
       darkTheme: buildTheme(Brightness.dark),
       home: ListenableBuilder(
         listenable: gateway,
-        builder: (context, _) => gateway.accountVerified ? const HomeShell() : const WelcomePage(),
+        builder: (context, _) => gateway.accountVerified
+            ? const HomeShell()
+            : gateway.me != null
+                ? const SmsPage() // 로그인했지만 휴대폰 확인 전 (애플·구글)
+                : const WelcomePage(),
       ),
     );
   }
