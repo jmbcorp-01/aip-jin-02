@@ -35,7 +35,7 @@ class _ReviewPageState extends State<ReviewPage> {
     setState(() => selected = items[next]['registration_id'] as String);
   }
 
-  /// J/K 이동, A 승인, R 거절. 입력 칸에 글을 쓰는 중에는 단축키를 쓰지 않는다.
+  /// J/K 이동, A 승인, R 거절, E 어뷰징 사건으로 보내기. 입력 칸에 글을 쓰는 중에는 단축키를 쓰지 않는다.
   KeyEventResult _onKey(FocusNode _, KeyEvent e) {
     if (e is! KeyDownEvent) return KeyEventResult.ignored;
     final ctx = FocusManager.instance.primaryFocus?.context;
@@ -51,6 +51,8 @@ class _ReviewPageState extends State<ReviewPage> {
       detail?.currentState?.decideByKey(true);
     } else if (k == LogicalKeyboardKey.keyR) {
       detail?.currentState?.decideByKey(false);
+    } else if (k == LogicalKeyboardKey.keyE) {
+      detail?.currentState?.flag();
     } else {
       return KeyEventResult.ignored;
     }
@@ -110,7 +112,7 @@ class _ReviewPageState extends State<ReviewPage> {
                       decoration: BoxDecoration(
                         border: Border(top: BorderSide(color: p.line)),
                       ),
-                      child: Text('J·K 이동   A 승인   R 거절', style: TextStyle(color: p.mute, fontSize: 12)),
+                      child: Text('J·K 이동   A 승인   R 거절   E 어뷰징 사건으로', style: TextStyle(color: p.mute, fontSize: 12)),
                     ),
                   ],
                 ),
@@ -256,6 +258,18 @@ class _ReviewDetailState extends State<ReviewDetail> {
     if (widget.api.can('reviewer')) _decide(approve);
   }
 
+  /// 어뷰징이 의심되면 사건으로 보낸다. 등록은 검수 대기로 남고, 리워드 어뷰징 화면에서 같은 기기 계정과 함께 본다.
+  Future<void> flag() async {
+    final api = widget.api;
+    if (!api.can('reviewer') || widget.item['source'] == 'seller') return;
+    if ((widget.item['signals'] as List).contains('operator_flag')) return;
+    final why = await askReason(context, title: '어뷰징 사건으로 보내기', hint: '무엇이 의심스러운지 (감사 로그에 남습니다)', action: '보내기');
+    if (why == null || !mounted) return;
+    await runAction(context, () async {
+      await api.write('admin.review.flag', {'registration_id': widget.item['registration_id'], 'reason': why});
+    }, done: '어뷰징 사건으로 보냈습니다. 리워드 어뷰징 화면에서 이어서 처리하세요.');
+  }
+
   Future<void> _decide(bool approve) async {
     final api = widget.api;
     await runAction(context, () async {
@@ -377,6 +391,12 @@ class _ReviewDetailState extends State<ReviewDetail> {
                     ),
                     const SizedBox(width: 8),
                     OutlinedButton(onPressed: ok ? () => _decide(false) : null, child: const Text('거절')),
+                    const SizedBox(width: 24),
+                    if (i['source'] != 'seller')
+                      TextButton(
+                        onPressed: ok && !signals.contains('operator_flag') ? flag : null,
+                        child: Text(signals.contains('operator_flag') ? '어뷰징 사건으로 보냄' : '어뷰징 사건으로 보내기'),
+                      ),
                   ],
                 ),
               ),

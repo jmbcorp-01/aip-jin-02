@@ -19,6 +19,7 @@
 | `admin.dashboard` | | 처리할 일 개수(검수, Claim, 어뷰징 사건, 분쟁, 승인 대기 정책, 차단, 지급 대기 리워드, 역주문 대기·지연)와 적용 중인 정책 |
 | `admin.review.list` | | 등록 검수 대기열 (`status`, 기본 `pending_review`). 어뷰징 신호, 같은 GTIN 등록 수, 카탈로그 존재 여부 |
 | `admin.review.decide` | reviewer | 승인(`title`·`brand`·`category` 수정 가능, 바코드 DB에 없는 상품은 필수) 또는 거절(`rejection_reason`) |
+| `admin.review.flag` | reviewer | 검수 중 어뷰징이 의심되는 등록을 사건으로 보냄(`operator_flag` 신호, 사유 필수). 등록은 검수 대기로 남고 같은 기기 계정과 한 사건으로 묶임. 판매자 등록 요청은 안 됨 |
 | `admin.claim.list` | | 판매 조건 신청(Claim) 목록. 판매자 지표, 서류, 신청 조건, 이미 걸린 조건 |
 | `admin.claim.decide` | reviewer | 승인하면 판매 조건이 `active`가 되고 최초 등록자에게 `claim_bonus`. 거절은 사유 필수 |
 | `admin.abuse.list` | | 어뷰징 사건: 신호가 있는 등록을 기기 단위로 묶음. 계정, 등록, 리워드, 대기 금액 |
@@ -34,7 +35,9 @@
 | `admin.audit.list` | | 관제 감사 로그 (최근 순, `limit` 최대 500) |
 | `admin.catalog.search` | | 상품 조회. 필터(`query` 쉼표로 여러 개·바코드·이름·브랜드, `category` 앞부분 일치, `status`, `seller_count_max`, `min_owners`)와 정렬(`owners_desc`·`price_asc`·`title`·`recent`). `limit` 최대 200, `next_cursor`로 다음 페이지. 총 개수와 대분류별 개수(`categories`) |
 | `admin.catalog.bulk` | reviewer (+ `suspend`는 trust_safety) | 여러 상품에 한 번에: `suspend`(상품 차단과 같음) 또는 `set_category`. 대상은 `product_ids` 또는 `filter`(조회와 같은 조건, 지금 걸린 전부) 중 하나, 최대 10,000개, 사유 필수. 결과는 작업(`job`): 요청·처리·건너뜀·실패와 이유 |
-| `admin.job.list` | | 최근 일괄 작업 |
+| `admin.job.list` | | 최근 일괄 작업 (`undoable`, 되돌렸으면 `status: undone`과 시각·운영자) |
+| `admin.job.undo` | 원래 작업과 같은 역할 | 일괄 작업을 한 번 되돌림(사유 필수). 판매 중지는 그 작업이 건 차단만 풀고, 카테고리 변경은 그 뒤 또 바뀐 상품은 건너뜀. 결과 `restored`·`skipped` |
+| `admin.catalog.export` | | 지금 필터에 걸린 상품을 CSV로(최대 10,000행, 사유 필수, 감사 로그 `catalog.export`). 데모는 CSV를 바로 돌려주고 실서비스는 백그라운드 작업이 내려받기 링크를 줌 |
 | `admin.proxy.*` | proxy_ops | 역주문 대기열, 맡기, 구매 기록, 취소, 송장, 판매처와 가입 권유 ([proxy.md](proxy.md)) |
 
 ## 긴급 차단 대상
@@ -66,6 +69,7 @@ pending_approval ─(다른 운영자 승인)─▶ scheduled ─(effective_from
 | `duplicate_photo` | 다른 계정의 등록에 쓰인 사진 (실서비스: 지각 해시) | `rejected` (`duplicate_photo`) |
 | `gtin_burst` | 같은 GTIN을 `abuse.gtin_burst_window_hours` 안에 `abuse.gtin_burst_users` 이상의 계정이 등록 | `pending_review` |
 | `shared_device` | 한 기기에 `abuse.shared_device_accounts` 이상의 계정 | 신호만 붙이고 처리는 계속 (사건으로 묶여 관제에 보임) |
+| `operator_flag` | 검수자가 `admin.review.flag`로 보냄 | 사건으로 묶여 관제에 보임 |
 
 기준값은 정책의 `operational.abuse`에 있고, 관제 콘솔에서 새 정책 버전으로 바꿉니다.
 리워드는 `pending_days` 동안 대기하므로 그 사이에 회수할 수 있습니다.

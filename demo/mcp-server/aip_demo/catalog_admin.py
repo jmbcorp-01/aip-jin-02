@@ -7,14 +7,21 @@
 """
 from __future__ import annotations
 
+import csv
 import hashlib
+import io
 from typing import Any
 
-from .gateway import GatewayError, invalid, new_id, ts
+import copy
+
+from .gateway import GatewayError, invalid, new_id, not_found, ts
 
 SORTS = {"owners_desc", "price_asc", "title", "recent"}
 STATUSES = {"approved", "pending", "suspended"}
 BULK_ACTIONS = {"suspend": "trust_safety", "set_category": "reviewer"}
+EXPORT_COLUMNS = [("gtin", "바코드"), ("title", "상품명"), ("brand", "브랜드"), ("category", "분류"),
+                  ("catalog_status", "상태"), ("seller_count", "판매자 수"), ("best_total", "최저가"),
+                  ("verified_owners", "보유 사용자"), ("product_id", "상품 ID")]
 BULK_MAX = 10_000
 PAGE_MAX = 200
 
@@ -130,6 +137,7 @@ class CatalogOps:
             if len(targets) > BULK_MAX:
                 raise invalid(f"한 번에 {BULK_MAX:,}개까지입니다. 필터로 더 좁혀 주세요.")
             done, skipped, failed = 0, 0, []
+            undo: list[tuple[str, Any]] = []  # 되돌리기용: (상품, 만든 차단 ID 또는 바꾸기 전 분류)
             for pid in targets:
                 p = gw.products.get(pid)
                 if p is None:
@@ -139,12 +147,15 @@ class CatalogOps:
                     if p.get("catalog_status") == "suspended":
                         skipped += 1
                         continue
-                    self.m_block_create("product", pid, why, "bulk-" + hashlib.sha256(f"{idempotency_key}:{pid}".encode()).hexdigest()[:32])
+                    b = self.m_block_create("product", pid, why,
+                                            "bulk-" + hashlib.sha256(f"{idempotency_key}:{pid}".encode()).hexdigest()[:32])
+                    undo.append((pid, b["item"]["block_id"]))
                 else:
                     if p["category"]["internal"] == category:
                         skipped += 1
                         continue
                     before = p["category"]["internal"]
+                    undo.append((pid, copy.deepcopy(p["category"])))
                     p["category"] = {"internal": category, "confidence": 1.0}
                     self._log("catalog.set_category", "product", pid, why, before=before, after=category)
                 gw.product_updated_at[pid] = gw.clock.now()
@@ -152,8 +163,10 @@ class CatalogOps:
             job = {"job_id": new_id("job"), "action": action, "requested": len(targets), "done": done,
                    "skipped": skipped, "failed": failed, "reason": why, "category": category,
                    "by_filter": filter is not None, "created_by": self.op["operator_id"],
-                   "created_at": ts(gw.clock.now()), "status": "done"}
+                   "created_at": ts(gw.clock.now()), "status": "done", "undoable": bool(undo),
+                   "undone_at": None, "undone_by": None}
             gw.admin_jobs.append(job)
+            gw.admin_job_undo[job["job_id"]] = undo
             self._log("catalog.bulk", "job", job["job_id"], why, bulk_action=action, requested=len(targets), done=done)
             return self._env(job=job)
 
@@ -165,3 +178,83 @@ class CatalogOps:
         if not 1 <= limit <= 100:
             raise invalid("limit은 1~100입니다.")
         return self._env(items=list(reversed(self.gw.admin_jobs))[:limit])
+
+    # ------------------------------------------------------------ 되돌리기
+
+    def m_job_undo(self, job_id: str, reason: str, idempotency_key: str) -> dict:
+        """일괄 처리를 한 번 되돌린다. 판매 중지는 그 작업이 건 차단만 풀고(이미 풀렸으면 건너뜀),
+        카테고리 변경은 그 뒤에 다른 값으로 또 바뀐 상품은 건너뛴다. 원래 작업과 같은 역할이 필요하다."""
+        def run():
+            gw = self.gw
+            job = next((j for j in gw.admin_jobs if j["job_id"] == job_id), None)
+            if not job:
+                raise not_found("작업을 찾을 수 없습니다.")
+            if job["action"] not in BULK_ACTIONS:
+                raise invalid("내보내기는 되돌릴 것이 없습니다.")
+            need = BULK_ACTIONS[job["action"]]
+            if need not in self.op["roles"]:
+                raise GatewayError("PERMISSION_DENIED", f"이 작업을 되돌리려면 '{need}' 역할이 필요합니다.")
+            if job["status"] == "undone":
+                raise invalid("이미 되돌린 작업입니다.")
+            if not job.get("undoable"):
+                raise invalid("바뀐 상품이 없어 되돌릴 것이 없습니다.")
+            why = self._need_reason(reason)
+            restored, skipped = 0, 0
+            for pid, saved in gw.admin_job_undo.get(job_id, []):
+                p = gw.products[pid]
+                if job["action"] == "suspend":
+                    b = next((b for b in gw.blocks if b["block_id"] == saved), None)
+                    if not b or b.get("lifted_at"):
+                        skipped += 1
+                        continue
+                    self.m_block_lift(saved, why, "undo-" + hashlib.sha256(f"{idempotency_key}:{pid}".encode()).hexdigest()[:32])
+                else:
+                    if p["category"]["internal"] != job["category"]:
+                        skipped += 1
+                        continue
+                    p["category"] = copy.deepcopy(saved)
+                    self._log("catalog.set_category", "product", pid, why, before=job["category"],
+                              after=saved["internal"], undo_of=job_id)
+                gw.product_updated_at[pid] = gw.clock.now()
+                restored += 1
+            job.update(status="undone", undone_at=ts(gw.clock.now()), undone_by=self.op["operator_id"])
+            self._log("catalog.undo", "job", job_id, why, restored=restored, skipped=skipped)
+            return self._env(job=job, restored=restored, skipped=skipped)
+
+        return self._write("admin.job.undo", idempotency_key, {"job_id": job_id, "reason": reason}, run)
+
+    # ------------------------------------------------------------ 내보내기
+
+    def m_catalog_export(self, idempotency_key: str, reason: str, filter: dict | None = None,
+                         sort: str = "owners_desc") -> dict:
+        """지금 필터에 걸린 상품을 CSV로. 최대 10,000행. 누가 무엇을 내보냈는지 감사 로그에 남긴다.
+        데모는 바로 CSV를 돌려주고, 실서비스는 백그라운드 작업이 파일을 만들고 내려받기 링크를 준다."""
+        def run():
+            gw = self.gw
+            why = self._need_reason(reason)
+            first = self.m_catalog_search(**self._filter_args(filter or {}), sort=sort, limit=PAGE_MAX)
+            if first["total"] > BULK_MAX:
+                raise invalid(f"한 번에 {BULK_MAX:,}행까지 내보낼 수 있습니다. 필터로 더 좁혀 주세요.")
+            rows, page = list(first["items"]), first
+            while page["next_cursor"]:
+                page = self.m_catalog_search(**self._filter_args(filter or {}), sort=sort, limit=PAGE_MAX,
+                                             cursor=page["next_cursor"])
+                rows += page["items"]
+            buf = io.StringIO()
+            w = csv.writer(buf, lineterminator="\n")
+            w.writerow([label for _, label in EXPORT_COLUMNS])
+            for r in rows:
+                w.writerow(["" if r[k] is None else r[k] for k, _ in EXPORT_COLUMNS])
+            now = gw.clock.now()
+            job = {"job_id": new_id("job"), "action": "export", "requested": len(rows), "done": len(rows),
+                   "skipped": 0, "failed": [], "reason": why, "category": None, "by_filter": True,
+                   "created_by": self.op["operator_id"], "created_at": ts(now), "status": "done",
+                   "undoable": False, "undone_at": None, "undone_by": None}
+            gw.admin_jobs.append(job)
+            self._log("catalog.export", "job", job["job_id"], why, rows=len(rows), filter=filter or {})
+            return self._env(job=job, file_name=f"상품목록_{now.strftime('%Y%m%d_%H%M')}.csv",
+                             csv="\ufeff" + buf.getvalue())
+
+        return self._write("admin.catalog.export", idempotency_key,
+                           {"filter": filter, "sort": sort, "reason": reason}, run)
+

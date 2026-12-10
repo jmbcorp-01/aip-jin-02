@@ -129,7 +129,7 @@ void main() {
       final ids = [for (final i in (samples()['admin.review.list'] as Json)['items'] as List) (i as Json)['registration_id'] as String];
       await pumpConsole(t, await previewApi());
       await openTab(t, '등록 검수');
-      expect(find.text('J·K 이동   A 승인   R 거절'), findsOneWidget);
+      expect(find.text('J·K 이동   A 승인   R 거절   E 어뷰징 사건으로'), findsOneWidget);
       expect(find.text('등록 ${ids[0]}'), findsOneWidget);
       await t.sendKeyEvent(LogicalKeyboardKey.keyJ);
       await t.pumpAndSettle();
@@ -187,6 +187,50 @@ void main() {
       // 작업 기록
       expect(find.textContaining('카테고리 변경'), findsWidgets);
       expect(t.takeException(), isNull);
+    });
+
+    testWidgets('검수: E로 어뷰징 사건 보내기 (사유를 묻는다)', (t) async {
+      await pumpConsole(t, await previewApi());
+      await openTab(t, '등록 검수');
+      expect(find.text('J·K 이동   A 승인   R 거절   E 어뷰징 사건으로'), findsOneWidget);
+      await t.sendKeyEvent(LogicalKeyboardKey.keyJ); // 신호 없는 두 번째 등록
+      await t.pumpAndSettle();
+      await t.sendKeyEvent(LogicalKeyboardKey.keyE);
+      await t.pumpAndSettle();
+      expect(find.text('어뷰징 사건으로 보내기'), findsWidgets);
+      await t.enterText(find.descendant(of: find.byType(AlertDialog), matching: find.byType(TextField)), '같은 사진을 다른 상품에 씀');
+      await t.pump();
+      await t.tap(find.widgetWithText(FilledButton, '보내기'));
+      await t.pumpAndSettle();
+      expect(find.textContaining('미리보기라 저장되지 않습니다'), findsOneWidget);
+    });
+
+    testWidgets('상품 조회: 결과를 CSV로 내보내고, 일괄 작업을 되돌린다', (t) async {
+      final all = (samples()['admin.catalog.search:all'] as Json)['items'] as List;
+      await pumpConsole(t, await previewApi());
+      await openTab(t, '상품 조회');
+      await t.tap(find.text('보유 1,000+'));
+      await t.pumpAndSettle();
+      final big = all.where((r) => ((r as Json)['verified_owners'] as int) >= 1000).length;
+      await t.tap(find.text('내보내기'));
+      await t.pumpAndSettle();
+      await t.enterText(find.descendant(of: find.byType(AlertDialog), matching: find.byType(TextField)), '주간 수요 보고');
+      await t.pump();
+      await t.tap(find.widgetWithText(FilledButton, '내보내기'));
+      await t.pumpAndSettle();
+      expect(find.text('${fmtCount(big)}행을 내보냈습니다'), findsOneWidget);
+      // 샘플의 카테고리 변경 작업은 되돌릴 수 있다 (알림이 사라진 뒤)
+      await t.pump(const Duration(seconds: 6));
+      await t.pumpAndSettle();
+      final undo = find.textContaining('되돌리기');
+      expect(undo, findsOneWidget);
+      await t.tap(undo);
+      await t.pumpAndSettle();
+      await t.enterText(find.descendant(of: find.byType(AlertDialog), matching: find.byType(TextField)), '잘못 바꿈');
+      await t.pump();
+      await t.tap(find.widgetWithText(FilledButton, '되돌리기'));
+      await t.pumpAndSettle();
+      expect(find.textContaining('미리보기라 저장되지 않습니다'), findsOneWidget);
     });
 
     testWidgets('어뷰징: 한 기기 세 계정 사건과 대기 리워드', (t) async {

@@ -12,6 +12,7 @@ dependencies:
   nod_ui:
     path: ../../packages/nod_ui
   http: ^1.2.2
+  web: ^1.1.2
 
 dev_dependencies:
   flutter_test:

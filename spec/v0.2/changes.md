@@ -55,3 +55,10 @@ MCP 데모 서버를 만들며 찾은 빈 곳과, 사용자 앱이 쓸 메서드
 | 구분 | 내용 |
 | --- | --- |
 | 추가 | `seller.home`, `seller.bulk.check`, `seller.bulk.apply`(최대 10,000행, 문제 행은 건너뜀), `seller.job.list` |
+
+## 관제 어뷰징 보내기·내보내기·되돌리기 추가 (v0.2 안에서)
+
+| 구분 | 내용 |
+| --- | --- |
+| 추가 | `admin.review.flag`(신호 `operator_flag`), `admin.catalog.export`(CSV, 최대 10,000행), `admin.job.undo` |
+| 변경 | 일괄 작업 기록에 `undoable`·`undone_at`·`undone_by`, 상태 `undone`, 종류 `export` |

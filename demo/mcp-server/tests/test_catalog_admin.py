@@ -136,3 +136,62 @@ def test_synthetic_products_pass_product_schema():
     g = Gateway(clock=Clock(START), extra_products=30)
     for pid in [p for p in g.products if p.startswith("prd_SYN")]:
         assert not schemas.errors("product", g.product_view(pid)), pid
+
+
+def test_undo_category_change_restores_only_untouched_products(admin, gw):
+    ids = ["prd_SYN000000003", "prd_SYN000000007"]
+    before = {pid: gw.products[pid]["category"]["internal"] for pid in ids}
+    job = admin("admin.catalog.bulk", action="set_category", category="household/kitchen/cleaner",
+                product_ids=ids, reason="분류 오류", idempotency_key="b-undo-1")["result"]["job"]
+    assert job["undoable"] and job["undone_at"] is None
+    # 한 상품은 그 뒤에 또 바뀜 → 되돌리지 않는다
+    admin("admin.catalog.bulk", action="set_category", category="household/kitchen/sponge",
+          product_ids=[ids[1]], reason="세분화", idempotency_key="b-undo-2")
+    r = admin("admin.job.undo", job_id=job["job_id"], reason="잘못 바꿈", idempotency_key="u-key-1000")["result"]
+    assert (r["restored"], r["skipped"], r["job"]["status"]) == (1, 1, "undone")
+    assert gw.products[ids[0]]["category"]["internal"] == before[ids[0]]
+    assert gw.products[ids[1]]["category"]["internal"] == "household/kitchen/sponge"
+    again = admin("admin.job.undo", job_id=job["job_id"], reason="다시", idempotency_key="u-key-2000")
+    assert reason(again) == "INVALID_REQUEST"
+    assert any(e["action"] == "catalog.undo" for e in admin("admin.audit.list")["result"]["items"])
+
+
+def test_undo_suspend_lifts_its_blocks_and_needs_trust_safety(admin, gw):
+    ids = ["prd_SYN000000010", "prd_SYN000000011"]
+    job = admin("admin.catalog.bulk", action="suspend", product_ids=ids, reason="가품 의심",
+                idempotency_key="b-undo-3")["result"]["job"]
+    assert all(gw.products[p]["catalog_status"] == "suspended" for p in ids)
+    assert reason(admin("admin.job.undo", BOB, job_id=job["job_id"], reason="x", idempotency_key="u-key-3000")) \
+        == "PERMISSION_DENIED"
+    r = admin("admin.job.undo", job_id=job["job_id"], reason="소명 확인", idempotency_key="u-key-4000")["result"]
+    assert r["restored"] == 2
+    assert all(gw.products[p]["catalog_status"] == "approved" for p in ids)
+
+
+def test_export_csv_of_current_filter_is_logged(admin, gw):
+    r = admin("admin.catalog.export", filter={"min_owners": 1000}, reason="주간 수요 보고",
+              idempotency_key="e-key-1000")["result"]
+    lines = r["csv"].lstrip("﻿").strip().split("\n")
+    assert lines[0].startswith("바코드,상품명")
+    total = admin("admin.catalog.search", min_owners=1000, limit=1)["result"]["total"]
+    assert len(lines) - 1 == total == r["job"]["requested"]
+    assert r["job"]["action"] == "export" and not r["job"]["undoable"]
+    assert reason(admin("admin.job.undo", job_id=r["job"]["job_id"], reason="x", idempotency_key="u-key-5000")) \
+        == "INVALID_REQUEST"
+    assert reason(admin("admin.catalog.export", reason="", idempotency_key="e-key-2000")) == "INVALID_REQUEST"
+    assert any(e["action"] == "catalog.export" for e in admin("admin.audit.list")["result"]["items"])
+
+
+def test_flag_registration_into_abuse_case(admin, gw):
+    item = admin("admin.review.list")["result"]["items"]
+    clean = next(i for i in item if not i["signals"])
+    r = admin("admin.review.flag", registration_id=clean["registration_id"], reason="같은 사진을 다른 상품에 씀",
+              idempotency_key="f-key-1000")["result"]["item"]
+    assert "operator_flag" in r["signals"] and r["status"] == "pending_review"
+    cases = admin("admin.abuse.list")["result"]["items"]
+    assert any(clean["registration_id"] in {x["registration_id"] for x in c["registrations"]} for c in cases)
+    assert any(s["code"] == "operator_flag" for c in cases for s in c["signals"])
+    assert reason(admin("admin.review.flag", registration_id=clean["registration_id"], reason="또",
+                        idempotency_key="f-key-2000")) == "INVALID_REQUEST"
+    assert reason(admin("admin.review.flag", VIEWER, registration_id=clean["registration_id"], reason="x",
+                        idempotency_key="f-key-3000")) == "PERMISSION_DENIED"

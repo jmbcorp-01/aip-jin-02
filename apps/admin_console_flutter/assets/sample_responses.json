@@ -35,7 +35,7 @@
   "spec_version": "0.2",
   "items": [
    {
-    "registration_id": "reg_5P38JTQMSZ8QJ9N7",
+    "registration_id": "reg_Z4B9KXX3FK1SV8XE",
     "status": "pending_review",
     "user": {
      "user_id": "usr_FARMACCT003",
@@ -55,7 +55,7 @@
      "shared_device"
     ],
     "same_gtin_registrations": 2,
-    "existing_product_id": "prd_6MBK0TP8CE2W5TQG",
+    "existing_product_id": "prd_ZRMCV3Q7GT3BA9C9",
     "created_at": "2026-12-09T08:20:00+09:00",
     "gtin": "8807777888899",
     "extracted": {
@@ -69,7 +69,7 @@
     }
    },
    {
-    "registration_id": "reg_16429R1Z3N9B7AP9",
+    "registration_id": "reg_D24D6R6GH9KVZTP5",
     "status": "pending_review",
     "user": {
      "user_id": "usr_KIMREGIST01",
@@ -238,7 +238,7 @@
     ],
     "registrations": [
      {
-      "registration_id": "reg_HQMA6ZQEJ6530965",
+      "registration_id": "reg_0SQA6K61DKE6N4HP",
       "status": "approved",
       "user": {
        "user_id": "usr_FARMACCT001",
@@ -257,7 +257,7 @@
        "shared_device"
       ],
       "same_gtin_registrations": 2,
-      "existing_product_id": "prd_6MBK0TP8CE2W5TQG",
+      "existing_product_id": "prd_ZRMCV3Q7GT3BA9C9",
       "created_at": "2026-12-09T08:00:00+09:00",
       "gtin": "8807777888899",
       "extracted": {
@@ -277,10 +277,10 @@
         }
        }
       },
-      "product_id": "prd_6MBK0TP8CE2W5TQG"
+      "product_id": "prd_ZRMCV3Q7GT3BA9C9"
      },
      {
-      "registration_id": "reg_F9Y5E79PE7QDNM3K",
+      "registration_id": "reg_QQWH6ZRCAGM3S17T",
       "status": "rejected",
       "user": {
        "user_id": "usr_FARMACCT002",
@@ -300,13 +300,13 @@
        "shared_device"
       ],
       "same_gtin_registrations": 2,
-      "existing_product_id": "prd_6MBK0TP8CE2W5TQG",
+      "existing_product_id": "prd_ZRMCV3Q7GT3BA9C9",
       "created_at": "2026-12-09T08:10:00+09:00",
       "gtin": "8807777888899",
       "rejection_reason": "duplicate_photo"
      },
      {
-      "registration_id": "reg_5P38JTQMSZ8QJ9N7",
+      "registration_id": "reg_Z4B9KXX3FK1SV8XE",
       "status": "pending_review",
       "user": {
        "user_id": "usr_FARMACCT003",
@@ -326,7 +326,7 @@
        "shared_device"
       ],
       "same_gtin_registrations": 2,
-      "existing_product_id": "prd_6MBK0TP8CE2W5TQG",
+      "existing_product_id": "prd_ZRMCV3Q7GT3BA9C9",
       "created_at": "2026-12-09T08:20:00+09:00",
       "gtin": "8807777888899",
       "extracted": {
@@ -342,7 +342,7 @@
     ],
     "rewards": [
      {
-      "entry_id": "rwd_5QAH8SWYNHX3DFWQ",
+      "entry_id": "rwd_ZEYBRM59GW5YHSR6",
       "user_id": "usr_FARMACCT001",
       "type": "first_registration",
       "amount": {
@@ -350,7 +350,7 @@
        "currency": "KRW"
       },
       "status": "pending",
-      "product_id": "prd_6MBK0TP8CE2W5TQG",
+      "product_id": "prd_ZRMCV3Q7GT3BA9C9",
       "available_at": "2026-12-16T11:00:00+09:00"
      }
     ],
@@ -462,7 +462,7 @@
   "spec_version": "0.2",
   "items": [
    {
-    "block_id": "blk_J2P34BKVX9ZME9JY",
+    "block_id": "blk_D9S54HD4A7ES4VDV",
     "target_type": "agent",
     "target_id": "agt_SPAMAGENT01",
     "reason": "홀드 대비 주문 비율 0.2% (홀드 남용)",
@@ -474,7 +474,7 @@
     "lift_reason": "에이전트 운영사 소명 확인"
    },
    {
-    "block_id": "blk_M9E47154XZPW9TR4",
+    "block_id": "blk_6V7SWB277PR9N6H6",
     "target_type": "offer",
     "target_id": "off_HUMIDGADGET1",
     "reason": "가품 신고 2건, 판매자 소명 대기",
@@ -494,13 +494,13 @@
   "spec_version": "0.2",
   "items": [
    {
-    "audit_id": "aud_1ESAN8E941NR2X46",
+    "audit_id": "aud_20Y8NHEG3TEEDTJE",
     "at": "2026-12-09T11:00:00+09:00",
     "operator_id": "opr_ALICE00001",
     "operator_name": "운영자 A",
     "action": "catalog.bulk",
     "target_type": "job",
-    "target_id": "job_H97MGXMQC8XGYTZP",
+    "target_id": "job_JTK44CX82CD6ZGZG",
     "reason": "주방 세제가 세탁 세제로 잘못 분류됨",
     "detail": {
      "bulk_action": "set_category",
@@ -509,7 +509,7 @@
     }
    },
    {
-    "audit_id": "aud_K7WJ7PFQYV5FGR9P",
+    "audit_id": "aud_5KE1XQV0VYMW8NV1",
     "at": "2026-12-09T11:00:00+09:00",
     "operator_id": "opr_ALICE00001",
     "operator_name": "운영자 A",
@@ -523,7 +523,7 @@
     }
    },
    {
-    "audit_id": "aud_TZ7WDCD2YJPHPJZ2",
+    "audit_id": "aud_BXJ9D21WC4C4ZE9N",
     "at": "2026-12-09T11:00:00+09:00",
     "operator_id": "opr_ALICE00001",
     "operator_name": "운영자 A",
@@ -537,7 +537,7 @@
     }
    },
    {
-    "audit_id": "aud_AG438R2N1DZ7WA7H",
+    "audit_id": "aud_85T7N99VQWX66HDX",
     "at": "2026-12-09T11:00:00+09:00",
     "operator_id": "opr_BOB0000001",
     "operator_name": "운영자 B",
@@ -550,7 +550,7 @@
     }
    },
    {
-    "audit_id": "aud_KQ5M5AAM19KH7CAZ",
+    "audit_id": "aud_KJVDSTM59Q8G50N6",
     "at": "2026-12-09T11:00:00+09:00",
     "operator_id": "opr_ALICE00001",
     "operator_name": "운영자 A",
@@ -561,7 +561,7 @@
     "detail": {}
    },
    {
-    "audit_id": "aud_VP2ZG824H86A8W2G",
+    "audit_id": "aud_B48AA1X8WCCX8X1G",
     "at": "2026-12-09T11:00:00+09:00",
     "operator_id": "opr_ALICE00001",
     "operator_name": "운영자 A",
@@ -572,7 +572,7 @@
     "detail": {}
    },
    {
-    "audit_id": "aud_1KBQ4QD2Z0VD5HYA",
+    "audit_id": "aud_79G4GSJDCZFST859",
     "at": "2026-12-09T11:00:00+09:00",
     "operator_id": "opr_ALICE00001",
     "operator_name": "운영자 A",
@@ -844,7 +844,7 @@
   "spec_version": "0.2",
   "items": [
    {
-    "job_id": "job_H97MGXMQC8XGYTZP",
+    "job_id": "job_JTK44CX82CD6ZGZG",
     "action": "set_category",
     "requested": 2,
     "done": 2,
@@ -855,7 +855,10 @@
     "by_filter": false,
     "created_by": "opr_ALICE00001",
     "created_at": "2026-12-09T11:00:00+09:00",
-    "status": "done"
+    "status": "done",
+    "undoable": true,
+    "undone_at": null,
+    "undone_by": null
    }
   ]
  },
@@ -5146,7 +5149,7 @@
     "updated_at": null
    },
    {
-    "product_id": "prd_6MBK0TP8CE2W5TQG",
+    "product_id": "prd_ZRMCV3Q7GT3BA9C9",
     "gtin": "8807777888899",
     "title": "예시 마스크팩 10매",
     "brand": "예시 브랜드",
