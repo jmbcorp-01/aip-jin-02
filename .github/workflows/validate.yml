@@ -100,10 +100,10 @@ jobs:
         with:
           channel: stable
           cache: true
-      # 플랫폼 폴더(android/ios/web)는 아직 커밋하지 않았으므로 CI에서 만든다. 기본 예제 테스트는 지운다.
-      - name: Platform folders
+      # android/ios 폴더는 저장소에 있다(앱 스토어 설정). web 폴더만 CI에서 만든다. 기본 예제 테스트는 지운다.
+      - name: Web folder
         run: |
-          flutter create --platforms=web,android,ios --project-name aip_user_app --org dev.aip .
+          flutter create --platforms=web --project-name aip_user_app --org app.noddot .
           git status --porcelain test/ | grep -q 'widget_test.dart' && rm -f test/widget_test.dart || true
       - run: flutter pub get
       - run: flutter analyze --no-fatal-infos
@@ -115,6 +115,13 @@ jobs:
           name: user-app-web
           path: apps/user_app_flutter/build/web
           retention-days: 14
+      # 안드로이드 빌드가 깨지지 않았는지만 본다 (서명 없는 디버그 키). 출시용은 app-release.yml.
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Build Android (check)
+        run: flutter build appbundle --release
 
   admin-console-flutter:
     runs-on: ubuntu-latest

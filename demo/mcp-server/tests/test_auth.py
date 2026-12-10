@@ -233,3 +233,22 @@ def test_apple_pem_accepts_any_paste_shape():
     body = "".join(pem.strip().splitlines()[1:-1])
     for raw in (pem, pem.replace("\n", "\\n"), pem.replace("\n", ""), pem.replace("\n", " "), body):
         serialization.load_pem_private_key(auth.apple_pem(raw), password=None)
+
+
+def test_review_phone_skips_sms_and_allows_many_accounts(env, monkeypatch):
+    """앱 심사원은 한국 문자를 못 받는다: 심사용 번호는 정해 둔 번호로 통과, 여러 계정 가능."""
+    gw, c, fake = env
+    monkeypatch.setenv("AIP_REVIEW_PHONE", "010-0000-1234")
+    monkeypatch.setenv("AIP_REVIEW_CODE", "246810")
+    for code in ("r1", "r2"):
+        tok = login(c, fake, "google", code, {"id": f"review-{code}"})["token"]
+        before = len(auth.DEV_OUTBOX)
+        assert "result" in rpc(c, tok, "auth.phone.start", {"phone": "01000001234"}).json()
+        assert len(auth.DEV_OUTBOX) == before  # 문자 안 보냄
+        ok = rpc(c, tok, "auth.phone.verify", {"code": "246810"}).json()["result"]
+        assert ok["user"]["phone_verified"] is True
+    assert sum(1 for u in gw.users.values() if u.get("review_account")) == 2
+    monkeypatch.delenv("AIP_REVIEW_CODE")  # 심사 끝나고 지우면 보통 번호처럼 문자를 보낸다
+    tok = login(c, fake, "google", "r3", {"id": "review-r3"})["token"]
+    assert "result" in rpc(c, tok, "auth.phone.start", {"phone": "01000001234"}).json()
+    assert len(auth.DEV_OUTBOX) == before + 1

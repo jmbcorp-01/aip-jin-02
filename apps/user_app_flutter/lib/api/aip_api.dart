@@ -11,6 +11,10 @@ import 'package:flutter/foundation.dart';
 typedef Json = Map<String, dynamic>;
 
 /// JSON-RPC 오류. [reason]은 schemas/v0.2/error.schema.json 의 이유 코드 (연결 실패는 NETWORK).
+/// 휴대폰 앱의 로그인 복귀 주소. 서버(auth.allowed_redirect)와 Android 매니페스트에 같은 값이 있다.
+const appLoginScheme = 'noddot';
+const appLoginRedirect = '$appLoginScheme://auth';
+
 class RpcError implements Exception {
   RpcError(this.reason, this.message, {this.retryable = false});
   final String reason;
@@ -67,7 +71,13 @@ abstract class AipApi extends ChangeNotifier {
   /// 로그인에서 돌아왔을 때의 오류 문구
   String? loginError;
 
-  Uri loginUrl(String provider) => throw UnimplementedError();
+  void showLoginError(String message) {
+    loginError = message;
+    notifyListeners();
+  }
+
+  /// 로그인 시작 주소. [redirect]가 없으면 지금 웹 주소로 돌아온다 (휴대폰 앱은 [appLoginRedirect]).
+  Uri loginUrl(String provider, {String? redirect}) => throw UnimplementedError();
   Future<void> completeLogin(String loginCode) async {}
   Future<void> phoneStart(String phone) async {}
   Future<void> phoneVerify(String code) async {}

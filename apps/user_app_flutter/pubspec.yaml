@@ -1,7 +1,7 @@
 name: aip_user_app
 description: 사용자 앱 프로토타입 (사진 등록, 리워드, 비서 권한). 스펙 v0.2 목업 API.
 publish_to: none
-version: 0.1.0+1
+version: 1.0.0+1
 
 environment:
   sdk: ">=3.8.0 <4.0.0"
@@ -17,11 +17,21 @@ dependencies:
   mobile_scanner: ^7.0.0
   url_launcher: ^6.3.1
   shared_preferences: ^2.3.3
+  flutter_web_auth_2: ^6.1.0
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^5.0.0
+  flutter_launcher_icons: ^0.14.4
 
 flutter:
   uses-material-design: true
+
+# 앱 아이콘: `dart run flutter_launcher_icons` 로 android·ios 아이콘을 다시 만든다 (원본은 docs/brand/logo)
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: ../../docs/brand/logo/nod-app-icon-1024.png
+  remove_alpha_ios: true
+  min_sdk_android: 24

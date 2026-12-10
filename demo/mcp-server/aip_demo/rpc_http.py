@@ -141,13 +141,16 @@ def _auth_methods(token: str | None, sms: Callable[[str, str], None]) -> dict[st
 
 
 def _withdraw(gw: Gateway, p: Params) -> dict:
-    """앱 "내 정보"의 탈퇴. confirm=true가 있어야 한다. 카카오 연결은 다른 스레드에서 끊는다(실패해도 탈퇴는 끝남)."""
+    """앱 "내 정보"의 탈퇴. confirm=true가 있어야 한다. 카카오 연결 끊기·애플 토큰 회수는 다른 스레드에서 한다(실패해도 탈퇴는 끝남)."""
     if p.get("confirm") is not True:
         raise invalid("탈퇴하려면 confirm: true 가 필요합니다.")
     links = auth.withdraw(gw, gw.user_id, "user_request")
     for provider, subject in links:
+        token = auth.take_token(gw, provider, subject)
         if provider == "kakao":
             threading.Thread(target=_quietly, args=(auth.kakao_unlink_remote, subject), daemon=True).start()
+        elif provider == "apple" and token:
+            threading.Thread(target=_quietly, args=(auth.apple_revoke, token), daemon=True).start()
     return {"ok": True}
 
 
@@ -279,7 +282,30 @@ def build_app(gw: Gateway | None = None, mcp: bool = False, store: Store | None 
                                                           "message": "로그인이 필요합니다."}), status_code=401)
         return uid or seed.USER_ID, token, None
 
+    def empty_trash() -> None:
+        """탈퇴한 사용자의 사진 파일을 저장소에서 지운다 (다른 스레드, 실패하면 다음 기회에 다시)."""
+        trash = gw.__dict__.get("photo_trash")
+        if not trash or photo_store is None:
+            return
+        keys = list(trash)
+        trash.clear()
+
+        def run():
+            for k in keys:
+                try:
+                    photo_store.delete(k)
+                except Exception:
+                    gw.__dict__.setdefault("photo_trash", []).append(k)
+                    logging.getLogger("aip.photos").warning("탈퇴 사진 삭제 실패, 다음에 다시")
+        threading.Thread(target=run, daemon=True).start()
+
     async def rpc(request: Request) -> JSONResponse:
+        try:
+            return await _rpc(request)
+        finally:
+            empty_trash()
+
+    async def _rpc(request: Request) -> JSONResponse:
         uid, token, denied = _user(request)
         if denied:
             return denied
@@ -318,6 +344,7 @@ def build_app(gw: Gateway | None = None, mcp: bool = False, store: Store | None 
                 return JSONResponse({"error": "wrong app"}, status_code=400)
             if params.get("user_id"):
                 auth.unlink_provider(gw, "kakao", str(params["user_id"]))
+                empty_trash()
             return JSONResponse({"ok": True})
         body = (await request.body()).decode(errors="replace").strip()
         if request.method != "POST" or not body:
@@ -329,6 +356,7 @@ def build_app(gw: Gateway | None = None, mcp: bool = False, store: Store | None 
             return JSONResponse({"error": "invalid token"}, status_code=400)
         for sid in ids:
             auth.unlink_provider(gw, "kakao", sid)
+        empty_trash()
         return JSONResponse({"ok": True}, status_code=202)
 
     async def auth_providers(_: Request) -> JSONResponse:

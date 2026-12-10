@@ -1,0 +1,84 @@
+name: App release build
+
+# 손으로 실행: Actions > App release build > Run workflow.
+# 안드로이드: 출시 키로 서명한 .aab → Play Console에 올린다.
+# iOS: 서명 없이 빌드가 되는지 확인 (실제 업로드는 docs/app-store-release.md 참고).
+on:
+  workflow_dispatch:
+    inputs:
+      build_number:
+        description: "빌드 번호 (스토어에 올릴 때마다 1씩 올림, 비우면 실행 번호)"
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/user_app_flutter
+    steps:
+      - name: Clone
+        working-directory: .
+        env:
+          TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.ref_name }}
+        run: git clone --depth 1 --branch "$BRANCH" "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" .
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ]; then
+            echo "::error::GitHub 비밀 ANDROID_KEYSTORE_BASE64 가 없습니다. docs/app-store-release.md 의 '업로드 키' 참고"; exit 1
+          fi
+          echo "$KEYSTORE_B64" | base64 -d > android/upload.jks
+          printf 'storeFile=../upload.jks\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
+            "$STORE_PASSWORD" "$KEY_ALIAS" "$KEY_PASSWORD" > android/key.properties
+      - run: flutter pub get
+      - name: Build
+        env:
+          NUM: ${{ inputs.build_number || github.run_number }}
+        run: flutter build appbundle --release --build-number "$NUM"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nod-android-aab
+          path: apps/user_app_flutter/build/app/outputs/bundle/release/app-release.aab
+          retention-days: 30
+      - name: Clean key
+        if: always()
+        run: rm -f android/upload.jks android/key.properties
+
+  ios:
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: apps/user_app_flutter
+    steps:
+      - name: Clone
+        working-directory: .
+        env:
+          TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.ref_name }}
+        run: git clone --depth 1 --branch "$BRANCH" "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" .
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Build (no codesign)
+        env:
+          NUM: ${{ inputs.build_number || github.run_number }}
+        run: flutter build ios --release --no-codesign --build-number "$NUM"

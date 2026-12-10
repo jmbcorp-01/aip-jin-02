@@ -123,7 +123,8 @@ jobs:
                   "APPLE_PRIVATE_KEY", "NHN_SMS_APP_KEY", "NHN_SMS_SECRET_KEY", "NHN_SMS_SEND_NO",
                   "KAKAO_ADMIN_KEY", "KAKAO_APP_ID")
           # 사진 인식(aip_demo/vision.py): 같은 비밀에 ANTHROPIC_API_KEY가 있으면 켜진다. 로그인 켜기와는 상관없다.
-          for k in ("ANTHROPIC_API_KEY", "AIP_VISION_MODEL", "AIP_VISION"):
+          # 앱 심사용 번호(AIP_REVIEW_PHONE·AIP_REVIEW_CODE)도 같은 비밀에서. 심사 끝나면 지운다.
+          for k in ("ANTHROPIC_API_KEY", "AIP_VISION_MODEL", "AIP_VISION", "AIP_REVIEW_PHONE", "AIP_REVIEW_CODE"):
               if login.get(k):
                   print(f"{k}={str(login[k]).strip()}")
           for k in keys:

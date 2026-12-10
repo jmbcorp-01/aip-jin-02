@@ -125,3 +125,25 @@ def test_add_barcode_number_without_photo(setup):
         "idempotency_key": key}}).json()
     assert rpc([{"upload_ref": "upl_FAKE", "kind": "barcode"}], "photo-add-0001")["error"]["data"]["reason"] == "INVALID_REQUEST"
     assert rpc([], "photo-add-0002")["result"]["registration"]["status"] != "needs_photo"
+
+
+def test_withdraw_deletes_photo_files(setup):
+    """탈퇴하면 그 사용자가 올린 사진 파일을 저장소에서 지운다. 중복 탐지용 지문(phash)은 남는다."""
+    import time
+    from aip_demo import auth
+    gw, store, c = setup
+    uid = auth.sign_in(gw, auth.Identity("google", "photo-withdraw"))
+    store.put("photos/x/mine.jpg", b"jpeg")
+    store.put("photos/x/other.jpg", b"jpeg")
+    gw.photo_received(uid, "photos/x/mine.jpg", "ffff0000ffff0000", 10, 10, upload_ref="upl_MINE")
+    gw.photo_received(gw.user_id, "photos/x/other.jpg", "0000ffff0000ffff", 10, 10, upload_ref="upl_OTHER")
+    auth.withdraw(gw, uid, "test")
+    c.post("/rpc", json={"jsonrpc": "2.0", "id": 1, "method": "registration.list", "params": {}})
+    for _ in range(50):
+        if not (store.root / "photos/x/mine.jpg").exists():
+            break
+        time.sleep(0.02)
+    assert not (store.root / "photos/x/mine.jpg").exists()
+    assert (store.root / "photos/x/other.jpg").exists()
+    assert "key" not in gw.uploads["upl_MINE"] and gw.uploads["upl_MINE"]["phash"]
+    assert gw.photo_trash == []
