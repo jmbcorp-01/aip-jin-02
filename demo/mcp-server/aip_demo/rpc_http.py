@@ -359,7 +359,12 @@ def build_app(gw: Gateway | None = None, mcp: bool = False, store: Store | None 
         return JSONResponse(gw.photo_received(uid, key, phash, w, h, upload_ref=ref))
 
     async def health(_: Request) -> JSONResponse:
-        return JSONResponse({"ok": True, "persisted": persistence is not None, "photos": photo_store is not None, "login_required": auth_required, "methods": sorted(METHODS)})
+        """감시(uptime) 확인용. 저장이 계속 실패하면 503."""
+        state = persistence.health() if persistence else None
+        ok = state is None or state["ok"]
+        return JSONResponse({"ok": ok, "persisted": persistence is not None, "state": state,
+                             "photos": photo_store is not None, "login_required": auth_required,
+                             "methods": sorted(METHODS)}, status_code=200 if ok else 503)
 
     @contextlib.asynccontextmanager
     async def lifespan(app):

@@ -20,6 +20,7 @@ import logging
 import os
 import pickle
 import threading
+import time
 from pathlib import Path
 from typing import Protocol
 
@@ -158,6 +159,8 @@ class Persistence:
         self._last_digest: str | None = None
         self._write_lock = threading.Lock()
         self.saves = 0
+        self.last_saved_at: float | None = None  # 마지막으로 저장에 성공한 시각 (time.time)
+        self.failing_since: float | None = None  # 저장이 계속 실패하기 시작한 시각, 성공하면 None
 
     def load_into_gateway(self) -> bool:
         """저장된 상태가 있으면 gw에 올리고 True. 없으면 False(새로 시작)."""
@@ -189,8 +192,22 @@ class Persistence:
 
     def write(self, blob: bytes) -> None:
         with self._write_lock:
-            self.store.save(blob)
+            try:
+                self.store.save(blob)
+            except Exception:
+                self.failing_since = self.failing_since or time.time()
+                raise
             self.saves += 1
+            self.last_saved_at = time.time()
+            self.failing_since = None
+
+    def health(self) -> dict:
+        """감시용: 저장이 60초 넘게 계속 실패하면 ok False."""
+        now = time.time()
+        failing = self.failing_since is not None and now - self.failing_since > 60
+        return {"ok": not failing, "store": self.store.describe(), "saves": self.saves,
+                "last_saved_ago_s": None if self.last_saved_at is None else round(now - self.last_saved_at),
+                "failing_for_s": None if self.failing_since is None else round(now - self.failing_since)}
 
     def save_now(self) -> bool:
         blob = self.snapshot_if_changed()
