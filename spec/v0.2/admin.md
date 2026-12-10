@@ -6,7 +6,9 @@
 ## 전송과 인증
 
 - 엔드포인트: `POST /admin/rpc` (JSON-RPC 2.0). 사용자 앱의 `/rpc`와 나눕니다.
-- 운영자 토큰: `Authorization: Bearer <token>`. 실서비스는 사내 SSO(OIDC) 토큰이고, 토큰이 없거나 틀리면 HTTP 401과 `PERMISSION_DENIED`.
+- 운영자 토큰: `Authorization: Bearer <token>`. 토큰이 없거나 틀리면 HTTP 401과 `PERMISSION_DENIED`.
+- 운영자 로그인: `POST /auth/operator/login {operator_id, code}` (인증 앱 TOTP 6자리, RFC 6238 SHA1·30초, 앞뒤 30초 허용) → `{token: "nod_op_…", expires_in: 43200, operator}`. 같은 코드 재사용 불가, 15분에 5번 틀리면 15분 잠금(429). 메일·비밀번호는 쓰지 않음. `POST /auth/operator/logout`으로 끊음.
+- 고정 토큰: 환경 변수 `AIP_OPERATORS_JSON`으로 넣은 토큰도 받음(처음 운영자를 만들 때, 다 옮긴 뒤 지움). 실서비스(`AIP_USER_AUTH=required`)에서는 데모 고정 토큰(`demo-op-*`, `demo-seller-*`)을 받지 않음.
 - 역할: `reviewer`(검수·Claim·분쟁), `trust_safety`(어뷰징·긴급 차단), `policy_admin`(정책 제안·승인), `proxy_ops`(역주문 대행 구매, [proxy.md](proxy.md)). 조회는 로그인한 운영자 누구나.
 - 모든 쓰기는 `idempotency_key`를 받고(키 범위: 운영자, 메서드, 키), 관제 감사 로그에 운영자·시각·대상·사유를 남깁니다.
 - 거절·회수·차단·해제·분쟁 결정에는 사유(`reason` 또는 `note`)가 필수입니다.
@@ -38,6 +40,14 @@
 | `admin.job.list` | | 최근 일괄 작업 (`undoable`, 되돌렸으면 `status: undone`과 시각·운영자) |
 | `admin.job.undo` | 원래 작업과 같은 역할 | 일괄 작업을 한 번 되돌림(사유 필수). 판매 중지는 그 작업이 건 차단만 풀고, 카테고리 변경은 그 뒤 또 바뀐 상품은 건너뜀. 결과 `restored`·`skipped` |
 | `admin.catalog.export` | | 지금 필터에 걸린 상품을 CSV로(최대 10,000행, 사유 필수, 감사 로그 `catalog.export`). 데모는 CSV를 바로 돌려주고 실서비스는 백그라운드 작업이 내려받기 링크를 줌 |
+| `admin.operator.list` | | OTP 운영자 목록(역할, 상태, 마지막 로그인) |
+| `admin.operator.create` | policy_admin | 운영자 추가. 응답에 OTP 비밀값과 `otpauth_uri`(QR용)가 **한 번만** 나옴. 멱등 저장소에 남기지 않음 |
+| `admin.operator.update` | policy_admin | 역할 변경·끄기(`status: disabled`, 세션 끊김)·켜기, 사유 필수. 자기 계정은 끄거나 관리 역할을 뺄 수 없음 |
+| `admin.operator.reset_otp` | policy_admin | 새 OTP 비밀값 발급(휴대폰 교체 등), 기존 세션 끊김, 사유 필수 |
+| `admin.seller.list` | | 판매자와 쓸 수 있는 API 키 수 |
+| `admin.seller.key.list` | | 판매자 API 키(앞자리, 이름표, 발급·마지막 사용·폐기 시각). 원문은 없음 |
+| `admin.seller.key.issue` | policy_admin | 판매자 API 키(`nod_sk_…`) 발급. 원문은 응답에 한 번만, 서버는 해시만 저장 |
+| `admin.seller.key.revoke` | policy_admin | 키 폐기(사유 필수). 즉시 그 키로 `/seller/rpc` 불가 |
 | `admin.proxy.*` | proxy_ops | 역주문 대기열, 맡기, 구매 기록, 취소, 송장, 판매처와 가입 권유 ([proxy.md](proxy.md)) |
 
 ## 긴급 차단 대상

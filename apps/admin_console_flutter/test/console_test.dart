@@ -255,6 +255,21 @@ void main() {
       expect(find.text('policy.propose'), findsOneWidget);
     });
 
+    testWidgets('계정: OTP 운영자 목록, 판매자를 고르면 발급한 키가 보인다', (t) async {
+      await pumpConsole(t, await previewApi());
+      await openTab(t, '계정');
+      expect(find.text('검수 담당 C'), findsOneWidget);
+      expect(find.text('왼쪽에서 판매자를 고르세요.'), findsOneWidget);
+      await t.tap(find.text('새로 온 생활용품점'));
+      await t.pumpAndSettle();
+      expect(find.text('사무실 PC'), findsOneWidget);
+      await t.tap(find.widgetWithText(FilledButton, '키 발급'));
+      await t.pumpAndSettle();
+      await t.tap(find.widgetWithText(FilledButton, '발급'));
+      await t.pumpAndSettle();
+      expect(find.textContaining('미리보기라 저장되지 않습니다'), findsOneWidget);
+    });
+
     testWidgets('역주문: 구매 후보와 부담 한도, 판매처 실적', (t) async {
       await pumpConsole(t, await previewApi());
       await openTab(t, '역주문');

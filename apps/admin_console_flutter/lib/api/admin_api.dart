@@ -26,9 +26,12 @@ class RpcError implements Exception {
 abstract class AdminBackend {
   String get label;
   Future<Json> call(String method, Json params);
+
+  /// 로그아웃: OTP 로그인 세션이면 서버에서도 끊는다.
+  Future<void> logout() async {}
 }
 
-class HttpBackend implements AdminBackend {
+class HttpBackend extends AdminBackend {
   HttpBackend(this.endpoint, this.token, {http.Client? client}) : _client = client ?? http.Client();
   final Uri endpoint;
   final String token;
@@ -37,6 +40,16 @@ class HttpBackend implements AdminBackend {
 
   @override
   String get label => '서버: $endpoint';
+
+  @override
+  Future<void> logout() async {
+    if (!token.startsWith('nod_op_')) return;
+    try {
+      await _client.post(endpoint.replace(path: '/auth/operator/logout'), headers: {'authorization': 'Bearer $token'});
+    } catch (_) {
+      // 서버에 못 닿아도 화면에서는 나간다. 세션은 12시간 뒤 끝난다.
+    }
+  }
 
   @override
   Future<Json> call(String method, Json params) async {
@@ -65,7 +78,7 @@ class HttpBackend implements AdminBackend {
 }
 
 /// 미리보기: 조회는 저장된 응답, 쓰기는 PREVIEW 오류.
-class SampleBackend implements AdminBackend {
+class SampleBackend extends AdminBackend {
   SampleBackend(this.responses);
   final Json responses;
 

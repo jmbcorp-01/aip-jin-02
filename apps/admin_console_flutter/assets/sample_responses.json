@@ -5390,5 +5390,62 @@
     }
    }
   }
+ },
+ "admin.operator.list": {
+  "spec_version": "0.2",
+  "items": [
+   {
+    "operator_id": "opr_GYCKTSAF4WC6JAXJ",
+    "name": "검수 담당 C",
+    "roles": [
+     "reviewer"
+    ],
+    "status": "active",
+    "created_at": 1796884956,
+    "created_by": "opr_ALICE00001",
+    "last_login_at": null,
+    "otp_ready": false
+   }
+  ]
+ },
+ "admin.seller.list": {
+  "spec_version": "0.2",
+  "items": [
+   {
+    "seller_id": "slr_BEAUTYSHOP01",
+    "name": "예시 화장품 상점",
+    "status": "active",
+    "active_keys": 0
+   },
+   {
+    "seller_id": "slr_NEWSHOP0001",
+    "name": "새로 온 생활용품점",
+    "status": "active",
+    "active_keys": 1
+   },
+   {
+    "seller_id": "slr_GADGETMALL01",
+    "name": "예시 가전몰",
+    "status": "active",
+    "active_keys": 0
+   }
+  ]
+ },
+ "admin.seller.key.list": {
+  "spec_version": "0.2",
+  "items": [
+   {
+    "key_id": "key_ATSKDWKQM05FE9TH",
+    "seller_id": "slr_NEWSHOP0001",
+    "label": "사무실 PC",
+    "prefix": "nod_sk_MzqER",
+    "created_at": 1796884956,
+    "created_by": "opr_ALICE00001",
+    "last_used_at": null,
+    "revoked_at": null,
+    "revoked_by": null,
+    "status": "active"
+   }
+  ]
  }
 }
