@@ -33,6 +33,7 @@ jobs:
           check "https://app.${DOMAIN}/"
           check "https://admin.${DOMAIN}/"
           check "https://seller.${DOMAIN}/"
+          check "https://${DOMAIN}/"
           check "https://app.${DOMAIN}/privacy"
           # API 상태: 저장이 계속 실패하면 GET / 이 503 (위에서 잡힘). 저장 상태도 기록해 둔다.
           curl -s --max-time 15 "https://api.${DOMAIN}/" | python3 -c 'import json,sys; d=json.load(sys.stdin); print("state:", d.get("state"))' || true

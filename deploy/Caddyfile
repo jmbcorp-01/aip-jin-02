@@ -13,8 +13,17 @@
 	file_server
 }
 
+# 회사 소개 페이지(사업자 정보) + 약관. deploy/site, deploy/legal
 {$DOMAIN} {
-	redir https://app.{$DOMAIN}{uri}
+	root * /srv/web/site
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+	}
+	try_files {path} {path}.html
+	file_server
 }
 
 api.{$DOMAIN} {
