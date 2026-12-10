@@ -120,7 +120,8 @@ jobs:
           login = json.load(open("login.json"))
           keys = ("KAKAO_REST_KEY", "KAKAO_CLIENT_SECRET", "NAVER_CLIENT_ID", "NAVER_CLIENT_SECRET",
                   "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "APPLE_TEAM_ID", "APPLE_KEY_ID", "APPLE_SERVICES_ID",
-                  "APPLE_PRIVATE_KEY", "NHN_SMS_APP_KEY", "NHN_SMS_SECRET_KEY", "NHN_SMS_SEND_NO")
+                  "APPLE_PRIVATE_KEY", "NHN_SMS_APP_KEY", "NHN_SMS_SECRET_KEY", "NHN_SMS_SEND_NO",
+                  "KAKAO_ADMIN_KEY", "KAKAO_APP_ID")
           # 사진 인식(aip_demo/vision.py): 같은 비밀에 ANTHROPIC_API_KEY가 있으면 켜진다. 로그인 켜기와는 상관없다.
           for k in ("ANTHROPIC_API_KEY", "AIP_VISION_MODEL", "AIP_VISION"):
               if login.get(k):

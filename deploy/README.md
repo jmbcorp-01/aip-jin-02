@@ -54,6 +54,10 @@
 제공자 키는 AWS 콘솔에서 만든 비밀 `noddot/alpha/app-tokens-login`(키/값)에 넣습니다. 이 비밀에 키가 하나라도 있으면
 배포할 때 `AIP_USER_AUTH=required`가 켜져 `/rpc`, `/upload`에 로그인이 필요해집니다(없으면 예전처럼 데모 사용자).
 콜백 주소: `https://api.noddot.app/auth/{kakao,naver,google,apple}/callback`.
+카카오 연결 끊기: 카카오 디벨로퍼스 콘솔의 연결 끊기 알림(웹훅) 주소에 `https://api.noddot.app/auth/kakao/unlink`.
+웹훅(SET) 방식은 서명을 카카오 공개키로 검사하므로 추가 키가 필요 없고, 예전 콜백 방식이면 같은 비밀에 `KAKAO_ADMIN_KEY`(대표 어드민 키)를 넣습니다.
+카카오가 유일한 로그인 방법이던 사용자는 탈퇴 처리되고, 다른 방법이 남아 있으면 카카오만 떼어 냅니다.
+앱 "내 정보 > 탈퇴하기"(`auth.withdraw`)도 같은 탈퇴 처리를 하고, `KAKAO_ADMIN_KEY`가 있으면 카카오 연결도 끊습니다.
 애플·구글 가입자는 문자 인증을 한 번 합니다. 문자 키(`NHN_SMS_APP_KEY`, `NHN_SMS_SECRET_KEY`, `NHN_SMS_SEND_NO`)가 없으면 문자를 보내지 않고 서버 로그에만 남깁니다.
 
 ## 토큰

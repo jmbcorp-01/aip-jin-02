@@ -133,6 +133,12 @@ class RpcGateway extends AipApi {
     await _forget();
   }
 
+  @override
+  Future<void> withdraw() async {
+    await _rpc('auth.withdraw', {'confirm': true});
+    await _forget();
+  }
+
   /// 사진 한 장 올리고 upload_ref 받기
   Future<String> _upload(Uint8List bytes) async {
     final http.Response res;

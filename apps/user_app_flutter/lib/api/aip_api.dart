@@ -73,6 +73,9 @@ abstract class AipApi extends ChangeNotifier {
   Future<void> phoneVerify(String code) async {}
   Future<void> logout() async {}
 
+  /// 회원 탈퇴 (로그인한 실서비스만). 끝나면 기기에서도 로그인 정보를 지운다.
+  Future<void> withdraw() async => throw RpcError('INVALID_REQUEST', '데모에서는 탈퇴할 수 없어요.');
+
   // ---- 1인 1계정 본인인증 (데모: 형식만 확인) ----
   bool accountVerified = false;
   void verifyAccount(String phone) {
