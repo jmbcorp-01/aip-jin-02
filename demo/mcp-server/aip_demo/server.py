@@ -35,13 +35,16 @@ AIP 에이전트 커머스 게이트웨이 (데모, 스펙 v0.2). 실제 결제�
 READ = ToolAnnotations(readOnlyHint=True, idempotentHint=True, openWorldHint=False)
 WRITE = ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotentHint=True, openWorldHint=False)
 
+Fields = Annotated[list[str] | None, Field(description="돌려받을 상품 필드만 고릅니다. 비우면 전체. product_id는 항상 옵니다")]
+Ref = lambda text: Annotated[str, Field(description=text)]  # noqa: E731
+
 IdemKey = Annotated[str, Field(min_length=8, max_length=128,
                                description="쓰기 요청마다 새로 만들고, 같은 요청을 다시 보낼 때는 그대로 재사용")]
 
 
 class SearchFilters(BaseModel):
     category: str | None = Field(None, description="내부 분류 경로 앞부분. 예: beauty, household/bath")
-    brand: str | None = None
+    brand: str | None = Field(None, description="브랜드 이름")
     max_total: int | None = Field(None, ge=0, description="대표 판매 조건의 배송비 포함 총액 상한 (원)")
     available_only: bool | None = Field(None, description="지금 살 수 있는 조건이 있는 상품만")
 
@@ -73,64 +76,73 @@ def build_server(gw: Gateway | None = None, demo_controls: bool = True) -> MCPSe
     # ---------------------------------------------------------- 에이전트 도구 (스펙 v0.1)
 
     @mcp.tool(annotations=READ, description="자연어·필터로 상품을 찾습니다. 결과에는 대표 판매 조건(best_offer)과 실수요 신호(demand)가 붙습니다. 광고는 sponsored에 따로 옵니다.")
-    def catalog_search(query: str | None = None, filters: SearchFilters | None = None,
-                       fields: list[str] | None = None,
-                       limit: Annotated[int, Field(ge=1, le=50)] = 10,
-                       cursor: str | None = None) -> CallToolResult:
+    def catalog_search(query: Annotated[str | None, Field(description="찾는 말. 예: 유산균 30포, 핸드크림")] = None,
+                       filters: Annotated[SearchFilters | None, Field(description="분류·브랜드·총액·구매 가능 여부로 좁힙니다")] = None,
+                       fields: Fields = None,
+                       limit: Annotated[int, Field(ge=1, le=50, description="한 번에 받을 개수")] = 10,
+                       cursor: Annotated[str | None, Field(description="다음 쪽을 받을 때 앞 응답의 next_cursor")] = None) -> CallToolResult:
         f = filters.model_dump(exclude_none=True) if filters else None
         return _result(lambda: gw.catalog_search(query, f, fields, limit, cursor))
 
     @mcp.tool(annotations=READ, description="상품 상세. product_id나 gtin(바코드 번호) 중 하나를 줍니다.")
-    def catalog_get(product_id: str | None = None, gtin: str | None = None,
-                    fields: list[str] | None = None) -> CallToolResult:
+    def catalog_get(product_id: Annotated[str | None, Field(description="상품 ID (prd_로 시작)")] = None,
+                    gtin: Annotated[str | None, Field(description="바코드 번호 (GTIN-13 등)")] = None,
+                    fields: Fields = None) -> CallToolResult:
         return _result(lambda: gw.catalog_get(product_id, gtin, fields))
 
     @mcp.tool(annotations=READ, description="한 상품의 판매 조건 목록. 배송비 포함 총액, 도착 예정일, 재고 확인 시각을 비교하세요. fulfillment_type=proxy는 게이트웨이가 대신 구매하는 역주문입니다.")
-    def offers_list(product_id: str, ship_to_region: str = "KR") -> CallToolResult:
+    def offers_list(product_id: Ref("상품 ID"),
+                    ship_to_region: Annotated[str, Field(description="배송지 국가 코드. 지금은 KR만")] = "KR") -> CallToolResult:
         return _result(lambda: gw.offers_list(product_id, ship_to_region))
 
     @mcp.tool(annotations=READ, description="사용자 확인 없이 살 수 있는 범위인지 미리 확인합니다. category는 상품의 category.internal 값을 그대로 넣으세요.")
     def mandate_check(amount: Annotated[int, Field(ge=0, description="배송비 포함 총액 (원)")],
-                      category: str) -> CallToolResult:
+                      category: Ref("상품의 category.internal 값. 예: health/supplement/probiotics")) -> CallToolResult:
         return _result(lambda: gw.mandate_check(amount, category))
 
     @mcp.tool(annotations=WRITE, description="위임 범위를 넘을 때 사용자 앱으로 구매 확인을 요청합니다. message는 사용자에게 그대로 보입니다.")
-    def mandate_requestConfirmation(hold_id: str, message: str, idempotency_key: IdemKey) -> CallToolResult:
+    def mandate_requestConfirmation(hold_id: Ref("확인받을 홀드 ID"),
+                                    message: Ref("사용자 앱에 그대로 보일 문장. 무엇을 얼마에 사려는지 짧게"),
+                                    idempotency_key: IdemKey) -> CallToolResult:
         return _result(lambda: gw.mandate_request_confirmation(hold_id, message, idempotency_key))
 
     @mcp.tool(annotations=READ, description="확인 요청 결과: pending, approved, rejected, expired.")
-    def mandate_getConfirmation(confirmation_id: str) -> CallToolResult:
+    def mandate_getConfirmation(confirmation_id: Ref("mandate_requestConfirmation이 돌려준 ID")) -> CallToolResult:
         return _result(lambda: gw.mandate_get_confirmation(confirmation_id))
 
     @mcp.tool(annotations=WRITE, description="재고와 가격을 잠시 잡습니다. expires_at 전에 order_create를 해야 합니다.")
-    def hold_create(offer_id: str, quantity: Annotated[int, Field(ge=1, le=10)],
+    def hold_create(offer_id: Ref("offers_list에서 고른 판매 조건 ID"),
+                    quantity: Annotated[int, Field(ge=1, le=10, description="수량")],
                     idempotency_key: IdemKey) -> CallToolResult:
         return _result(lambda: gw.hold_create(offer_id, quantity, idempotency_key))
 
     @mcp.tool(annotations=WRITE, description="쓰지 않을 홀드를 해제합니다.")
-    def hold_release(hold_id: str) -> CallToolResult:
+    def hold_release(hold_id: Ref("해제할 홀드 ID")) -> CallToolResult:
         return _result(lambda: gw.hold_release(hold_id))
 
     @mcp.tool(annotations=WRITE, description="홀드를 주문으로 바꾸고 결제합니다. 대금은 PG 에스크로에 보관됩니다. 확인이 필요했던 구매면 승인된 confirmation_id를 함께 보내세요.")
-    def order_create(hold_id: str, shipping_address_ref: str, payment_ref: str,
-                     idempotency_key: IdemKey, confirmation_id: str | None = None) -> CallToolResult:
+    def order_create(hold_id: Ref("주문으로 바꿀 홀드 ID"),
+                     shipping_address_ref: Ref("사용자가 앱에 저장한 배송지 참조. 주소 자체는 비서에게 주지 않습니다"),
+                     payment_ref: Ref("사용자가 앱에 등록한 결제 수단 참조. 카드 번호는 비서에게 주지 않습니다"),
+                     idempotency_key: IdemKey,
+                     confirmation_id: Annotated[str | None, Field(description="사용자 확인이 필요했던 구매면 승인된 확인 ID")] = None) -> CallToolResult:
         return _result(lambda: gw.order_create(hold_id, shipping_address_ref, payment_ref,
                                                idempotency_key, confirmation_id))
 
     @mcp.tool(annotations=READ, description="주문 상태와 이력 조회.")
-    def order_get(order_id: str) -> CallToolResult:
+    def order_get(order_id: Ref("주문 ID")) -> CallToolResult:
         return _result(lambda: gw.order_get(order_id))
 
     @mcp.tool(annotations=WRITE, description="출고 전 주문 취소. 이미 출고됐으면 NOT_CANCELLABLE과 함께 반품을 안내합니다.")
-    def order_cancel(order_id: str, reason: str, idempotency_key: IdemKey) -> CallToolResult:
+    def order_cancel(order_id: Ref("주문 ID"), reason: Ref("취소 이유. 판매자와 관제에 보입니다"), idempotency_key: IdemKey) -> CallToolResult:
         return _result(lambda: gw.order_cancel(order_id, reason, idempotency_key))
 
     @mcp.tool(annotations=WRITE, description="배송 완료 후 구매 확정 전에 반품을 요청합니다.")
-    def order_requestReturn(order_id: str, reason: str, idempotency_key: IdemKey) -> CallToolResult:
+    def order_requestReturn(order_id: Ref("주문 ID"), reason: Ref("반품 이유. 판매자와 관제에 보입니다"), idempotency_key: IdemKey) -> CallToolResult:
         return _result(lambda: gw.order_request_return(order_id, reason, idempotency_key))
 
     @mcp.tool(annotations=READ, description="사용자가 등록했거나 산 적 있는 상품의 재구매 목록. auto_order=true면 사용자가 '떨어지면 비서가 주문'을 켠 상품입니다.")
-    def reorder_list(due_within_days: Annotated[int | None, Field(ge=0)] = None) -> CallToolResult:
+    def reorder_list(due_within_days: Annotated[int | None, Field(ge=0, description="며칠 안에 떨어질 것만. 비우면 전체")] = None) -> CallToolResult:
         return _result(lambda: gw.reorder_list(due_within_days))
 
     if not demo_controls:
