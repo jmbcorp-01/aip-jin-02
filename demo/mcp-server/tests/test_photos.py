@@ -1,0 +1,127 @@
+"""사진 받기: 위치정보 제거, 저장, 받은 사진만 등록, 지각 해시로 다른 계정 중복 사진 탐지."""
+import io
+
+import pytest
+from PIL import Image
+from starlette.testclient import TestClient
+
+from aip_demo import photos
+from aip_demo.gateway import Gateway
+from aip_demo.rpc_http import build_app
+
+
+def _jpeg(seed: int = 1, size=(800, 600), gps: bool = False, fmt="JPEG") -> bytes:
+    img = Image.new("RGB", size)
+    px = img.load()
+    for x in range(size[0]):
+        for y in range(size[1]):
+            px[x, y] = ((x * seed) % 256, (y * 3 + seed * 40) % 256, ((x + y) * seed) % 256)
+    out = io.BytesIO()
+    if gps:
+        exif = Image.Exif()
+        exif[0x010F] = "PhoneMaker"  # Make
+        exif.get_ifd(0x8825)[2] = (37.0, 33.0, 0.0)  # GPSLatitude
+        img.save(out, fmt, exif=exif)
+    else:
+        img.save(out, fmt)
+    return out.getvalue()
+
+
+@pytest.fixture
+def setup(tmp_path):
+    gw = Gateway()
+    store = photos.DirPhotoStore(tmp_path)
+    with TestClient(build_app(gw, store=False, photo_store=store)) as c:
+        yield gw, store, c
+
+
+def _upload(c, data: bytes, ctype="image/jpeg"):
+    return c.post("/upload", content=data, headers={"content-type": ctype})
+
+
+def _register(c, ref: str, key: str, barcode="8801234567897"):
+    return c.post("/rpc", json={"jsonrpc": "2.0", "id": 1, "method": "registration.create",
+                                "params": {"images": [{"upload_ref": ref, "kind": "front"}],
+                                           "barcode": barcode, "idempotency_key": key}}).json()
+
+
+def test_upload_strips_exif_and_stores(setup):
+    gw, store, c = setup
+    raw = _jpeg(gps=True)
+    assert Image.open(io.BytesIO(raw)).getexif()  # 원본엔 EXIF가 있다
+    r = _upload(c, raw)
+    assert r.status_code == 200, r.text
+    ref = r.json()["upload_ref"]
+    saved = store.get(gw.uploads[ref]["key"])
+    assert not Image.open(io.BytesIO(saved)).getexif()
+    assert gw.uploads[ref]["user_id"] == gw.user_id
+    assert "result" in _register(c, ref, "photo-reg-0001")
+
+
+def test_only_received_photos_can_be_registered(setup):
+    _, _, c = setup
+    body = _register(c, "upl_NOTUPLOADED", "photo-reg-0002")
+    assert body["error"]["data"]["reason"] == "INVALID_REQUEST"
+
+
+def test_rejects_wrong_type_and_garbage_and_too_big(setup, monkeypatch):
+    _, _, c = setup
+    assert _upload(c, b"hello", "text/plain").status_code == 415
+    assert _upload(c, b"not really a jpeg").status_code == 400
+    monkeypatch.setenv("AIP_PHOTO_MAX_MB", "0.01")
+    assert _upload(c, _jpeg()).status_code == 413
+
+
+def test_png_and_large_photo_are_normalised(setup):
+    gw, store, c = setup
+    ref = _upload(c, _jpeg(size=(3000, 1000), fmt="PNG"), "image/png").json()["upload_ref"]
+    assert max(gw.uploads[ref]["width"], gw.uploads[ref]["height"]) == photos.MAX_SIDE
+    assert Image.open(io.BytesIO(store.get(gw.uploads[ref]["key"]))).format == "JPEG"
+
+
+def test_resaved_photo_from_other_account_is_duplicate(setup):
+    gw, _, c = setup
+    original = _jpeg(seed=3)
+    # 다른 계정이 같은 사진을 조금 줄이고 다시 저장해서 올림
+    img = Image.open(io.BytesIO(original)).resize((640, 480))
+    out = io.BytesIO()
+    img.save(out, "JPEG", quality=60)
+    data, phash, w, h = photos.clean(out.getvalue())
+    other = next(u for u in gw.users if u != gw.user_id)
+    theirs = gw.photo_received(other, "photos/x.jpg", phash, w, h)["upload_ref"]
+    gw._register(other, [{"upload_ref": theirs, "kind": "front"}], "8809999999990", "yes")
+
+    mine = _upload(c, original).json()["upload_ref"]
+    reg = _register(c, mine, "photo-reg-0003", barcode="8801111111110")["result"]["registration"]
+    assert reg["status"] == "rejected"
+
+    fresh = _upload(c, _jpeg(seed=7)).json()["upload_ref"]
+    reg = _register(c, fresh, "photo-reg-0004", barcode="8802222222220")["result"]["registration"]
+    assert reg["status"] != "rejected"
+
+
+def test_demo_server_without_photo_store_keeps_old_behaviour():
+    gw = Gateway()
+    with TestClient(build_app(gw, store=False, photo_store=False)) as c:
+        assert c.get("/").json()["photos"] is False
+        assert _upload(c, _jpeg()).status_code == 404
+        assert "result" in _register(c, "upl_ANYTHING01", "photo-reg-0005")
+
+
+def test_dir_store_refuses_paths_outside_root(tmp_path):
+    with pytest.raises(ValueError):
+        photos.DirPhotoStore(tmp_path).put("../escape.jpg", b"x")
+
+
+def test_add_barcode_number_without_photo(setup):
+    gw, _, c = setup
+    ref = _upload(c, _jpeg(seed=5)).json()["upload_ref"]
+    reg = c.post("/rpc", json={"jsonrpc": "2.0", "id": 1, "method": "registration.create",
+                               "params": {"images": [{"upload_ref": ref, "kind": "front"}],
+                                          "idempotency_key": "photo-reg-0006"}}).json()["result"]["registration"]
+    assert reg["status"] == "needs_photo"
+    rpc = lambda images, key: c.post("/rpc", json={"jsonrpc": "2.0", "id": 2, "method": "registration.addPhotos", "params": {
+        "registration_id": reg["registration_id"], "images": images, "barcode": "8801234567897",
+        "idempotency_key": key}}).json()
+    assert rpc([{"upload_ref": "upl_FAKE", "kind": "barcode"}], "photo-add-0001")["error"]["data"]["reason"] == "INVALID_REQUEST"
+    assert rpc([], "photo-add-0002")["result"]["registration"]["status"] != "needs_photo"

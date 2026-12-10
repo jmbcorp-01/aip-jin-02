@@ -35,7 +35,7 @@ Future<void> _register(ShotItem it) async {
   try {
     it.reg =
         (await gateway.registrationCreate(
-              images: [PhotoInput(kind: 'front', fingerprint: it.shot.fingerprint)],
+              images: [PhotoInput(kind: 'front', fingerprint: it.shot.fingerprint, bytes: it.shot.bytes)],
               barcode: it.shot.barcode ?? it.shot.sample?.frontBarcode, // 앞면에서 읽힌 바코드 (온디바이스)
               repurchaseIntent: it.intent,
               idempotencyKey: newIdempotencyKey(),

@@ -1,0 +1,124 @@
+"""사진 받기·저장: 앱이 `POST /upload`로 사진 바이트를 보내면 위치정보(EXIF)를 지우고 저장한 뒤 upload_ref를 준다.
+
+처리 순서
+1) 형식·크기 확인 (JPEG·PNG·WebP, 최대 AIP_PHOTO_MAX_MB, 기본 8MB)
+2) 회전 정보만 반영하고 다시 JPEG로 저장 → EXIF(위치·기기 정보)가 모두 빠진다. 긴 변 최대 2000px.
+3) 지각 해시(dHash 64비트): 같은 사진을 조금 자르거나 다시 저장해도 비슷한 값이 나온다. 다른 계정의 중복 사진 탐지에 씀.
+4) 저장소: AIP_PHOTO_BUCKET(S3, 서울) → 없으면 AIP_PHOTO_DIR(서버 디스크) → 둘 다 없으면 사진 저장 안 함(데모: 아무 upload_ref 허용)
+
+S3 키는 photos/YYYY/MM/<upload_ref>.jpg, 서버 쪽 암호화(SSE-S3). 공개 접근 없음.
+"""
+from __future__ import annotations
+
+import io
+import os
+from datetime import datetime
+from pathlib import Path
+from typing import Protocol
+
+from PIL import Image, ImageOps, UnidentifiedImageError
+
+ALLOWED_TYPES = {"image/jpeg", "image/png", "image/webp"}
+MAX_SIDE = 2000
+# 해밍 거리 이하이면 같은 사진으로 본다 (64비트 중)
+DUPLICATE_DISTANCE = 6
+
+Image.MAX_IMAGE_PIXELS = 40_000_000  # 압축 폭탄 방지
+
+
+class PhotoRejected(ValueError):
+    pass
+
+
+def max_bytes() -> int:
+    return int(float(os.environ.get("AIP_PHOTO_MAX_MB", "8") or 8) * 1024 * 1024)
+
+
+def clean(data: bytes) -> tuple[bytes, str, int, int]:
+    """(EXIF 없는 JPEG, dHash 16진수, 너비, 높이)"""
+    if len(data) > max_bytes():
+        raise PhotoRejected("사진이 너무 큽니다.")
+    try:
+        img = Image.open(io.BytesIO(data))
+        if img.format not in {"JPEG", "PNG", "WEBP"}:
+            raise PhotoRejected("JPEG, PNG, WebP 사진만 받습니다.")
+        img.load()
+    except (UnidentifiedImageError, OSError, Image.DecompressionBombError) as e:
+        raise PhotoRejected("사진을 읽을 수 없습니다.") from e
+    img = ImageOps.exif_transpose(img).convert("RGB")
+    img.thumbnail((MAX_SIDE, MAX_SIDE))
+    out = io.BytesIO()
+    img.save(out, "JPEG", quality=88, optimize=True)  # exif 인자를 주지 않으면 메타데이터 없이 저장
+    return out.getvalue(), dhash(img), img.width, img.height
+
+
+def dhash(img: Image.Image) -> str:
+    small = img.convert("L").resize((9, 8), Image.Resampling.LANCZOS)
+    px = [small.getpixel((x, y)) for y in range(8) for x in range(9)]
+    bits = 0
+    for row in range(8):
+        for col in range(8):
+            bits = (bits << 1) | (px[row * 9 + col] > px[row * 9 + col + 1])
+    return f"{bits:016x}"
+
+
+def distance(a: str, b: str) -> int:
+    return bin(int(a, 16) ^ int(b, 16)).count("1")
+
+
+class PhotoStore(Protocol):
+    def put(self, key: str, data: bytes) -> None: ...
+    def get(self, key: str) -> bytes: ...
+    def describe(self) -> str: ...
+
+
+class S3PhotoStore:
+    def __init__(self, bucket: str, region: str = "ap-northeast-2"):
+        import boto3
+
+        self.bucket = bucket
+        self.s3 = boto3.client("s3", region_name=region)
+
+    def describe(self) -> str:
+        return f"s3://{self.bucket}"
+
+    def put(self, key: str, data: bytes) -> None:
+        self.s3.put_object(Bucket=self.bucket, Key=key, Body=data, ContentType="image/jpeg",
+                           ServerSideEncryption="AES256")
+
+    def get(self, key: str) -> bytes:
+        return self.s3.get_object(Bucket=self.bucket, Key=key)["Body"].read()
+
+
+class DirPhotoStore:
+    def __init__(self, root: str | Path):
+        self.root = Path(root)
+
+    def describe(self) -> str:
+        return f"dir:{self.root}"
+
+    def _path(self, key: str) -> Path:
+        p = (self.root / key).resolve()
+        if self.root.resolve() not in p.parents:
+            raise ValueError("잘못된 키")
+        return p
+
+    def put(self, key: str, data: bytes) -> None:
+        p = self._path(key)
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_bytes(data)
+
+    def get(self, key: str) -> bytes:
+        return self._path(key).read_bytes()
+
+
+def photo_store_from_env() -> PhotoStore | None:
+    if bucket := os.environ.get("AIP_PHOTO_BUCKET", "").strip():
+        return S3PhotoStore(bucket, os.environ.get("AWS_REGION", "ap-northeast-2"))
+    if d := os.environ.get("AIP_PHOTO_DIR", "").strip():
+        return DirPhotoStore(d)
+    return None
+
+
+def key_for(upload_ref: str, at: datetime) -> str:
+    return f"photos/{at:%Y/%m}/{upload_ref}.jpg"

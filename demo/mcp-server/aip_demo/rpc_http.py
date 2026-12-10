@@ -26,7 +26,8 @@ from starlette.routing import Route
 
 from .admin import Admin, operator_for
 from .seller import Seller, seller_for
-from .gateway import Gateway, GatewayError, invalid
+from . import photos
+from .gateway import Gateway, GatewayError, invalid, new_id
 from .store import Persistence, Store, store_from_env
 
 Params = dict[str, Any]
@@ -180,12 +181,16 @@ def handle_seller(gw: Gateway, msg: Any, key: str | None) -> dict:
     return _handle_scoped(msg, Seller(gw, sid) if sid else None, "판매자")
 
 
-def build_app(gw: Gateway | None = None, mcp: bool = False, store: Store | None | bool = None) -> Starlette:
-    """store: None이면 환경 변수(AIP_DATABASE_URL, AIP_STATE_FILE)로 고르고, False면 저장하지 않는다."""
+def build_app(gw: Gateway | None = None, mcp: bool = False, store: Store | None | bool = None,
+              photo_store: photos.PhotoStore | None | bool = None) -> Starlette:
+    """store: None이면 환경 변수(AIP_DATABASE_URL, AIP_STATE_FILE)로 고르고, False면 저장하지 않는다.
+    photo_store: None이면 환경 변수(AIP_PHOTO_BUCKET, AIP_PHOTO_DIR), False면 사진을 받지 않는다(데모)."""
     gw = gw or Gateway(extra_products=int(os.environ.get("AIP_DEMO_EXTRA_PRODUCTS", "0") or 0))
     if store is None:
         store = store_from_env()
     persistence = Persistence(gw, store) if store else None
+    photo_store = photos.photo_store_from_env() if photo_store is None else (photo_store or None)
+    gw.photos_required = photo_store is not None
     if persistence:
         # 서버가 요청을 받기 전에 불러온다. 읽을 수 없으면 StateError로 멈춘다(덮어쓰지 않음).
         persistence.load_into_gateway()
@@ -214,8 +219,34 @@ def build_app(gw: Gateway | None = None, mcp: bool = False, store: Store | None 
             return JSONResponse(res, status_code=401 if lookup(token) is None and "error" in res else 200)
         return endpoint
 
+    async def upload(request: Request) -> JSONResponse:
+        """사진 한 장 받기: 본문은 사진 바이트, Content-Type은 image/jpeg·png·webp. 응답 {upload_ref, width, height}."""
+        def fail(status: int, reason: str, message: str) -> JSONResponse:
+            return JSONResponse({"error": {"reason": reason, "message": message}}, status_code=status)
+        if photo_store is None:
+            return fail(404, "NOT_AVAILABLE", "이 서버는 사진을 받지 않습니다(데모).")
+        ctype = request.headers.get("content-type", "").split(";")[0].strip().lower()
+        if ctype not in photos.ALLOWED_TYPES:
+            return fail(415, "INVALID_REQUEST", "JPEG, PNG, WebP 사진만 받습니다.")
+        limit = photos.max_bytes()
+        if int(request.headers.get("content-length") or 0) > limit:
+            return fail(413, "INVALID_REQUEST", "사진이 너무 큽니다.")
+        body = bytearray()
+        async for chunk in request.stream():
+            body += chunk
+            if len(body) > limit:
+                return fail(413, "INVALID_REQUEST", "사진이 너무 큽니다.")
+        try:
+            data, phash, w, h = await asyncio.to_thread(photos.clean, bytes(body))
+        except photos.PhotoRejected as e:
+            return fail(400, "INVALID_REQUEST", str(e))
+        ref = new_id("upl")
+        key = photos.key_for(ref, gw.clock.now())
+        await asyncio.to_thread(photo_store.put, key, data)
+        return JSONResponse(gw.photo_received(gw.user_id, key, phash, w, h, upload_ref=ref))
+
     async def health(_: Request) -> JSONResponse:
-        return JSONResponse({"ok": True, "persisted": persistence is not None, "methods": sorted(METHODS)})
+        return JSONResponse({"ok": True, "persisted": persistence is not None, "photos": photo_store is not None, "methods": sorted(METHODS)})
 
     @contextlib.asynccontextmanager
     async def lifespan(app):
@@ -235,7 +266,7 @@ def build_app(gw: Gateway | None = None, mcp: bool = False, store: Store | None 
                         await task
                     persistence.save_now()  # 배포·재시작 직전 마지막 저장
 
-    routes = [Route("/rpc", rpc, methods=["POST"]), Route("/admin/rpc", _scoped(handle_admin, operator_for), methods=["POST"]),
+    routes = [Route("/rpc", rpc, methods=["POST"]), Route("/upload", upload, methods=["POST"]), Route("/admin/rpc", _scoped(handle_admin, operator_for), methods=["POST"]),
               Route("/seller/rpc", _scoped(handle_seller, seller_for), methods=["POST"]),
               Route("/", health, methods=["GET"])]
     mcp_lifespan = None
