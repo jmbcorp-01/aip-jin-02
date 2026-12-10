@@ -92,9 +92,9 @@ class RpcGateway extends AipApi {
 
   /// 로그인 시작 주소. 로그인이 끝나면 서버가 지금 앱 주소로 `?login_code=`를 붙여 돌려보낸다.
   @override
-  Uri loginUrl(String provider) => endpoint.replace(
+  Uri loginUrl(String provider, {String? redirect}) => endpoint.replace(
         path: '/auth/$provider/start',
-        queryParameters: {'redirect': Uri.base.replace(query: '', fragment: '').toString().replaceAll(RegExp(r'[?#]+$'), '')},
+        queryParameters: {'redirect': redirect ?? Uri.base.replace(query: '', fragment: '').toString().replaceAll(RegExp(r'[?#]+$'), '')},
       );
 
   @override

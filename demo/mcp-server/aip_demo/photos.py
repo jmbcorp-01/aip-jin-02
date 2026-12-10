@@ -69,6 +69,7 @@ def distance(a: str, b: str) -> int:
 class PhotoStore(Protocol):
     def put(self, key: str, data: bytes) -> None: ...
     def get(self, key: str) -> bytes: ...
+    def delete(self, key: str) -> None: ...
     def describe(self) -> str: ...
 
 
@@ -88,6 +89,9 @@ class S3PhotoStore:
 
     def get(self, key: str) -> bytes:
         return self.s3.get_object(Bucket=self.bucket, Key=key)["Body"].read()
+
+    def delete(self, key: str) -> None:
+        self.s3.delete_object(Bucket=self.bucket, Key=key)
 
 
 class DirPhotoStore:
@@ -110,6 +114,9 @@ class DirPhotoStore:
 
     def get(self, key: str) -> bytes:
         return self._path(key).read_bytes()
+
+    def delete(self, key: str) -> None:
+        self._path(key).unlink(missing_ok=True)
 
 
 def photo_store_from_env() -> PhotoStore | None:

@@ -101,3 +101,28 @@ def test_kakao_webhook_set(env, signer, monkeypatch):  # noqa: F811
     assert gw.users[uid]["status"] == "withdrawn"
     # 모르는 사용자·다른 이벤트도 받기만 한다
     assert c.post("/auth/kakao/unlink", content=make(_set("999")), headers=hdr).status_code == 202
+
+
+def test_withdraw_revokes_apple_token(env, monkeypatch):  # noqa: F811
+    """애플 로그인 사용자는 탈퇴 때 애플 토큰도 회수한다 (앱스토어 규정)."""
+    gw, c, fake = env
+    revoked = []
+    done = threading.Event()
+    monkeypatch.setattr(auth, "apple_revoke", lambda t: (revoked.append(t), done.set()))
+    s = login(c, fake, "kakao", "ap1", {"id": 701, "phone": "+82 10-7000-0001"})
+    uid = s["user"]["user_id"]
+    monkeypatch.setattr(auth, "kakao_unlink_remote", lambda sid: None)
+    auth.sign_in(gw, auth.Identity("apple", "apple-sub-1", refresh_token="r-apple-1"))  # 다른 사용자
+    auth.sign_in(gw, auth.Identity("apple", "apple-sub-2", phone="01070000001", refresh_token="r-apple-2"))
+    assert gw.identities["apple:apple-sub-2"] == uid  # 같은 번호 → 같은 계정
+    assert rpc(c, s["token"], "auth.withdraw", {"confirm": True}).json()["result"] == {"ok": True}
+    assert done.wait(2) and revoked == ["r-apple-2"]
+    assert "apple:apple-sub-2" not in gw.provider_tokens and "apple:apple-sub-1" in gw.provider_tokens
+
+
+def test_app_redirect_allowed(env):  # noqa: F811
+    assert auth.allowed_redirect("noddot://auth")
+    assert not auth.allowed_redirect("noddot://evil")
+    assert not auth.allowed_redirect("other://auth")
+    gw, c, fake = env
+    assert c.get("/auth/kakao/start", params={"redirect": "noddot://auth"}).status_code == 302

@@ -952,8 +952,8 @@ class Gateway:
         targets = []
         for i in images:
             u = self.uploads.get(i.get("upload_ref"))
-            if not u or u["user_id"] != user_id:
-                return None  # 받지 않은 사진: 등록 처리에서 거절된다
+            if not u or u["user_id"] != user_id or not u.get("key"):
+                return None  # 받지 않았거나 지운 사진: 등록 처리에서 거절된다
             targets.append((i.get("kind", "other"), u["key"]))
         key = self._vision_key(images)
         return None if key in self.vision_readings else (key, targets)

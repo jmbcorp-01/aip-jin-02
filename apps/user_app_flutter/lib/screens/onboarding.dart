@@ -1,4 +1,6 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:flutter_web_auth_2/flutter_web_auth_2.dart';
 import 'package:nod_ui/nod_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -105,7 +107,7 @@ class LoginPage extends StatelessWidget {
                   side: id == 'google' ? const BorderSide(color: Color(0xFF747775)) : null,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
                 ),
-                onPressed: () => launchUrl(gateway.loginUrl(id), webOnlyWindowName: '_self'),
+                onPressed: () => _login(context, id),
                 child: Text(_style[id]!.$3, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
               ),
             ),
@@ -113,6 +115,30 @@ class LoginPage extends StatelessWidget {
       ]),
     );
   }
+}
+
+/// 웹은 이 창에서 제공자로 갔다가 ?login_code=로 돌아오고, 휴대폰 앱은 시스템 로그인 창을 띄워 noddot://auth 로 받는다.
+Future<void> _login(BuildContext context, String provider) async {
+  if (kIsWeb) {
+    await launchUrl(gateway.loginUrl(provider), webOnlyWindowName: '_self');
+    return;
+  }
+  final String back;
+  try {
+    back = await FlutterWebAuth2.authenticate(
+      url: gateway.loginUrl(provider, redirect: appLoginRedirect).toString(),
+      callbackUrlScheme: appLoginScheme,
+    );
+  } catch (_) {
+    return; // 사용자가 로그인 창을 닫음
+  }
+  final q = Uri.parse(back).queryParameters;
+  final code = q['login_code'];
+  if (code == null) {
+    gateway.showLoginError(q['login_error'] ?? '로그인하지 못했어요. 다시 해 주세요.');
+    return;
+  }
+  if (context.mounted) await run(context, () => gateway.completeLogin(code));
 }
 
 /// 애플·구글로 가입한 사람: 휴대폰 문자 인증 한 번 (네이버·카카오는 번호를 받아 와서 이 화면이 없다)

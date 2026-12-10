@@ -93,6 +93,7 @@ class Identity:
     subject: str
     name: str | None = None
     phone: str | None = None  # 제공자가 확인한 번호 (정규화)
+    refresh_token: str | None = None  # 애플만: 탈퇴 때 토큰 회수(revoke)에 쓴다
 
 
 def _env(k: str) -> str:
@@ -181,7 +182,14 @@ def fetch_identity(provider: str, code: str, state: str) -> Identity:
         "grant_type": "authorization_code", "client_id": _env("APPLE_SERVICES_ID"),
         "client_secret": apple_client_secret(), "redirect_uri": cb, "code": code})
     p = jwt_payload(tok["id_token"])
-    return Identity("apple", str(p["sub"]))
+    return Identity("apple", str(p["sub"]), refresh_token=tok.get("refresh_token"))
+
+
+def apple_revoke(token: str) -> None:
+    """애플 로그인 연결 회수. 앱스토어 심사 규정(5.1.1(v)): 계정 삭제 때 애플 토큰을 회수해야 한다."""
+    HTTP("POST", "https://appleid.apple.com/auth/revoke", {
+        "client_id": _env("APPLE_SERVICES_ID"), "client_secret": apple_client_secret(),
+        "token": token, "token_type_hint": "refresh_token"})
 
 
 # ---------------------------------------------------------------- 계정·세션 (게이트웨이 상태에 저장)
@@ -219,17 +227,22 @@ def read_state(gw: Gateway, provider: str, state: str) -> str:
     return d["r"]
 
 
+APP_REDIRECT = "noddot://auth"
+
+
 def allowed_redirect(url: str) -> bool:
     origins = [o.strip().rstrip("/") for o in _env("AIP_APP_ORIGINS").split(",") if o.strip()]
     p = urllib.parse.urlparse(url)
     origin = f"{p.scheme}://{p.netloc}"
+    if url == APP_REDIRECT:
+        return True  # 휴대폰 앱: 로그인 창이 이 주소로 돌아오면 앱이 받는다
     if origins:
         return origin in origins
     return p.scheme in ("http", "https") and p.hostname in ("localhost", "127.0.0.1")
 
 
 def _auth_state(gw: Gateway) -> None:
-    for k in ("identities", "phone_index", "sessions", "login_codes", "otps"):
+    for k in ("identities", "phone_index", "sessions", "login_codes", "otps", "provider_tokens"):
         if not hasattr(gw, k):
             setattr(gw, k, {})
 
@@ -254,6 +267,8 @@ def sign_in(gw: Gateway, ident: Identity, device_id: str | None = None) -> str:
         # 탈퇴 후 같은 번호로 다시 가입: 휴대폰 해시로 이전 계정에 다시 붙인다 (리워드는 탈퇴 때 회수됨)
         u.update(status="active", display=ident.name or "사용자", withdrawn_at=None)
     gw.identities[key] = uid
+    if ident.refresh_token:
+        gw.provider_tokens[key] = ident.refresh_token
     if ident.provider not in u.setdefault("providers", []):
         u["providers"].append(ident.provider)
     if phone_key and not u.get("phone_hash"):
@@ -310,6 +325,15 @@ def me(gw: Gateway, uid: str) -> dict:
 
 # ---------------------------------------------------------------- 문자 인증 (애플·구글 가입자)
 
+def _review_code(phone: str) -> str | None:
+    """앱 심사용 번호 (AIP_REVIEW_PHONE + AIP_REVIEW_CODE). 심사원은 한국 문자를 받을 수 없어서,
+    이 번호는 문자를 보내지 않고 정해 둔 인증번호로 통과한다. 심사 끝나면 비밀에서 지운다."""
+    num, code = normalize_phone(_env("AIP_REVIEW_PHONE")), _env("AIP_REVIEW_CODE")
+    if num and phone == num and re.fullmatch(r"\d{6}", code):
+        return code
+    return None
+
+
 def phone_start(gw: Gateway, uid: str, phone_raw: str, send: Callable[[str, str], None]) -> dict:
     _auth_state(gw)
     phone = normalize_phone(phone_raw)
@@ -318,19 +342,21 @@ def phone_start(gw: Gateway, uid: str, phone_raw: str, send: Callable[[str, str]
     if gw.users[uid].get("phone_hash"):
         raise invalid("이미 휴대폰 확인을 마쳤습니다.")
     pk = _h(gw, "phone", phone)
-    if gw.phone_index.get(pk) not in (None, uid):
+    review = _review_code(phone)
+    if not review and gw.phone_index.get(pk) not in (None, uid):
         raise GatewayError("ALREADY_REGISTERED", "이미 다른 계정에서 쓰는 번호예요. 처음 가입한 방법(네이버·카카오 등)으로 로그인해 주세요.")
     now = _now(gw)
     recent = max(len([t for t in gw.otps.get(k, []) if t > now - 3600]) for k in (f"sent:{uid}", f"sent:{pk}"))
     if recent >= OTP_SENDS_PER_HOUR:  # 계정별·번호별 각각 시간당 한도
         raise GatewayError("RATE_LIMITED", "인증 문자를 너무 많이 보냈어요. 1시간 뒤 다시 해 주세요.", retryable=True,
                            next_actions=[{"type": "retry_after", "seconds": 3600}])
-    code = f"{secrets.randbelow(1_000_000):06d}"
+    code = review or f"{secrets.randbelow(1_000_000):06d}"
     gw.otps[uid] = {"phone_hash": pk, "last4": phone[-4:], "code_hash": _h(gw, "otp", code), "exp": now + OTP_SECONDS,
-                    "tries": 0}
+                    "tries": 0, "review": bool(review)}
     for k in (f"sent:{uid}", f"sent:{pk}"):
         gw.otps[k] = [t for t in gw.otps.get(k, []) if t > now - 3600] + [now]
-    send(phone, f"[nod.] 인증번호 {code} (3분 안에 입력)")
+    if not review:
+        send(phone, f"[nod.] 인증번호 {code} (3분 안에 입력)")
     return {"sent": True, "expires_in": OTP_SECONDS}
 
 
@@ -345,12 +371,16 @@ def phone_verify(gw: Gateway, uid: str, code: str) -> dict:
         raise invalid("인증번호를 너무 많이 틀렸어요. 다시 받아 주세요.")
     if not hmac.compare_digest(o["code_hash"], _h(gw, "otp", str(code).strip())):
         raise invalid("인증번호가 맞지 않아요.")
-    if gw.phone_index.get(o["phone_hash"]) not in (None, uid):
+    review = o.get("review")
+    if not review and gw.phone_index.get(o["phone_hash"]) not in (None, uid):
         raise GatewayError("ALREADY_REGISTERED", "이미 다른 계정에서 쓰는 번호예요.")
     gw.otps.pop(uid, None)
     u = gw.users[uid]
     u["phone_hash"], u["phone_last4"] = o["phone_hash"], o["last4"]
-    gw.phone_index[o["phone_hash"]] = uid
+    if review:
+        u["review_account"] = True  # 심사용: 번호 하나로 여러 계정, 관제에서 걸러 볼 수 있게 표시
+    else:
+        gw.phone_index[o["phone_hash"]] = uid
     return {"user": me(gw, uid)}
 
 
@@ -418,15 +448,28 @@ def withdraw(gw: Gateway, uid: str, reason: str) -> list[tuple[str, str]]:
     m = gw.mandates.get(uid)
     if m:
         m["status"] = "revoked"
+    # 올린 사진 파일은 지운다(서버가 저장소에서 따로 지움). 같은 사진 반복 방지용 지문(phash)만 남긴다.
+    trash = gw.__dict__.setdefault("photo_trash", [])
+    for up in gw.uploads.values():
+        if up["user_id"] == uid and up.get("key"):
+            trash.append(up.pop("key"))
+            up["deleted_at"] = gw.clock.now()
     u.update(status="withdrawn", withdrawn_at=gw.clock.now(), withdraw_reason=reason, display=None,
              providers=[], phone_last4=None, device_id=None)
     return links
+
+
+def take_token(gw: Gateway, provider: str, subject: str) -> str | None:
+    """저장한 제공자 토큰을 꺼내고 지운다 (탈퇴 뒤 회수용)."""
+    _auth_state(gw)
+    return gw.provider_tokens.pop(f"{provider}:{subject}", None)
 
 
 def unlink_provider(gw: Gateway, provider: str, subject: str) -> str | None:
     """제공자 쪽에서 연결을 끊었을 때. 다른 로그인 방법이 남아 있으면 이 방법만 떼고, 없으면 탈퇴 처리."""
     _auth_state(gw)
     uid = gw.identities.pop(f"{provider}:{subject}", None)
+    gw.provider_tokens.pop(f"{provider}:{subject}", None)
     if uid is None or uid not in gw.users:
         return None
     u = gw.users[uid]
