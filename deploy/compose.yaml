@@ -8,10 +8,15 @@ services:
     restart: unless-stopped
     env_file: .env
     environment:
+      # 저장: .env에 AIP_DATABASE_URL이 있으면 PostgreSQL, 없으면 아래 파일(서버 디스크 볼륨). aip_demo/store.py
+      AIP_STATE_FILE: /data/state.pkl
       AIP_ALLOWED_HOSTS: api.${DOMAIN}
       AIP_CORS_ORIGINS: https://app.${DOMAIN},https://admin.${DOMAIN},https://seller.${DOMAIN}
     expose: ["8080"]
     mem_limit: 1g
+    stop_grace_period: 30s  # 멈추기 전 마지막 저장
+    volumes:
+      - api_data:/data
 
   caddy:
     image: caddy:2
@@ -27,5 +32,6 @@ services:
       - caddy_config:/config
 
 volumes:
+  api_data:
   caddy_data:
   caddy_config:
