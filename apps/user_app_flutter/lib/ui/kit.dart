@@ -74,39 +74,6 @@ class StepPage extends StatelessWidget {
   }
 }
 
-/// 금액 카드: 큰 숫자 하나. 색 대신 숫자로 말한다.
-class Coupon extends StatelessWidget {
-  const Coupon({super.key, required this.label, required this.amount, this.note});
-  final String label;
-  final String amount;
-  final String? note;
-
-  @override
-  Widget build(BuildContext context) {
-    final ink = Theme.of(context).colorScheme.onSurface;
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(border: Border.all(color: ink, width: 1.5)),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(label, style: TextStyle(color: context.nod.mute, fontSize: 14)),
-          const SizedBox(height: 4),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(amount, style: TextStyle(color: ink, fontSize: 44, fontWeight: NodType.strong, height: 1.1, fontFeatures: NodType.tabular)),
-          ),
-          if (note != null) ...[
-            const SizedBox(height: 6),
-            Text(note!, style: TextStyle(color: context.nod.mute, fontSize: 14)),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
 /// 결과 화면 가운데 큰 아이콘 + 문장
 class BigMessage extends StatelessWidget {
   const BigMessage({super.key, required this.icon, required this.color, this.lines = const []});
@@ -208,5 +175,117 @@ Future<T?> run<T>(BuildContext context, Future<T> Function() fn) async {
   } catch (e) {
     if (context.mounted) showError(context, e);
     return null;
+  }
+}
+
+/// 목록 구역 머리: 작은 회색 이름 + 오른쪽 링크, 아래 선
+class SectionHead extends StatelessWidget {
+  const SectionHead(this.label, {super.key, this.action, this.onAction, this.trailing});
+  final String label;
+  final String? action;
+  final VoidCallback? onAction;
+  final String? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final small = TextStyle(fontSize: 12, fontWeight: FontWeight.w500, letterSpacing: .4, color: context.nod.mute);
+    return Container(
+      padding: const EdgeInsets.fromLTRB(24, 18, 12, 4),
+      decoration: BoxDecoration(border: Border(bottom: BorderSide(color: context.nod.line))),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+        Expanded(child: Text(label, style: small)),
+        if (trailing != null) Padding(padding: const EdgeInsets.only(right: 12), child: Text(trailing!, style: small.copyWith(fontFeatures: NodType.tabular))),
+        if (action != null)
+          TextButton(
+            onPressed: onAction,
+            style: TextButton.styleFrom(foregroundColor: context.nod.mute, minimumSize: const Size(0, 36), padding: const EdgeInsets.symmetric(horizontal: 12)),
+            child: Text(action!, style: const TextStyle(fontSize: 13)),
+          )
+        else
+          const SizedBox(height: 36),
+      ]),
+    );
+  }
+}
+
+/// 목록 한 줄: 굵은 제목 + 회색 설명, 왼쪽 점, 오른쪽 값
+class Row2 extends StatelessWidget {
+  const Row2({super.key, required this.title, this.sub, this.subColor, this.dot, this.leading, this.trailing, this.onTap, this.strong = true});
+  final String title;
+  final String? sub;
+  final Color? subColor;
+  final Color? dot;
+  final Widget? leading;
+  final Widget? trailing;
+  final VoidCallback? onTap;
+  final bool strong;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 58),
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+        decoration: BoxDecoration(border: Border(bottom: BorderSide(color: context.nod.fill))),
+        child: Row(children: [
+          if (dot != null) ...[
+            Container(width: 8, height: 8, decoration: BoxDecoration(color: dot, shape: BoxShape.circle)),
+            const SizedBox(width: 12),
+          ],
+          if (leading != null) ...[leading!, const SizedBox(width: 12)],
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+              Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 16, fontWeight: strong ? NodType.strong : FontWeight.w500)),
+              if (sub != null && sub!.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: Text(sub!, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, color: subColor ?? context.nod.mute)),
+                ),
+            ]),
+          ),
+          if (trailing != null) ...[const SizedBox(width: 12), trailing!],
+          if (onTap != null) ...[const SizedBox(width: 6), Icon(Icons.chevron_right, size: 20, color: context.nod.mute)],
+        ]),
+      ),
+    );
+  }
+}
+
+/// 짧은 가로 선택 (전체 · 비서 주문 · 주기 없음)
+class Segments extends StatelessWidget {
+  const Segments({super.key, required this.labels, required this.selected, required this.onSelect});
+  final List<String> labels;
+  final int selected;
+  final ValueChanged<int> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    final ink = context.nod.ink;
+    return Container(
+      height: 38,
+      decoration: BoxDecoration(border: Border.all(color: context.nod.line), borderRadius: BorderRadius.circular(NodRadius.sm)),
+      child: Row(children: [
+        for (final (i, l) in labels.indexed)
+          Expanded(
+            child: Material(
+              color: i == selected ? ink : Colors.transparent,
+              child: InkWell(
+                key: Key('seg-$i'),
+                onTap: () => onSelect(i),
+                child: Center(
+                  child: Text(l,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: i == selected ? NodType.strong : FontWeight.w400,
+                        color: i == selected ? Theme.of(context).colorScheme.surface : context.nod.mute,
+                        fontFeatures: NodType.tabular,
+                      )),
+                ),
+              ),
+            ),
+          ),
+      ]),
+    );
   }
 }
