@@ -250,6 +250,9 @@ def sign_in(gw: Gateway, ident: Identity, device_id: str | None = None) -> str:
     u = gw.users[uid]
     if u.get("status") == "suspended":
         raise GatewayError("ACCOUNT_SUSPENDED", "이용이 정지된 계정입니다. 고객센터에 문의하세요.")
+    if u.get("status") == "withdrawn":
+        # 탈퇴 후 같은 번호로 다시 가입: 휴대폰 해시로 이전 계정에 다시 붙인다 (리워드는 탈퇴 때 회수됨)
+        u.update(status="active", display=ident.name or "사용자", withdrawn_at=None)
     gw.identities[key] = uid
     if ident.provider not in u.setdefault("providers", []):
         u["providers"].append(ident.provider)
@@ -288,7 +291,7 @@ def user_for_token(gw: Gateway, token: str | None) -> str | None:
     s = gw.sessions.get(_h(gw, "session", token))
     if not s or s["exp"] < _now(gw):
         return None
-    if gw.users.get(s["user_id"], {}).get("status") == "suspended":
+    if gw.users.get(s["user_id"], {}).get("status") in ("suspended", "withdrawn"):
         return None
     return s["user_id"]
 
@@ -383,3 +386,102 @@ DEV_OUTBOX: list[tuple[str, str]] = []
 
 def session_days() -> timedelta:
     return timedelta(days=SESSION_DAYS)
+
+
+# ---------------------------------------------------------------- 탈퇴·연결 해제
+
+KAKAO_ISSUER = "https://kauth.kakao.com"
+KAKAO_JWKS = KAKAO_ISSUER + "/.well-known/jwks.json"
+_jwks_client = None
+
+
+def withdraw(gw: Gateway, uid: str, reason: str) -> list[tuple[str, str]]:
+    """회원 탈퇴. 개인정보는 지우고, 방침대로 휴대폰 해시(부정 재가입 방지)만 남긴다.
+    남은 리워드는 회수, 재구매 목록·위임은 정리, 세션은 모두 끊는다. 끊은 (제공자, 제공자 사용자 번호)를 돌려준다."""
+    from . import seed
+    _auth_state(gw)
+    if uid == seed.USER_ID:
+        raise invalid("데모 사용자는 탈퇴할 수 없습니다.")
+    u = gw.users.get(uid)
+    if not u or u.get("status") == "withdrawn":
+        return []
+    links = [tuple(k.split(":", 1)) for k, v in gw.identities.items() if v == uid]
+    for provider, subject in links:
+        gw.identities.pop(f"{provider}:{subject}", None)
+    for k in [k for k, s in gw.sessions.items() if s["user_id"] == uid]:
+        gw.sessions.pop(k)
+    for e in gw.rewards:
+        if e["user_id"] == uid and e["status"] in ("pending", "granted"):
+            e["status"] = "revoked"
+            e["revoked_reason"] = "withdrawn"
+    gw.reorders.pop(uid, None)
+    m = gw.mandates.get(uid)
+    if m:
+        m["status"] = "revoked"
+    u.update(status="withdrawn", withdrawn_at=gw.clock.now(), withdraw_reason=reason, display=None,
+             providers=[], phone_last4=None, device_id=None)
+    return links
+
+
+def unlink_provider(gw: Gateway, provider: str, subject: str) -> str | None:
+    """제공자 쪽에서 연결을 끊었을 때. 다른 로그인 방법이 남아 있으면 이 방법만 떼고, 없으면 탈퇴 처리."""
+    _auth_state(gw)
+    uid = gw.identities.pop(f"{provider}:{subject}", None)
+    if uid is None or uid not in gw.users:
+        return None
+    u = gw.users[uid]
+    if provider in u.get("providers", []):
+        u["providers"].remove(provider)
+    if not any(v == uid for v in gw.identities.values()):
+        withdraw(gw, uid, f"{provider}_unlinked")
+    return uid
+
+
+def kakao_admin_ok(header: str | None) -> bool:
+    """예전 방식 연결 끊기 알림: Authorization: KakaoAK <대표 어드민 키>."""
+    key = _env("KAKAO_ADMIN_KEY")
+    if not key or not header or not header.startswith("KakaoAK "):
+        return False
+    return hmac.compare_digest(header[len("KakaoAK "):].strip(), key)
+
+
+def kakao_set_unlinked(token: str, jwk_client=None) -> list[str]:
+    """웹훅(SET, RFC 8417) 검증: RS256 서명(카카오 JWKS), iss, aud(REST API 키), typ.
+    user-unlinked 이벤트의 카카오 사용자 번호들. 검증 실패면 ValueError."""
+    import jwt
+    global _jwks_client
+    if not _env("KAKAO_REST_KEY"):
+        raise ValueError("KAKAO_REST_KEY 없음")
+    try:
+        header = jwt.get_unverified_header(token)
+        if header.get("typ") != "secevent+jwt":
+            raise ValueError("typ")
+        client = jwk_client or _jwks_client or jwt.PyJWKClient(KAKAO_JWKS, cache_keys=True, lifespan=3600)
+        if jwk_client is None:
+            _jwks_client = client
+        key = client.get_signing_key_from_jwt(token).key
+        claims = jwt.decode(token, key, algorithms=["RS256"], audience=_env("KAKAO_REST_KEY"),
+                            issuer=KAKAO_ISSUER, options={"require": ["iss", "aud", "events"], "verify_exp": False})
+    except jwt.PyJWTError as e:
+        raise ValueError(type(e).__name__) from e
+    ids = []
+    for kind, ev in (claims.get("events") or {}).items():
+        if not kind.rstrip("/").endswith("user-unlinked"):
+            continue  # 다른 이벤트는 받기만 한다
+        ev = ev if isinstance(ev, dict) else {}
+        subject = ev.get("subject") or claims.get("sub_id") or {}
+        sid = (subject.get("sub") or subject.get("id") or subject.get("user_id")
+               if isinstance(subject, dict) else None) or claims.get("sub")
+        if sid:
+            ids.append(str(sid))
+    return ids
+
+
+def kakao_unlink_remote(kakao_user_id: str) -> None:
+    """우리 쪽 탈퇴 때 카카오 연결도 끊는다 (어드민 키가 있을 때만, 실패해도 탈퇴는 끝난 것)."""
+    key = _env("KAKAO_ADMIN_KEY")
+    if not key:
+        return
+    HTTP("POST", "https://kapi.kakao.com/v1/user/unlink",
+         {"target_id_type": "user_id", "target_id": kakao_user_id},
+         headers={"authorization": f"KakaoAK {key}"})

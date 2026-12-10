@@ -199,6 +199,7 @@ void main() {
         final Json result = switch (body['method']) {
           'auth.phone.start' => {'sent': true},
           'auth.phone.verify' => {'user': {'user_id': 'usr_A', 'phone_verified': phoneVerified = true}},
+          'auth.withdraw' => {'ok': (body['params'] as Json)['confirm'] == true},
           _ => {'registrations': []},
         };
         return http.Response(jsonEncode({'jsonrpc': '2.0', 'id': body['id'], 'result': result}), 200);
@@ -217,6 +218,10 @@ void main() {
       await g.phoneVerify('123456');
       expect(phoneVerified, isTrue);
       expect(g.accountVerified, isTrue);
+      await g.withdraw(); // 탈퇴하면 기기에서도 로그인 정보를 지운다
+      expect(g.me, isNull);
+      expect((await SharedPreferences.getInstance()).getString('nod.session'), isNull);
+      await g.completeLogin('CODE1');
       expired = true;
       await expectLater(g.registrationList(), throwsA(isA<RpcError>().having((e) => e.reason, 'reason', 'PERMISSION_DENIED')));
       expect(g.me, isNull);

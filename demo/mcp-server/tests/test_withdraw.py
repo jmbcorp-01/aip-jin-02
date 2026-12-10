@@ -1,0 +1,103 @@
+"""탈퇴와 카카오 연결 끊기 알림 (예전 방식 어드민 키 + 웹훅 SET)."""
+import threading
+import time
+
+import jwt
+import pytest
+from cryptography.hazmat.primitives.asymmetric import rsa
+
+from aip_demo import auth
+
+from test_auth import env, login, register, rpc  # noqa: F401  (fixture 재사용)
+
+
+def test_withdraw_needs_confirm_then_clears_account(env, monkeypatch):  # noqa: F811
+    gw, c, fake = env
+    called = threading.Event()
+    seen = []
+    monkeypatch.setattr(auth, "kakao_unlink_remote", lambda sid: (seen.append(sid), called.set()))
+    s = login(c, fake, "kakao", "w1", {"id": 501, "phone": "+82 10-5555-0001"})
+    tok, uid = s["token"], s["user"]["user_id"]
+    assert "result" in register(c, tok, "withdraw-reg-01", barcode="8804444555566")
+    assert any(e["user_id"] == uid and e["status"] == "pending" for e in gw.rewards)
+
+    assert rpc(c, tok, "auth.withdraw").json()["error"]["data"]["reason"] == "INVALID_REQUEST"
+    assert rpc(c, tok, "auth.withdraw", {"confirm": True}).json()["result"] == {"ok": True}
+    assert called.wait(2) and seen == ["501"]  # 카카오 연결도 끊는다
+    u = gw.users[uid]
+    assert u["status"] == "withdrawn" and u["display"] is None and u["providers"] == []
+    assert u["phone_hash"]  # 부정 재가입 방지용 해시만 남김
+    assert all(e["status"] == "revoked" for e in gw.rewards if e["user_id"] == uid)
+    assert rpc(c, tok, "registration.list").status_code == 401  # 세션 끊김
+
+    # 같은 번호로 다시 가입하면 예전 계정에 다시 붙는다 (리워드는 회수된 채)
+    s2 = login(c, fake, "naver", "w2", {"id": "nv501", "phone": "+82 10-5555-0001"})
+    assert s2["user"]["user_id"] == uid and gw.users[uid]["status"] == "active"
+
+
+def test_demo_user_cannot_withdraw(monkeypatch):
+    from starlette.testclient import TestClient
+    from aip_demo.gateway import Gateway
+    from aip_demo.rpc_http import build_app
+    with TestClient(build_app(Gateway(), store=False, photo_store=False)) as c:
+        r = c.post("/rpc", json={"jsonrpc": "2.0", "id": 1, "method": "auth.withdraw", "params": {"confirm": True}})
+    assert r.json()["error"]["data"]["reason"] == "INVALID_REQUEST"
+
+
+def test_legacy_kakao_unlink_callback(env, monkeypatch):  # noqa: F811
+    gw, c, fake = env
+    monkeypatch.setenv("KAKAO_ADMIN_KEY", "admin-secret")
+    only = login(c, fake, "kakao", "u1", {"id": 601, "phone": "+82 10-6000-0001"})["user"]["user_id"]
+    both = login(c, fake, "kakao", "u2", {"id": 602, "phone": "+82 10-6000-0002"})["user"]["user_id"]
+    login(c, fake, "naver", "u3", {"id": "nv602", "phone": "+82 10-6000-0002"})
+
+    form = {"app_id": "1688113", "user_id": "601", "referrer_type": "UNLINK_FROM_APPS"}
+    assert c.post("/auth/kakao/unlink", data=form, headers={"authorization": "KakaoAK wrong"}).status_code == 401
+    assert c.post("/auth/kakao/unlink", data=form, headers={"authorization": "KakaoAK admin-secret"}).status_code == 200
+    assert gw.users[only]["status"] == "withdrawn"  # 카카오가 유일한 로그인 방법 → 탈퇴
+
+    r = c.get("/auth/kakao/unlink", params={**form, "user_id": "602"}, headers={"authorization": "KakaoAK admin-secret"})
+    assert r.status_code == 200
+    assert gw.users[both]["status"] == "active" and gw.users[both]["providers"] == ["naver"]  # 카카오만 뗌
+
+
+class FakeJwks:
+    def __init__(self, key):
+        self.key = key
+
+    def get_signing_key_from_jwt(self, token):
+        return self
+
+
+@pytest.fixture
+def signer():
+    priv = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+
+    def make(claims, key=priv, typ="secevent+jwt"):
+        return jwt.encode(claims, key, algorithm="RS256", headers={"typ": typ, "kid": "k1"})
+    return priv, make
+
+
+def _set(sub, aud="k"):
+    return {"iss": "https://kauth.kakao.com", "aud": aud, "iat": int(time.time()), "jti": "j1",
+            "events": {"https://schemas.openid.net/secevent/oauth/event-type/user-unlinked":
+                       {"subject": {"format": "opaque", "sub": sub}}}}
+
+
+def test_kakao_webhook_set(env, signer, monkeypatch):  # noqa: F811
+    gw, c, fake = env
+    priv, make = signer
+    monkeypatch.setattr(auth, "_jwks_client", FakeJwks(priv.public_key()))
+    uid = login(c, fake, "kakao", "s1", {"id": 701, "phone": "+82 10-7000-0001"})["user"]["user_id"]
+    hdr = {"content-type": "application/secevent+jwt"}
+
+    other = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    assert c.post("/auth/kakao/unlink", content=make(_set("701"), key=other), headers=hdr).status_code == 400
+    assert c.post("/auth/kakao/unlink", content=make(_set("701", aud="someone-else")), headers=hdr).status_code == 400
+    assert c.post("/auth/kakao/unlink", content=make(_set("701"), typ="JWT"), headers=hdr).status_code == 400
+    assert gw.users[uid]["status"] == "active"
+
+    assert c.post("/auth/kakao/unlink", content=make(_set("701")), headers=hdr).status_code == 202
+    assert gw.users[uid]["status"] == "withdrawn"
+    # 모르는 사용자·다른 이벤트도 받기만 한다
+    assert c.post("/auth/kakao/unlink", content=make(_set("999")), headers=hdr).status_code == 202

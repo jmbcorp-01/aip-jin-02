@@ -15,6 +15,7 @@ import contextlib
 import json
 import logging
 import os
+import threading
 import urllib.parse
 import uuid
 from typing import Any, Callable
@@ -135,7 +136,26 @@ def _auth_methods(token: str | None, sms: Callable[[str, str], None]) -> dict[st
         "auth.phone.start": lambda gw, p: auth.phone_start(gw, gw.user_id, p["phone"], sms),
         "auth.phone.verify": lambda gw, p: auth.phone_verify(gw, gw.user_id, p["code"]),
         "auth.logout": lambda gw, p: auth.logout(gw, token or ""),
+        "auth.withdraw": lambda gw, p: _withdraw(gw, p),
     }
+
+
+def _withdraw(gw: Gateway, p: Params) -> dict:
+    """앱 "내 정보"의 탈퇴. confirm=true가 있어야 한다. 카카오 연결은 다른 스레드에서 끊는다(실패해도 탈퇴는 끝남)."""
+    if p.get("confirm") is not True:
+        raise invalid("탈퇴하려면 confirm: true 가 필요합니다.")
+    links = auth.withdraw(gw, gw.user_id, "user_request")
+    for provider, subject in links:
+        if provider == "kakao":
+            threading.Thread(target=_quietly, args=(auth.kakao_unlink_remote, subject), daemon=True).start()
+    return {"ok": True}
+
+
+def _quietly(fn: Callable, *args) -> None:
+    try:
+        fn(*args)
+    except Exception:
+        logging.getLogger("aip.auth").warning("제공자 연결 끊기 실패 (%s)", getattr(fn, "__name__", fn))
 
 
 def handle(gw: Gateway, msg: Any, user_id: str | None = None, token: str | None = None,
@@ -283,6 +303,34 @@ def build_app(gw: Gateway | None = None, mcp: bool = False, store: Store | None 
         """앱 문구용 운영 정책(리워드 금액 등). 로그인 전에도 읽는다."""
         return JSONResponse({"operational": gw.current_policy()["operational"]})
 
+    async def kakao_unlink(request: Request) -> JSONResponse:
+        """카카오에서 사용자가 연결을 끊었을 때 (카카오 디벨로퍼스 콘솔에 https://api.noddot.app/auth/kakao/unlink 등록).
+        예전 방식(어드민 키 헤더 + app_id·user_id)과 웹훅 방식(SET, 서명 검증) 둘 다 받는다. 3초 안에 답해야 한다."""
+        header = request.headers.get("authorization")
+        if header and header.startswith("KakaoAK "):
+            if not auth.kakao_admin_ok(header):
+                return JSONResponse({"error": "unauthorized"}, status_code=401)
+            params = dict(request.query_params)
+            if request.method == "POST":
+                params.update({k: v for k, v in (await request.form()).items() if isinstance(v, str)})
+            app_id = os.environ.get("KAKAO_APP_ID", "").strip()
+            if app_id and params.get("app_id") != app_id:
+                return JSONResponse({"error": "wrong app"}, status_code=400)
+            if params.get("user_id"):
+                auth.unlink_provider(gw, "kakao", str(params["user_id"]))
+            return JSONResponse({"ok": True})
+        body = (await request.body()).decode(errors="replace").strip()
+        if request.method != "POST" or not body:
+            return JSONResponse({"error": "bad request"}, status_code=400)
+        try:
+            ids = await asyncio.to_thread(auth.kakao_set_unlinked, body)
+        except ValueError as e:
+            logging.getLogger("aip.auth").warning("카카오 웹훅 검증 실패: %s", e)
+            return JSONResponse({"error": "invalid token"}, status_code=400)
+        for sid in ids:
+            auth.unlink_provider(gw, "kakao", sid)
+        return JSONResponse({"ok": True}, status_code=202)
+
     async def auth_providers(_: Request) -> JSONResponse:
         return JSONResponse({"providers": [{"id": p, "name": auth.PROVIDER_NAMES[p]}
                                            for p in auth.PROVIDERS if auth.configured(p)]})
@@ -419,6 +467,7 @@ def build_app(gw: Gateway | None = None, mcp: bool = False, store: Store | None 
               Route("/policy", policy, methods=["GET"]),
               Route("/auth/providers", auth_providers, methods=["GET"]),
               Route("/auth/exchange", auth_exchange, methods=["POST"]),
+              Route("/auth/kakao/unlink", kakao_unlink, methods=["GET", "POST"]),
               Route("/auth/{provider}/start", auth_start, methods=["GET"]),
               Route("/auth/{provider}/callback", auth_callback, methods=["GET", "POST"]), 
               Route("/auth/operator/login", operator_login, methods=["POST"]),

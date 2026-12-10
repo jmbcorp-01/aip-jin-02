@@ -33,8 +33,45 @@ class MeTab extends StatelessWidget {
           trailing: const Icon(Icons.chevron_right),
           onTap: () => open(const DemoPage()),
         ),
+        if (gateway.me != null) ...[
+          const Divider(height: 32),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.logout),
+            title: const Text('로그아웃', style: TextStyle(fontSize: 17)),
+            onTap: gateway.logout,
+          ),
+          ListTile(
+            key: const Key('withdraw'),
+            contentPadding: EdgeInsets.zero,
+            title: Text('탈퇴하기', style: TextStyle(color: context.nod.mute)),
+            onTap: () => _withdraw(context),
+          ),
+        ],
       ],
     );
+  }
+
+  Future<void> _withdraw(BuildContext context) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('탈퇴할까요?'),
+        content: const Text(
+          '적립 대기 중이거나 남은 리워드는 사라져요. 재구매 목록과 비서 결제 한도도 지워져요. '
+          '부정 재가입을 막으려고 휴대폰 번호를 알아볼 수 없게 바꾼 값만 6개월 보관해요.',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('취소')),
+          TextButton(
+            key: const Key('withdraw-confirm'),
+            onPressed: () => Navigator.pop(context, true),
+            child: Text('탈퇴', style: TextStyle(color: context.nod.red)),
+          ),
+        ],
+      ),
+    );
+    if (ok == true && context.mounted) await run(context, gateway.withdraw);
   }
 }
 
