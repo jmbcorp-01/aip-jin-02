@@ -223,3 +223,13 @@ def test_apple_client_secret_is_es256_jwt(monkeypatch):
 def test_policy_readable_before_login(env):
     _, c, _ = env
     assert c.get("/policy").json()["operational"]["reward"]["first_registration"]["amount"] > 0
+
+
+def test_apple_pem_accepts_any_paste_shape():
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric import ec
+    pem = ec.generate_private_key(ec.SECP256R1()).private_bytes(
+        serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption()).decode()
+    body = "".join(pem.strip().splitlines()[1:-1])
+    for raw in (pem, pem.replace("\n", "\\n"), pem.replace("\n", ""), pem.replace("\n", " "), body):
+        serialization.load_pem_private_key(auth.apple_pem(raw), password=None)

@@ -138,10 +138,19 @@ def apple_client_secret(now: int | None = None) -> str:
     claims = {"iss": _env("APPLE_TEAM_ID"), "iat": now, "exp": now + 600, "aud": "https://appleid.apple.com",
               "sub": _env("APPLE_SERVICES_ID")}
     signing = f"{_b64url(json.dumps(header).encode())}.{_b64url(json.dumps(claims).encode())}"
-    pem = _env("APPLE_PRIVATE_KEY").replace("\\n", "\n").encode()
-    key = serialization.load_pem_private_key(pem, password=None)
+    key = serialization.load_pem_private_key(apple_pem(_env("APPLE_PRIVATE_KEY")), password=None)
     r, s = decode_dss_signature(key.sign(signing.encode(), ec.ECDSA(hashes.SHA256())))
     return f"{signing}.{_b64url(r.to_bytes(32, 'big') + s.to_bytes(32, 'big'))}"
+
+
+def apple_pem(raw: str) -> bytes:
+    """.p8 내용을 어떤 모양으로 붙여 넣었든 PEM으로 되돌린다.
+
+    콘솔 입력칸이 줄바꿈을 지우거나, \\n 으로 바뀌었거나, 가운데 본문만 넣은 경우 모두 받는다."""
+    body = re.sub(r"-----(BEGIN|END) PRIVATE KEY-----", "", raw.replace("\\n", "\n"))
+    body = re.sub(r"\s+", "", body)
+    lines = "\n".join(body[i:i + 64] for i in range(0, len(body), 64))
+    return f"-----BEGIN PRIVATE KEY-----\n{lines}\n-----END PRIVATE KEY-----\n".encode()
 
 
 def fetch_identity(provider: str, code: str, state: str) -> Identity:
