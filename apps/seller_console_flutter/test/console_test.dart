@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:aip_seller_console/api/bulk.dart';
 import 'package:aip_seller_console/api/seller_api.dart';
 import 'package:aip_seller_console/main.dart';
 import 'package:aip_seller_console/ui/kit.dart' show themeMode;
@@ -8,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 Json samples() => jsonDecode(File('assets/sample_responses.json').readAsStringSync()) as Json;
 
@@ -31,6 +33,8 @@ Future<void> open(WidgetTester t, String label) async {
 }
 
 void main() {
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
   test('HttpBackend: 판매자 키를 붙이고 쓰기에는 idempotency_key', () async {
     Json? last;
     final client = MockClient((req) async {
@@ -53,6 +57,7 @@ void main() {
 
   testWidgets('바코드로 찾으면 실수요와 시장 상황, 심사 안내가 보인다', (t) async {
     await pumpConsole(t, await previewApi());
+    await open(t, '상품 걸기');
     await t.enterText(find.byType(TextField).first, '8801111222233');
     await t.tap(find.widgetWithText(FilledButton, '찾기'));
     await t.pumpAndSettle();
@@ -64,6 +69,7 @@ void main() {
 
   testWidgets('카탈로그에 없는 바코드는 등록 요청', (t) async {
     await pumpConsole(t, await previewApi());
+    await open(t, '상품 걸기');
     await t.enterText(find.byType(TextField).first, '8809999000013');
     await t.tap(find.widgetWithText(FilledButton, '찾기'));
     await t.pumpAndSettle();
@@ -73,6 +79,7 @@ void main() {
 
   testWidgets('판매 조건 걸기는 미리보기에서 저장되지 않는다', (t) async {
     await pumpConsole(t, await previewApi());
+    await open(t, '상품 걸기');
     await t.enterText(find.byType(TextField).first, '8802222333344');
     await t.tap(find.widgetWithText(FilledButton, '찾기'));
     await t.pumpAndSettle();
@@ -117,7 +124,7 @@ void main() {
   testWidgets('화면 모드 버튼: 기기 설정 → 낮 → 밤, 밤에도 화면이 그려진다', (t) async {
     addTearDown(() => themeMode.value = ThemeMode.system);
     await pumpConsole(t, await previewApi());
-    Brightness now() => Theme.of(t.element(find.byType(AppBar).first)).brightness;
+    Brightness now() => Theme.of(t.element(find.byKey(const Key('seller-header')))).brightness;
     await t.tap(find.byTooltip('화면: 기기 설정'));
     await t.pumpAndSettle();
     expect(now(), Brightness.light);
@@ -126,5 +133,96 @@ void main() {
     expect(now(), Brightness.dark);
     expect(find.byTooltip('화면: 밤'), findsOneWidget);
     expect(t.takeException(), isNull);
+  });
+
+  group('대량 등록', () {
+    test('CSV·붙여넣기 읽기와 열 짐작', () {
+      expect(parseDelimited('바코드,상품명,판매가\n8801234567893,"크림, 50ml","12,900"\n\n'), [
+        ['바코드', '상품명', '판매가'],
+        ['8801234567893', '크림, 50ml', '12,900'],
+      ]);
+      expect(parseDelimited('GTIN\t가격\r\n1\t2\r\n'), [
+        ['GTIN', '가격'],
+        ['1', '2'],
+      ]);
+      expect(
+        [
+          for (final h in ['바코드', '상품명', '판매가', '수량', '배송비', '빠른 도착']) guessField(h),
+        ],
+        ['gtin', null, 'item_price', 'stock', 'shipping', 'ship_min'],
+      );
+    });
+
+    test('미리보기 검사는 서버 검사와 같은 결과를 낸다 (샘플 파일)', () {
+      final s = samples();
+      final table = BulkTable('sample', parseDelimited(File('assets/sample_bulk.csv').readAsStringSync()));
+      final mapping = <int, String>{};
+      for (var i = 0; i < table.headers.length; i++) {
+        final f = guessField(table.headers[i]);
+        if (f != null) mapping[i] = f;
+      }
+      final mine = sampleBulkCheck(s['seller.bulk.check:catalog'] as Json, table.rows(mapping));
+      final server = Map<String, dynamic>.from(s['seller.bulk.check:sample'] as Json)..remove('spec_version');
+      mine.remove('spec_version');
+      expect(jsonEncode(mine), jsonEncode(server));
+    });
+
+    testWidgets('샘플 파일 → 열 맞추기 → 문제 행만 보고 칸을 고치고 행을 빼고 → 먼저 등록', (t) async {
+      final server = (samples()['seller.bulk.check:sample'] as Json)['summary'] as Json;
+      await pumpConsole(t, await previewApi(), size: const Size(1500, 1000));
+      await open(t, '대량 등록');
+      await t.tap(find.text('샘플 파일로 해 보기'));
+      await t.pumpAndSettle();
+      expect(find.text('열 맞추기'), findsOneWidget);
+      expect(find.text('무시 (바코드로 찾음)'), findsOneWidget); // 상품명 열
+      await t.tap(find.text('${server['rows']}행 확인하기'));
+      await t.pumpAndSettle();
+      Finder count(String label) => find.descendant(
+        of: find.ancestor(of: find.text(label), matching: find.byType(Column)).first,
+        matching: find.byType(Text),
+      );
+      expect(find.text('${server['errors']}'), findsWidgets);
+      expect(count('수정 필요'), findsNWidgets(2));
+      // 37행 가격이 비어 있음 → 칸을 눌러 고친다
+      expect(find.byKey(const Key('problem-37')), findsOneWidget);
+      await t.tap(find.byKey(const Key('cell-37-item_price')));
+      await t.pumpAndSettle();
+      await t.enterText(find.byType(TextField).last, '5,900');
+      await t.tap(find.text('고치기'));
+      await t.pumpAndSettle();
+      expect(find.byKey(const Key('problem-37')), findsNothing);
+      // 52행(재고 '열개')은 이번에 뺀다
+      await t.tap(find.descendant(of: find.byKey(const Key('problem-52')), matching: find.text('행 빼기')));
+      await t.pumpAndSettle();
+      expect(find.byKey(const Key('problem-52')), findsNothing);
+      final left = (server['errors'] as int) - 2;
+      expect(find.text('문제 전체 $left'), findsOneWidget);
+      final ok = (server['ready'] as int) + (server['review'] as int) + 1;
+      await t.tap(find.text('$ok개 먼저 등록'));
+      await t.pumpAndSettle();
+      expect(find.textContaining('미리보기라 저장되지 않습니다'), findsOneWidget);
+      // 열 맞춤은 기억된다
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getKeys().any((k) => k.startsWith('bulk_mapping:바코드|상품명')), isTrue);
+    });
+  });
+
+  testWidgets('홈: 오늘 할 일, 판매 현황, 수요가 있는 상품에서 바로 판매 시작', (t) async {
+    final home = samples()['seller.home'] as Json;
+    final top = ((home['demand'] as List).first as Json);
+    await pumpConsole(t, await previewApi());
+    expect(find.text('오늘 할 일'), findsOneWidget);
+    expect(find.text('출고할 주문'), findsOneWidget);
+    expect(find.text('반품 요청'), findsOneWidget);
+    expect(find.textContaining('예시 약산성 샴푸 1L'), findsWidgets); // 재고 부족
+    expect(find.text(top['title'] as String), findsWidgets);
+    await t.tap(find.text('판매 시작').first);
+    await t.pumpAndSettle();
+    expect(find.text('바코드로 상품 찾기'), findsOneWidget);
+    expect(find.textContaining('실제로 가진 사람 ${top['verified_owners']}명'), findsOneWidget);
+    await open(t, '홈');
+    await t.tap(find.text('반품 요청'));
+    await t.pumpAndSettle();
+    expect(find.textContaining('용기가 깨져서'), findsOneWidget);
   });
 }

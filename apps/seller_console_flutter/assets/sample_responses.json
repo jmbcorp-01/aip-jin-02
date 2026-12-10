@@ -14,6 +14,218 @@
    }
   }
  },
+ "seller.home": {
+  "spec_version": "0.2",
+  "todo": {
+   "to_ship": 1,
+   "ship_due_today": 0,
+   "returns_waiting": 1,
+   "low_stock": 2
+  },
+  "ship_queue": [
+   {
+    "order": {
+     "order_id": "ord_TOSHIP000001",
+     "hold_id": "hld_TOSHIP000001",
+     "status": "paid",
+     "merchant_of_record": "seller",
+     "fulfillment_type": "partner",
+     "total": {
+      "amount": 20000,
+      "currency": "KRW"
+     },
+     "fee_policy_version": "2026.12.demo",
+     "channel": "mcp",
+     "created_at": "2026-12-09T10:00:00+09:00",
+     "events": [
+      {
+       "status": "created",
+       "at": "2026-12-09T10:00:00+09:00"
+      },
+      {
+       "status": "paid",
+       "at": "2026-12-09T10:00:00+09:00",
+       "note": "PG 에스크로 예치"
+      }
+     ]
+    },
+    "product_title": "예시 브랜드 수분 크림 50ml",
+    "quantity": 1,
+    "unit_price": {
+     "amount": 17500,
+     "currency": "KRW"
+    },
+    "ship_to_ref": "addr_TOSHIP000001",
+    "ship_by": "2026-12-11"
+   }
+  ],
+  "low_stock": [
+   {
+    "offer": {
+     "offer_id": "off_SHAMPOONEW01",
+     "product_id": "prd_SHAMPOO00001",
+     "fulfillment_type": "partner",
+     "merchant_of_record": "seller",
+     "price": {
+      "item": {
+       "amount": 12900,
+       "currency": "KRW"
+      },
+      "shipping": {
+       "amount": 0,
+       "currency": "KRW"
+      },
+      "total": {
+       "amount": 12900,
+       "currency": "KRW"
+      }
+     },
+     "delivery_estimate": {
+      "earliest": "2026-12-10",
+      "latest": "2026-12-11",
+      "ship_to_region": "KR"
+     },
+     "stock": {
+      "status": "low",
+      "available_quantity": 1,
+      "checked_at": "2026-12-09T11:00:00+09:00"
+     },
+     "status": "active",
+     "seller": {
+      "seller_id": "slr_NEWSHOP0001",
+      "name": "새로 온 생활용품점",
+      "trust": {
+       "on_time_ship_rate": 0.9,
+       "return_rate": 0.03,
+       "dispute_rate": 0.0,
+       "orders_counted": 31
+      }
+     }
+    },
+    "product_title": "예시 약산성 샴푸 1L",
+    "gtin": "8809876543210",
+    "stock_total": 1,
+    "reserved": 0,
+    "sold": 2,
+    "ship_days": [
+     1,
+     2
+    ]
+   },
+   {
+    "offer": {
+     "offer_id": "off_CREAMNEW001",
+     "product_id": "prd_CREAM0000001",
+     "fulfillment_type": "partner",
+     "merchant_of_record": "seller",
+     "price": {
+      "item": {
+       "amount": 17500,
+       "currency": "KRW"
+      },
+      "shipping": {
+       "amount": 2500,
+       "currency": "KRW"
+      },
+      "total": {
+       "amount": 20000,
+       "currency": "KRW"
+      }
+     },
+     "delivery_estimate": {
+      "earliest": "2026-12-11",
+      "latest": "2026-12-13",
+      "ship_to_region": "KR"
+     },
+     "stock": {
+      "status": "low",
+      "available_quantity": 2,
+      "checked_at": "2026-12-09T11:00:00+09:00"
+     },
+     "status": "active",
+     "seller": {
+      "seller_id": "slr_NEWSHOP0001",
+      "name": "새로 온 생활용품점",
+      "trust": {
+       "on_time_ship_rate": 0.9,
+       "return_rate": 0.03,
+       "dispute_rate": 0.0,
+       "orders_counted": 31
+      }
+     },
+     "sponsored": true
+    },
+    "product_title": "예시 브랜드 수분 크림 50ml",
+    "gtin": "8801234567893",
+    "stock_total": 3,
+    "reserved": 1,
+    "sold": 2,
+    "ship_days": [
+     2,
+     4
+    ]
+   }
+  ],
+  "offers": {
+   "active": 2,
+   "paused": 0,
+   "pending_review": 1
+  },
+  "orders_week": 2,
+  "settlement": {
+   "orders": 1,
+   "payout": {
+    "amount": 25749,
+    "currency": "KRW"
+   },
+   "fees": {
+    "amount": 51,
+    "currency": "KRW"
+   }
+  },
+  "demand": [
+   {
+    "product_id": "prd_SYN000000259",
+    "gtin": "8800050002595",
+    "title": "예시 랩 물티슈 100매",
+    "category": "household/paper/tissue",
+    "verified_owners": 2383,
+    "sellers": 0
+   },
+   {
+    "product_id": "prd_SYN000000194",
+    "gtin": "8800050001949",
+    "title": "예시 데일리 선크림 50ml",
+    "category": "beauty/suncare",
+    "verified_owners": 2378,
+    "sellers": 0
+   },
+   {
+    "product_id": "prd_SYN000000129",
+    "gtin": "8800050001291",
+    "title": "예시 그린 유산균 30포",
+    "category": "health/supplement/probiotics",
+    "verified_owners": 2373,
+    "sellers": 0
+   },
+   {
+    "product_id": "prd_SYN000000064",
+    "gtin": "8800050000645",
+    "title": "예시 브랜드 바디워시 900ml",
+    "category": "household/bath/bodywash",
+    "verified_owners": 2368,
+    "sellers": 0
+   },
+   {
+    "product_id": "prd_SYN000000258",
+    "gtin": "8800050002588",
+    "title": "예시 데일리 섬유유연제 3L",
+    "category": "household/laundry",
+    "verified_owners": 2346,
+    "sellers": 0
+   }
+  ]
+ },
  "seller.offer.list": {
   "spec_version": "0.2",
   "offers": [
@@ -642,5 +854,10116 @@
   "found": false,
   "gtin": "8809999000013",
   "product_request_pending": false
+ },
+ "seller.catalog.lookup:8800050002595": {
+  "spec_version": "0.2",
+  "found": true,
+  "gtin": "8800050002595",
+  "product": {
+   "product_id": "prd_SYN000000259",
+   "title": "예시 랩 물티슈 100매",
+   "brand": "예시 랩",
+   "category": "household/paper/tissue",
+   "attributes": {},
+   "manufacturer_verified": false
+  },
+  "demand": {
+   "verified_owners": 2383,
+   "repurchase_intent_ratio": null
+  },
+  "market": {
+   "offers": 0,
+   "lowest_total": null,
+   "proxy_only": false
+  },
+  "review_required": false,
+  "my_offer": null,
+  "pending_claim": null
+ },
+ "seller.catalog.lookup:8800050001949": {
+  "spec_version": "0.2",
+  "found": true,
+  "gtin": "8800050001949",
+  "product": {
+   "product_id": "prd_SYN000000194",
+   "title": "예시 데일리 선크림 50ml",
+   "brand": "예시 데일리",
+   "category": "beauty/suncare",
+   "attributes": {},
+   "manufacturer_verified": false
+  },
+  "demand": {
+   "verified_owners": 2378,
+   "repurchase_intent_ratio": null
+  },
+  "market": {
+   "offers": 0,
+   "lowest_total": null,
+   "proxy_only": false
+  },
+  "review_required": false,
+  "my_offer": null,
+  "pending_claim": null
+ },
+ "seller.catalog.lookup:8800050001291": {
+  "spec_version": "0.2",
+  "found": true,
+  "gtin": "8800050001291",
+  "product": {
+   "product_id": "prd_SYN000000129",
+   "title": "예시 그린 유산균 30포",
+   "brand": "예시 그린",
+   "category": "health/supplement/probiotics",
+   "attributes": {},
+   "manufacturer_verified": false
+  },
+  "demand": {
+   "verified_owners": 2373,
+   "repurchase_intent_ratio": null
+  },
+  "market": {
+   "offers": 0,
+   "lowest_total": null,
+   "proxy_only": false
+  },
+  "review_required": true,
+  "my_offer": null,
+  "pending_claim": null
+ },
+ "seller.catalog.lookup:8800050000645": {
+  "spec_version": "0.2",
+  "found": true,
+  "gtin": "8800050000645",
+  "product": {
+   "product_id": "prd_SYN000000064",
+   "title": "예시 브랜드 바디워시 900ml",
+   "brand": "예시 브랜드",
+   "category": "household/bath/bodywash",
+   "attributes": {},
+   "manufacturer_verified": false
+  },
+  "demand": {
+   "verified_owners": 2368,
+   "repurchase_intent_ratio": null
+  },
+  "market": {
+   "offers": 0,
+   "lowest_total": null,
+   "proxy_only": false
+  },
+  "review_required": false,
+  "my_offer": null,
+  "pending_claim": null
+ },
+ "seller.catalog.lookup:8800050002588": {
+  "spec_version": "0.2",
+  "found": true,
+  "gtin": "8800050002588",
+  "product": {
+   "product_id": "prd_SYN000000258",
+   "title": "예시 데일리 섬유유연제 3L",
+   "brand": "예시 데일리",
+   "category": "household/laundry",
+   "attributes": {},
+   "manufacturer_verified": false
+  },
+  "demand": {
+   "verified_owners": 2346,
+   "repurchase_intent_ratio": null
+  },
+  "market": {
+   "offers": 0,
+   "lowest_total": null,
+   "proxy_only": false
+  },
+  "review_required": false,
+  "my_offer": null,
+  "pending_claim": null
+ },
+ "seller.bulk.check:sample": {
+  "spec_version": "0.2",
+  "summary": {
+   "rows": 242,
+   "ready": 173,
+   "review": 59,
+   "update": 1,
+   "errors": 10,
+   "by_field": {
+    "gtin": 6,
+    "item_price": 1,
+    "stock": 2,
+    "shipping": 1
+   }
+  },
+  "rows": [
+   {
+    "row": 2,
+    "gtin": "8800050000003",
+    "product_id": "prd_SYN000000000",
+    "product_title": "예시 브랜드 수분 크림 50ml",
+    "action": "new",
+    "values": {
+     "item_price": 3900,
+     "shipping": 3000,
+     "stock": 20,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 3,
+    "gtin": "8800050000010",
+    "product_id": "prd_SYN000000001",
+    "product_title": "예시 그린 마스크팩 5매",
+    "action": "new",
+    "values": {
+     "item_price": 4600,
+     "shipping": 0,
+     "stock": 33,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 4,
+    "gtin": "8800050000027",
+    "product_id": "prd_SYN000000002",
+    "product_title": "예시 데일리 선크림 50ml",
+    "action": "new",
+    "values": {
+     "item_price": 5300,
+     "shipping": 0,
+     "stock": 46,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 5,
+    "gtin": "8800050000034",
+    "product_id": "prd_SYN000000003",
+    "product_title": "예시 랩 샴푸 500ml",
+    "action": "new",
+    "values": {
+     "item_price": 6000,
+     "shipping": 3000,
+     "stock": 59,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 6,
+    "gtin": "8800050000041",
+    "product_id": "prd_SYN000000004",
+    "product_title": "예시 키친 바디워시 500ml",
+    "action": "new",
+    "values": {
+     "item_price": 6700,
+     "shipping": 0,
+     "stock": 72,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 7,
+    "gtin": "8800050000058",
+    "product_id": "prd_SYN000000005",
+    "product_title": "예시 생활 주방세제 500ml",
+    "action": "new",
+    "values": {
+     "item_price": 7400,
+     "shipping": 0,
+     "stock": 85,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 8,
+    "gtin": "8800050000065",
+    "product_id": "prd_SYN000000006",
+    "product_title": "예시 헬스 섬유유연제 2L",
+    "action": "new",
+    "values": {
+     "item_price": 8100,
+     "shipping": 3000,
+     "stock": 98,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 9,
+    "gtin": "8800050000072",
+    "product_id": "prd_SYN000000007",
+    "product_title": "예시 헤어 물티슈 70매",
+    "action": "new",
+    "values": {
+     "item_price": 8800,
+     "shipping": 0,
+     "stock": 111,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 10,
+    "gtin": "8800050000089",
+    "product_id": "prd_SYN000000008",
+    "product_title": "예시 브랜드 비타민D 60정",
+    "action": "review",
+    "values": {
+     "item_price": 9500,
+     "shipping": 0,
+     "stock": 124,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 11,
+    "gtin": "8800050000096",
+    "product_id": "prd_SYN000000009",
+    "product_title": "예시 그린 유산균 30포",
+    "action": "review",
+    "values": {
+     "item_price": 10200,
+     "shipping": 3000,
+     "stock": 137,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 12,
+    "gtin": "8800050000102",
+    "product_id": "prd_SYN000000010",
+    "product_title": "예시 데일리 오메가3 60캡슐",
+    "action": "review",
+    "values": {
+     "item_price": 10900,
+     "shipping": 0,
+     "stock": 150,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 13,
+    "gtin": "8800050000119",
+    "product_id": "prd_SYN000000011",
+    "product_title": "예시 랩 치약 100g",
+    "action": "new",
+    "values": {
+     "item_price": 11600,
+     "shipping": 0,
+     "stock": 163,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 14,
+    "gtin": "8800050000127",
+    "product_id": null,
+    "product_title": null,
+    "action": null,
+    "values": {
+     "item_price": 12300,
+     "shipping": 3000,
+     "stock": 176,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [
+     {
+      "field": "gtin",
+      "message": "바코드 체크 숫자가 맞지 않음"
+     }
+    ],
+    "warnings": []
+   },
+   {
+    "row": 15,
+    "gtin": "8800050000133",
+    "product_id": "prd_SYN000000013",
+    "product_title": "예시 생활 마스크팩 10매",
+    "action": "new",
+    "values": {
+     "item_price": 13000,
+     "shipping": 0,
+     "stock": 189,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 16,
+    "gtin": "8800050000140",
+    "product_id": "prd_SYN000000014",
+    "product_title": "예시 헬스 선크림 70ml",
+    "action": "new",
+    "values": {
+     "item_price": 13700,
+     "shipping": 0,
+     "stock": 22,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 17,
+    "gtin": "8800050000157",
+    "product_id": "prd_SYN000000015",
+    "product_title": "예시 헤어 샴푸 1000ml",
+    "action": "new",
+    "values": {
+     "item_price": 14400,
+     "shipping": 3000,
+     "stock": 35,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 18,
+    "gtin": "8800050000164",
+    "product_id": "prd_SYN000000016",
+    "product_title": "예시 브랜드 바디워시 900ml",
+    "action": "new",
+    "values": {
+     "item_price": 15100,
+     "shipping": 0,
+     "stock": 48,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 19,
+    "gtin": "8800050000171",
+    "product_id": "prd_SYN000000017",
+    "product_title": "예시 그린 주방세제 1000ml",
+    "action": "new",
+    "values": {
+     "item_price": 15800,
+     "shipping": 0,
+     "stock": 61,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 20,
+    "gtin": "8800050000188",
+    "product_id": "prd_SYN000000018",
+    "product_title": "예시 데일리 섬유유연제 3L",
+    "action": "new",
+    "values": {
+     "item_price": 16500,
+     "shipping": 3000,
+     "stock": 74,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 21,
+    "gtin": "8800050000195",
+    "product_id": "prd_SYN000000019",
+    "product_title": "예시 랩 물티슈 100매",
+    "action": "new",
+    "values": {
+     "item_price": 17200,
+     "shipping": 0,
+     "stock": 87,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 22,
+    "gtin": "8800050000201",
+    "product_id": "prd_SYN000000020",
+    "product_title": "예시 키친 비타민D 90정",
+    "action": "review",
+    "values": {
+     "item_price": 17900,
+     "shipping": 0,
+     "stock": 100,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 23,
+    "gtin": "8800050000218",
+    "product_id": "prd_SYN000000021",
+    "product_title": "예시 생활 유산균 60포",
+    "action": "review",
+    "values": {
+     "item_price": 18600,
+     "shipping": 3000,
+     "stock": 113,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 24,
+    "gtin": "8800050000225",
+    "product_id": "prd_SYN000000022",
+    "product_title": "예시 헬스 오메가3 90캡슐",
+    "action": "review",
+    "values": {
+     "item_price": 19300,
+     "shipping": 0,
+     "stock": 126,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 25,
+    "gtin": "8800050000232",
+    "product_id": "prd_SYN000000023",
+    "product_title": "예시 헤어 치약 120g",
+    "action": "new",
+    "values": {
+     "item_price": 20000,
+     "shipping": 0,
+     "stock": 139,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 26,
+    "gtin": "8800050000249",
+    "product_id": "prd_SYN000000024",
+    "product_title": "예시 브랜드 수분 크림 100ml",
+    "action": "new",
+    "values": {
+     "item_price": 20700,
+     "shipping": 3000,
+     "stock": 152,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 27,
+    "gtin": "8800050000256",
+    "product_id": "prd_SYN000000025",
+    "product_title": "예시 그린 마스크팩 30매",
+    "action": "new",
+    "values": {
+     "item_price": 21400,
+     "shipping": 0,
+     "stock": 165,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 28,
+    "gtin": "8800050000263",
+    "product_id": "prd_SYN000000026",
+    "product_title": "예시 데일리 선크림 50ml",
+    "action": "new",
+    "values": {
+     "item_price": 22100,
+     "shipping": 0,
+     "stock": 178,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 29,
+    "gtin": "8800050000270",
+    "product_id": "prd_SYN000000027",
+    "product_title": "예시 랩 샴푸 500ml",
+    "action": "new",
+    "values": {
+     "item_price": 22800,
+     "shipping": 3000,
+     "stock": 191,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 30,
+    "gtin": "8800050000287",
+    "product_id": "prd_SYN000000028",
+    "product_title": "예시 키친 바디워시 500ml",
+    "action": "new",
+    "values": {
+     "item_price": 23500,
+     "shipping": 0,
+     "stock": 24,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 31,
+    "gtin": "8800050000294",
+    "product_id": "prd_SYN000000029",
+    "product_title": "예시 생활 주방세제 1200ml",
+    "action": "new",
+    "values": {
+     "item_price": 24200,
+     "shipping": 0,
+     "stock": 37,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 32,
+    "gtin": "8800050000300",
+    "product_id": "prd_SYN000000030",
+    "product_title": "예시 헬스 섬유유연제 2L",
+    "action": null,
+    "values": {
+     "item_price": 3900,
+     "shipping": 3000,
+     "stock": 50,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [
+     {
+      "field": "gtin",
+      "message": "같은 바코드가 152행에도 있음"
+     }
+    ],
+    "warnings": []
+   },
+   {
+    "row": 33,
+    "gtin": "8800050000317",
+    "product_id": "prd_SYN000000031",
+    "product_title": "예시 헤어 물티슈 70매",
+    "action": "new",
+    "values": {
+     "item_price": 4600,
+     "shipping": 0,
+     "stock": 63,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 34,
+    "gtin": "8800050000324",
+    "product_id": "prd_SYN000000032",
+    "product_title": "예시 브랜드 비타민D 120정",
+    "action": "review",
+    "values": {
+     "item_price": 5300,
+     "shipping": 0,
+     "stock": 76,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 35,
+    "gtin": "8800050000331",
+    "product_id": "prd_SYN000000033",
+    "product_title": "예시 그린 유산균 30포",
+    "action": "review",
+    "values": {
+     "item_price": 6000,
+     "shipping": 3000,
+     "stock": 89,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 36,
+    "gtin": "8800050000348",
+    "product_id": "prd_SYN000000034",
+    "product_title": "예시 데일리 오메가3 60캡슐",
+    "action": "review",
+    "values": {
+     "item_price": 6700,
+     "shipping": 0,
+     "stock": 102,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 37,
+    "gtin": "8800050000355",
+    "product_id": "prd_SYN000000035",
+    "product_title": "예시 랩 치약 150g",
+    "action": null,
+    "values": {
+     "shipping": 0,
+     "stock": 115,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [
+     {
+      "field": "item_price",
+      "message": "가격이 비어 있음"
+     }
+    ],
+    "warnings": []
+   },
+   {
+    "row": 38,
+    "gtin": "8800050000362",
+    "product_id": "prd_SYN000000036",
+    "product_title": "예시 키친 수분 크림 50ml",
+    "action": "new",
+    "values": {
+     "item_price": 8100,
+     "shipping": 3000,
+     "stock": 128,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 39,
+    "gtin": "8800050000379",
+    "product_id": "prd_SYN000000037",
+    "product_title": "예시 생활 마스크팩 5매",
+    "action": "new",
+    "values": {
+     "item_price": 8800,
+     "shipping": 0,
+     "stock": 141,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 40,
+    "gtin": "8800050000386",
+    "product_id": "prd_SYN000000038",
+    "product_title": "예시 헬스 선크림 70ml",
+    "action": "new",
+    "values": {
+     "item_price": 9500,
+     "shipping": 0,
+     "stock": 154,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 41,
+    "gtin": "8800050000393",
+    "product_id": "prd_SYN000000039",
+    "product_title": "예시 헤어 샴푸 1000ml",
+    "action": "new",
+    "values": {
+     "item_price": 10200,
+     "shipping": 3000,
+     "stock": 167,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 42,
+    "gtin": "8800050000409",
+    "product_id": "prd_SYN000000040",
+    "product_title": "예시 브랜드 바디워시 900ml",
+    "action": "new",
+    "values": {
+     "item_price": 10900,
+     "shipping": 0,
+     "stock": 180,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 43,
+    "gtin": "8800050000416",
+    "product_id": "prd_SYN000000041",
+    "product_title": "예시 그린 주방세제 500ml",
+    "action": "new",
+    "values": {
+     "item_price": 11600,
+     "shipping": 0,
+     "stock": 193,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 44,
+    "gtin": "8800050000423",
+    "product_id": "prd_SYN000000042",
+    "product_title": "예시 데일리 섬유유연제 3L",
+    "action": "new",
+    "values": {
+     "item_price": 12300,
+     "shipping": 3000,
+     "stock": 26,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 45,
+    "gtin": "8800050000430",
+    "product_id": "prd_SYN000000043",
+    "product_title": "예시 랩 물티슈 100매",
+    "action": "new",
+    "values": {
+     "item_price": 13000,
+     "shipping": 0,
+     "stock": 39,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 46,
+    "gtin": "8800050000447",
+    "product_id": "prd_SYN000000044",
+    "product_title": "예시 키친 비타민D 60정",
+    "action": "review",
+    "values": {
+     "item_price": 13700,
+     "shipping": 0,
+     "stock": 52,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 47,
+    "gtin": "8800050000454",
+    "product_id": "prd_SYN000000045",
+    "product_title": "예시 생활 유산균 60포",
+    "action": "review",
+    "values": {
+     "item_price": 14400,
+     "shipping": 3000,
+     "stock": 65,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 48,
+    "gtin": "8800050000461",
+    "product_id": "prd_SYN000000046",
+    "product_title": "예시 헬스 오메가3 90캡슐",
+    "action": "review",
+    "values": {
+     "item_price": 15100,
+     "shipping": 0,
+     "stock": 78,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 49,
+    "gtin": "8800050000478",
+    "product_id": "prd_SYN000000047",
+    "product_title": "예시 헤어 치약 100g",
+    "action": "new",
+    "values": {
+     "item_price": 15800,
+     "shipping": 0,
+     "stock": 91,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 50,
+    "gtin": "8800050000485",
+    "product_id": "prd_SYN000000048",
+    "product_title": "예시 브랜드 수분 크림 80ml",
+    "action": "new",
+    "values": {
+     "item_price": 16500,
+     "shipping": 3000,
+     "stock": 104,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 51,
+    "gtin": "8800050000492",
+    "product_id": "prd_SYN000000049",
+    "product_title": "예시 그린 마스크팩 10매",
+    "action": "new",
+    "values": {
+     "item_price": 17200,
+     "shipping": 0,
+     "stock": 117,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 52,
+    "gtin": "8800050000508",
+    "product_id": "prd_SYN000000050",
+    "product_title": "예시 데일리 선크림 50ml",
+    "action": null,
+    "values": {
+     "item_price": 17900,
+     "shipping": 0,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [
+     {
+      "field": "stock",
+      "message": "재고는 숫자로"
+     }
+    ],
+    "warnings": []
+   },
+   {
+    "row": 53,
+    "gtin": "8800050000515",
+    "product_id": "prd_SYN000000051",
+    "product_title": "예시 랩 샴푸 500ml",
+    "action": "new",
+    "values": {
+     "item_price": 18600,
+     "shipping": 3000,
+     "stock": 143,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 54,
+    "gtin": "8800050000522",
+    "product_id": "prd_SYN000000052",
+    "product_title": "예시 키친 바디워시 500ml",
+    "action": "new",
+    "values": {
+     "item_price": 19300,
+     "shipping": 0,
+     "stock": 156,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 55,
+    "gtin": "8800050000539",
+    "product_id": "prd_SYN000000053",
+    "product_title": "예시 생활 주방세제 1000ml",
+    "action": "new",
+    "values": {
+     "item_price": 20000,
+     "shipping": 0,
+     "stock": 169,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 56,
+    "gtin": "8800050000546",
+    "product_id": "prd_SYN000000054",
+    "product_title": "예시 헬스 섬유유연제 2L",
+    "action": "new",
+    "values": {
+     "item_price": 20700,
+     "shipping": 3000,
+     "stock": 182,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 57,
+    "gtin": "8800050000553",
+    "product_id": "prd_SYN000000055",
+    "product_title": "예시 헤어 물티슈 70매",
+    "action": "new",
+    "values": {
+     "item_price": 21400,
+     "shipping": 0,
+     "stock": 195,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 58,
+    "gtin": "8800050000560",
+    "product_id": "prd_SYN000000056",
+    "product_title": "예시 브랜드 비타민D 90정",
+    "action": "review",
+    "values": {
+     "item_price": 22100,
+     "shipping": 0,
+     "stock": 28,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 59,
+    "gtin": "8800050000577",
+    "product_id": "prd_SYN000000057",
+    "product_title": "예시 그린 유산균 30포",
+    "action": "review",
+    "values": {
+     "item_price": 22800,
+     "shipping": 3000,
+     "stock": 41,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 60,
+    "gtin": "8800050000584",
+    "product_id": "prd_SYN000000058",
+    "product_title": "예시 데일리 오메가3 60캡슐",
+    "action": "review",
+    "values": {
+     "item_price": 23500,
+     "shipping": 0,
+     "stock": 54,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 61,
+    "gtin": "8800050000591",
+    "product_id": "prd_SYN000000059",
+    "product_title": "예시 랩 치약 120g",
+    "action": "new",
+    "values": {
+     "item_price": 24200,
+     "shipping": 0,
+     "stock": 67,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 62,
+    "gtin": "8800050000607",
+    "product_id": "prd_SYN000000060",
+    "product_title": "예시 키친 수분 크림 100ml",
+    "action": "new",
+    "values": {
+     "item_price": 3900,
+     "shipping": 3000,
+     "stock": 80,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 63,
+    "gtin": "8800050000614",
+    "product_id": "prd_SYN000000061",
+    "product_title": "예시 생활 마스크팩 30매",
+    "action": "new",
+    "values": {
+     "item_price": 4600,
+     "shipping": 0,
+     "stock": 93,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 64,
+    "gtin": "8800050000621",
+    "product_id": "prd_SYN000000062",
+    "product_title": "예시 헬스 선크림 70ml",
+    "action": "new",
+    "values": {
+     "item_price": 5300,
+     "shipping": 0,
+     "stock": 106,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 65,
+    "gtin": "8800050000638",
+    "product_id": "prd_SYN000000063",
+    "product_title": "예시 헤어 샴푸 1000ml",
+    "action": "new",
+    "values": {
+     "item_price": 6000,
+     "shipping": 3000,
+     "stock": 119,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 66,
+    "gtin": "8800050000645",
+    "product_id": "prd_SYN000000064",
+    "product_title": "예시 브랜드 바디워시 900ml",
+    "action": "new",
+    "values": {
+     "item_price": 6700,
+     "shipping": 0,
+     "stock": 132,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 67,
+    "gtin": "8800050000652",
+    "product_id": "prd_SYN000000065",
+    "product_title": "예시 그린 주방세제 1200ml",
+    "action": "new",
+    "values": {
+     "item_price": 7400,
+     "shipping": 0,
+     "stock": 145,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 68,
+    "gtin": "8800050000669",
+    "product_id": "prd_SYN000000066",
+    "product_title": "예시 데일리 섬유유연제 3L",
+    "action": "new",
+    "values": {
+     "item_price": 8100,
+     "shipping": 3000,
+     "stock": 158,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 69,
+    "gtin": "8800050000676",
+    "product_id": "prd_SYN000000067",
+    "product_title": "예시 랩 물티슈 100매",
+    "action": "new",
+    "values": {
+     "item_price": 8800,
+     "shipping": 0,
+     "stock": 171,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 70,
+    "gtin": "8800050000683",
+    "product_id": "prd_SYN000000068",
+    "product_title": "예시 키친 비타민D 120정",
+    "action": "review",
+    "values": {
+     "item_price": 9500,
+     "shipping": 0,
+     "stock": 184,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 71,
+    "gtin": "8800050000690",
+    "product_id": "prd_SYN000000069",
+    "product_title": "예시 생활 유산균 60포",
+    "action": "review",
+    "values": {
+     "item_price": 10200,
+     "shipping": 3000,
+     "stock": 197,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 72,
+    "gtin": "8800050000706",
+    "product_id": "prd_SYN000000070",
+    "product_title": "예시 헬스 오메가3 90캡슐",
+    "action": "review",
+    "values": {
+     "item_price": 10900,
+     "shipping": 0,
+     "stock": 30,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 73,
+    "gtin": "8800050000713",
+    "product_id": "prd_SYN000000071",
+    "product_title": "예시 헤어 치약 150g",
+    "action": "new",
+    "values": {
+     "item_price": 11600,
+     "shipping": 0,
+     "stock": 43,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 74,
+    "gtin": "8800050000720",
+    "product_id": "prd_SYN000000072",
+    "product_title": "예시 브랜드 수분 크림 50ml",
+    "action": "new",
+    "values": {
+     "item_price": 12300,
+     "shipping": 3000,
+     "stock": 56,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 75,
+    "gtin": "8800050000737",
+    "product_id": "prd_SYN000000073",
+    "product_title": "예시 그린 마스크팩 5매",
+    "action": "new",
+    "values": {
+     "item_price": 13000,
+     "shipping": 0,
+     "stock": 69,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 76,
+    "gtin": "8800050000744",
+    "product_id": "prd_SYN000000074",
+    "product_title": "예시 데일리 선크림 50ml",
+    "action": "new",
+    "values": {
+     "item_price": 13700,
+     "shipping": 0,
+     "stock": 82,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 77,
+    "gtin": "8800050000751",
+    "product_id": "prd_SYN000000075",
+    "product_title": "예시 랩 샴푸 500ml",
+    "action": "new",
+    "values": {
+     "item_price": 14400,
+     "shipping": 3000,
+     "stock": 95,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 78,
+    "gtin": "8800050000768",
+    "product_id": "prd_SYN000000076",
+    "product_title": "예시 키친 바디워시 500ml",
+    "action": "new",
+    "values": {
+     "item_price": 15100,
+     "shipping": 0,
+     "stock": 108,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 79,
+    "gtin": "8800050000775",
+    "product_id": "prd_SYN000000077",
+    "product_title": "예시 생활 주방세제 500ml",
+    "action": "new",
+    "values": {
+     "item_price": 15800,
+     "shipping": 0,
+     "stock": 121,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 80,
+    "gtin": "8800050000782",
+    "product_id": "prd_SYN000000078",
+    "product_title": "예시 헬스 섬유유연제 2L",
+    "action": "new",
+    "values": {
+     "item_price": 16500,
+     "shipping": 3000,
+     "stock": 134,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 81,
+    "gtin": "8800050000799",
+    "product_id": "prd_SYN000000079",
+    "product_title": "예시 헤어 물티슈 70매",
+    "action": "new",
+    "values": {
+     "item_price": 17200,
+     "shipping": 0,
+     "stock": 147,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 82,
+    "gtin": "8800050000805",
+    "product_id": "prd_SYN000000080",
+    "product_title": "예시 브랜드 비타민D 60정",
+    "action": "review",
+    "values": {
+     "item_price": 17900,
+     "shipping": 0,
+     "stock": 160,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 83,
+    "gtin": "8800050000812",
+    "product_id": "prd_SYN000000081",
+    "product_title": "예시 그린 유산균 30포",
+    "action": "review",
+    "values": {
+     "item_price": 18600,
+     "shipping": 3000,
+     "stock": 173,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 84,
+    "gtin": "8800050000829",
+    "product_id": "prd_SYN000000082",
+    "product_title": "예시 데일리 오메가3 60캡슐",
+    "action": "review",
+    "values": {
+     "item_price": 19300,
+     "shipping": 0,
+     "stock": 186,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 85,
+    "gtin": "8800050000836",
+    "product_id": "prd_SYN000000083",
+    "product_title": "예시 랩 치약 100g",
+    "action": "new",
+    "values": {
+     "item_price": 20000,
+     "shipping": 0,
+     "stock": 199,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 86,
+    "gtin": "8800050000843",
+    "product_id": "prd_SYN000000084",
+    "product_title": "예시 키친 수분 크림 80ml",
+    "action": "new",
+    "values": {
+     "item_price": 20700,
+     "shipping": 3000,
+     "stock": 32,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 87,
+    "gtin": "8800050000850",
+    "product_id": "prd_SYN000000085",
+    "product_title": "예시 생활 마스크팩 10매",
+    "action": "new",
+    "values": {
+     "item_price": 21400,
+     "shipping": 0,
+     "stock": 45,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 88,
+    "gtin": "8801111222234",
+    "product_id": null,
+    "product_title": null,
+    "action": null,
+    "values": {
+     "item_price": 22100,
+     "shipping": 0,
+     "stock": 58,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [
+     {
+      "field": "gtin",
+      "message": "바코드 체크 숫자가 맞지 않음"
+     }
+    ],
+    "warnings": []
+   },
+   {
+    "row": 89,
+    "gtin": "8800050000874",
+    "product_id": "prd_SYN000000087",
+    "product_title": "예시 헤어 샴푸 1000ml",
+    "action": "new",
+    "values": {
+     "item_price": 22800,
+     "shipping": 3000,
+     "stock": 71,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 90,
+    "gtin": "8800050000881",
+    "product_id": "prd_SYN000000088",
+    "product_title": "예시 브랜드 바디워시 900ml",
+    "action": "new",
+    "values": {
+     "item_price": 23500,
+     "shipping": 0,
+     "stock": 84,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 91,
+    "gtin": "8800050000898",
+    "product_id": "prd_SYN000000089",
+    "product_title": "예시 그린 주방세제 1000ml",
+    "action": "new",
+    "values": {
+     "item_price": 24200,
+     "shipping": 0,
+     "stock": 97,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 92,
+    "gtin": "8800050000904",
+    "product_id": "prd_SYN000000090",
+    "product_title": "예시 데일리 섬유유연제 3L",
+    "action": "new",
+    "values": {
+     "item_price": 3900,
+     "shipping": 3000,
+     "stock": 110,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 93,
+    "gtin": "8800050000911",
+    "product_id": "prd_SYN000000091",
+    "product_title": "예시 랩 물티슈 100매",
+    "action": "new",
+    "values": {
+     "item_price": 4600,
+     "shipping": 0,
+     "stock": 123,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 94,
+    "gtin": "8800050000928",
+    "product_id": "prd_SYN000000092",
+    "product_title": "예시 키친 비타민D 90정",
+    "action": "review",
+    "values": {
+     "item_price": 5300,
+     "shipping": 0,
+     "stock": 136,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 95,
+    "gtin": "8800050000935",
+    "product_id": "prd_SYN000000093",
+    "product_title": "예시 생활 유산균 60포",
+    "action": "review",
+    "values": {
+     "item_price": 6000,
+     "shipping": 3000,
+     "stock": 149,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 96,
+    "gtin": "8800050000942",
+    "product_id": "prd_SYN000000094",
+    "product_title": "예시 헬스 오메가3 90캡슐",
+    "action": "review",
+    "values": {
+     "item_price": 6700,
+     "shipping": 0,
+     "stock": 162,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 97,
+    "gtin": "8800050000959",
+    "product_id": "prd_SYN000000095",
+    "product_title": "예시 헤어 치약 120g",
+    "action": "new",
+    "values": {
+     "item_price": 7400,
+     "shipping": 0,
+     "stock": 175,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 98,
+    "gtin": "8800050000966",
+    "product_id": "prd_SYN000000096",
+    "product_title": "예시 브랜드 수분 크림 100ml",
+    "action": "new",
+    "values": {
+     "item_price": 8100,
+     "shipping": 3000,
+     "stock": 188,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 99,
+    "gtin": "8800050000973",
+    "product_id": "prd_SYN000000097",
+    "product_title": "예시 그린 마스크팩 30매",
+    "action": "new",
+    "values": {
+     "item_price": 8800,
+     "shipping": 0,
+     "stock": 21,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 100,
+    "gtin": "8800050000980",
+    "product_id": "prd_SYN000000098",
+    "product_title": "예시 데일리 선크림 50ml",
+    "action": "new",
+    "values": {
+     "item_price": 9500,
+     "shipping": 0,
+     "stock": 34,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 101,
+    "gtin": "8800050000997",
+    "product_id": "prd_SYN000000099",
+    "product_title": "예시 랩 샴푸 500ml",
+    "action": "new",
+    "values": {
+     "item_price": 10200,
+     "shipping": 3000,
+     "stock": 47,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 102,
+    "gtin": "8800050001000",
+    "product_id": "prd_SYN000000100",
+    "product_title": "예시 키친 바디워시 500ml",
+    "action": "new",
+    "values": {
+     "item_price": 10900,
+     "shipping": 0,
+     "stock": 60,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 103,
+    "gtin": "8800050001017",
+    "product_id": "prd_SYN000000101",
+    "product_title": "예시 생활 주방세제 1200ml",
+    "action": null,
+    "values": {
+     "item_price": 11600,
+     "shipping": 0,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [
+     {
+      "field": "stock",
+      "message": "재고가 0보다 작음"
+     }
+    ],
+    "warnings": []
+   },
+   {
+    "row": 104,
+    "gtin": "8800050001024",
+    "product_id": "prd_SYN000000102",
+    "product_title": "예시 헬스 섬유유연제 2L",
+    "action": "new",
+    "values": {
+     "item_price": 12300,
+     "shipping": 3000,
+     "stock": 86,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 105,
+    "gtin": "8800050001031",
+    "product_id": "prd_SYN000000103",
+    "product_title": "예시 헤어 물티슈 70매",
+    "action": "new",
+    "values": {
+     "item_price": 13000,
+     "shipping": 0,
+     "stock": 99,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 106,
+    "gtin": "8800050001048",
+    "product_id": "prd_SYN000000104",
+    "product_title": "예시 브랜드 비타민D 120정",
+    "action": "review",
+    "values": {
+     "item_price": 13700,
+     "shipping": 0,
+     "stock": 112,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 107,
+    "gtin": "8800050001055",
+    "product_id": "prd_SYN000000105",
+    "product_title": "예시 그린 유산균 30포",
+    "action": "review",
+    "values": {
+     "item_price": 14400,
+     "shipping": 3000,
+     "stock": 125,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 108,
+    "gtin": "8800050001062",
+    "product_id": "prd_SYN000000106",
+    "product_title": "예시 데일리 오메가3 60캡슐",
+    "action": "review",
+    "values": {
+     "item_price": 15100,
+     "shipping": 0,
+     "stock": 138,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 109,
+    "gtin": "8800050001079",
+    "product_id": "prd_SYN000000107",
+    "product_title": "예시 랩 치약 150g",
+    "action": "new",
+    "values": {
+     "item_price": 15800,
+     "shipping": 0,
+     "stock": 151,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 110,
+    "gtin": "8800050001086",
+    "product_id": "prd_SYN000000108",
+    "product_title": "예시 키친 수분 크림 50ml",
+    "action": "new",
+    "values": {
+     "item_price": 16500,
+     "shipping": 3000,
+     "stock": 164,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 111,
+    "gtin": "8800050001093",
+    "product_id": "prd_SYN000000109",
+    "product_title": "예시 생활 마스크팩 5매",
+    "action": "new",
+    "values": {
+     "item_price": 17200,
+     "shipping": 0,
+     "stock": 177,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 112,
+    "gtin": "8800050001109",
+    "product_id": "prd_SYN000000110",
+    "product_title": "예시 헬스 선크림 70ml",
+    "action": "new",
+    "values": {
+     "item_price": 17900,
+     "shipping": 0,
+     "stock": 190,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 113,
+    "gtin": "8800050001116",
+    "product_id": "prd_SYN000000111",
+    "product_title": "예시 헤어 샴푸 1000ml",
+    "action": "new",
+    "values": {
+     "item_price": 18600,
+     "shipping": 3000,
+     "stock": 23,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 114,
+    "gtin": "8800050001123",
+    "product_id": "prd_SYN000000112",
+    "product_title": "예시 브랜드 바디워시 900ml",
+    "action": "new",
+    "values": {
+     "item_price": 19300,
+     "shipping": 0,
+     "stock": 36,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 115,
+    "gtin": "8800050001130",
+    "product_id": "prd_SYN000000113",
+    "product_title": "예시 그린 주방세제 500ml",
+    "action": "new",
+    "values": {
+     "item_price": 20000,
+     "shipping": 0,
+     "stock": 49,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 116,
+    "gtin": "8800050001147",
+    "product_id": "prd_SYN000000114",
+    "product_title": "예시 데일리 섬유유연제 3L",
+    "action": "new",
+    "values": {
+     "item_price": 20700,
+     "shipping": 3000,
+     "stock": 62,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 117,
+    "gtin": "8800050001154",
+    "product_id": "prd_SYN000000115",
+    "product_title": "예시 랩 물티슈 100매",
+    "action": "new",
+    "values": {
+     "item_price": 21400,
+     "shipping": 0,
+     "stock": 75,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 118,
+    "gtin": "8800050001161",
+    "product_id": "prd_SYN000000116",
+    "product_title": "예시 키친 비타민D 60정",
+    "action": "review",
+    "values": {
+     "item_price": 22100,
+     "shipping": 0,
+     "stock": 88,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 119,
+    "gtin": "8800050001178",
+    "product_id": "prd_SYN000000117",
+    "product_title": "예시 생활 유산균 60포",
+    "action": "review",
+    "values": {
+     "item_price": 22800,
+     "shipping": 3000,
+     "stock": 101,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 120,
+    "gtin": "8800050001185",
+    "product_id": "prd_SYN000000118",
+    "product_title": "예시 헬스 오메가3 90캡슐",
+    "action": "review",
+    "values": {
+     "item_price": 23500,
+     "shipping": 0,
+     "stock": 114,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 121,
+    "gtin": "8800050001192",
+    "product_id": "prd_SYN000000119",
+    "product_title": "예시 헤어 치약 100g",
+    "action": "new",
+    "values": {
+     "item_price": 24200,
+     "shipping": 0,
+     "stock": 127,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 122,
+    "gtin": "8800050001208",
+    "product_id": "prd_SYN000000120",
+    "product_title": "예시 브랜드 수분 크림 80ml",
+    "action": "new",
+    "values": {
+     "item_price": 3900,
+     "shipping": 3000,
+     "stock": 140,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 123,
+    "gtin": "8800050001215",
+    "product_id": "prd_SYN000000121",
+    "product_title": "예시 그린 마스크팩 10매",
+    "action": "new",
+    "values": {
+     "item_price": 4600,
+     "shipping": 0,
+     "stock": 153,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 124,
+    "gtin": "8800050001222",
+    "product_id": "prd_SYN000000122",
+    "product_title": "예시 데일리 선크림 50ml",
+    "action": "new",
+    "values": {
+     "item_price": 5300,
+     "shipping": 0,
+     "stock": 166,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 125,
+    "gtin": "8800050001239",
+    "product_id": "prd_SYN000000123",
+    "product_title": "예시 랩 샴푸 500ml",
+    "action": "new",
+    "values": {
+     "item_price": 6000,
+     "shipping": 3000,
+     "stock": 179,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 126,
+    "gtin": "8800050001246",
+    "product_id": "prd_SYN000000124",
+    "product_title": "예시 키친 바디워시 500ml",
+    "action": "new",
+    "values": {
+     "item_price": 6700,
+     "shipping": 0,
+     "stock": 192,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 127,
+    "gtin": "8800050001253",
+    "product_id": "prd_SYN000000125",
+    "product_title": "예시 생활 주방세제 1000ml",
+    "action": "new",
+    "values": {
+     "item_price": 7400,
+     "shipping": 0,
+     "stock": 25,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 128,
+    "gtin": "8800050001260",
+    "product_id": "prd_SYN000000126",
+    "product_title": "예시 헬스 섬유유연제 2L",
+    "action": "new",
+    "values": {
+     "item_price": 8100,
+     "shipping": 3000,
+     "stock": 38,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 129,
+    "gtin": "8800050001277",
+    "product_id": "prd_SYN000000127",
+    "product_title": "예시 헤어 물티슈 70매",
+    "action": "new",
+    "values": {
+     "item_price": 8800,
+     "shipping": 0,
+     "stock": 51,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 130,
+    "gtin": "8800050001284",
+    "product_id": "prd_SYN000000128",
+    "product_title": "예시 브랜드 비타민D 90정",
+    "action": "review",
+    "values": {
+     "item_price": 9500,
+     "shipping": 0,
+     "stock": 64,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 131,
+    "gtin": "8800050001291",
+    "product_id": "prd_SYN000000129",
+    "product_title": "예시 그린 유산균 30포",
+    "action": "review",
+    "values": {
+     "item_price": 10200,
+     "shipping": 3000,
+     "stock": 77,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 132,
+    "gtin": "8800050001307",
+    "product_id": "prd_SYN000000130",
+    "product_title": "예시 데일리 오메가3 60캡슐",
+    "action": "review",
+    "values": {
+     "item_price": 10900,
+     "shipping": 0,
+     "stock": 90,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 133,
+    "gtin": "8800050001314",
+    "product_id": "prd_SYN000000131",
+    "product_title": "예시 랩 치약 120g",
+    "action": "new",
+    "values": {
+     "item_price": 11600,
+     "shipping": 0,
+     "stock": 103,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 134,
+    "gtin": "8800050001321",
+    "product_id": "prd_SYN000000132",
+    "product_title": "예시 키친 수분 크림 100ml",
+    "action": "new",
+    "values": {
+     "item_price": 12300,
+     "shipping": 3000,
+     "stock": 116,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 135,
+    "gtin": "8800050001338",
+    "product_id": "prd_SYN000000133",
+    "product_title": "예시 생활 마스크팩 30매",
+    "action": "new",
+    "values": {
+     "item_price": 13000,
+     "shipping": 0,
+     "stock": 129,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 136,
+    "gtin": "8800050001345",
+    "product_id": "prd_SYN000000134",
+    "product_title": "예시 헬스 선크림 70ml",
+    "action": "new",
+    "values": {
+     "item_price": 13700,
+     "shipping": 0,
+     "stock": 142,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 137,
+    "gtin": "8800050001352",
+    "product_id": "prd_SYN000000135",
+    "product_title": "예시 헤어 샴푸 1000ml",
+    "action": "new",
+    "values": {
+     "item_price": 14400,
+     "shipping": 3000,
+     "stock": 155,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 138,
+    "gtin": "8800050001369",
+    "product_id": "prd_SYN000000136",
+    "product_title": "예시 브랜드 바디워시 900ml",
+    "action": "new",
+    "values": {
+     "item_price": 15100,
+     "shipping": 0,
+     "stock": 168,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 139,
+    "gtin": "8800050001376",
+    "product_id": "prd_SYN000000137",
+    "product_title": "예시 그린 주방세제 1200ml",
+    "action": "new",
+    "values": {
+     "item_price": 15800,
+     "shipping": 0,
+     "stock": 181,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 140,
+    "gtin": "8800050001383",
+    "product_id": "prd_SYN000000138",
+    "product_title": "예시 데일리 섬유유연제 3L",
+    "action": "new",
+    "values": {
+     "item_price": 16500,
+     "shipping": 3000,
+     "stock": 194,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 141,
+    "gtin": "8800050001390",
+    "product_id": "prd_SYN000000139",
+    "product_title": "예시 랩 물티슈 100매",
+    "action": "new",
+    "values": {
+     "item_price": 17200,
+     "shipping": 0,
+     "stock": 27,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 142,
+    "gtin": "8800050001406",
+    "product_id": "prd_SYN000000140",
+    "product_title": "예시 키친 비타민D 120정",
+    "action": "review",
+    "values": {
+     "item_price": 17900,
+     "shipping": 0,
+     "stock": 40,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 143,
+    "gtin": "8800050001413",
+    "product_id": "prd_SYN000000141",
+    "product_title": "예시 생활 유산균 60포",
+    "action": "review",
+    "values": {
+     "item_price": 18600,
+     "shipping": 3000,
+     "stock": 53,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 144,
+    "gtin": "8800050001420",
+    "product_id": "prd_SYN000000142",
+    "product_title": "예시 헬스 오메가3 90캡슐",
+    "action": "review",
+    "values": {
+     "item_price": 19300,
+     "shipping": 0,
+     "stock": 66,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 145,
+    "gtin": "8800050001437",
+    "product_id": "prd_SYN000000143",
+    "product_title": "예시 헤어 치약 150g",
+    "action": "new",
+    "values": {
+     "item_price": 20000,
+     "shipping": 0,
+     "stock": 79,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 146,
+    "gtin": "8800050001444",
+    "product_id": "prd_SYN000000144",
+    "product_title": "예시 브랜드 수분 크림 50ml",
+    "action": "new",
+    "values": {
+     "item_price": 20700,
+     "shipping": 3000,
+     "stock": 92,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 147,
+    "gtin": "8800050001451",
+    "product_id": "prd_SYN000000145",
+    "product_title": "예시 그린 마스크팩 5매",
+    "action": "new",
+    "values": {
+     "item_price": 21400,
+     "shipping": 0,
+     "stock": 105,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 148,
+    "gtin": "8800050001468",
+    "product_id": "prd_SYN000000146",
+    "product_title": "예시 데일리 선크림 50ml",
+    "action": "new",
+    "values": {
+     "item_price": 22100,
+     "shipping": 0,
+     "stock": 118,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 149,
+    "gtin": "8800050001475",
+    "product_id": "prd_SYN000000147",
+    "product_title": "예시 랩 샴푸 500ml",
+    "action": "new",
+    "values": {
+     "item_price": 22800,
+     "shipping": 3000,
+     "stock": 131,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 150,
+    "gtin": "8800050001482",
+    "product_id": "prd_SYN000000148",
+    "product_title": "예시 키친 바디워시 500ml",
+    "action": "new",
+    "values": {
+     "item_price": 23500,
+     "shipping": 0,
+     "stock": 144,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 151,
+    "gtin": "8800050001499",
+    "product_id": "prd_SYN000000149",
+    "product_title": "예시 생활 주방세제 500ml",
+    "action": "new",
+    "values": {
+     "item_price": 24200,
+     "shipping": 0,
+     "stock": 157,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 152,
+    "gtin": "8800050000300",
+    "product_id": "prd_SYN000000030",
+    "product_title": "예시 헬스 섬유유연제 2L",
+    "action": null,
+    "values": {
+     "item_price": 3900,
+     "shipping": 3000,
+     "stock": 170,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [
+     {
+      "field": "gtin",
+      "message": "같은 바코드가 32행에도 있음"
+     }
+    ],
+    "warnings": []
+   },
+   {
+    "row": 153,
+    "gtin": "8800050001512",
+    "product_id": "prd_SYN000000151",
+    "product_title": "예시 헤어 물티슈 70매",
+    "action": "new",
+    "values": {
+     "item_price": 4600,
+     "shipping": 0,
+     "stock": 183,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 154,
+    "gtin": "8800050001529",
+    "product_id": "prd_SYN000000152",
+    "product_title": "예시 브랜드 비타민D 60정",
+    "action": "review",
+    "values": {
+     "item_price": 5300,
+     "shipping": 0,
+     "stock": 196,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 155,
+    "gtin": "8800050001536",
+    "product_id": "prd_SYN000000153",
+    "product_title": "예시 그린 유산균 30포",
+    "action": "review",
+    "values": {
+     "item_price": 6000,
+     "shipping": 3000,
+     "stock": 29,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 156,
+    "gtin": "8800050001543",
+    "product_id": "prd_SYN000000154",
+    "product_title": "예시 데일리 오메가3 60캡슐",
+    "action": "review",
+    "values": {
+     "item_price": 6700,
+     "shipping": 0,
+     "stock": 42,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 157,
+    "gtin": "8800050001550",
+    "product_id": "prd_SYN000000155",
+    "product_title": "예시 랩 치약 100g",
+    "action": "new",
+    "values": {
+     "item_price": 7400,
+     "shipping": 0,
+     "stock": 55,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 158,
+    "gtin": "8800050001567",
+    "product_id": "prd_SYN000000156",
+    "product_title": "예시 키친 수분 크림 80ml",
+    "action": "new",
+    "values": {
+     "item_price": 8100,
+     "shipping": 3000,
+     "stock": 68,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 159,
+    "gtin": "8800050001574",
+    "product_id": "prd_SYN000000157",
+    "product_title": "예시 생활 마스크팩 10매",
+    "action": "new",
+    "values": {
+     "item_price": 8800,
+     "shipping": 0,
+     "stock": 81,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 160,
+    "gtin": "8800050001581",
+    "product_id": "prd_SYN000000158",
+    "product_title": "예시 헬스 선크림 70ml",
+    "action": "new",
+    "values": {
+     "item_price": 9500,
+     "shipping": 0,
+     "stock": 94,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 161,
+    "gtin": "8800050001598",
+    "product_id": "prd_SYN000000159",
+    "product_title": "예시 헤어 샴푸 1000ml",
+    "action": "new",
+    "values": {
+     "item_price": 10200,
+     "shipping": 3000,
+     "stock": 107,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 162,
+    "gtin": "8800050001604",
+    "product_id": "prd_SYN000000160",
+    "product_title": "예시 브랜드 바디워시 900ml",
+    "action": "new",
+    "values": {
+     "item_price": 10900,
+     "shipping": 0,
+     "stock": 120,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 163,
+    "gtin": "8800050001611",
+    "product_id": "prd_SYN000000161",
+    "product_title": "예시 그린 주방세제 1000ml",
+    "action": "new",
+    "values": {
+     "item_price": 11600,
+     "shipping": 0,
+     "stock": 133,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 164,
+    "gtin": "8800050001628",
+    "product_id": "prd_SYN000000162",
+    "product_title": "예시 데일리 섬유유연제 3L",
+    "action": "new",
+    "values": {
+     "item_price": 12300,
+     "shipping": 3000,
+     "stock": 146,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 165,
+    "gtin": "8800050001635",
+    "product_id": "prd_SYN000000163",
+    "product_title": "예시 랩 물티슈 100매",
+    "action": "new",
+    "values": {
+     "item_price": 13000,
+     "shipping": 0,
+     "stock": 159,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 166,
+    "gtin": "8800050001642",
+    "product_id": "prd_SYN000000164",
+    "product_title": "예시 키친 비타민D 90정",
+    "action": "review",
+    "values": {
+     "item_price": 13700,
+     "shipping": 0,
+     "stock": 172,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 167,
+    "gtin": "8800050001659",
+    "product_id": "prd_SYN000000165",
+    "product_title": "예시 생활 유산균 60포",
+    "action": "review",
+    "values": {
+     "item_price": 14400,
+     "shipping": 3000,
+     "stock": 185,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 168,
+    "gtin": "8800050001666",
+    "product_id": "prd_SYN000000166",
+    "product_title": "예시 헬스 오메가3 90캡슐",
+    "action": "review",
+    "values": {
+     "item_price": 15100,
+     "shipping": 0,
+     "stock": 198,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 169,
+    "gtin": "8800050001673",
+    "product_id": "prd_SYN000000167",
+    "product_title": "예시 헤어 치약 120g",
+    "action": "new",
+    "values": {
+     "item_price": 15800,
+     "shipping": 0,
+     "stock": 31,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 170,
+    "gtin": "8800050001680",
+    "product_id": "prd_SYN000000168",
+    "product_title": "예시 브랜드 수분 크림 100ml",
+    "action": "new",
+    "values": {
+     "item_price": 16500,
+     "shipping": 3000,
+     "stock": 44,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 171,
+    "gtin": "8800050001697",
+    "product_id": "prd_SYN000000169",
+    "product_title": "예시 그린 마스크팩 30매",
+    "action": "new",
+    "values": {
+     "item_price": 17200,
+     "shipping": 0,
+     "stock": 57,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 172,
+    "gtin": "8800050001703",
+    "product_id": "prd_SYN000000170",
+    "product_title": "예시 데일리 선크림 50ml",
+    "action": "new",
+    "values": {
+     "item_price": 17900,
+     "shipping": 0,
+     "stock": 70,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 173,
+    "gtin": "8800050001710",
+    "product_id": "prd_SYN000000171",
+    "product_title": "예시 랩 샴푸 500ml",
+    "action": "new",
+    "values": {
+     "item_price": 18600,
+     "shipping": 3000,
+     "stock": 83,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 174,
+    "gtin": "8800050001727",
+    "product_id": "prd_SYN000000172",
+    "product_title": "예시 키친 바디워시 500ml",
+    "action": "new",
+    "values": {
+     "item_price": 19300,
+     "shipping": 0,
+     "stock": 96,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 175,
+    "gtin": "8800050001734",
+    "product_id": "prd_SYN000000173",
+    "product_title": "예시 생활 주방세제 1200ml",
+    "action": "new",
+    "values": {
+     "item_price": 20000,
+     "shipping": 0,
+     "stock": 109,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 176,
+    "gtin": "8800050001741",
+    "product_id": "prd_SYN000000174",
+    "product_title": "예시 헬스 섬유유연제 2L",
+    "action": "new",
+    "values": {
+     "item_price": 20700,
+     "shipping": 3000,
+     "stock": 122,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 177,
+    "gtin": "8800050001758",
+    "product_id": "prd_SYN000000175",
+    "product_title": "예시 헤어 물티슈 70매",
+    "action": "new",
+    "values": {
+     "item_price": 21400,
+     "shipping": 0,
+     "stock": 135,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 178,
+    "gtin": "8800050001765",
+    "product_id": "prd_SYN000000176",
+    "product_title": "예시 브랜드 비타민D 120정",
+    "action": "review",
+    "values": {
+     "item_price": 22100,
+     "shipping": 0,
+     "stock": 148,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 179,
+    "gtin": "8800050001772",
+    "product_id": "prd_SYN000000177",
+    "product_title": "예시 그린 유산균 30포",
+    "action": "review",
+    "values": {
+     "item_price": 22800,
+     "shipping": 3000,
+     "stock": 161,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 180,
+    "gtin": "8800050001789",
+    "product_id": "prd_SYN000000178",
+    "product_title": "예시 데일리 오메가3 60캡슐",
+    "action": "review",
+    "values": {
+     "item_price": 23500,
+     "shipping": 0,
+     "stock": 174,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 181,
+    "gtin": "8800050001796",
+    "product_id": "prd_SYN000000179",
+    "product_title": "예시 랩 치약 150g",
+    "action": "new",
+    "values": {
+     "item_price": 24200,
+     "shipping": 0,
+     "stock": 187,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 182,
+    "gtin": "8800050001802",
+    "product_id": "prd_SYN000000180",
+    "product_title": "예시 키친 수분 크림 50ml",
+    "action": "new",
+    "values": {
+     "item_price": 3900,
+     "shipping": 3000,
+     "stock": 20,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 183,
+    "gtin": "8800050001819",
+    "product_id": "prd_SYN000000181",
+    "product_title": "예시 생활 마스크팩 5매",
+    "action": "new",
+    "values": {
+     "item_price": 4600,
+     "shipping": 0,
+     "stock": 33,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 184,
+    "gtin": "8800050001826",
+    "product_id": "prd_SYN000000182",
+    "product_title": "예시 헬스 선크림 70ml",
+    "action": "new",
+    "values": {
+     "item_price": 5300,
+     "shipping": 0,
+     "stock": 46,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 185,
+    "gtin": "8800050001833",
+    "product_id": "prd_SYN000000183",
+    "product_title": "예시 헤어 샴푸 1000ml",
+    "action": "new",
+    "values": {
+     "item_price": 6000,
+     "shipping": 3000,
+     "stock": 59,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 186,
+    "gtin": "8800050001840",
+    "product_id": "prd_SYN000000184",
+    "product_title": "예시 브랜드 바디워시 900ml",
+    "action": "new",
+    "values": {
+     "item_price": 6700,
+     "shipping": 0,
+     "stock": 72,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 187,
+    "gtin": "8800050001857",
+    "product_id": "prd_SYN000000185",
+    "product_title": "예시 그린 주방세제 500ml",
+    "action": "new",
+    "values": {
+     "item_price": 7400,
+     "shipping": 0,
+     "stock": 85,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 188,
+    "gtin": "8800050001864",
+    "product_id": "prd_SYN000000186",
+    "product_title": "예시 데일리 섬유유연제 3L",
+    "action": "new",
+    "values": {
+     "item_price": 8100,
+     "shipping": 3000,
+     "stock": 98,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 189,
+    "gtin": "8800050001871",
+    "product_id": "prd_SYN000000187",
+    "product_title": "예시 랩 물티슈 100매",
+    "action": "new",
+    "values": {
+     "item_price": 8800,
+     "shipping": 0,
+     "stock": 111,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 190,
+    "gtin": "8800050001888",
+    "product_id": "prd_SYN000000188",
+    "product_title": "예시 키친 비타민D 60정",
+    "action": "review",
+    "values": {
+     "item_price": 9500,
+     "shipping": 0,
+     "stock": 124,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 191,
+    "gtin": "8800050001895",
+    "product_id": "prd_SYN000000189",
+    "product_title": "예시 생활 유산균 60포",
+    "action": "review",
+    "values": {
+     "item_price": 10200,
+     "shipping": 3000,
+     "stock": 137,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 192,
+    "gtin": "8800050001901",
+    "product_id": "prd_SYN000000190",
+    "product_title": "예시 헬스 오메가3 90캡슐",
+    "action": "review",
+    "values": {
+     "item_price": 10900,
+     "shipping": 0,
+     "stock": 150,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 193,
+    "gtin": "8800050001918",
+    "product_id": "prd_SYN000000191",
+    "product_title": "예시 헤어 치약 100g",
+    "action": "new",
+    "values": {
+     "item_price": 11600,
+     "shipping": 0,
+     "stock": 163,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 194,
+    "gtin": "8800050001925",
+    "product_id": "prd_SYN000000192",
+    "product_title": "예시 브랜드 수분 크림 80ml",
+    "action": "new",
+    "values": {
+     "item_price": 12300,
+     "shipping": 3000,
+     "stock": 176,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 195,
+    "gtin": "8800050001932",
+    "product_id": "prd_SYN000000193",
+    "product_title": "예시 그린 마스크팩 10매",
+    "action": "new",
+    "values": {
+     "item_price": 13000,
+     "shipping": 0,
+     "stock": 189,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 196,
+    "gtin": "8800050001949",
+    "product_id": "prd_SYN000000194",
+    "product_title": "예시 데일리 선크림 50ml",
+    "action": "new",
+    "values": {
+     "item_price": 13700,
+     "shipping": 0,
+     "stock": 22,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 197,
+    "gtin": "8800050001956",
+    "product_id": "prd_SYN000000195",
+    "product_title": "예시 랩 샴푸 500ml",
+    "action": "new",
+    "values": {
+     "item_price": 14400,
+     "shipping": 3000,
+     "stock": 35,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 198,
+    "gtin": "8800050001963",
+    "product_id": "prd_SYN000000196",
+    "product_title": "예시 키친 바디워시 500ml",
+    "action": "new",
+    "values": {
+     "item_price": 15100,
+     "shipping": 0,
+     "stock": 48,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 199,
+    "gtin": "8800050001970",
+    "product_id": "prd_SYN000000197",
+    "product_title": "예시 생활 주방세제 1000ml",
+    "action": "new",
+    "values": {
+     "item_price": 15800,
+     "shipping": 0,
+     "stock": 61,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 200,
+    "gtin": "8800050001987",
+    "product_id": "prd_SYN000000198",
+    "product_title": "예시 헬스 섬유유연제 2L",
+    "action": "new",
+    "values": {
+     "item_price": 16500,
+     "shipping": 3000,
+     "stock": 74,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 201,
+    "gtin": "8800050001994",
+    "product_id": "prd_SYN000000199",
+    "product_title": "예시 헤어 물티슈 70매",
+    "action": "new",
+    "values": {
+     "item_price": 17200,
+     "shipping": 0,
+     "stock": 87,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 202,
+    "gtin": "880005000200",
+    "product_id": null,
+    "product_title": null,
+    "action": null,
+    "values": {
+     "item_price": 17900,
+     "shipping": 0,
+     "stock": 100,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [
+     {
+      "field": "gtin",
+      "message": "바코드 체크 숫자가 맞지 않음"
+     }
+    ],
+    "warnings": []
+   },
+   {
+    "row": 203,
+    "gtin": "8800050002014",
+    "product_id": "prd_SYN000000201",
+    "product_title": "예시 그린 유산균 30포",
+    "action": "review",
+    "values": {
+     "item_price": 18600,
+     "shipping": 3000,
+     "stock": 113,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 204,
+    "gtin": "8800050002021",
+    "product_id": "prd_SYN000000202",
+    "product_title": "예시 데일리 오메가3 60캡슐",
+    "action": "review",
+    "values": {
+     "item_price": 19300,
+     "shipping": 0,
+     "stock": 126,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 205,
+    "gtin": "8800050002038",
+    "product_id": "prd_SYN000000203",
+    "product_title": "예시 랩 치약 120g",
+    "action": "new",
+    "values": {
+     "item_price": 20000,
+     "shipping": 0,
+     "stock": 139,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 206,
+    "gtin": "8800050002045",
+    "product_id": "prd_SYN000000204",
+    "product_title": "예시 키친 수분 크림 100ml",
+    "action": "new",
+    "values": {
+     "item_price": 20700,
+     "shipping": 3000,
+     "stock": 152,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 207,
+    "gtin": "8800050002052",
+    "product_id": "prd_SYN000000205",
+    "product_title": "예시 생활 마스크팩 30매",
+    "action": "new",
+    "values": {
+     "item_price": 21400,
+     "shipping": 0,
+     "stock": 165,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 208,
+    "gtin": "8800050002069",
+    "product_id": "prd_SYN000000206",
+    "product_title": "예시 헬스 선크림 70ml",
+    "action": "new",
+    "values": {
+     "item_price": 22100,
+     "shipping": 0,
+     "stock": 178,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 209,
+    "gtin": "8800050002076",
+    "product_id": "prd_SYN000000207",
+    "product_title": "예시 헤어 샴푸 1000ml",
+    "action": "new",
+    "values": {
+     "item_price": 22800,
+     "shipping": 3000,
+     "stock": 191,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 210,
+    "gtin": "8800050002083",
+    "product_id": "prd_SYN000000208",
+    "product_title": "예시 브랜드 바디워시 900ml",
+    "action": "new",
+    "values": {
+     "item_price": 23500,
+     "shipping": 0,
+     "stock": 24,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 211,
+    "gtin": "8800050002090",
+    "product_id": "prd_SYN000000209",
+    "product_title": "예시 그린 주방세제 1200ml",
+    "action": "new",
+    "values": {
+     "item_price": 24200,
+     "shipping": 0,
+     "stock": 37,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 212,
+    "gtin": "8800050002106",
+    "product_id": "prd_SYN000000210",
+    "product_title": "예시 데일리 섬유유연제 3L",
+    "action": "new",
+    "values": {
+     "item_price": 3900,
+     "shipping": 3000,
+     "stock": 50,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 213,
+    "gtin": "8800050002113",
+    "product_id": "prd_SYN000000211",
+    "product_title": "예시 랩 물티슈 100매",
+    "action": "new",
+    "values": {
+     "item_price": 4600,
+     "shipping": 0,
+     "stock": 63,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 214,
+    "gtin": "8800050002120",
+    "product_id": "prd_SYN000000212",
+    "product_title": "예시 키친 비타민D 120정",
+    "action": "review",
+    "values": {
+     "item_price": 5300,
+     "shipping": 0,
+     "stock": 76,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 215,
+    "gtin": "8800050002137",
+    "product_id": "prd_SYN000000213",
+    "product_title": "예시 생활 유산균 60포",
+    "action": "review",
+    "values": {
+     "item_price": 6000,
+     "shipping": 3000,
+     "stock": 89,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 216,
+    "gtin": "8800050002144",
+    "product_id": "prd_SYN000000214",
+    "product_title": "예시 헬스 오메가3 90캡슐",
+    "action": "review",
+    "values": {
+     "item_price": 6700,
+     "shipping": 0,
+     "stock": 102,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 217,
+    "gtin": "8800050002151",
+    "product_id": "prd_SYN000000215",
+    "product_title": "예시 헤어 치약 150g",
+    "action": "new",
+    "values": {
+     "item_price": 7400,
+     "shipping": 0,
+     "stock": 115,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 218,
+    "gtin": "8800050002168",
+    "product_id": "prd_SYN000000216",
+    "product_title": "예시 브랜드 수분 크림 50ml",
+    "action": "new",
+    "values": {
+     "item_price": 8100,
+     "shipping": 3000,
+     "stock": 128,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 219,
+    "gtin": "8800050002175",
+    "product_id": "prd_SYN000000217",
+    "product_title": "예시 그린 마스크팩 5매",
+    "action": "new",
+    "values": {
+     "item_price": 8800,
+     "shipping": 0,
+     "stock": 141,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 220,
+    "gtin": "8800050002182",
+    "product_id": "prd_SYN000000218",
+    "product_title": "예시 데일리 선크림 50ml",
+    "action": "new",
+    "values": {
+     "item_price": 9500,
+     "shipping": 0,
+     "stock": 154,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 221,
+    "gtin": "8800050002199",
+    "product_id": "prd_SYN000000219",
+    "product_title": "예시 랩 샴푸 500ml",
+    "action": "new",
+    "values": {
+     "item_price": 10200,
+     "shipping": 3000,
+     "stock": 167,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 222,
+    "gtin": "8800050002205",
+    "product_id": "prd_SYN000000220",
+    "product_title": "예시 키친 바디워시 500ml",
+    "action": null,
+    "values": {
+     "item_price": 10900,
+     "stock": 180,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [
+     {
+      "field": "shipping",
+      "message": "배송비가 비어 있음 (무료면 0)"
+     }
+    ],
+    "warnings": []
+   },
+   {
+    "row": 223,
+    "gtin": "8800050002212",
+    "product_id": "prd_SYN000000221",
+    "product_title": "예시 생활 주방세제 500ml",
+    "action": "new",
+    "values": {
+     "item_price": 11600,
+     "shipping": 0,
+     "stock": 193,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 224,
+    "gtin": "8800050002229",
+    "product_id": "prd_SYN000000222",
+    "product_title": "예시 헬스 섬유유연제 2L",
+    "action": "new",
+    "values": {
+     "item_price": 12300,
+     "shipping": 3000,
+     "stock": 26,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 225,
+    "gtin": "8800050002236",
+    "product_id": "prd_SYN000000223",
+    "product_title": "예시 헤어 물티슈 70매",
+    "action": "new",
+    "values": {
+     "item_price": 13000,
+     "shipping": 0,
+     "stock": 39,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 226,
+    "gtin": "8800050002243",
+    "product_id": "prd_SYN000000224",
+    "product_title": "예시 브랜드 비타민D 60정",
+    "action": "review",
+    "values": {
+     "item_price": 13700,
+     "shipping": 0,
+     "stock": 52,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 227,
+    "gtin": "8800050002250",
+    "product_id": "prd_SYN000000225",
+    "product_title": "예시 그린 유산균 30포",
+    "action": "review",
+    "values": {
+     "item_price": 14400,
+     "shipping": 3000,
+     "stock": 65,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 228,
+    "gtin": "8800050002267",
+    "product_id": "prd_SYN000000226",
+    "product_title": "예시 데일리 오메가3 60캡슐",
+    "action": "review",
+    "values": {
+     "item_price": 15100,
+     "shipping": 0,
+     "stock": 78,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 229,
+    "gtin": "8800050002274",
+    "product_id": "prd_SYN000000227",
+    "product_title": "예시 랩 치약 100g",
+    "action": "new",
+    "values": {
+     "item_price": 15800,
+     "shipping": 0,
+     "stock": 91,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 230,
+    "gtin": "8800050002281",
+    "product_id": "prd_SYN000000228",
+    "product_title": "예시 키친 수분 크림 80ml",
+    "action": "new",
+    "values": {
+     "item_price": 16500,
+     "shipping": 3000,
+     "stock": 104,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 231,
+    "gtin": "8800050002298",
+    "product_id": "prd_SYN000000229",
+    "product_title": "예시 생활 마스크팩 10매",
+    "action": "new",
+    "values": {
+     "item_price": 17200,
+     "shipping": 0,
+     "stock": 117,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 232,
+    "gtin": "8800050002304",
+    "product_id": "prd_SYN000000230",
+    "product_title": "예시 헬스 선크림 70ml",
+    "action": "new",
+    "values": {
+     "item_price": 17900,
+     "shipping": 0,
+     "stock": 130,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 233,
+    "gtin": "8800050002311",
+    "product_id": "prd_SYN000000231",
+    "product_title": "예시 헤어 샴푸 1000ml",
+    "action": "new",
+    "values": {
+     "item_price": 18600,
+     "shipping": 3000,
+     "stock": 143,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 234,
+    "gtin": "8800050002328",
+    "product_id": "prd_SYN000000232",
+    "product_title": "예시 브랜드 바디워시 900ml",
+    "action": "new",
+    "values": {
+     "item_price": 19300,
+     "shipping": 0,
+     "stock": 156,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 235,
+    "gtin": "8800050002335",
+    "product_id": "prd_SYN000000233",
+    "product_title": "예시 그린 주방세제 1000ml",
+    "action": "new",
+    "values": {
+     "item_price": 20000,
+     "shipping": 0,
+     "stock": 169,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 236,
+    "gtin": "8800050002342",
+    "product_id": "prd_SYN000000234",
+    "product_title": "예시 데일리 섬유유연제 3L",
+    "action": "new",
+    "values": {
+     "item_price": 20700,
+     "shipping": 3000,
+     "stock": 182,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 237,
+    "gtin": "8800050002359",
+    "product_id": "prd_SYN000000235",
+    "product_title": "예시 랩 물티슈 100매",
+    "action": "new",
+    "values": {
+     "item_price": 21400,
+     "shipping": 0,
+     "stock": 195,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 238,
+    "gtin": "8800050002366",
+    "product_id": "prd_SYN000000236",
+    "product_title": "예시 키친 비타민D 90정",
+    "action": "review",
+    "values": {
+     "item_price": 22100,
+     "shipping": 0,
+     "stock": 28,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 239,
+    "gtin": "8800050002373",
+    "product_id": "prd_SYN000000237",
+    "product_title": "예시 생활 유산균 60포",
+    "action": "review",
+    "values": {
+     "item_price": 22800,
+     "shipping": 3000,
+     "stock": 41,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 240,
+    "gtin": "8800050002380",
+    "product_id": "prd_SYN000000238",
+    "product_title": "예시 헬스 오메가3 90캡슐",
+    "action": "review",
+    "values": {
+     "item_price": 23500,
+     "shipping": 0,
+     "stock": 54,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 241,
+    "gtin": "8800050002397",
+    "product_id": "prd_SYN000000239",
+    "product_title": "예시 헤어 치약 120g",
+    "action": "new",
+    "values": {
+     "item_price": 24200,
+     "shipping": 0,
+     "stock": 67,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 242,
+    "gtin": "8809876543210",
+    "product_id": "prd_SHAMPOO00001",
+    "product_title": "예시 약산성 샴푸 1L",
+    "action": "update",
+    "values": {
+     "item_price": 11900,
+     "shipping": 0,
+     "stock": 40,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 243,
+    "gtin": "8801111222233",
+    "product_id": "prd_VITAMIND0001",
+    "product_title": "예시 비타민D 1000IU 90정",
+    "action": null,
+    "values": {
+     "item_price": 15000,
+     "shipping": 0,
+     "stock": 30,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [
+     {
+      "field": "gtin",
+      "message": "이미 심사 중인 신청이 있음"
+     }
+    ],
+    "warnings": []
+   }
+  ]
+ },
+ "seller.bulk.check:catalog": {
+  "spec_version": "0.2",
+  "summary": {
+   "rows": 306,
+   "ready": 230,
+   "review": 75,
+   "update": 2,
+   "errors": 1,
+   "by_field": {
+    "gtin": 1
+   }
+  },
+  "rows": [
+   {
+    "row": 2,
+    "gtin": "8800050000003",
+    "product_id": "prd_SYN000000000",
+    "product_title": "예시 브랜드 수분 크림 50ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 3,
+    "gtin": "8800050000010",
+    "product_id": "prd_SYN000000001",
+    "product_title": "예시 그린 마스크팩 5매",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 4,
+    "gtin": "8800050000027",
+    "product_id": "prd_SYN000000002",
+    "product_title": "예시 데일리 선크림 50ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 5,
+    "gtin": "8800050000034",
+    "product_id": "prd_SYN000000003",
+    "product_title": "예시 랩 샴푸 500ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 6,
+    "gtin": "8800050000041",
+    "product_id": "prd_SYN000000004",
+    "product_title": "예시 키친 바디워시 500ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 7,
+    "gtin": "8800050000058",
+    "product_id": "prd_SYN000000005",
+    "product_title": "예시 생활 주방세제 500ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 8,
+    "gtin": "8800050000065",
+    "product_id": "prd_SYN000000006",
+    "product_title": "예시 헬스 섬유유연제 2L",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 9,
+    "gtin": "8800050000072",
+    "product_id": "prd_SYN000000007",
+    "product_title": "예시 헤어 물티슈 70매",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 10,
+    "gtin": "8800050000089",
+    "product_id": "prd_SYN000000008",
+    "product_title": "예시 브랜드 비타민D 60정",
+    "action": "review",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 11,
+    "gtin": "8800050000096",
+    "product_id": "prd_SYN000000009",
+    "product_title": "예시 그린 유산균 30포",
+    "action": "review",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 12,
+    "gtin": "8800050000102",
+    "product_id": "prd_SYN000000010",
+    "product_title": "예시 데일리 오메가3 60캡슐",
+    "action": "review",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 13,
+    "gtin": "8800050000119",
+    "product_id": "prd_SYN000000011",
+    "product_title": "예시 랩 치약 100g",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 14,
+    "gtin": "8800050000126",
+    "product_id": "prd_SYN000000012",
+    "product_title": "예시 키친 수분 크림 80ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 15,
+    "gtin": "8800050000133",
+    "product_id": "prd_SYN000000013",
+    "product_title": "예시 생활 마스크팩 10매",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 16,
+    "gtin": "8800050000140",
+    "product_id": "prd_SYN000000014",
+    "product_title": "예시 헬스 선크림 70ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 17,
+    "gtin": "8800050000157",
+    "product_id": "prd_SYN000000015",
+    "product_title": "예시 헤어 샴푸 1000ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 18,
+    "gtin": "8800050000164",
+    "product_id": "prd_SYN000000016",
+    "product_title": "예시 브랜드 바디워시 900ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 19,
+    "gtin": "8800050000171",
+    "product_id": "prd_SYN000000017",
+    "product_title": "예시 그린 주방세제 1000ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 20,
+    "gtin": "8800050000188",
+    "product_id": "prd_SYN000000018",
+    "product_title": "예시 데일리 섬유유연제 3L",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 21,
+    "gtin": "8800050000195",
+    "product_id": "prd_SYN000000019",
+    "product_title": "예시 랩 물티슈 100매",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 22,
+    "gtin": "8800050000201",
+    "product_id": "prd_SYN000000020",
+    "product_title": "예시 키친 비타민D 90정",
+    "action": "review",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 23,
+    "gtin": "8800050000218",
+    "product_id": "prd_SYN000000021",
+    "product_title": "예시 생활 유산균 60포",
+    "action": "review",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 24,
+    "gtin": "8800050000225",
+    "product_id": "prd_SYN000000022",
+    "product_title": "예시 헬스 오메가3 90캡슐",
+    "action": "review",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 25,
+    "gtin": "8800050000232",
+    "product_id": "prd_SYN000000023",
+    "product_title": "예시 헤어 치약 120g",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 26,
+    "gtin": "8800050000249",
+    "product_id": "prd_SYN000000024",
+    "product_title": "예시 브랜드 수분 크림 100ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 27,
+    "gtin": "8800050000256",
+    "product_id": "prd_SYN000000025",
+    "product_title": "예시 그린 마스크팩 30매",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 28,
+    "gtin": "8800050000263",
+    "product_id": "prd_SYN000000026",
+    "product_title": "예시 데일리 선크림 50ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 29,
+    "gtin": "8800050000270",
+    "product_id": "prd_SYN000000027",
+    "product_title": "예시 랩 샴푸 500ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 30,
+    "gtin": "8800050000287",
+    "product_id": "prd_SYN000000028",
+    "product_title": "예시 키친 바디워시 500ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 31,
+    "gtin": "8800050000294",
+    "product_id": "prd_SYN000000029",
+    "product_title": "예시 생활 주방세제 1200ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 32,
+    "gtin": "8800050000300",
+    "product_id": "prd_SYN000000030",
+    "product_title": "예시 헬스 섬유유연제 2L",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 33,
+    "gtin": "8800050000317",
+    "product_id": "prd_SYN000000031",
+    "product_title": "예시 헤어 물티슈 70매",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 34,
+    "gtin": "8800050000324",
+    "product_id": "prd_SYN000000032",
+    "product_title": "예시 브랜드 비타민D 120정",
+    "action": "review",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 35,
+    "gtin": "8800050000331",
+    "product_id": "prd_SYN000000033",
+    "product_title": "예시 그린 유산균 30포",
+    "action": "review",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 36,
+    "gtin": "8800050000348",
+    "product_id": "prd_SYN000000034",
+    "product_title": "예시 데일리 오메가3 60캡슐",
+    "action": "review",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 37,
+    "gtin": "8800050000355",
+    "product_id": "prd_SYN000000035",
+    "product_title": "예시 랩 치약 150g",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 38,
+    "gtin": "8800050000362",
+    "product_id": "prd_SYN000000036",
+    "product_title": "예시 키친 수분 크림 50ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 39,
+    "gtin": "8800050000379",
+    "product_id": "prd_SYN000000037",
+    "product_title": "예시 생활 마스크팩 5매",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 40,
+    "gtin": "8800050000386",
+    "product_id": "prd_SYN000000038",
+    "product_title": "예시 헬스 선크림 70ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 41,
+    "gtin": "8800050000393",
+    "product_id": "prd_SYN000000039",
+    "product_title": "예시 헤어 샴푸 1000ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 42,
+    "gtin": "8800050000409",
+    "product_id": "prd_SYN000000040",
+    "product_title": "예시 브랜드 바디워시 900ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 43,
+    "gtin": "8800050000416",
+    "product_id": "prd_SYN000000041",
+    "product_title": "예시 그린 주방세제 500ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 44,
+    "gtin": "8800050000423",
+    "product_id": "prd_SYN000000042",
+    "product_title": "예시 데일리 섬유유연제 3L",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 45,
+    "gtin": "8800050000430",
+    "product_id": "prd_SYN000000043",
+    "product_title": "예시 랩 물티슈 100매",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 46,
+    "gtin": "8800050000447",
+    "product_id": "prd_SYN000000044",
+    "product_title": "예시 키친 비타민D 60정",
+    "action": "review",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 47,
+    "gtin": "8800050000454",
+    "product_id": "prd_SYN000000045",
+    "product_title": "예시 생활 유산균 60포",
+    "action": "review",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 48,
+    "gtin": "8800050000461",
+    "product_id": "prd_SYN000000046",
+    "product_title": "예시 헬스 오메가3 90캡슐",
+    "action": "review",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 49,
+    "gtin": "8800050000478",
+    "product_id": "prd_SYN000000047",
+    "product_title": "예시 헤어 치약 100g",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 50,
+    "gtin": "8800050000485",
+    "product_id": "prd_SYN000000048",
+    "product_title": "예시 브랜드 수분 크림 80ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 51,
+    "gtin": "8800050000492",
+    "product_id": "prd_SYN000000049",
+    "product_title": "예시 그린 마스크팩 10매",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 52,
+    "gtin": "8800050000508",
+    "product_id": "prd_SYN000000050",
+    "product_title": "예시 데일리 선크림 50ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 53,
+    "gtin": "8800050000515",
+    "product_id": "prd_SYN000000051",
+    "product_title": "예시 랩 샴푸 500ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 54,
+    "gtin": "8800050000522",
+    "product_id": "prd_SYN000000052",
+    "product_title": "예시 키친 바디워시 500ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 55,
+    "gtin": "8800050000539",
+    "product_id": "prd_SYN000000053",
+    "product_title": "예시 생활 주방세제 1000ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 56,
+    "gtin": "8800050000546",
+    "product_id": "prd_SYN000000054",
+    "product_title": "예시 헬스 섬유유연제 2L",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 57,
+    "gtin": "8800050000553",
+    "product_id": "prd_SYN000000055",
+    "product_title": "예시 헤어 물티슈 70매",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 58,
+    "gtin": "8800050000560",
+    "product_id": "prd_SYN000000056",
+    "product_title": "예시 브랜드 비타민D 90정",
+    "action": "review",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 59,
+    "gtin": "8800050000577",
+    "product_id": "prd_SYN000000057",
+    "product_title": "예시 그린 유산균 30포",
+    "action": "review",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 60,
+    "gtin": "8800050000584",
+    "product_id": "prd_SYN000000058",
+    "product_title": "예시 데일리 오메가3 60캡슐",
+    "action": "review",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 61,
+    "gtin": "8800050000591",
+    "product_id": "prd_SYN000000059",
+    "product_title": "예시 랩 치약 120g",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 62,
+    "gtin": "8800050000607",
+    "product_id": "prd_SYN000000060",
+    "product_title": "예시 키친 수분 크림 100ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 63,
+    "gtin": "8800050000614",
+    "product_id": "prd_SYN000000061",
+    "product_title": "예시 생활 마스크팩 30매",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 64,
+    "gtin": "8800050000621",
+    "product_id": "prd_SYN000000062",
+    "product_title": "예시 헬스 선크림 70ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 65,
+    "gtin": "8800050000638",
+    "product_id": "prd_SYN000000063",
+    "product_title": "예시 헤어 샴푸 1000ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 66,
+    "gtin": "8800050000645",
+    "product_id": "prd_SYN000000064",
+    "product_title": "예시 브랜드 바디워시 900ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 67,
+    "gtin": "8800050000652",
+    "product_id": "prd_SYN000000065",
+    "product_title": "예시 그린 주방세제 1200ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 68,
+    "gtin": "8800050000669",
+    "product_id": "prd_SYN000000066",
+    "product_title": "예시 데일리 섬유유연제 3L",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 69,
+    "gtin": "8800050000676",
+    "product_id": "prd_SYN000000067",
+    "product_title": "예시 랩 물티슈 100매",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 70,
+    "gtin": "8800050000683",
+    "product_id": "prd_SYN000000068",
+    "product_title": "예시 키친 비타민D 120정",
+    "action": "review",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 71,
+    "gtin": "8800050000690",
+    "product_id": "prd_SYN000000069",
+    "product_title": "예시 생활 유산균 60포",
+    "action": "review",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 72,
+    "gtin": "8800050000706",
+    "product_id": "prd_SYN000000070",
+    "product_title": "예시 헬스 오메가3 90캡슐",
+    "action": "review",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 73,
+    "gtin": "8800050000713",
+    "product_id": "prd_SYN000000071",
+    "product_title": "예시 헤어 치약 150g",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 74,
+    "gtin": "8800050000720",
+    "product_id": "prd_SYN000000072",
+    "product_title": "예시 브랜드 수분 크림 50ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 75,
+    "gtin": "8800050000737",
+    "product_id": "prd_SYN000000073",
+    "product_title": "예시 그린 마스크팩 5매",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 76,
+    "gtin": "8800050000744",
+    "product_id": "prd_SYN000000074",
+    "product_title": "예시 데일리 선크림 50ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 77,
+    "gtin": "8800050000751",
+    "product_id": "prd_SYN000000075",
+    "product_title": "예시 랩 샴푸 500ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 78,
+    "gtin": "8800050000768",
+    "product_id": "prd_SYN000000076",
+    "product_title": "예시 키친 바디워시 500ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 79,
+    "gtin": "8800050000775",
+    "product_id": "prd_SYN000000077",
+    "product_title": "예시 생활 주방세제 500ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 80,
+    "gtin": "8800050000782",
+    "product_id": "prd_SYN000000078",
+    "product_title": "예시 헬스 섬유유연제 2L",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 81,
+    "gtin": "8800050000799",
+    "product_id": "prd_SYN000000079",
+    "product_title": "예시 헤어 물티슈 70매",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 82,
+    "gtin": "8800050000805",
+    "product_id": "prd_SYN000000080",
+    "product_title": "예시 브랜드 비타민D 60정",
+    "action": "review",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 83,
+    "gtin": "8800050000812",
+    "product_id": "prd_SYN000000081",
+    "product_title": "예시 그린 유산균 30포",
+    "action": "review",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 84,
+    "gtin": "8800050000829",
+    "product_id": "prd_SYN000000082",
+    "product_title": "예시 데일리 오메가3 60캡슐",
+    "action": "review",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 85,
+    "gtin": "8800050000836",
+    "product_id": "prd_SYN000000083",
+    "product_title": "예시 랩 치약 100g",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 86,
+    "gtin": "8800050000843",
+    "product_id": "prd_SYN000000084",
+    "product_title": "예시 키친 수분 크림 80ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 87,
+    "gtin": "8800050000850",
+    "product_id": "prd_SYN000000085",
+    "product_title": "예시 생활 마스크팩 10매",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 88,
+    "gtin": "8800050000867",
+    "product_id": "prd_SYN000000086",
+    "product_title": "예시 헬스 선크림 70ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 89,
+    "gtin": "8800050000874",
+    "product_id": "prd_SYN000000087",
+    "product_title": "예시 헤어 샴푸 1000ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 90,
+    "gtin": "8800050000881",
+    "product_id": "prd_SYN000000088",
+    "product_title": "예시 브랜드 바디워시 900ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 91,
+    "gtin": "8800050000898",
+    "product_id": "prd_SYN000000089",
+    "product_title": "예시 그린 주방세제 1000ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 92,
+    "gtin": "8800050000904",
+    "product_id": "prd_SYN000000090",
+    "product_title": "예시 데일리 섬유유연제 3L",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 93,
+    "gtin": "8800050000911",
+    "product_id": "prd_SYN000000091",
+    "product_title": "예시 랩 물티슈 100매",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 94,
+    "gtin": "8800050000928",
+    "product_id": "prd_SYN000000092",
+    "product_title": "예시 키친 비타민D 90정",
+    "action": "review",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 95,
+    "gtin": "8800050000935",
+    "product_id": "prd_SYN000000093",
+    "product_title": "예시 생활 유산균 60포",
+    "action": "review",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 96,
+    "gtin": "8800050000942",
+    "product_id": "prd_SYN000000094",
+    "product_title": "예시 헬스 오메가3 90캡슐",
+    "action": "review",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 97,
+    "gtin": "8800050000959",
+    "product_id": "prd_SYN000000095",
+    "product_title": "예시 헤어 치약 120g",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 98,
+    "gtin": "8800050000966",
+    "product_id": "prd_SYN000000096",
+    "product_title": "예시 브랜드 수분 크림 100ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 99,
+    "gtin": "8800050000973",
+    "product_id": "prd_SYN000000097",
+    "product_title": "예시 그린 마스크팩 30매",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 100,
+    "gtin": "8800050000980",
+    "product_id": "prd_SYN000000098",
+    "product_title": "예시 데일리 선크림 50ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 101,
+    "gtin": "8800050000997",
+    "product_id": "prd_SYN000000099",
+    "product_title": "예시 랩 샴푸 500ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 102,
+    "gtin": "8800050001000",
+    "product_id": "prd_SYN000000100",
+    "product_title": "예시 키친 바디워시 500ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 103,
+    "gtin": "8800050001017",
+    "product_id": "prd_SYN000000101",
+    "product_title": "예시 생활 주방세제 1200ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 104,
+    "gtin": "8800050001024",
+    "product_id": "prd_SYN000000102",
+    "product_title": "예시 헬스 섬유유연제 2L",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 105,
+    "gtin": "8800050001031",
+    "product_id": "prd_SYN000000103",
+    "product_title": "예시 헤어 물티슈 70매",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 106,
+    "gtin": "8800050001048",
+    "product_id": "prd_SYN000000104",
+    "product_title": "예시 브랜드 비타민D 120정",
+    "action": "review",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 107,
+    "gtin": "8800050001055",
+    "product_id": "prd_SYN000000105",
+    "product_title": "예시 그린 유산균 30포",
+    "action": "review",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 108,
+    "gtin": "8800050001062",
+    "product_id": "prd_SYN000000106",
+    "product_title": "예시 데일리 오메가3 60캡슐",
+    "action": "review",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 109,
+    "gtin": "8800050001079",
+    "product_id": "prd_SYN000000107",
+    "product_title": "예시 랩 치약 150g",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 110,
+    "gtin": "8800050001086",
+    "product_id": "prd_SYN000000108",
+    "product_title": "예시 키친 수분 크림 50ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 111,
+    "gtin": "8800050001093",
+    "product_id": "prd_SYN000000109",
+    "product_title": "예시 생활 마스크팩 5매",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 112,
+    "gtin": "8800050001109",
+    "product_id": "prd_SYN000000110",
+    "product_title": "예시 헬스 선크림 70ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 113,
+    "gtin": "8800050001116",
+    "product_id": "prd_SYN000000111",
+    "product_title": "예시 헤어 샴푸 1000ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 114,
+    "gtin": "8800050001123",
+    "product_id": "prd_SYN000000112",
+    "product_title": "예시 브랜드 바디워시 900ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 115,
+    "gtin": "8800050001130",
+    "product_id": "prd_SYN000000113",
+    "product_title": "예시 그린 주방세제 500ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 116,
+    "gtin": "8800050001147",
+    "product_id": "prd_SYN000000114",
+    "product_title": "예시 데일리 섬유유연제 3L",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 117,
+    "gtin": "8800050001154",
+    "product_id": "prd_SYN000000115",
+    "product_title": "예시 랩 물티슈 100매",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 118,
+    "gtin": "8800050001161",
+    "product_id": "prd_SYN000000116",
+    "product_title": "예시 키친 비타민D 60정",
+    "action": "review",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 119,
+    "gtin": "8800050001178",
+    "product_id": "prd_SYN000000117",
+    "product_title": "예시 생활 유산균 60포",
+    "action": "review",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 120,
+    "gtin": "8800050001185",
+    "product_id": "prd_SYN000000118",
+    "product_title": "예시 헬스 오메가3 90캡슐",
+    "action": "review",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 121,
+    "gtin": "8800050001192",
+    "product_id": "prd_SYN000000119",
+    "product_title": "예시 헤어 치약 100g",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 122,
+    "gtin": "8800050001208",
+    "product_id": "prd_SYN000000120",
+    "product_title": "예시 브랜드 수분 크림 80ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 123,
+    "gtin": "8800050001215",
+    "product_id": "prd_SYN000000121",
+    "product_title": "예시 그린 마스크팩 10매",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 124,
+    "gtin": "8800050001222",
+    "product_id": "prd_SYN000000122",
+    "product_title": "예시 데일리 선크림 50ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 125,
+    "gtin": "8800050001239",
+    "product_id": "prd_SYN000000123",
+    "product_title": "예시 랩 샴푸 500ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 126,
+    "gtin": "8800050001246",
+    "product_id": "prd_SYN000000124",
+    "product_title": "예시 키친 바디워시 500ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 127,
+    "gtin": "8800050001253",
+    "product_id": "prd_SYN000000125",
+    "product_title": "예시 생활 주방세제 1000ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 128,
+    "gtin": "8800050001260",
+    "product_id": "prd_SYN000000126",
+    "product_title": "예시 헬스 섬유유연제 2L",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 129,
+    "gtin": "8800050001277",
+    "product_id": "prd_SYN000000127",
+    "product_title": "예시 헤어 물티슈 70매",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 130,
+    "gtin": "8800050001284",
+    "product_id": "prd_SYN000000128",
+    "product_title": "예시 브랜드 비타민D 90정",
+    "action": "review",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 131,
+    "gtin": "8800050001291",
+    "product_id": "prd_SYN000000129",
+    "product_title": "예시 그린 유산균 30포",
+    "action": "review",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 132,
+    "gtin": "8800050001307",
+    "product_id": "prd_SYN000000130",
+    "product_title": "예시 데일리 오메가3 60캡슐",
+    "action": "review",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 133,
+    "gtin": "8800050001314",
+    "product_id": "prd_SYN000000131",
+    "product_title": "예시 랩 치약 120g",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 134,
+    "gtin": "8800050001321",
+    "product_id": "prd_SYN000000132",
+    "product_title": "예시 키친 수분 크림 100ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 135,
+    "gtin": "8800050001338",
+    "product_id": "prd_SYN000000133",
+    "product_title": "예시 생활 마스크팩 30매",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 136,
+    "gtin": "8800050001345",
+    "product_id": "prd_SYN000000134",
+    "product_title": "예시 헬스 선크림 70ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 137,
+    "gtin": "8800050001352",
+    "product_id": "prd_SYN000000135",
+    "product_title": "예시 헤어 샴푸 1000ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 138,
+    "gtin": "8800050001369",
+    "product_id": "prd_SYN000000136",
+    "product_title": "예시 브랜드 바디워시 900ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 139,
+    "gtin": "8800050001376",
+    "product_id": "prd_SYN000000137",
+    "product_title": "예시 그린 주방세제 1200ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 140,
+    "gtin": "8800050001383",
+    "product_id": "prd_SYN000000138",
+    "product_title": "예시 데일리 섬유유연제 3L",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 141,
+    "gtin": "8800050001390",
+    "product_id": "prd_SYN000000139",
+    "product_title": "예시 랩 물티슈 100매",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 142,
+    "gtin": "8800050001406",
+    "product_id": "prd_SYN000000140",
+    "product_title": "예시 키친 비타민D 120정",
+    "action": "review",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 143,
+    "gtin": "8800050001413",
+    "product_id": "prd_SYN000000141",
+    "product_title": "예시 생활 유산균 60포",
+    "action": "review",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 144,
+    "gtin": "8800050001420",
+    "product_id": "prd_SYN000000142",
+    "product_title": "예시 헬스 오메가3 90캡슐",
+    "action": "review",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 145,
+    "gtin": "8800050001437",
+    "product_id": "prd_SYN000000143",
+    "product_title": "예시 헤어 치약 150g",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 146,
+    "gtin": "8800050001444",
+    "product_id": "prd_SYN000000144",
+    "product_title": "예시 브랜드 수분 크림 50ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 147,
+    "gtin": "8800050001451",
+    "product_id": "prd_SYN000000145",
+    "product_title": "예시 그린 마스크팩 5매",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 148,
+    "gtin": "8800050001468",
+    "product_id": "prd_SYN000000146",
+    "product_title": "예시 데일리 선크림 50ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 149,
+    "gtin": "8800050001475",
+    "product_id": "prd_SYN000000147",
+    "product_title": "예시 랩 샴푸 500ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 150,
+    "gtin": "8800050001482",
+    "product_id": "prd_SYN000000148",
+    "product_title": "예시 키친 바디워시 500ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 151,
+    "gtin": "8800050001499",
+    "product_id": "prd_SYN000000149",
+    "product_title": "예시 생활 주방세제 500ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 152,
+    "gtin": "8800050001505",
+    "product_id": "prd_SYN000000150",
+    "product_title": "예시 헬스 섬유유연제 2L",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 153,
+    "gtin": "8800050001512",
+    "product_id": "prd_SYN000000151",
+    "product_title": "예시 헤어 물티슈 70매",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 154,
+    "gtin": "8800050001529",
+    "product_id": "prd_SYN000000152",
+    "product_title": "예시 브랜드 비타민D 60정",
+    "action": "review",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 155,
+    "gtin": "8800050001536",
+    "product_id": "prd_SYN000000153",
+    "product_title": "예시 그린 유산균 30포",
+    "action": "review",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 156,
+    "gtin": "8800050001543",
+    "product_id": "prd_SYN000000154",
+    "product_title": "예시 데일리 오메가3 60캡슐",
+    "action": "review",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 157,
+    "gtin": "8800050001550",
+    "product_id": "prd_SYN000000155",
+    "product_title": "예시 랩 치약 100g",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 158,
+    "gtin": "8800050001567",
+    "product_id": "prd_SYN000000156",
+    "product_title": "예시 키친 수분 크림 80ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 159,
+    "gtin": "8800050001574",
+    "product_id": "prd_SYN000000157",
+    "product_title": "예시 생활 마스크팩 10매",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 160,
+    "gtin": "8800050001581",
+    "product_id": "prd_SYN000000158",
+    "product_title": "예시 헬스 선크림 70ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 161,
+    "gtin": "8800050001598",
+    "product_id": "prd_SYN000000159",
+    "product_title": "예시 헤어 샴푸 1000ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 162,
+    "gtin": "8800050001604",
+    "product_id": "prd_SYN000000160",
+    "product_title": "예시 브랜드 바디워시 900ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 163,
+    "gtin": "8800050001611",
+    "product_id": "prd_SYN000000161",
+    "product_title": "예시 그린 주방세제 1000ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 164,
+    "gtin": "8800050001628",
+    "product_id": "prd_SYN000000162",
+    "product_title": "예시 데일리 섬유유연제 3L",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 165,
+    "gtin": "8800050001635",
+    "product_id": "prd_SYN000000163",
+    "product_title": "예시 랩 물티슈 100매",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 166,
+    "gtin": "8800050001642",
+    "product_id": "prd_SYN000000164",
+    "product_title": "예시 키친 비타민D 90정",
+    "action": "review",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 167,
+    "gtin": "8800050001659",
+    "product_id": "prd_SYN000000165",
+    "product_title": "예시 생활 유산균 60포",
+    "action": "review",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 168,
+    "gtin": "8800050001666",
+    "product_id": "prd_SYN000000166",
+    "product_title": "예시 헬스 오메가3 90캡슐",
+    "action": "review",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 169,
+    "gtin": "8800050001673",
+    "product_id": "prd_SYN000000167",
+    "product_title": "예시 헤어 치약 120g",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 170,
+    "gtin": "8800050001680",
+    "product_id": "prd_SYN000000168",
+    "product_title": "예시 브랜드 수분 크림 100ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 171,
+    "gtin": "8800050001697",
+    "product_id": "prd_SYN000000169",
+    "product_title": "예시 그린 마스크팩 30매",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 172,
+    "gtin": "8800050001703",
+    "product_id": "prd_SYN000000170",
+    "product_title": "예시 데일리 선크림 50ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 173,
+    "gtin": "8800050001710",
+    "product_id": "prd_SYN000000171",
+    "product_title": "예시 랩 샴푸 500ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 174,
+    "gtin": "8800050001727",
+    "product_id": "prd_SYN000000172",
+    "product_title": "예시 키친 바디워시 500ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 175,
+    "gtin": "8800050001734",
+    "product_id": "prd_SYN000000173",
+    "product_title": "예시 생활 주방세제 1200ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 176,
+    "gtin": "8800050001741",
+    "product_id": "prd_SYN000000174",
+    "product_title": "예시 헬스 섬유유연제 2L",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 177,
+    "gtin": "8800050001758",
+    "product_id": "prd_SYN000000175",
+    "product_title": "예시 헤어 물티슈 70매",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 178,
+    "gtin": "8800050001765",
+    "product_id": "prd_SYN000000176",
+    "product_title": "예시 브랜드 비타민D 120정",
+    "action": "review",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 179,
+    "gtin": "8800050001772",
+    "product_id": "prd_SYN000000177",
+    "product_title": "예시 그린 유산균 30포",
+    "action": "review",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 180,
+    "gtin": "8800050001789",
+    "product_id": "prd_SYN000000178",
+    "product_title": "예시 데일리 오메가3 60캡슐",
+    "action": "review",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 181,
+    "gtin": "8800050001796",
+    "product_id": "prd_SYN000000179",
+    "product_title": "예시 랩 치약 150g",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 182,
+    "gtin": "8800050001802",
+    "product_id": "prd_SYN000000180",
+    "product_title": "예시 키친 수분 크림 50ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 183,
+    "gtin": "8800050001819",
+    "product_id": "prd_SYN000000181",
+    "product_title": "예시 생활 마스크팩 5매",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 184,
+    "gtin": "8800050001826",
+    "product_id": "prd_SYN000000182",
+    "product_title": "예시 헬스 선크림 70ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 185,
+    "gtin": "8800050001833",
+    "product_id": "prd_SYN000000183",
+    "product_title": "예시 헤어 샴푸 1000ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 186,
+    "gtin": "8800050001840",
+    "product_id": "prd_SYN000000184",
+    "product_title": "예시 브랜드 바디워시 900ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 187,
+    "gtin": "8800050001857",
+    "product_id": "prd_SYN000000185",
+    "product_title": "예시 그린 주방세제 500ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 188,
+    "gtin": "8800050001864",
+    "product_id": "prd_SYN000000186",
+    "product_title": "예시 데일리 섬유유연제 3L",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 189,
+    "gtin": "8800050001871",
+    "product_id": "prd_SYN000000187",
+    "product_title": "예시 랩 물티슈 100매",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 190,
+    "gtin": "8800050001888",
+    "product_id": "prd_SYN000000188",
+    "product_title": "예시 키친 비타민D 60정",
+    "action": "review",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 191,
+    "gtin": "8800050001895",
+    "product_id": "prd_SYN000000189",
+    "product_title": "예시 생활 유산균 60포",
+    "action": "review",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 192,
+    "gtin": "8800050001901",
+    "product_id": "prd_SYN000000190",
+    "product_title": "예시 헬스 오메가3 90캡슐",
+    "action": "review",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 193,
+    "gtin": "8800050001918",
+    "product_id": "prd_SYN000000191",
+    "product_title": "예시 헤어 치약 100g",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 194,
+    "gtin": "8800050001925",
+    "product_id": "prd_SYN000000192",
+    "product_title": "예시 브랜드 수분 크림 80ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 195,
+    "gtin": "8800050001932",
+    "product_id": "prd_SYN000000193",
+    "product_title": "예시 그린 마스크팩 10매",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 196,
+    "gtin": "8800050001949",
+    "product_id": "prd_SYN000000194",
+    "product_title": "예시 데일리 선크림 50ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 197,
+    "gtin": "8800050001956",
+    "product_id": "prd_SYN000000195",
+    "product_title": "예시 랩 샴푸 500ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 198,
+    "gtin": "8800050001963",
+    "product_id": "prd_SYN000000196",
+    "product_title": "예시 키친 바디워시 500ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 199,
+    "gtin": "8800050001970",
+    "product_id": "prd_SYN000000197",
+    "product_title": "예시 생활 주방세제 1000ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 200,
+    "gtin": "8800050001987",
+    "product_id": "prd_SYN000000198",
+    "product_title": "예시 헬스 섬유유연제 2L",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 201,
+    "gtin": "8800050001994",
+    "product_id": "prd_SYN000000199",
+    "product_title": "예시 헤어 물티슈 70매",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 202,
+    "gtin": "8800050002007",
+    "product_id": "prd_SYN000000200",
+    "product_title": "예시 브랜드 비타민D 90정",
+    "action": "review",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 203,
+    "gtin": "8800050002014",
+    "product_id": "prd_SYN000000201",
+    "product_title": "예시 그린 유산균 30포",
+    "action": "review",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 204,
+    "gtin": "8800050002021",
+    "product_id": "prd_SYN000000202",
+    "product_title": "예시 데일리 오메가3 60캡슐",
+    "action": "review",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 205,
+    "gtin": "8800050002038",
+    "product_id": "prd_SYN000000203",
+    "product_title": "예시 랩 치약 120g",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 206,
+    "gtin": "8800050002045",
+    "product_id": "prd_SYN000000204",
+    "product_title": "예시 키친 수분 크림 100ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 207,
+    "gtin": "8800050002052",
+    "product_id": "prd_SYN000000205",
+    "product_title": "예시 생활 마스크팩 30매",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 208,
+    "gtin": "8800050002069",
+    "product_id": "prd_SYN000000206",
+    "product_title": "예시 헬스 선크림 70ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 209,
+    "gtin": "8800050002076",
+    "product_id": "prd_SYN000000207",
+    "product_title": "예시 헤어 샴푸 1000ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 210,
+    "gtin": "8800050002083",
+    "product_id": "prd_SYN000000208",
+    "product_title": "예시 브랜드 바디워시 900ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 211,
+    "gtin": "8800050002090",
+    "product_id": "prd_SYN000000209",
+    "product_title": "예시 그린 주방세제 1200ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 212,
+    "gtin": "8800050002106",
+    "product_id": "prd_SYN000000210",
+    "product_title": "예시 데일리 섬유유연제 3L",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 213,
+    "gtin": "8800050002113",
+    "product_id": "prd_SYN000000211",
+    "product_title": "예시 랩 물티슈 100매",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 214,
+    "gtin": "8800050002120",
+    "product_id": "prd_SYN000000212",
+    "product_title": "예시 키친 비타민D 120정",
+    "action": "review",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 215,
+    "gtin": "8800050002137",
+    "product_id": "prd_SYN000000213",
+    "product_title": "예시 생활 유산균 60포",
+    "action": "review",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 216,
+    "gtin": "8800050002144",
+    "product_id": "prd_SYN000000214",
+    "product_title": "예시 헬스 오메가3 90캡슐",
+    "action": "review",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 217,
+    "gtin": "8800050002151",
+    "product_id": "prd_SYN000000215",
+    "product_title": "예시 헤어 치약 150g",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 218,
+    "gtin": "8800050002168",
+    "product_id": "prd_SYN000000216",
+    "product_title": "예시 브랜드 수분 크림 50ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 219,
+    "gtin": "8800050002175",
+    "product_id": "prd_SYN000000217",
+    "product_title": "예시 그린 마스크팩 5매",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 220,
+    "gtin": "8800050002182",
+    "product_id": "prd_SYN000000218",
+    "product_title": "예시 데일리 선크림 50ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 221,
+    "gtin": "8800050002199",
+    "product_id": "prd_SYN000000219",
+    "product_title": "예시 랩 샴푸 500ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 222,
+    "gtin": "8800050002205",
+    "product_id": "prd_SYN000000220",
+    "product_title": "예시 키친 바디워시 500ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 223,
+    "gtin": "8800050002212",
+    "product_id": "prd_SYN000000221",
+    "product_title": "예시 생활 주방세제 500ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 224,
+    "gtin": "8800050002229",
+    "product_id": "prd_SYN000000222",
+    "product_title": "예시 헬스 섬유유연제 2L",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 225,
+    "gtin": "8800050002236",
+    "product_id": "prd_SYN000000223",
+    "product_title": "예시 헤어 물티슈 70매",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 226,
+    "gtin": "8800050002243",
+    "product_id": "prd_SYN000000224",
+    "product_title": "예시 브랜드 비타민D 60정",
+    "action": "review",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 227,
+    "gtin": "8800050002250",
+    "product_id": "prd_SYN000000225",
+    "product_title": "예시 그린 유산균 30포",
+    "action": "review",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 228,
+    "gtin": "8800050002267",
+    "product_id": "prd_SYN000000226",
+    "product_title": "예시 데일리 오메가3 60캡슐",
+    "action": "review",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 229,
+    "gtin": "8800050002274",
+    "product_id": "prd_SYN000000227",
+    "product_title": "예시 랩 치약 100g",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 230,
+    "gtin": "8800050002281",
+    "product_id": "prd_SYN000000228",
+    "product_title": "예시 키친 수분 크림 80ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 231,
+    "gtin": "8800050002298",
+    "product_id": "prd_SYN000000229",
+    "product_title": "예시 생활 마스크팩 10매",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 232,
+    "gtin": "8800050002304",
+    "product_id": "prd_SYN000000230",
+    "product_title": "예시 헬스 선크림 70ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 233,
+    "gtin": "8800050002311",
+    "product_id": "prd_SYN000000231",
+    "product_title": "예시 헤어 샴푸 1000ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 234,
+    "gtin": "8800050002328",
+    "product_id": "prd_SYN000000232",
+    "product_title": "예시 브랜드 바디워시 900ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 235,
+    "gtin": "8800050002335",
+    "product_id": "prd_SYN000000233",
+    "product_title": "예시 그린 주방세제 1000ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 236,
+    "gtin": "8800050002342",
+    "product_id": "prd_SYN000000234",
+    "product_title": "예시 데일리 섬유유연제 3L",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 237,
+    "gtin": "8800050002359",
+    "product_id": "prd_SYN000000235",
+    "product_title": "예시 랩 물티슈 100매",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 238,
+    "gtin": "8800050002366",
+    "product_id": "prd_SYN000000236",
+    "product_title": "예시 키친 비타민D 90정",
+    "action": "review",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 239,
+    "gtin": "8800050002373",
+    "product_id": "prd_SYN000000237",
+    "product_title": "예시 생활 유산균 60포",
+    "action": "review",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 240,
+    "gtin": "8800050002380",
+    "product_id": "prd_SYN000000238",
+    "product_title": "예시 헬스 오메가3 90캡슐",
+    "action": "review",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 241,
+    "gtin": "8800050002397",
+    "product_id": "prd_SYN000000239",
+    "product_title": "예시 헤어 치약 120g",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 242,
+    "gtin": "8800050002403",
+    "product_id": "prd_SYN000000240",
+    "product_title": "예시 브랜드 수분 크림 100ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 243,
+    "gtin": "8800050002410",
+    "product_id": "prd_SYN000000241",
+    "product_title": "예시 그린 마스크팩 30매",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 244,
+    "gtin": "8800050002427",
+    "product_id": "prd_SYN000000242",
+    "product_title": "예시 데일리 선크림 50ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 245,
+    "gtin": "8800050002434",
+    "product_id": "prd_SYN000000243",
+    "product_title": "예시 랩 샴푸 500ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 246,
+    "gtin": "8800050002441",
+    "product_id": "prd_SYN000000244",
+    "product_title": "예시 키친 바디워시 500ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 247,
+    "gtin": "8800050002458",
+    "product_id": "prd_SYN000000245",
+    "product_title": "예시 생활 주방세제 1200ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 248,
+    "gtin": "8800050002465",
+    "product_id": "prd_SYN000000246",
+    "product_title": "예시 헬스 섬유유연제 2L",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 249,
+    "gtin": "8800050002472",
+    "product_id": "prd_SYN000000247",
+    "product_title": "예시 헤어 물티슈 70매",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 250,
+    "gtin": "8800050002489",
+    "product_id": "prd_SYN000000248",
+    "product_title": "예시 브랜드 비타민D 120정",
+    "action": "review",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 251,
+    "gtin": "8800050002496",
+    "product_id": "prd_SYN000000249",
+    "product_title": "예시 그린 유산균 30포",
+    "action": "review",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 252,
+    "gtin": "8800050002502",
+    "product_id": "prd_SYN000000250",
+    "product_title": "예시 데일리 오메가3 60캡슐",
+    "action": "review",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 253,
+    "gtin": "8800050002519",
+    "product_id": "prd_SYN000000251",
+    "product_title": "예시 랩 치약 150g",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 254,
+    "gtin": "8800050002526",
+    "product_id": "prd_SYN000000252",
+    "product_title": "예시 키친 수분 크림 50ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 255,
+    "gtin": "8800050002533",
+    "product_id": "prd_SYN000000253",
+    "product_title": "예시 생활 마스크팩 5매",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 256,
+    "gtin": "8800050002540",
+    "product_id": "prd_SYN000000254",
+    "product_title": "예시 헬스 선크림 70ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 257,
+    "gtin": "8800050002557",
+    "product_id": "prd_SYN000000255",
+    "product_title": "예시 헤어 샴푸 1000ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 258,
+    "gtin": "8800050002564",
+    "product_id": "prd_SYN000000256",
+    "product_title": "예시 브랜드 바디워시 900ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 259,
+    "gtin": "8800050002571",
+    "product_id": "prd_SYN000000257",
+    "product_title": "예시 그린 주방세제 500ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 260,
+    "gtin": "8800050002588",
+    "product_id": "prd_SYN000000258",
+    "product_title": "예시 데일리 섬유유연제 3L",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 261,
+    "gtin": "8800050002595",
+    "product_id": "prd_SYN000000259",
+    "product_title": "예시 랩 물티슈 100매",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 262,
+    "gtin": "8800050002601",
+    "product_id": "prd_SYN000000260",
+    "product_title": "예시 키친 비타민D 60정",
+    "action": "review",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 263,
+    "gtin": "8800050002618",
+    "product_id": "prd_SYN000000261",
+    "product_title": "예시 생활 유산균 60포",
+    "action": "review",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 264,
+    "gtin": "8800050002625",
+    "product_id": "prd_SYN000000262",
+    "product_title": "예시 헬스 오메가3 90캡슐",
+    "action": "review",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 265,
+    "gtin": "8800050002632",
+    "product_id": "prd_SYN000000263",
+    "product_title": "예시 헤어 치약 100g",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 266,
+    "gtin": "8800050002649",
+    "product_id": "prd_SYN000000264",
+    "product_title": "예시 브랜드 수분 크림 80ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 267,
+    "gtin": "8800050002656",
+    "product_id": "prd_SYN000000265",
+    "product_title": "예시 그린 마스크팩 10매",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 268,
+    "gtin": "8800050002663",
+    "product_id": "prd_SYN000000266",
+    "product_title": "예시 데일리 선크림 50ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 269,
+    "gtin": "8800050002670",
+    "product_id": "prd_SYN000000267",
+    "product_title": "예시 랩 샴푸 500ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 270,
+    "gtin": "8800050002687",
+    "product_id": "prd_SYN000000268",
+    "product_title": "예시 키친 바디워시 500ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 271,
+    "gtin": "8800050002694",
+    "product_id": "prd_SYN000000269",
+    "product_title": "예시 생활 주방세제 1000ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 272,
+    "gtin": "8800050002700",
+    "product_id": "prd_SYN000000270",
+    "product_title": "예시 헬스 섬유유연제 2L",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 273,
+    "gtin": "8800050002717",
+    "product_id": "prd_SYN000000271",
+    "product_title": "예시 헤어 물티슈 70매",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 274,
+    "gtin": "8800050002724",
+    "product_id": "prd_SYN000000272",
+    "product_title": "예시 브랜드 비타민D 90정",
+    "action": "review",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 275,
+    "gtin": "8800050002731",
+    "product_id": "prd_SYN000000273",
+    "product_title": "예시 그린 유산균 30포",
+    "action": "review",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 276,
+    "gtin": "8800050002748",
+    "product_id": "prd_SYN000000274",
+    "product_title": "예시 데일리 오메가3 60캡슐",
+    "action": "review",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 277,
+    "gtin": "8800050002755",
+    "product_id": "prd_SYN000000275",
+    "product_title": "예시 랩 치약 120g",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 278,
+    "gtin": "8800050002762",
+    "product_id": "prd_SYN000000276",
+    "product_title": "예시 키친 수분 크림 100ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 279,
+    "gtin": "8800050002779",
+    "product_id": "prd_SYN000000277",
+    "product_title": "예시 생활 마스크팩 30매",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 280,
+    "gtin": "8800050002786",
+    "product_id": "prd_SYN000000278",
+    "product_title": "예시 헬스 선크림 70ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 281,
+    "gtin": "8800050002793",
+    "product_id": "prd_SYN000000279",
+    "product_title": "예시 헤어 샴푸 1000ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 282,
+    "gtin": "8800050002809",
+    "product_id": "prd_SYN000000280",
+    "product_title": "예시 브랜드 바디워시 900ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 283,
+    "gtin": "8800050002816",
+    "product_id": "prd_SYN000000281",
+    "product_title": "예시 그린 주방세제 1200ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 284,
+    "gtin": "8800050002823",
+    "product_id": "prd_SYN000000282",
+    "product_title": "예시 데일리 섬유유연제 3L",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 285,
+    "gtin": "8800050002830",
+    "product_id": "prd_SYN000000283",
+    "product_title": "예시 랩 물티슈 100매",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 286,
+    "gtin": "8800050002847",
+    "product_id": "prd_SYN000000284",
+    "product_title": "예시 키친 비타민D 120정",
+    "action": "review",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 287,
+    "gtin": "8800050002854",
+    "product_id": "prd_SYN000000285",
+    "product_title": "예시 생활 유산균 60포",
+    "action": "review",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 288,
+    "gtin": "8800050002861",
+    "product_id": "prd_SYN000000286",
+    "product_title": "예시 헬스 오메가3 90캡슐",
+    "action": "review",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 289,
+    "gtin": "8800050002878",
+    "product_id": "prd_SYN000000287",
+    "product_title": "예시 헤어 치약 150g",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 290,
+    "gtin": "8800050002885",
+    "product_id": "prd_SYN000000288",
+    "product_title": "예시 브랜드 수분 크림 50ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 291,
+    "gtin": "8800050002892",
+    "product_id": "prd_SYN000000289",
+    "product_title": "예시 그린 마스크팩 5매",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 292,
+    "gtin": "8800050002908",
+    "product_id": "prd_SYN000000290",
+    "product_title": "예시 데일리 선크림 50ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 293,
+    "gtin": "8800050002915",
+    "product_id": "prd_SYN000000291",
+    "product_title": "예시 랩 샴푸 500ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 294,
+    "gtin": "8800050002922",
+    "product_id": "prd_SYN000000292",
+    "product_title": "예시 키친 바디워시 500ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 295,
+    "gtin": "8800050002939",
+    "product_id": "prd_SYN000000293",
+    "product_title": "예시 생활 주방세제 500ml",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 296,
+    "gtin": "8800050002946",
+    "product_id": "prd_SYN000000294",
+    "product_title": "예시 헬스 섬유유연제 2L",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 297,
+    "gtin": "8800050002953",
+    "product_id": "prd_SYN000000295",
+    "product_title": "예시 헤어 물티슈 70매",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 298,
+    "gtin": "8800050002960",
+    "product_id": "prd_SYN000000296",
+    "product_title": "예시 브랜드 비타민D 60정",
+    "action": "review",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 299,
+    "gtin": "8800050002977",
+    "product_id": "prd_SYN000000297",
+    "product_title": "예시 그린 유산균 30포",
+    "action": "review",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 300,
+    "gtin": "8800050002984",
+    "product_id": "prd_SYN000000298",
+    "product_title": "예시 데일리 오메가3 60캡슐",
+    "action": "review",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 301,
+    "gtin": "8800050002991",
+    "product_id": "prd_SYN000000299",
+    "product_title": "예시 랩 치약 100g",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 302,
+    "gtin": "8801111222233",
+    "product_id": "prd_VITAMIND0001",
+    "product_title": "예시 비타민D 1000IU 90정",
+    "action": null,
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [
+     {
+      "field": "gtin",
+      "message": "이미 심사 중인 신청이 있음"
+     }
+    ],
+    "warnings": []
+   },
+   {
+    "row": 303,
+    "gtin": "8801234567893",
+    "product_id": "prd_CREAM0000001",
+    "product_title": "예시 브랜드 수분 크림 50ml",
+    "action": "update",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 304,
+    "gtin": "8802222333344",
+    "product_id": "prd_HUMIDIFIER01",
+    "product_title": "예시 미니 가습기 2L",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": [
+     {
+      "field": "item_price",
+      "message": "최저가보다 83% 낮음 · 확인"
+     }
+    ]
+   },
+   {
+    "row": 305,
+    "gtin": "8803333444455",
+    "product_id": "prd_EARBUDS0001",
+    "product_title": "예시 무선 이어폰",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 306,
+    "gtin": "8807777888899",
+    "product_id": "prd_BB0GXJHNJ0VE5ZEQ",
+    "product_title": "예시 마스크팩 10매",
+    "action": "new",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   },
+   {
+    "row": 307,
+    "gtin": "8809876543210",
+    "product_id": "prd_SHAMPOO00001",
+    "product_title": "예시 약산성 샴푸 1L",
+    "action": "update",
+    "values": {
+     "item_price": 10000,
+     "shipping": 0,
+     "stock": 999,
+     "ship_days": [
+      2,
+      3
+     ]
+    },
+    "errors": [],
+    "warnings": []
+   }
+  ]
+ },
+ "seller.job.list": {
+  "spec_version": "0.2",
+  "items": [
+   {
+    "job_id": "job_X7SV8Y4ZRCN685MA",
+    "kind": "bulk_listing",
+    "file_name": "상품목록_1205.xlsx",
+    "requested": 60,
+    "live": 42,
+    "updated": 0,
+    "pending_review": 15,
+    "failed": [
+     {
+      "row": 14,
+      "gtin": "8800050000127",
+      "message": "바코드 체크 숫자가 맞지 않음"
+     },
+     {
+      "row": 37,
+      "gtin": "8800050000355",
+      "message": "가격이 비어 있음"
+     },
+     {
+      "row": 52,
+      "gtin": "8800050000508",
+      "message": "재고는 숫자로"
+     }
+    ],
+    "created_at": "2026-12-09T11:00:00+09:00",
+    "status": "done"
+   }
+  ]
  }
 }

@@ -11,6 +11,8 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
+import 'bulk.dart';
+
 typedef Json = Map<String, dynamic>;
 
 /// JSON-RPC 오류. [reason]은 schemas/v0.2/error.schema.json 의 이유 코드 (연결 실패는 NETWORK, 미리보기 저장은 PREVIEW).
@@ -76,6 +78,10 @@ class SampleBackend implements SellerBackend {
   Future<Json> call(String method, Json params) async {
     if (params.containsKey('idempotency_key')) {
       throw RpcError('PREVIEW', '미리보기라 저장되지 않습니다. 데모 서버에 연결하면 실제로 처리됩니다.');
+    }
+    final catalog = responses['seller.bulk.check:catalog'];
+    if (method == 'seller.bulk.check' && catalog is Json) {
+      return sampleBulkCheck(catalog, [for (final r in params['rows'] as List) r as Json]);
     }
     final key = switch (method) {
       'seller.catalog.lookup' => '$method:${params['gtin']}',

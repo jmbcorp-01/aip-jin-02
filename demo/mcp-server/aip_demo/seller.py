@@ -11,14 +11,15 @@ from datetime import timedelta
 from typing import Callable
 
 from . import seed
+from .seller_bulk import SellerBulkOps
 from .gateway import (KST, SPEC_VERSION, Gateway, GatewayError, OfferState, OrderState, invalid, money, new_id,
                       not_found, ts)
 
 WRITES = {"seller.offer.upsert", "seller.offer.setStock", "seller.offer.setStatus", "seller.order.ship",
-          "seller.return.respond", "seller.product.request"}
+          "seller.return.respond", "seller.product.request", "seller.bulk.apply"}
 
 
-class Seller:
+class Seller(SellerBulkOps):
     """판매자 한 곳의 세션. 판매자 ID는 전송 계층이 API 키로 찾아 넘긴다."""
 
     def __init__(self, gw: Gateway, seller_id: str):
