@@ -10,6 +10,8 @@ MCP 바인딩(server.py)과 같은 게이트웨이를 쓰고, 메서드 이름�
 """
 from __future__ import annotations
 
+import asyncio
+import contextlib
 import json
 import os
 import uuid
@@ -25,6 +27,7 @@ from starlette.routing import Route
 from .admin import Admin, operator_for
 from .seller import Seller, seller_for
 from .gateway import Gateway, GatewayError, invalid
+from .store import Persistence, Store, store_from_env
 
 Params = dict[str, Any]
 
@@ -177,8 +180,15 @@ def handle_seller(gw: Gateway, msg: Any, key: str | None) -> dict:
     return _handle_scoped(msg, Seller(gw, sid) if sid else None, "판매자")
 
 
-def build_app(gw: Gateway | None = None, mcp: bool = False) -> Starlette:
+def build_app(gw: Gateway | None = None, mcp: bool = False, store: Store | None | bool = None) -> Starlette:
+    """store: None이면 환경 변수(AIP_DATABASE_URL, AIP_STATE_FILE)로 고르고, False면 저장하지 않는다."""
     gw = gw or Gateway(extra_products=int(os.environ.get("AIP_DEMO_EXTRA_PRODUCTS", "0") or 0))
+    if store is None:
+        store = store_from_env()
+    persistence = Persistence(gw, store) if store else None
+    if persistence:
+        # 서버가 요청을 받기 전에 불러온다. 읽을 수 없으면 StateError로 멈춘다(덮어쓰지 않음).
+        persistence.load_into_gateway()
 
     async def rpc(request: Request) -> JSONResponse:
         try:
@@ -205,12 +215,30 @@ def build_app(gw: Gateway | None = None, mcp: bool = False) -> Starlette:
         return endpoint
 
     async def health(_: Request) -> JSONResponse:
-        return JSONResponse({"ok": True, "methods": sorted(METHODS)})
+        return JSONResponse({"ok": True, "persisted": persistence is not None, "methods": sorted(METHODS)})
+
+    @contextlib.asynccontextmanager
+    async def lifespan(app):
+        async with contextlib.AsyncExitStack() as stack:
+            if mcp_lifespan:
+                await stack.enter_async_context(mcp_lifespan(app))
+            task = None
+            if persistence:
+                persistence.save_now()  # 처음 시작한 상태도 바로 남긴다
+                task = asyncio.create_task(persistence.run(float(os.environ.get("AIP_STATE_INTERVAL", "2") or 2)))
+            try:
+                yield
+            finally:
+                if task:
+                    task.cancel()
+                    with contextlib.suppress(asyncio.CancelledError):
+                        await task
+                    persistence.save_now()  # 배포·재시작 직전 마지막 저장
 
     routes = [Route("/rpc", rpc, methods=["POST"]), Route("/admin/rpc", _scoped(handle_admin, operator_for), methods=["POST"]),
               Route("/seller/rpc", _scoped(handle_seller, seller_for), methods=["POST"]),
               Route("/", health, methods=["GET"])]
-    lifespan = None
+    mcp_lifespan = None
     if mcp:
         # 에이전트용 MCP(streamable HTTP)를 같은 프로세스·같은 게이트웨이로 `/mcp`에 붙인다.
         # 공개 서버에서는 데모 조작 도구(demo_*)를 기본으로 숨긴다 (AIP_MCP_DEMO_CONTROLS=1이면 노출).
@@ -224,7 +252,7 @@ def build_app(gw: Gateway | None = None, mcp: bool = False) -> Starlette:
                     if hosts else TransportSecuritySettings(enable_dns_rebinding_protection=False))
         mcp_app = server.streamable_http_app(streamable_http_path="/mcp", transport_security=security)
         routes += list(mcp_app.routes)
-        lifespan = mcp_app.router.lifespan_context
+        mcp_lifespan = mcp_app.router.lifespan_context
 
     # 앱(웹 빌드 포함)이 다른 주소에서 부른다. AIP_CORS_ORIGINS(쉼표 구분)가 없으면 데모처럼 모든 출처 허용.
     origins = [o.strip() for o in os.environ.get("AIP_CORS_ORIGINS", "").split(",") if o.strip()] or ["*"]

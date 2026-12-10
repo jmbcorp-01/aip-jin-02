@@ -108,6 +108,9 @@ jobs:
           for k in ("AIP_OPERATORS_JSON", "AIP_SELLER_KEYS_JSON"):
               assert isinstance(t[k], dict) and t[k], k
               print(f"{k}={json.dumps(t[k], ensure_ascii=False, separators=(',', ':'))}")
+          # DB가 준비되면(deploy/db-aws.sh) 같은 비밀에 AIP_DATABASE_URL이 들어간다. 없으면 서버 디스크 파일에 저장.
+          if t.get("AIP_DATABASE_URL"):
+              print(f"AIP_DATABASE_URL={t['AIP_DATABASE_URL']}")
           print(f"DOMAIN={os.environ['DOMAIN']}")
           PY
           rm tokens.json

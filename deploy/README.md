@@ -16,6 +16,18 @@
   AWS 권한은 GitHub OIDC 임시 역할(`noddot-github-deploy`), SSH는 Lightsail 임시 키, 토큰은 Secrets Manager(`noddot/alpha/app-tokens`). 저장해 둔 키가 없습니다.
 - `bootstrap-aws.sh`: 처음 한 번, PC의 AWS SSO 로그인으로 역할·토큰 비밀·서버·고정 IP를 만듭니다.
 - `domain-aws.sh`: noddot.app 가격 확인(`check`), 구매(`register`), DNS 연결(`dns`).
+- `db-aws.sh`: DB(Lightsail 관리형 PostgreSQL, 월 약 $15)를 만들고 접속 주소를 비밀에 넣습니다. 처음 한 번, PC에서.
+
+## 저장
+
+배포·재시작해도 데이터가 남습니다 (`demo/mcp-server/aip_demo/store.py`).
+
+- DB가 있으면(비밀에 `AIP_DATABASE_URL`) PostgreSQL `gateway_snapshots` 표에 저장하고 최근 200개를 남깁니다. DB 자체는 매일 자동 백업.
+- DB가 없으면 서버 디스크 볼륨의 `/data/state.pkl`에 저장합니다(직전 파일은 `.prev`).
+- DB를 처음 붙이면, DB가 비어 있을 때 서버가 디스크 파일의 데이터를 DB로 옮깁니다.
+- 바뀐 상태만 2초마다 저장하고, 멈추기 직전에 한 번 더 저장합니다.
+- 저장된 상태를 읽을 수 없으면(코드가 상태 구조를 바꿨는데 변환이 없을 때) 서버가 뜨지 않습니다. 데이터를 덮어쓰지 않기 위해서입니다. 일부러 처음부터 시작하려면 `.env`에 `AIP_STATE_RESET=1`.
+- 예전 상태로 되돌리기: DB에서 원하는 `gateway_snapshots` 행보다 새 행을 지우고 api를 다시 시작합니다.
 
 ## 토큰
 
@@ -28,6 +40,7 @@
 
 ## 한계 (알파)
 
-- 데이터는 메모리에만 있습니다. 재시작·배포하면 데모 시나리오로 초기화됩니다. DB(RDS)·사진 저장소(S3)는 저장 계층을 붙일 때 추가합니다.
+- 저장은 상태 전체를 한 덩어리로 쓰는 방식입니다. 서버 1대·베타 규모용이고, 데이터가 커지면(투자 후) 표 단위 저장으로 바꿉니다. 사진 저장소(S3)는 다음 단계.
+- 지금 들어 있는 데이터는 데모 시나리오(데모 사용자·판매자·운영 사건)입니다. 실제 가입은 로그인 단계에서 붙습니다.
 - 사용자 앱 `/rpc`는 아직 사용자 인증이 없습니다(데모 사용자 한 명). 외부 공개 전에 로그인이 필요합니다.
 - 공개 `/mcp`에는 데모 조작 도구(`demo_*`)를 숨깁니다(`AIP_MCP_DEMO_CONTROLS=1`이면 노출).
