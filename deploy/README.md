@@ -38,13 +38,15 @@
 
 ## 사진 인식
 
-비밀 `noddot/alpha/app-tokens-login`에 `ANTHROPIC_API_KEY`를 넣으면 다음 배포부터 켜집니다(`demo/mcp-server/aip_demo/vision.py`).
-등록 사진에서 바코드 번호·상품명·브랜드·용량·카테고리를 읽습니다. 앱이 이미 아는 바코드를 보내면 부르지 않습니다.
-- 앱이 바코드를 못 읽었는데 사진에서 체크 숫자까지 맞는 번호를 읽으면 그 번호로 등록합니다.
+`demo/mcp-server/aip_demo/vision.py`. 두 단계입니다.
+1. **바코드 해독 (무료, 항상 켜짐)**: 서버가 사진 속 바코드를 zxing-cpp로 읽습니다. 이미 아는 상품이면 여기서 끝납니다.
+2. **AI 글자 읽기 (유료, 키 있을 때)**: 처음 보는 제품이거나 바코드를 못 읽었을 때만 Claude가 상품명·브랜드·용량·카테고리를 읽습니다.
+   비밀 `noddot/alpha/app-tokens-login`에 `ANTHROPIC_API_KEY`를 넣으면 다음 배포부터 켜집니다.
+
 - 바코드 DB에 없는 새 상품은 읽은 값을 검수 화면에 채워 검수로 보냅니다. 사진만으로 자동 승인하지는 않습니다
   (정책 `photo_ai_auto_approve`, 기본 끔. `tools/gtin_eval`로 실제 사진 정확도를 잰 뒤에 켭니다).
-- 키가 없거나 API가 실패하면 인식 없이 예전처럼 처리합니다. 켜졌는지는 `https://api.noddot.app/`의 `photo_ai`.
-- 모델은 기본 `claude-opus-5-5`. 같은 비밀에 `AIP_VISION_MODEL=claude-sonnet-5-5`를 넣으면 비용이 줄어듭니다. 끄려면 `AIP_VISION=off`.
+- 키가 없거나 API가 실패하면 AI 없이 예전처럼 처리합니다. 켜졌는지는 `https://api.noddot.app/`의 `photo_ai`.
+- 모델은 기본 `claude-haiku-5-5`(가장 쌈). 정확도가 모자라면 같은 비밀에 `AIP_VISION_MODEL=claude-sonnet-5-5`(또는 `claude-opus-5-5`). 끄려면 `AIP_VISION=off`.
 
 ## 로그인
 

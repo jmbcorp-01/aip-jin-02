@@ -877,6 +877,37 @@ class Gateway:
         return self._app("registration.addPhotos", idempotency_key,
                          {"registration_id": registration_id, "images": images, "barcode": barcode}, run)
 
+    def registration_set_intent(self, registration_id: str, repurchase_intent: str, idempotency_key: str) -> dict:
+        """등록한 뒤 "다 쓰면 다시 살지"를 바꾼다. 이미 승인된 등록이면 상품의 재구매 의향 비율도 고친다."""
+        def run():
+            if repurchase_intent not in ("yes", "no", "unknown"):
+                raise invalid("repurchase_intent는 yes, no, unknown 중 하나입니다.")
+            r = self._own_registration(registration_id)
+            if r["status"] == "rejected":
+                raise invalid("등록하지 못한 제품은 바꿀 수 없습니다.")
+            old = r.get("repurchase_intent")
+            if old != repurchase_intent:
+                if r["status"] == "approved" and r.get("source") != "seller":
+                    self._count_intent(self.products[r["product_id"]]["demand"], old, -1)
+                    self._count_intent(self.products[r["product_id"]]["demand"], repurchase_intent, +1)
+                r["repurchase_intent"] = repurchase_intent
+                r["updated_at"] = self.clock.now()
+            return self._envelope(registration=self.registration_view(r))
+
+        return self._app("registration.setIntent", idempotency_key,
+                         {"registration_id": registration_id, "repurchase_intent": repurchase_intent}, run)
+
+    @staticmethod
+    def _count_intent(d: dict, intent: str | None, step: int) -> None:
+        """상품 수요의 재구매 의향 응답 수·비율에 한 사람의 답(yes/no)을 더하거나(+1) 뺀다(-1)."""
+        if intent not in ("yes", "no"):
+            return
+        n = d.get("repurchase_intent_responses", 0)
+        yes = round(d.get("repurchase_intent_ratio", 0) * n) + (step if intent == "yes" else 0)
+        n = max(0, n + step)
+        d["repurchase_intent_responses"] = n
+        d["repurchase_intent_ratio"] = round(max(0, min(yes, n)) / n, 2) if n else 0
+
     def registration_get(self, registration_id: str) -> dict:
         self._sweep()
         return self._envelope(registration=self.registration_view(self._own_registration(registration_id)))
@@ -916,7 +947,7 @@ class Gateway:
             return None
         if not isinstance(images, list) or not 1 <= len(images) <= 6 or not all(isinstance(i, dict) for i in images):
             return None
-        if barcode and (self._product_by_gtin(barcode) or barcode in seed.BARCODE_DB):
+        if barcode and self.gtin_known(barcode):
             return None  # 이미 아는 바코드: 사진을 읽을 필요가 없다
         targets = []
         for i in images:
@@ -926,6 +957,9 @@ class Gateway:
             targets.append((i.get("kind", "other"), u["key"]))
         key = self._vision_key(images)
         return None if key in self.vision_readings else (key, targets)
+
+    def gtin_known(self, gtin: str) -> bool:
+        return bool(self._product_by_gtin(gtin)) or gtin in seed.BARCODE_DB
 
     def vision_put(self, key: str, reading: dict | None) -> None:
         if reading is None:
@@ -1070,12 +1104,7 @@ class Gateway:
             return  # 판매자의 상품 등록 요청은 실수요가 아니다: 보유자 수·재구매 목록·리워드에 넣지 않는다
         d = self.products[pid]["demand"]
         d["verified_owners"] = d.get("verified_owners", 0) + 1
-        intent = r.get("repurchase_intent")
-        if intent in ("yes", "no"):
-            n = d.get("repurchase_intent_responses", 0)
-            yes = round(d.get("repurchase_intent_ratio", 0) * n) + (intent == "yes")
-            d["repurchase_intent_responses"] = n + 1
-            d["repurchase_intent_ratio"] = round(yes / (n + 1), 2)
+        self._count_intent(d, r.get("repurchase_intent"), +1)
         reorder = self.reorders.setdefault(r["user_id"], [])  # 검수 승인처럼 다른 사람이 처리해도 등록자 목록에
         if not any(x["product_id"] == pid for x in reorder):
             top = self.products[pid]["category"]["internal"].split("/")[0]

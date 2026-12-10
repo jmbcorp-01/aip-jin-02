@@ -114,3 +114,36 @@ def test_reorder_set_auto(gw):
     items = gw.reorder_set_auto("prd_CREAM0000001", True, cycle_days=30)["items"]
     cream = next(i for i in items if i["product_id"] == "prd_CREAM0000001")
     assert cream["auto_order"] and cream["cycle_days"] == 30
+
+
+def test_set_intent_after_registration_updates_demand(gw):
+    r = reg(gw, "reg-intent-0001", barcode="8804444555566", intent="yes")
+    d = lambda: gw.products[r["product_id"]]["demand"]
+    assert (d()["repurchase_intent_responses"], d()["repurchase_intent_ratio"]) == (1, 1.0)
+    out = gw.registration_set_intent(r["registration_id"], "no", "intent-key-0001")["registration"]
+    assert out["repurchase_intent"] == "no" and schemas.errors("registration", out) == []
+    assert (d()["repurchase_intent_responses"], d()["repurchase_intent_ratio"]) == (1, 0.0)
+    # 같은 키로 다시 보내도 한 번만 반영, 같은 값으로 바꾸면 그대로
+    gw.registration_set_intent(r["registration_id"], "no", "intent-key-0001")
+    gw.registration_set_intent(r["registration_id"], "no", "intent-key-0002")
+    assert (d()["repurchase_intent_responses"], d()["repurchase_intent_ratio"]) == (1, 0.0)
+    gw.registration_set_intent(r["registration_id"], "unknown", "intent-key-0003")
+    assert d()["repurchase_intent_responses"] == 0
+
+
+def test_set_intent_before_approval_is_applied_at_approval(gw):
+    r = reg(gw, "reg-intent-0002", barcode="8806666777788", intent="no")  # 검수행
+    assert r["status"] == "pending_review"
+    gw.registration_set_intent(r["registration_id"], "yes", "intent-key-0004")
+    gw.review_registration_demo(r["registration_id"], True)
+    p = gw.products[gw.registrations[r["registration_id"]]["product_id"]]
+    assert p["demand"]["repurchase_intent_ratio"] == 1.0
+
+
+def test_set_intent_rejects_bad_value_and_others_registration(gw):
+    r = reg(gw, "reg-intent-0003", barcode="8804444555566", intent="yes")
+    with pytest.raises(GatewayError):
+        gw.registration_set_intent(r["registration_id"], "maybe", "intent-key-0005")
+    with pytest.raises(GatewayError) as e:
+        gw.registration_set_intent("reg_NOPE", "no", "intent-key-0006")
+    assert e.value.reason == "NOT_FOUND"

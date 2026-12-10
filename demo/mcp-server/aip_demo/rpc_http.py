@@ -95,6 +95,8 @@ METHODS: dict[str, Callable[[Gateway, Params], dict]] = {
         p["images"], p["idempotency_key"], p.get("barcode"), p.get("repurchase_intent")),
     "registration.addPhotos": lambda gw, p: gw.registration_add_photos(
         p["registration_id"], p["images"], p["idempotency_key"], p.get("barcode")),
+    "registration.setIntent": lambda gw, p: gw.registration_set_intent(
+        p["registration_id"], p["repurchase_intent"], p["idempotency_key"]),
     "registration.get": lambda gw, p: gw.registration_get(p["registration_id"]),
     "registration.list": lambda gw, p: gw.registration_list(p.get("status")),
     "reward.ledger": lambda gw, p: gw.reward_ledger(),
@@ -222,8 +224,9 @@ def build_app(gw: Gateway | None = None, mcp: bool = False, store: Store | None 
     recognizer = (vision.recognizer_from_env() if recognizer is None else (recognizer or None)) if photo_store else None
 
     async def read_photos(msg: Any, uid: str) -> None:
-        """등록 요청이면 처리 전에 사진을 읽어 둔다. API 호출은 다른 스레드에서 해 다른 요청을 막지 않는다."""
-        if recognizer is None or not isinstance(msg, dict):
+        """등록 요청이면 처리 전에 사진을 읽어 둔다: 무료 바코드 해독 먼저, 처음 보는 제품일 때만 AI.
+        느린 일은 다른 스레드에서 해 다른 요청을 막지 않는다."""
+        if photo_store is None or not isinstance(msg, dict):
             return
         target = gw.vision_targets(msg.get("method", ""), msg.get("params") or {}, uid)
         if not target:
@@ -231,10 +234,15 @@ def build_app(gw: Gateway | None = None, mcp: bool = False, store: Store | None 
         key, items = target
         try:
             images = [(kind, await asyncio.to_thread(photo_store.get, k)) for kind, k in items]
-            reading = await asyncio.to_thread(recognizer.recognize, images)
+            code = await asyncio.to_thread(vision.decode_barcode, images)
+            reading = None
+            if recognizer is not None and not (code and gw.gtin_known(code)):
+                reading = await asyncio.to_thread(recognizer.recognize, images)
         except Exception:  # 인식은 덤이다: 실패해도 등록은 지금처럼 처리한다
             logging.getLogger("aip.vision").exception("사진 인식 실패")
             return
+        if code:  # 바코드 해독기가 읽은 번호가 AI가 읽은 번호보다 정확하다
+            reading = {**(reading or {}), "gtin": code, "gtin_source": "decoder"}
         gw.vision_put(key, reading)
 
     auth_required = os.environ.get("AIP_USER_AUTH", "").strip() == "required"

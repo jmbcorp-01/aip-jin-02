@@ -62,7 +62,7 @@ python walkthrough.py
 
 | 도구 | 스펙 메서드 |
 | --- | --- |
-| `app_registration_create`, `app_registration_addPhotos`, `app_registration_list` | `registration.*` |
+| `app_registration_create`, `app_registration_addPhotos`, `app_registration_setIntent`, `app_registration_list` | `registration.*` |
 | `app_reward_ledger` | `reward.ledger` |
 | `app_reorder_setAuto` | `reorder.setAuto` |
 | `app_mandate_get`, `app_mandate_update` | `mandate.get`, `mandate.update` |

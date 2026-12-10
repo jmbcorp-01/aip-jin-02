@@ -8,7 +8,8 @@ from aip_demo.rpc_http import build_app
 from conftest import START
 
 ENVELOPE = {
-    "registration.create": "registration", "registration.addPhotos": "registration", "registration.get": "registration",
+    "registration.create": "registration", "registration.addPhotos": "registration", "registration.setIntent": "registration",
+    "registration.get": "registration",
     "registration.list": "registration.list", "reward.ledger": "reward.ledger", "reorder.list": "reorder.list",
     "reorder.setAuto": "reorder.list", "mandate.get": "mandate", "mandate.update": "mandate", "mandate.revoke": "mandate",
     "confirmation.list": "confirmation.list", "confirmation.respond": "mandate.confirmation",

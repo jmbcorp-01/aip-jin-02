@@ -169,6 +169,11 @@ def build_server(gw: Gateway | None = None, demo_controls: bool = True) -> MCPSe
         imgs = [i.model_dump() for i in images]
         return _result(lambda: gw.registration_add_photos(registration_id, imgs, idempotency_key, barcode))
 
+    @mcp.tool(annotations=app, description="[데모: 사용자 앱] 등록한 제품의 '다 쓰면 다시 살지' 바꾸기.")
+    def app_registration_setIntent(registration_id: str, repurchase_intent: Literal["yes", "no", "unknown"],
+                                   idempotency_key: IdemKey) -> CallToolResult:
+        return _result(lambda: gw.registration_set_intent(registration_id, repurchase_intent, idempotency_key))
+
     @mcp.tool(annotations=READ, description="[데모: 사용자 앱] 내 등록 목록.")
     def app_registration_list(status: Literal["processing", "needs_photo", "pending_review", "approved", "rejected"] | None = None) -> CallToolResult:
         return _result(lambda: gw.registration_list(status))

@@ -1,7 +1,11 @@
-"""사진 인식: 사용자가 올린 앞면·바코드 사진에서 상품명·브랜드·용량·카테고리·바코드 번호를 읽는다 (Claude API).
+"""사진 인식: 사용자가 올린 앞면·바코드 사진에서 바코드 번호와 상품명·브랜드·용량·카테고리를 읽는다.
 
-켜는 법: 서버 환경에 ANTHROPIC_API_KEY가 있으면 켜진다 (배포에서는 Secrets Manager 비밀 noddot/alpha/app-tokens-vision).
-키가 없거나, 사진 저장소가 없거나(데모), API가 실패·거절하면 인식 없이 지금처럼 처리한다:
+두 단계
+1) 바코드 해독(무료, 서버 안): zxing-cpp로 사진 속 바코드를 읽는다. 사진 저장소가 있으면 항상 켜진다.
+   읽은 번호가 이미 아는 상품이면 여기서 끝난다(AI를 부르지 않음).
+2) Claude API(유료): 처음 보는 제품이거나 바코드를 못 읽었을 때만 포장의 글자를 읽는다.
+   서버 환경에 ANTHROPIC_API_KEY가 있으면 켜진다 (배포에서는 비밀 noddot/alpha/app-tokens-login).
+키가 없거나, 사진 저장소가 없거나(데모), API가 실패·거절하면 2)를 건너뛰고 지금처럼 처리한다:
 바코드 번호가 없으면 바코드 사진을 다시 받고(needs_photo), 모르는 바코드는 검수로 간다.
 
 읽은 값의 쓰임
@@ -11,13 +15,14 @@
   정확도를 tools/gtin_eval 하네스로 실제 사진 묶음에 재 본 뒤에만 켠다.
 
 설정
-- AIP_VISION_MODEL: 기본 claude-opus-5-5 (건수가 많아지면 claude-sonnet-5-5로 바꿔 비용을 줄일 수 있다)
+- AIP_VISION_MODEL: 기본 claude-haiku-5-5 (가장 싸다. 정확도가 모자라면 claude-sonnet-5-5, claude-opus-5-5로 올린다)
 - AIP_VISION: off 이면 키가 있어도 끈다
 - AIP_VISION_TIMEOUT: 초, 기본 45
 """
 from __future__ import annotations
 
 import base64
+import io
 import logging
 import os
 from pathlib import Path
@@ -29,7 +34,7 @@ from . import seed
 
 log = logging.getLogger("aip.vision")
 
-DEFAULT_MODEL = "claude-opus-5-5"
+DEFAULT_MODEL = "claude-haiku-5-5"
 TOPS = tuple(seed.DEFAULT_CYCLE_DAYS)  # 카탈로그 최상위 카테고리와 같게 (관제 검수도 이 목록만 받는다)
 KINDS = {"front": "앞면", "barcode": "바코드", "label": "성분·표시 라벨", "other": "기타"}
 
@@ -93,6 +98,27 @@ def normalize(reading: Reading, model: str) -> dict:
         "attributes": attrs,
         "model": model,
     }
+
+
+def decode_barcode(images: list[tuple[str, bytes]]) -> str | None:
+    """사진 속 상품 바코드(EAN-13·EAN-8·UPC-A·UPC-E·ITF-14)를 무료 라이브러리로 읽는다. 바코드 사진부터 본다.
+    체크 숫자가 맞는 번호만 돌려준다. 라이브러리가 없거나 못 읽으면 None."""
+    try:
+        import zxingcpp
+        from PIL import Image
+    except ImportError:
+        return None
+    formats = (zxingcpp.BarcodeFormat.EANUPC, zxingcpp.BarcodeFormat.ITF14)
+    for _, data in sorted(images, key=lambda i: i[0] != "barcode"):
+        try:
+            found = zxingcpp.read_barcodes(Image.open(io.BytesIO(data)).convert("L"), formats=formats)
+        except Exception:  # 깨진 사진 등: 다음 사진으로
+            continue
+        for b in found:
+            code = "".join(c for c in b.text if c.isdigit())
+            if gtin_check_ok(code):
+                return code
+    return None
 
 
 class Recognizer(Protocol):
