@@ -3,518 +3,313 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>nod. · 다 떨어지기 전에, 끄덕</title>
-<meta name="description" content="산 물건을 사진 한 장으로 기록하면 리워드를 드리고, 떨어질 때쯤 같은 제품을 다시 살 수 있게 알려 드립니다.">
-<meta property="og:title" content="nod. · 다 떨어지기 전에, 끄덕">
-<meta property="og:description" content="산 물건을 사진 한 장으로 기록하면 리워드를 드리고, 떨어질 때쯤 다시 살 수 있게 알려 드립니다.">
+<title>nod. — 모든 제품이, 여기에!</title>
+<meta name="description" content="모든 제품이, 여기에! nod.는 AI가 장을 보는 시대를 준비하는 플랫폼입니다. 우리 집은 무엇이 필요한지 알려 주고, AI 비서는 살 때를 챙기고, 제조사는 중간 유통 없이 바로 보냅니다.">
+<meta property="og:title" content="nod. · 모든 제품이, 여기에!">
+<meta property="og:description" content="새로운 시대, 새로운 연결. 우리 집의 모든 제품과 제조사를 AI 비서로 바로 잇습니다.">
 <meta property="og:image" content="https://noddot.app/img/catalog.webp">
 <link rel="icon" href="/icon-192.png">
 <link rel="stylesheet" href="/fonts/pretendard/pretendard.css">
 <link rel="alternate" type="text/plain" href="/llms.txt" title="llms.txt">
 <style>
-  :root {
-    --ink:#0A0A0A; --g9:#1F1F1F; --g8:#3A3A3A; --g6:#5E5E5E; --g4:#9B9B9B; --g3:#C9C9C9; --g2:#E4E4E4; --g1:#F4F4F4; --paper:#FFFFFF; --red:#D7191F;
-    --sans: "Pretendard Variable", "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", "맑은 고딕", -apple-system, system-ui, sans-serif;
-    --r:6px;
-  }
+  :root { --ink:#111; --sub:#5E5E5E; --mute:#8A8A8A; --line:#E3E3E3; --soft:#F4F4F4; --paper:#fff; --red:#D7191F;
+    --d-bg:#0E0E0E; --d-panel:#171717; --d-line:#2A2A2A; --d-sub:#A8A8A8; --w:1200px; }
   * { box-sizing:border-box; }
-  html { scroll-behavior:smooth; }
-  body { margin:0; background:var(--paper); color:var(--ink); font:17px/1.6 var(--sans); -webkit-font-smoothing:antialiased; word-break:keep-all; }
-  img { display:block; max-width:100%; height:auto; }
+  html { -webkit-text-size-adjust:100%; scroll-behavior:smooth; }
+  body { margin:0; background:var(--paper); color:var(--ink);
+    font:17px/1.65 "Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    letter-spacing:-0.01em; word-break:keep-all; }
   a { color:inherit; }
-  button { font:inherit; color:inherit; }
+  .wrap { max-width:var(--w); margin:0 auto; padding:0 32px; }
   :focus-visible { outline:2px solid var(--red); outline-offset:3px; }
-  .wrap { max-width:1200px; margin:0 auto; padding:0 32px; }
+  h2 { font-size:clamp(30px, 4vw, 44px); line-height:1.2; letter-spacing:-0.035em; font-weight:600; margin:0; text-align:center; }
+  .sub { text-align:center; color:var(--sub); margin:14px auto 0; max-width:640px; font-size:17px; }
+  section { padding:128px 0; }
 
-  /* 머리 */
-  .top { position:sticky; top:0; z-index:20; background:rgba(255,255,255,.9); backdrop-filter:saturate(1.4) blur(14px); border-bottom:1px solid transparent; transition:border-color .2s; }
-  .top.scrolled { border-bottom-color:var(--g2); }
-  .top .wrap { display:flex; align-items:center; height:68px; gap:8px; max-width:1320px; }
-  .logo { font-size:25px; font-weight:600; letter-spacing:-0.045em; text-decoration:none; line-height:1; margin-right:auto; }
-  .logo i { font-style:normal; color:var(--red); }
-  .top nav { display:flex; gap:4px; margin-right:16px; }
-  .top nav a { text-decoration:none; color:var(--g8); font-size:15px; padding:8px 12px; border-radius:var(--r); }
-  .top nav a:hover { background:var(--g1); }
-  .btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; height:48px; padding:0 22px; background:var(--ink); color:var(--paper); text-decoration:none; font-weight:500; font-size:15px; border-radius:var(--r); border:0; cursor:pointer; white-space:nowrap; }
-  .btn:hover { background:var(--g8); }
-  .btn.soft { background:var(--g1); color:var(--ink); }
-  .btn.soft:hover { background:var(--g2); }
-  .btn.line { background:transparent; box-shadow:inset 0 0 0 1px var(--g3); color:var(--ink); }
-  .btn.line:hover { box-shadow:inset 0 0 0 1px var(--ink); }
-  .btn.sm { height:38px; padding:0 16px; font-size:15px; }
+  .btn { display:inline-flex; align-items:center; justify-content:center; height:46px; padding:0 22px; border-radius:999px;
+    background:var(--ink); color:#fff; text-decoration:none; font-weight:500; font-size:15px; white-space:nowrap; border:1px solid var(--ink); }
+  .btn.line { background:transparent; color:var(--ink); border-color:#CFCFCF; }
+  .btn.inv { background:#fff; color:var(--ink); border-color:#fff; }
+  .btn.ghost { background:transparent; color:#fff; border-color:transparent; }
+  .btn.sm { height:36px; padding:0 14px; font-size:14px; }
+  .btn:hover { opacity:.86; }
 
-  /* 첫 화면: 가운데 제목, 둘레에 사람들이 찍은 제품 */
-  .hero { position:relative; min-height:min(900px, calc(100vh - 68px)); display:grid; place-items:center; overflow:hidden; padding:96px 0 120px; }
-  .hero .copy { position:relative; z-index:2; text-align:center; max-width:760px; padding:0 24px; }
-  .hero h1 { font-size:clamp(35px, 5vw, 72px); line-height:1.1; letter-spacing:-0.02em; font-weight:500; margin:0; }
-  .hero p { margin:24px auto 0; max-width:540px; font-size:20px; line-height:1.6; color:var(--g6); }
-  .hero .cta { display:flex; gap:10px; justify-content:center; margin-top:36px; }
-  .tile { position:absolute; z-index:1; width:var(--s); left:var(--x); top:var(--y); transform:translate3d(calc(var(--px, 0) * var(--d) * 1px), calc(var(--py, 0) * var(--d) * 1px), 0); transition:transform .9s cubic-bezier(.2,.7,.2,1); }
-  .tile figure { margin:0; background:var(--g1); border-radius:var(--r); aspect-ratio:1; display:grid; place-items:center; padding:12%; }
-  .tile img { width:100%; height:100%; object-fit:contain; }
-  .tile .cap { margin-top:8px; font-size:15px; color:var(--g6); line-height:1.4; white-space:nowrap; }
-  .tile .cap b { font-weight:500; color:var(--ink); }
-  .tile.low figure { box-shadow:inset 0 0 0 1.5px var(--red); }
-  .tile.low .cap span { color:var(--red); }
-  .tile.low::after { content:""; position:absolute; top:-6px; right:-6px; width:13px; height:13px; border-radius:50%; background:var(--red); }
-  .tile.faint { opacity:.55; }
-  .notice { position:absolute; z-index:3; right:3%; bottom:56px; width:330px; background:var(--paper); border-radius:var(--r); box-shadow:0 0 0 1px var(--g2), 0 18px 40px -18px rgba(0,0,0,.25); padding:16px 16px 16px 18px; display:grid; grid-template-columns:1fr 76px; gap:14px; align-items:center; }
-  .notice .who { font-size:15px; color:var(--g6); display:flex; align-items:center; gap:6px; }
-  .notice .who i { width:7px; height:7px; border-radius:50%; background:var(--red); }
-  .notice b { display:block; font-size:17px; font-weight:500; margin:4px 0 2px; letter-spacing:-0.02em; }
-  .notice p { margin:0 0 10px; font-size:15px; color:var(--g6); line-height:1.5; }
-  .notice figure { margin:0; background:var(--g1); border-radius:4px; aspect-ratio:1; display:grid; place-items:center; padding:10px; }
-  @media (prefers-reduced-motion: no-preference) {
-    .tile { animation:arrive 1s cubic-bezier(.2,.7,.2,1) both; animation-delay:calc(var(--i) * 60ms + 150ms); }
-    @keyframes arrive { from { opacity:0; translate:0 24px; } }
-    .tile.low::after { animation:pop .45s cubic-bezier(.3,1.6,.5,1) 1.2s both; }
-    @keyframes pop { from { transform:scale(0); } }
-    .notice { animation:rise .7s cubic-bezier(.2,.7,.2,1) 1.5s both; }
-    @keyframes rise { from { opacity:0; transform:translateY(16px); } }
-  }
+  /* 상단 */
+  header.top { position:sticky; top:0; z-index:20; background:rgba(14,14,14,.9); backdrop-filter:blur(10px); color:#fff; }
+  .top .wrap { display:flex; align-items:center; height:60px; gap:28px; }
+  .logo { font-weight:600; font-size:22px; letter-spacing:-0.04em; text-decoration:none; }
+  .logo i { font-style:normal; color:#FF3B3B; }
+  .top nav { display:flex; gap:24px; font-size:14px; }
+  .top nav a { text-decoration:none; color:#BDBDBD; }
+  .top nav a:hover { color:#fff; }
+  .top .act { margin-left:auto; display:flex; gap:8px; }
+  .top .btn.line { color:#fff; border-color:#3A3A3A; }
 
-  section { padding:150px 0; }
-  .center { text-align:center; }
-  h2 { font-size:clamp(35px, 3.6vw, 52px); line-height:1.2; letter-spacing:-0.02em; font-weight:500; margin:0; }
-  .lede { color:var(--g6); font-size:20px; line-height:1.6; max-width:600px; margin:22px auto 0; }
+  /* 첫 화면 */
+  .hero { background:var(--d-bg); color:#fff; padding:112px 0 0; text-align:center; overflow:hidden; }
+  .hero .essence { display:inline-block; font-size:clamp(34px, 5.6vw, 72px); line-height:1.15; letter-spacing:-0.045em; font-weight:600;
+    padding:4px 22px 10px; border:1px solid #5A1E20; background:rgba(215,25,31,.14); border-radius:6px; margin:0; }
+  .hero .era { font-size:clamp(26px, 4.2vw, 54px); line-height:1.2; letter-spacing:-0.04em; font-weight:500; margin:10px 0 0; }
+  .hero .cta { display:flex; gap:6px; justify-content:center; margin-top:36px; }
+  .hero .cta .btn.ghost::after { content:" ›"; margin-left:4px; }
+  .net { position:relative; margin:56px auto 0; max-width:1200px; height:440px; }
+  .net canvas { width:100%; height:100%; display:block; }
+  .net .lb { position:absolute; left:0; font-size:13px; color:#8C8C8C; letter-spacing:0; }
+  .net .l-mk { top:34px; } .net .l-ai { top:209px; color:#FF4A4F; } .net .l-home { bottom:40px; }
+  @media (max-width:960px){ .net { height:340px; } .net .l-ai { top:156px; } }
+  .visual { margin:72px auto 0; max-width:1200px; border-radius:10px 10px 0 0; overflow:hidden; aspect-ratio:16/7; background:#F4F4F4; }
+  .visual img { width:100%; height:100%; object-fit:cover; object-position:center 40%; display:block; }
+  .stage { position:relative; margin:72px auto 0; max-width:1080px; height:330px; }
+  .shot { position:absolute; bottom:-24px; background:#fff; color:var(--ink); border-radius:10px 10px 0 0; text-align:left;
+    box-shadow:0 0 0 1px rgba(255,255,255,.08); overflow:hidden; }
+  .shot .bar { height:28px; display:flex; align-items:center; gap:6px; padding:0 12px; background:var(--soft); border-bottom:1px solid var(--line); font-size:12px; color:var(--mute); }
+  .shot .bar s { width:8px; height:8px; border-radius:50%; background:#D5D5D5; text-decoration:none; }
+  .shot .bar span { margin-left:8px; }
+  .shot .in { padding:18px 20px; }
+  .s-home { left:0; width:330px; height:300px; transform:rotate(-3deg); transform-origin:bottom right; }
+  .s-ai { left:50%; width:380px; height:340px; margin-left:-190px; z-index:2; }
+  .s-maker { right:0; width:330px; height:300px; transform:rotate(3deg); transform-origin:bottom left; }
+  .mini li { display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid var(--line); font-size:14px; }
+  .mini { list-style:none; margin:10px 0 0; padding:0; }
+  .mini li.low span { color:var(--red); }
+  .cap { font-size:12px; color:var(--mute); }
+  .big { font-size:20px; font-weight:600; letter-spacing:-0.03em; }
+  .bub { font-size:14px; padding:10px 12px; border:1px solid var(--line); border-radius:8px; margin-top:12px; }
+  .bub.me { background:var(--ink); color:#fff; border-color:var(--ink); margin-left:auto; width:max-content; }
+  .bub small { display:block; color:var(--mute); font-size:12px; margin-top:4px; }
+  .tag { display:inline-block; font-size:12px; padding:3px 8px; border:1px solid var(--red); color:var(--red); border-radius:4px; font-weight:500; }
 
-  /* 세 가지 */
-  .three { display:grid; grid-template-columns:repeat(3, 1fr); gap:40px; }
-  .three div { border-top:1px solid var(--g2); padding-top:22px; }
-  .three small { display:block; font-size:15px; color:var(--g4); margin-bottom:10px; font-variant-numeric:tabular-nums; }
-  .three h3 { font-size:19px; line-height:1.2; font-weight:500; letter-spacing:-0.01em; margin:0 0 10px; }
-  .three p { margin:0; color:var(--g6); font-size:17px; }
+  /* 세 자리 */
+  .roles { display:grid; grid-template-columns:300px 1fr; gap:24px; margin-top:64px; }
+  .rlist { border-top:1px solid var(--line); }
+  .rlist button { all:unset; box-sizing:border-box; display:block; width:100%; cursor:pointer; padding:16px 0; border-bottom:1px solid var(--line); font-size:15px; color:var(--sub); }
+  .rlist button:focus-visible { outline:2px solid var(--red); }
+  .rlist button[aria-selected="true"] { color:var(--ink); padding:22px 0 24px; }
+  .rlist .rt { display:block; font-weight:600; }
+  .rlist button[aria-selected="true"] .rt { font-size:22px; letter-spacing:-0.03em; }
+  .rlist .rd { display:none; margin-top:8px; font-size:15px; color:var(--sub); }
+  .rlist button[aria-selected="true"] .rd { display:block; }
+  .rlist .rm { display:none; margin-top:14px; font-size:14px; color:var(--ink); font-weight:500; }
+  .rlist button[aria-selected="true"] .rm { display:inline-block; border-bottom:1px solid var(--ink); }
+  .rpanel { border:1px solid var(--line); background:var(--soft); display:grid; place-items:center; min-height:420px; padding:48px; text-align:center; position:relative; overflow:hidden; }
+  .rpanel p { font-size:clamp(26px, 3.4vw, 40px); line-height:1.3; letter-spacing:-0.035em; font-weight:600; margin:0; max-width:640px; position:relative; }
+  .rpanel .ph { position:absolute; inset:0; background:url(/img/catalog.webp) center/cover; opacity:.16; }
 
-  /* 실제로 어떻게 돌아가는지: 시간 줄 + 움직이는 화면 */
-  .demo-sec { background:var(--g1); }
-  .tabs { display:inline-flex; gap:4px; margin-top:40px; padding:4px; background:var(--paper); border-radius:calc(var(--r) + 2px); box-shadow:0 0 0 1px var(--g2); }
-  .tabs button { border:0; background:transparent; height:40px; padding:0 20px; border-radius:var(--r); font-size:17px; cursor:pointer; color:var(--g6); }
-  .tabs button[aria-selected="true"] { background:var(--ink); color:var(--paper); font-weight:500; }
-  .demo { display:grid; grid-template-columns:340px 1fr; gap:56px; margin-top:64px; align-items:stretch; }
-  .rail { list-style:none; margin:0; padding:0; position:relative; }
-  .rail:not(.on) { display:none; }
-  .rail::before { content:""; position:absolute; left:5px; top:10px; bottom:10px; width:1px; background:var(--g3); }
-  .rail li { position:relative; padding:0 0 30px 32px; cursor:pointer; }
-  .rail li::before { content:""; position:absolute; left:0; top:8px; width:11px; height:11px; border-radius:50%; background:var(--g1); box-shadow:inset 0 0 0 1px var(--g4); }
-  .rail time { display:block; font-size:15px; color:var(--g4); font-variant-numeric:tabular-nums; }
-  .rail b { display:block; font-size:19px; line-height:1.4; font-weight:500; letter-spacing:-0.01em; color:var(--g4); transition:color .3s; }
-  .rail p { margin:6px 0 0; font-size:15px; color:var(--g6); display:none; }
-  .rail li.on::before { background:var(--ink); box-shadow:none; }
-  .rail li.on b { color:var(--ink); }
-  .rail li.on p { display:block; }
-  .rail li.done::before { background:var(--g4); box-shadow:none; }
-  .rail li.done b { color:var(--g8); }
-  .stage { background:var(--paper); border-radius:var(--r); box-shadow:0 0 0 1px var(--g2); min-height:660px; position:relative; overflow:hidden; display:grid; place-items:center;
-    background-image:linear-gradient(var(--g1) 1px, transparent 1px), linear-gradient(90deg, var(--g1) 1px, transparent 1px); background-size:40px 40px; }
-  .stage-foot { display:flex; gap:8px; margin-top:12px; }
-  .stage-foot .btn { height:36px; padding:0 14px; font-size:15px; font-weight:400; }
-  .pane { display:none; }
-  .pane.on { display:contents; }
+  /* 플랫폼 탭 */
+  .plat { background:var(--d-bg); color:#fff; }
+  .plat .sub { color:var(--d-sub); }
+  .seg { display:flex; justify-content:center; gap:4px; margin:36px auto 0; padding:4px; border:1px solid var(--d-line); border-radius:999px; width:max-content; }
+  .seg button { all:unset; cursor:pointer; padding:8px 18px; border-radius:999px; font-size:14px; color:#BDBDBD; }
+  .seg button[aria-selected="true"] { background:#fff; color:var(--ink); font-weight:500; }
+  .seg button:focus-visible { outline:2px solid var(--red); }
+  .pdesc { text-align:center; color:#D6D6D6; margin:24px auto 0; max-width:620px; font-size:16px; }
+  .plinks { text-align:center; margin-top:8px; font-size:14px; }
+  .plinks a { color:#fff; }
+  .win { margin:48px auto 0; max-width:980px; border:1px solid var(--d-line); border-radius:12px; background:var(--d-panel); overflow:hidden; display:grid; grid-template-columns:220px 1fr; min-height:440px; }
+  .win aside { border-right:1px solid var(--d-line); padding:18px 16px; font-size:13px; color:#9A9A9A; }
+  .win aside .dots { display:flex; gap:6px; margin-bottom:18px; }
+  .win aside .dots s { width:9px; height:9px; border-radius:50%; background:#3A3A3A; }
+  .win aside b { display:block; color:#fff; font-weight:600; font-size:14px; margin-bottom:14px; }
+  .win aside b i { font-style:normal; color:#FF3B3B; }
+  .win aside div { padding:6px 8px; border-radius:4px; }
+  .win aside div.on { background:#262626; color:#fff; }
+  .win main { padding:28px 32px; }
+  .win h3 { margin:0 0 16px; font-size:18px; font-weight:600; letter-spacing:-0.02em; }
+  .tbl { width:100%; border-collapse:collapse; font-size:14px; }
+  .tbl th { text-align:left; color:#8C8C8C; font-weight:500; font-size:12px; padding:0 0 8px; border-bottom:1px solid #3A3A3A; }
+  .tbl td { padding:11px 0; border-bottom:1px solid var(--d-line); color:#E6E6E6; }
+  .tbl .n { text-align:right; font-variant-numeric:tabular-nums; }
+  .tbl .red { color:#FF4A4F; }
+  .tbl img { width:30px; height:30px; object-fit:cover; border-radius:4px; vertical-align:middle; margin-right:10px; background:#fff; }
+  .chips { display:flex; gap:24px; margin-top:22px; font-size:13px; color:#9A9A9A; }
+  .chips b { display:block; color:#fff; font-size:22px; font-weight:600; letter-spacing:-0.02em; }
+  .talk .t { display:flex; gap:14px; padding:12px 0; border-bottom:1px solid var(--d-line); font-size:15px; }
+  .talk .who { flex:none; width:60px; color:#8C8C8C; font-size:13px; padding-top:2px; }
+  .talk .tool { display:block; margin-top:6px; font-size:12px; color:#8C8C8C; font-family:ui-monospace, Menlo, Consolas, monospace; letter-spacing:0; }
+  .talk .ok { color:#FF4A4F; }
+  .pane[hidden] { display:none; }
 
-  /* 휴대폰 */
-  .phone { width:300px; height:620px; border-radius:44px; background:var(--ink); padding:11px; box-shadow:0 40px 80px -40px rgba(0,0,0,.45); position:relative; }
-  .screen { width:100%; height:100%; border-radius:34px; background:var(--paper); overflow:hidden; position:relative; font-size:13px; }
-  .scr { position:absolute; inset:0; opacity:0; transition:opacity .45s; display:flex; flex-direction:column; }
-  .scr.on { opacity:1; }
-  .bar { height:40px; display:flex; justify-content:space-between; align-items:center; padding:0 26px; font-size:12px; font-weight:600; flex:none; }
-  /* 1 촬영 */
-  .cam { background:#121212; color:#fff; }
-  .cam .view { flex:1; margin:8px 18px 0; position:relative; display:grid; place-items:center; background:#1c1c1c; border-radius:6px; }
-  .cam .view img { width:66%; }
-  .cam .view i { position:absolute; width:26px; height:26px; border:2px solid #fff; }
-  .cam .view i:nth-child(2) { left:14px; top:14px; border-right:0; border-bottom:0; }
-  .cam .view i:nth-child(3) { right:14px; top:14px; border-left:0; border-bottom:0; }
-  .cam .view i:nth-child(4) { left:14px; bottom:14px; border-right:0; border-top:0; }
-  .cam .view i:nth-child(5) { right:14px; bottom:14px; border-left:0; border-top:0; }
-  .cam .hint { text-align:center; font-size:11px; color:#bbb; margin:12px 0 8px; }
-  .cam .shut { width:62px; height:62px; border-radius:50%; border:4px solid #fff; margin:6px auto 26px; position:relative; flex:none; }
-  .cam .shut::after { content:""; position:absolute; inset:4px; border-radius:50%; background:#fff; }
-  .scr.on .shut::after { animation:press .4s ease 1.2s; }
-  @keyframes press { 50% { transform:scale(.8); } }
-  /* 2 적립 */
-  .sheet-bg { flex:1; background:#121212; }
-  .sheet { background:var(--paper); padding:22px 22px 28px; border-radius:18px 18px 0 0; margin-top:-18px; position:relative; }
-  .sheet .t { display:flex; gap:14px; align-items:center; }
-  .sheet .t figure { margin:0; width:64px; height:64px; background:var(--g1); border-radius:4px; display:grid; place-items:center; padding:8px; }
-  .sheet .t b { display:block; font-size:16px; }
-  .sheet .t span { color:var(--g6); font-size:12px; }
-  .sheet .amt { margin:20px 0 6px; font-size:34px; font-weight:600; letter-spacing:-0.04em; }
-  .sheet .amt small { font-size:13px; color:var(--g6); font-weight:500; margin-left:6px; letter-spacing:0; }
-  .sheet .rows div { display:flex; justify-content:space-between; padding:9px 0; border-top:1px solid var(--g2); font-size:12px; }
-  .sheet .rows span { color:var(--g6); }
-  .sheet .ok { margin-top:16px; height:44px; background:var(--ink); color:#fff; display:grid; place-items:center; border-radius:4px; font-weight:600; }
-  /* 3 알림(잠금 화면) */
-  .lock { background:#1b1b1b; color:#fff; align-items:center; }
-  .lock .clock { margin-top:76px; font-size:66px; font-weight:300; letter-spacing:-0.03em; line-height:1; }
-  .lock .date { font-size:13px; color:#cfcfcf; margin-top:8px; }
-  .push { width:calc(100% - 24px); margin-top:auto; margin-bottom:120px; background:rgba(245,245,245,.97); color:var(--ink); border-radius:16px; padding:12px 14px; display:grid; grid-template-columns:1fr 46px; gap:10px; transform:translateY(20px); opacity:0; transition:all .5s cubic-bezier(.2,.7,.2,1) .5s; }
-  .scr.on .push { transform:none; opacity:1; }
-  .push .app { font-size:11px; color:var(--g6); }
-  .push .app i { font-style:normal; font-weight:700; color:var(--ink); }
-  .push .app i::after { content:"."; color:var(--red); }
-  .push b { display:block; font-size:13px; margin-top:3px; }
-  .push p { margin:1px 0 0; font-size:12px; line-height:1.4; color:var(--g8); }
-  .push figure { margin:0; background:#fff; border-radius:8px; display:grid; place-items:center; padding:5px; }
-  /* 4 다시 사기 */
-  .re .head { padding:6px 20px 14px; border-bottom:1px solid var(--g2); }
-  .re .head b { font-size:17px; }
-  .re .prod { display:flex; gap:14px; padding:16px 20px; align-items:center; border-bottom:1px solid var(--g2); }
-  .re .prod figure { margin:0; width:70px; height:70px; background:var(--g1); border-radius:4px; display:grid; place-items:center; padding:8px; }
-  .re .prod b { display:block; font-size:15px; }
-  .re .prod span { font-size:12px; color:var(--red); }
-  .re .lbl { padding:16px 20px 6px; font-size:12px; color:var(--g6); }
-  .re .shop { display:flex; justify-content:space-between; align-items:center; padding:12px 20px; border-bottom:1px solid var(--g2); }
-  .re .shop b { font-size:14px; display:block; }
-  .re .shop span { font-size:12px; color:var(--g6); }
-  .re .shop em { font-style:normal; font-size:12px; height:30px; padding:0 12px; display:grid; place-items:center; border-radius:4px; box-shadow:inset 0 0 0 1px var(--g3); }
-  .re .shop.first em { background:var(--ink); color:#fff; box-shadow:none; }
-  .re .foot { margin-top:auto; padding:14px 20px 26px; font-size:11px; color:var(--g4); }
+  /* 더 알아보기 */
+  .more h2 { text-align:left; font-size:24px; }
+  .tiles { display:grid; grid-template-columns:repeat(4,1fr); gap:16px; margin-top:24px; }
+  .tile { text-decoration:none; color:inherit; }
+  .tile .img { aspect-ratio:1/1; border-radius:4px; overflow:hidden; background:var(--soft); position:relative; }
+  .tile .img img { width:100%; height:100%; object-fit:cover; display:block; transition:transform .4s; }
+  .tile:hover .img img { transform:scale(1.03); }
+  .tile .img.code { background:var(--ink); color:#BDBDBD; font:13px/1.7 ui-monospace, Menlo, Consolas, monospace; padding:22px; letter-spacing:0; }
+  .tile .img.code em { font-style:normal; color:#FF4A4F; }
+  .tile .img.num { background:#fff; border:1px solid var(--line); display:grid; place-items:center; }
+  .tile .img.num span { font-size:64px; font-weight:600; letter-spacing:-0.05em; }
+  .tile .img.num small { font-size:22px; font-weight:500; }
+  .tile b { display:block; margin-top:12px; font-size:16px; font-weight:600; }
+  .tile p { margin:2px 0 0; font-size:14px; color:var(--sub); }
 
-  /* 판매자 화면(콘솔) */
-  .console { width:min(680px, 92%); background:var(--paper); border-radius:var(--r); box-shadow:0 0 0 1px var(--g2), 0 40px 80px -40px rgba(0,0,0,.3); overflow:hidden; font-size:13px; display:grid; grid-template-columns:132px 1fr; }
-  .console aside { background:#070707; color:#bbb; padding:16px 14px; min-height:420px; }
-  .console aside .logo { color:#fff; font-size:19px; display:block; margin-bottom:22px; }
-  .console aside div { padding:7px 8px; border-radius:4px; }
-  .console aside div.on { background:#1d1d1d; color:#fff; }
-  .console main { padding:18px 20px; }
-  .console h4 { margin:0 0 4px; font-size:16px; letter-spacing:-0.02em; }
-  .console .sub { color:var(--g6); font-size:12px; margin-bottom:14px; }
-  .console table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; }
-  .console th { text-align:left; font-weight:500; color:var(--g6); font-size:12px; padding:8px 6px; border-bottom:1px solid var(--ink); }
-  .console td { padding:10px 6px; border-bottom:1px solid var(--g2); }
-  .console td.n, .console th.n { text-align:right; }
-  .console td .p { display:flex; gap:8px; align-items:center; white-space:nowrap; }
-  .console td .p img { width:26px; height:26px; object-fit:contain; background:var(--g1); border-radius:3px; padding:2px; }
-  .console tr.hl td { background:#FBF3F3; }
-  .console .act { font-size:12px; padding:4px 10px; border-radius:4px; box-shadow:inset 0 0 0 1px var(--g3); white-space:nowrap; }
-  .console tr.hl .act { background:var(--ink); color:#fff; box-shadow:none; }
-  .console .note { margin-top:12px; font-size:11px; color:var(--g4); }
-  .console tbody tr { opacity:0; transform:translateY(6px); transition:opacity .4s, transform .4s; }
-  .console.play tbody tr { opacity:1; transform:none; }
-  .console.play tbody tr:nth-child(2) { transition-delay:.12s; }
-  .console.play tbody tr:nth-child(3) { transition-delay:.24s; }
-  .console.play tbody tr:nth-child(4) { transition-delay:.36s; }
-  .console.play tbody tr:nth-child(5) { transition-delay:.48s; }
+  /* 마무리 */
+  .close { padding:0 0 128px; }
+  .close .box { background:var(--d-bg); color:#fff; border-radius:4px; text-align:center; padding:104px 24px; }
+  .close h2 { color:#fff; }
+  .close .cta { display:flex; gap:6px; justify-content:center; margin-top:30px; }
 
-  /* 리워드 */
-  .reward { background:var(--ink); color:var(--paper); }
-  .reward .lede { color:var(--g4); }
-  .track { display:grid; grid-template-columns:repeat(3, 1fr); position:relative; margin-top:96px; text-align:left; }
-  .track::before { content:""; position:absolute; left:0; right:0; top:6px; height:1px; background:var(--g8); }
-  .stop { position:relative; padding-right:40px; }
-  .stop .pin { width:13px; height:13px; border-radius:50%; background:var(--ink); box-shadow:inset 0 0 0 1px var(--g4); position:relative; }
-  .stop:first-child .pin { background:var(--red); box-shadow:none; }
-  .stop .amt { font-size:clamp(52px, 6vw, 88px); letter-spacing:-0.03em; font-weight:500; line-height:1; margin:44px 0 22px; font-variant-numeric:tabular-nums; }
-  .stop .amt small { font-size:.26em; letter-spacing:-0.02em; margin-left:6px; font-weight:500; }
-  .stop h3 { font-size:19px; line-height:1.2; font-weight:500; margin:0 0 8px; }
-  .stop p { margin:0; color:var(--g4); font-size:15px; }
-  .fine { margin:80px 0 0; padding-top:22px; border-top:1px solid var(--g9); color:var(--g4); font-size:15px; text-align:left; }
+  footer { border-top:1px solid var(--line); padding:56px 0 48px; font-size:14px; color:var(--mute); }
+  .fcols { display:grid; grid-template-columns:repeat(4,1fr); gap:24px; }
+  .fcols h4 { margin:0 0 10px; font-size:13px; color:var(--mute); font-weight:500; }
+  .fcols a { display:block; text-decoration:none; color:var(--sub); padding:3px 0; }
+  .fcols a:hover { color:var(--ink); }
+  .fcols a.strong { color:var(--ink); font-weight:600; }
+  footer address { font-style:normal; line-height:1.8; margin-top:40px; padding-top:24px; border-top:1px solid var(--line); }
 
-  /* 판매자: 진열 사진 위에 글 */
-  .seller { position:relative; padding:0; background:var(--g1); }
-  .seller .pic { width:100%; height:min(820px, 64vw); object-fit:cover; }
-  .seller .card { position:absolute; left:max(32px, calc((100vw - 1200px) / 2 + 32px)); bottom:72px; width:min(500px, calc(100% - 64px)); background:var(--paper); border-radius:var(--r); padding:40px 40px 36px; box-shadow:0 30px 60px -30px rgba(0,0,0,.3); }
-  .seller h2 { font-size:clamp(31px, 3.1vw, 44px); line-height:1.27; }
-  .seller .card > p { color:var(--g6); margin:18px 0 24px; }
-  .seller ul { list-style:none; margin:0 0 28px; padding:0; }
-  .seller li { padding:11px 0; border-top:1px solid var(--g2); font-size:17px; display:flex; justify-content:space-between; gap:16px; }
-  .seller li span { color:var(--g6); }
-
-  /* 마지막 권유 */
-  .last { padding:170px 0 0; text-align:center; overflow:hidden; }
-  .last .cta { display:flex; gap:10px; justify-content:center; margin-top:36px; }
-  .row { display:flex; justify-content:center; align-items:flex-end; gap:clamp(16px, 4vw, 56px); margin-top:110px; padding:0 24px; border-bottom:10px solid var(--g1); }
-  .row img { height:clamp(90px, 15vw, 210px); width:auto; margin-bottom:-2px; }
-  .row img.box { height:clamp(64px, 10vw, 140px); }
-
-  /* 회사 */
-  .company { padding:110px 0; }
-  .company h2 { font-size:clamp(28px, 2.5vw, 36px); line-height:1.3; margin-bottom:40px; }
-  .info { display:grid; grid-template-columns:repeat(3, 1fr); border-top:1px solid var(--ink); margin:0; }
-  .info div { padding:22px 24px 24px 0; border-bottom:1px solid var(--g2); }
-  .info dt { font-size:15px; color:var(--g6); margin-bottom:4px; }
-  .info dd { margin:0; font-weight:500; font-size:17px; }
-  .info .wide { grid-column:span 2; }
-
-  footer { background:var(--ink); color:var(--g4); font-size:15px; padding:56px 0 64px; }
-  footer .rowf { display:flex; justify-content:space-between; align-items:flex-start; gap:32px; flex-wrap:wrap; }
-  footer .logo { color:var(--paper); font-size:28px; }
-  footer nav { display:flex; gap:24px; }
-  footer nav a { text-decoration:none; color:var(--g2); }
-  footer nav a.strong { font-weight:500; color:var(--paper); }
-  footer address { font-style:normal; margin-top:28px; line-height:1.9; }
-
-  @media (max-width:1000px) {
-    .demo { grid-template-columns:1fr; gap:28px; }
-    .rail.on { display:flex; gap:8px; overflow-x:auto; padding-bottom:4px; }
-    .rail::before { display:none; }
-    .rail li { padding:10px 14px; flex:0 0 auto; background:var(--paper); border-radius:var(--r); box-shadow:0 0 0 1px var(--g2); }
-    .rail li::before { display:none; }
-    .rail li.on { box-shadow:0 0 0 1.5px var(--ink); }
-    .rail b { font-size:17px; }
-    .rail time { font-size:15px; }
-    .rail li.on p { display:none; }
-    .stage { min-height:620px; }
-  }
-  @media (max-width:760px) {
-    .wrap { padding:0 20px; }
+  @media (max-width:960px) {
     .top nav { display:none; }
-    .top .btn.line { display:none; }
-    .hero { padding:250px 0 90px; min-height:0; }
-    .tile.d, .tile.m4 { display:none; }
-    .tile.m1 { --x:5% !important; --y:48px !important; --s:84px !important; }
-    .tile.m2 { --x:calc(50% - 56px) !important; --y:24px !important; --s:112px !important; }
-    .tile.m3 { --x:calc(95% - 84px) !important; --y:56px !important; --s:84px !important; }
-    .tile.m1 .cap, .tile.m3 .cap { display:none; }
-    .tile.m2 .cap { text-align:center; margin-left:-30px; margin-right:-30px; }
-    .hero p, .lede { font-size:19px; }
-    .notice { display:none; }
-    .hero .cta { flex-direction:column; }
-    section { padding:100px 0; }
-    .three { grid-template-columns:1fr; gap:28px; }
-    .phone { transform:scale(.92); }
-    .console { grid-template-columns:1fr; }
-    .console aside { display:none; }
-    .track { grid-template-columns:1fr; gap:56px; margin-top:64px; }
-    .track::before { left:6px; right:auto; top:0; bottom:0; width:1px; height:auto; }
-    .stop { padding-left:40px; padding-right:0; }
-    .stop .pin { position:absolute; left:0; top:0; }
-    .stop .amt { margin-top:0; }
-    .seller .pic { height:420px; }
-    .seller .card { position:relative; left:auto; bottom:auto; width:auto; margin:-80px 20px 0; padding:28px 24px; }
-    .seller { padding-bottom:80px; }
-    .info { grid-template-columns:1fr; }
-    .info .wide { grid-column:auto; }
-    footer nav { flex-wrap:wrap; }
+    .stage { height:260px; } .s-home, .s-maker { display:none; }
+    .roles { grid-template-columns:1fr; } .rpanel { min-height:260px; }
+    .win { grid-template-columns:1fr; } .win aside { display:none; }
+    .tiles { grid-template-columns:1fr 1fr; } .fcols { grid-template-columns:1fr 1fr; }
+    section { padding:88px 0; }
   }
-  @media (prefers-reduced-motion: reduce) {
-    .tile { transition:none; }
-    html { scroll-behavior:auto; }
-  }
+  @media (max-width:520px) { .wrap { padding:0 20px; } .top .btn.line { display:none; } .s-ai { width:300px; margin-left:-150px; }
+    .hero .essence { padding:4px 12px 8px; } .seg button { padding:8px 12px; } .chips { flex-wrap:wrap; } }
 </style>
 </head>
 <body>
-
-<header class="top" id="top">
+<header class="top">
   <div class="wrap">
     <a class="logo" href="/" aria-label="nod. 처음으로">nod<i>.</i></a>
     <nav aria-label="주요 메뉴">
-      <a href="#how">이용 방법</a>
-      <a href="#reward">리워드</a>
-      <a href="#seller">판매자</a>
-      <a href="#company">회사 정보</a>
+      <a href="#roles">nod.가 하는 일</a>
+      <a href="#platform">플랫폼</a>
+      <a href="#more">시작하기</a>
+      <a href="/developers/">개발 문서</a>
     </nav>
-    <a class="btn line sm" href="mailto:jinosky.momo@gmail.com?subject=nod.%20입점%20문의">입점 문의</a>
-    <a class="btn sm" href="https://app.noddot.app/">앱 시작하기</a>
+    <div class="act">
+      <a class="btn line sm" href="mailto:jinosky.momo@gmail.com?subject=nod.%20입점%20문의">입점 문의</a>
+      <a class="btn inv sm" href="https://app.noddot.app/">앱 시작하기</a>
+    </div>
   </div>
 </header>
 
 <main>
-  <section class="hero" aria-labelledby="hero-title" id="hero">
-    <!-- 사람들이 찍어 올린 제품. 위치와 깊이(--d)는 화면 둘레에 흩어지도록 -->
-    <div class="tile d" style="--x:4%;--y:9%;--s:150px;--d:14;--i:0"><figure><img src="/img/dish.webp" alt=""></figure><div class="cap"><b>주방세제 1L</b> · 52일 남음</div></div>
-    <div class="tile m1" style="--x:16%;--y:38%;--s:118px;--d:8;--i:1"><figure><img src="/img/cream.webp" alt=""></figure><div class="cap"><b>핸드크림</b> · 45일</div></div>
-    <div class="tile d faint" style="--x:2%;--y:60%;--s:104px;--d:6;--i:2"><figure><img src="/img/shampoo-b.webp" alt=""></figure></div>
-    <div class="tile d" style="--x:11%;--y:76%;--s:96px;--d:10;--i:3"><figure><img src="/img/laundry.webp" alt=""></figure><div class="cap"><b>세탁세제 3L</b> · 64일</div></div>
-    <div class="tile faint m4" style="--x:30%;--y:4%;--s:86px;--d:5;--i:4"><figure><img src="/img/probiotics-b.webp" alt=""></figure></div>
-    <div class="tile low m2" style="--x:76%;--y:8%;--s:136px;--d:12;--i:5"><figure><img src="/img/probiotics.webp" alt=""></figure><div class="cap"><b>유산균 30포</b> · <span>3일 남음</span></div></div>
-    <div class="tile d faint" style="--x:62%;--y:3%;--s:82px;--d:4;--i:6"><figure><img src="/img/dish-b.webp" alt=""></figure></div>
-    <div class="tile m3" style="--x:88%;--y:36%;--s:112px;--d:9;--i:7"><figure><img src="/img/shampoo.webp" alt=""></figure><div class="cap"><b>샴푸 500ml</b> · 31일</div></div>
-    <div class="tile d faint" style="--x:72%;--y:46%;--s:84px;--d:6;--i:8"><figure><img src="/img/dish.webp" alt=""></figure></div>
-    <div class="tile d faint" style="--x:27%;--y:80%;--s:84px;--d:5;--i:9"><figure><img src="/img/cream.webp" alt=""></figure></div>
+<section class="hero" aria-labelledby="h1">
+  <div class="wrap">
+    <h1 id="h1"><span class="essence">모든 제품이, 여기에!</span><span class="era" style="display:block">새로운 시대, 새로운 연결.</span></h1>
+    <div class="cta">
+      <a class="btn inv" href="https://app.noddot.app/">우리 집 등록하기</a>
+      <a class="btn ghost" href="mailto:jinosky.momo@gmail.com?subject=nod.%20입점%20문의">제조사 입점 문의</a>
+    </div>
+    <figure class="net" aria-label="수많은 집의 제품과 제조사가 AI 비서를 통해 중간 유통 없이 바로 이어지는 그림">
+      <canvas id="net" aria-hidden="true"></canvas>
+      <span class="lb l-mk">제조사</span><span class="lb l-ai">AI 비서 · nod.</span><span class="lb l-home">우리 집의 모든 제품</span>
+    </figure>
+  </div>
+</section>
 
-    <div class="copy">
-      <h1 id="hero-title">다 떨어지기 전에,<br>끄덕.</h1>
-      <p>산 물건을 사진 한 장으로 기록하면 리워드를 드려요. 다 쓸 때쯤 알려 드리고, 같은 제품을 다시 살 수 있게 이어 드립니다.</p>
+<section id="roles" aria-labelledby="h-roles">
+  <div class="wrap">
+    <h2 id="h-roles">셋이 이 일을 나눠 맡습니다</h2>
+    <p class="sub">필요한 물건이 만든 곳에서 바로 오려면, 무엇이 필요한지 알고, 살 때를 챙기고, 바로 보내는 곳이 있어야 합니다.</p>
+    <div class="roles">
+      <div class="rlist" role="tablist" aria-orientation="vertical" aria-label="nod.의 세 자리">
+        <button role="tab" id="r0" aria-selected="true" aria-controls="rp" data-q="집에 쌓인 물건이, 놓치고 있던 돈이라면"><span class="rt">우리 집</span><span class="rd">집은 이미 수십 가지 제품이 있는 창고입니다. 찍어 올리면 재고 목록이 되고, 올린 만큼 리워드가 쌓입니다.</span><span class="rm">사용자 앱 보기</span></button>
+        <button role="tab" id="r1" aria-selected="false" aria-controls="rp" data-q="장 보는 일을, AI 비서가 맡는다면"><span class="rt">AI 비서</span><span class="rd">떨어질 때를 알고 같은 제품을 찾아, 결제 전에 꼭 물어본 뒤 주문합니다. 어떤 AI 비서든 표준 규약으로 붙습니다.</span><span class="rm">AI 비서 연결 보기</span></button>
+        <button role="tab" id="r2" aria-selected="false" aria-controls="rp" data-q="제조사가 고객을, 이제 바로 만난다면"><span class="rt">제조사</span><span class="rd">이미 내 제품을 쓰는 집과 중간 유통 없이 이어집니다. 가격·재고·배송만 맡으면 됩니다.</span><span class="rm">판매자 콘솔 보기</span></button>
+      </div>
+      <div class="rpanel" id="rp" role="tabpanel" aria-labelledby="r0" aria-live="polite"><div class="ph" aria-hidden="true"></div><p>집에 쌓인 물건이, 놓치고 있던 돈이라면</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="plat" id="platform" aria-labelledby="h-plat">
+  <div class="wrap">
+    <h2 id="h-plat">하나로 이어진 nod. 플랫폼</h2>
+    <div class="seg" role="tablist" aria-label="nod. 제품">
+      <button role="tab" id="t0" aria-selected="true" aria-controls="p0">사용자 앱</button>
+      <button role="tab" id="t1" aria-selected="false" aria-controls="p1" tabindex="-1">AI 비서 연결</button>
+      <button role="tab" id="t2" aria-selected="false" aria-controls="p2" tabindex="-1">판매자 콘솔</button>
+    </div>
+
+    <div class="pane" id="p0" role="tabpanel" aria-labelledby="t0">
+      <p class="pdesc">집에 있는 제품을 찍어 올리면 우리 집 재고가 되고, 다 떨어질 때 다시 사는 목록이 됩니다.</p>
+      <p class="plinks"><a href="https://app.noddot.app/">앱 시작하기</a></p>
+      <div class="win">
+        <aside><div class="dots"><s></s><s></s><s></s></div><b>nod<i>.</i> 우리 집</b><div class="on">홈</div><div>재구매</div><div>리워드</div><div>내 정보</div></aside>
+        <main>
+          <h3>곧 떨어져요</h3>
+          <table class="tbl"><thead><tr><th>제품</th><th>위치</th><th class="n">남은 기간</th></tr></thead><tbody>
+            <tr><td><img src="/img/probiotics.webp" alt="">유산균 30포</td><td>주방</td><td class="n red">3일</td></tr>
+            <tr><td><img src="/img/shampoo.webp" alt="">샴푸 500ml</td><td>욕실</td><td class="n">31일</td></tr>
+            <tr><td><img src="/img/cream.webp" alt="">핸드크림 50ml</td><td>거실</td><td class="n">45일</td></tr>
+            <tr><td><img src="/img/dish.webp" alt="">주방세제 1L</td><td>주방</td><td class="n">52일</td></tr>
+          </tbody></table>
+          <div class="chips"><div><b>150원</b>처음 등록</div><div><b>300원</b>제조사 연결</div><div><b>500원</b>첫 거래</div></div>
+        </main>
+      </div>
+    </div>
+
+    <div class="pane" id="p1" role="tabpanel" aria-labelledby="t1" hidden>
+      <p class="pdesc">AI 비서가 nod.의 도구로 상품을 찾고, 결제 전에 사용자 확인을 받아 주문합니다. MCP 같은 공개 규약으로 붙습니다.</p>
+      <p class="plinks"><a href="/developers/">개발 문서 보기</a></p>
+      <div class="win">
+        <aside><div class="dots"><s></s><s></s><s></s></div><b>AI 비서</b><div class="on">유산균 다시 사기</div><div>세탁세제 가격 비교</div><div>이번 달 재구매</div></aside>
+        <main class="talk">
+          <div class="t"><span class="who">나</span><span>유산균 또 사 줘</span></div>
+          <div class="t"><span class="who">AI 비서</span><span>지난번과 같은 30포 제품이에요. 제조사 직배송, 내일 도착합니다. 주문할까요?<span class="tool">reorder_list → offers_list → mandate_requestConfirmation</span></span></div>
+          <div class="t"><span class="who">나</span><span>응</span></div>
+          <div class="t"><span class="who">AI 비서</span><span><span class="ok">주문했어요.</span> 다음 알림은 30일 뒤에 드릴게요.<span class="tool">hold_create → order_create (사용자 확인 후)</span></span></div>
+        </main>
+      </div>
+    </div>
+
+    <div class="pane" id="p2" role="tabpanel" aria-labelledby="t2" hidden>
+      <p class="pdesc">판매자는 가격·재고·배송만 맡습니다. 상품 정보는 사용자 등록과 검수로 채워지고, 주문은 AI 비서가 넣습니다.</p>
+      <p class="plinks"><a href="mailto:jinosky.momo@gmail.com?subject=nod.%20입점%20문의">입점 문의</a></p>
+      <div class="win">
+        <aside><div class="dots"><s></s><s></s><s></s></div><b>nod<i>.</i> 판매자</b><div class="on">오늘 주문</div><div>상품·가격</div><div>대량 등록</div><div>정산</div></aside>
+        <main>
+          <h3>오늘 주문</h3>
+          <table class="tbl"><thead><tr><th>상품</th><th>주문 경로</th><th class="n">수량</th><th class="n">출고</th></tr></thead><tbody>
+            <tr><td><img src="/img/probiotics.webp" alt="">유산균 30포</td><td>AI 비서 재구매</td><td class="n">18</td><td class="n red">오늘</td></tr>
+            <tr><td><img src="/img/laundry.webp" alt="">세탁세제 3L</td><td>AI 비서 재구매</td><td class="n">9</td><td class="n">오늘</td></tr>
+            <tr><td><img src="/img/shampoo.webp" alt="">샴푸 500ml</td><td>AI 비서 재구매</td><td class="n">6</td><td class="n">내일</td></tr>
+          </tbody></table>
+          <div class="chips"><div><b>412집</b>내 제품을 등록한 집</div><div><b>0단계</b>거쳐 가는 유통</div></div>
+        </main>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="more" id="more" aria-labelledby="h-more">
+  <div class="wrap">
+    <h2 id="h-more">시작하기</h2>
+    <div class="tiles">
+      <a class="tile" href="https://app.noddot.app/"><div class="img"><img src="/img/catalog.webp" alt=""></div><b>우리 집</b><p>제품을 찍어 올리고 리워드 받기</p></a>
+      <a class="tile" href="mailto:jinosky.momo@gmail.com?subject=nod.%20입점%20문의"><div class="img"><img src="/img/dish-b.webp" alt=""></div><b>제조사·판매자</b><p>내 제품을 쓰는 집과 바로 연결</p></a>
+      <a class="tile" href="/developers/"><div class="img code" aria-hidden="true">tools/list<br>&nbsp;catalog_search<br>&nbsp;offers_list<br>&nbsp;<em>mandate_check</em><br>&nbsp;hold_create<br>&nbsp;order_create<br>&nbsp;reorder_list</div><b>AI 비서 개발자</b><p>nod. 도구를 내 AI 비서에 붙이기</p></a>
+      <a class="tile" href="https://app.noddot.app/"><div class="img num"><span>150<small>원</small></span></div><b>리워드</b><p>처음 등록 150원, 연결 300원, 첫 거래 500원</p></a>
+    </div>
+    <p style="font-size:13px;color:var(--mute);margin-top:20px">리워드 금액은 현재 운영 정책 기준이며 바뀔 수 있습니다. 화면의 주문·집 수는 예시입니다.</p>
+  </div>
+</section>
+
+<section class="close" aria-labelledby="h-close">
+  <div class="wrap">
+    <div class="box">
+      <h2 id="h-close">AI시대 새로운 연결!<br>nod.와 함께!</h2>
       <div class="cta">
-        <a class="btn" href="https://app.noddot.app/">웹에서 시작하기</a>
-        <a class="btn soft" href="#how">어떻게 쓰나요</a>
+        <a class="btn inv" href="https://app.noddot.app/">앱 시작하기</a>
+        <a class="btn ghost" href="mailto:jinosky.momo@gmail.com?subject=nod.%20입점%20문의">입점 문의 ›</a>
       </div>
     </div>
-
-    <aside class="notice" aria-label="알림 예시">
-      <div>
-        <div class="who"><i></i>nod. 알림 예시</div>
-        <b>유산균 30포가 3일 남았어요</b>
-        <p>지난번과 같은 제품을 다시 살 수 있어요.</p>
-        <span class="btn sm" aria-hidden="true">다시 사기</span>
-      </div>
-      <figure><img src="/img/probiotics.webp" alt=""></figure>
-    </aside>
-  </section>
-
-  <section style="padding-top:40px" aria-label="nod.가 하는 일">
-    <div class="wrap three">
-      <div><small>1</small><h3>사진 한 장이면 끝</h3><p>제품 앞면과 바코드가 보이게 찍으면 이름과 용량은 nod.가 알아서 채웁니다.</p></div>
-      <div><small>2</small><h3>찍을수록 쌓이는 리워드</h3><p>처음 등록한 제품, 그 제품이 팔리기 시작할 때, 처음 팔렸을 때 세 번 받아요.</p></div>
-      <div><small>3</small><h3>떨어지기 전에 알림</h3><p>쓰는 주기를 세어 두었다가 다 쓸 때쯤 같은 제품을 다시 살 곳을 보여 줍니다.</p></div>
-    </div>
-  </section>
-
-  <section class="demo-sec" id="how" aria-labelledby="how-title">
-    <div class="wrap center">
-      <h2 id="how-title">한 달 동안 nod.가 하는 일</h2>
-      <p class="lede">찍는 건 한 번, 나머지는 nod.가 챙깁니다. 단계를 누르면 화면을 직접 넘겨 볼 수 있어요.</p>
-      <div class="tabs" role="tablist" aria-label="누구의 화면">
-        <button role="tab" aria-selected="true" aria-controls="pane-user" id="tab-user">쓰는 사람</button>
-        <button role="tab" aria-selected="false" aria-controls="pane-seller" id="tab-seller">파는 사람</button>
-      </div>
-    </div>
-
-    <div class="wrap">
-      <div class="demo">
-        <div>
-          <ol class="rail on" id="rail-user" aria-label="쓰는 사람의 한 달">
-            <li data-s="0"><time>1일 오전 9:12</time><b>장 본 물건을 찍어요</b><p>여러 개를 이어서 찍고, 다 쓰면 다시 살지도 그 자리에서 정해요.</p></li>
-            <li data-s="1"><time>1일 오전 9:13</time><b>리워드가 쌓여요</b><p>아무도 등록하지 않은 제품이면 검수를 거쳐 150원이 들어와요.</p></li>
-            <li data-s="2"><time>27일 오전 8:00</time><b>떨어지기 전에 알려 줘요</b><p>쓰는 주기를 세어 두었다가 3일 전에 알림을 보내요.</p></li>
-            <li data-s="3"><time>27일 오전 8:01</time><b>같은 제품을 다시 사요</b><p>지난번과 같은 제품을 파는 곳을 바로 보여 줘요.</p></li>
-          </ol>
-          <ol class="rail" id="rail-seller" aria-label="파는 사람의 하루">
-            <li data-s="0"><time>오전 10:00</time><b>찾는 사람이 많은 제품을 봐요</b><p>사람들이 등록한 제품과 곧 떨어질 수요를 한 표로 봅니다.</p></li>
-            <li data-s="1"><time>오전 10:20</time><b>엑셀로 한 번에 올려요</b><p>한 파일에 최대 1만 개, 고칠 칸만 골라 바로 고쳐요.</p></li>
-          </ol>
-        </div>
-        <div>
-          <div class="stage" id="stage">
-            <div class="pane on" id="pane-user" role="tabpanel" aria-labelledby="tab-user">
-              <div class="phone" aria-hidden="true">
-                <div class="screen">
-                  <div class="scr cam on">
-                    <div class="bar"><span>9:12</span><span>이어서 찍기 · 3개째</span></div>
-                    <div class="view"><img src="/img/probiotics.webp" alt=""><i></i><i></i><i></i><i></i></div>
-                    <div class="hint">앞면이 보이게 · 바코드가 보이면 더 빨라요</div>
-                    <div class="shut"></div>
-                  </div>
-                  <div class="scr">
-                    <div class="sheet-bg"></div>
-                    <div class="sheet">
-                      <div class="t"><figure><img src="/img/probiotics.webp" alt=""></figure><div><b>유산균 30포</b><span>처음 등록한 제품이에요</span></div></div>
-                      <div class="amt">+150원<small>검수 뒤 적립</small></div>
-                      <div class="rows">
-                        <div><span>다 쓰면 다시 살 거예요</span>켜 둠</div>
-                        <div><span>예상 사용 기간</span>30일</div>
-                      </div>
-                      <div class="ok">다음 제품 찍기</div>
-                    </div>
-                  </div>
-                  <div class="scr lock">
-                    <div class="clock">8:00</div>
-                    <div class="date">12월 27일 일요일</div>
-                    <div class="push">
-                      <div><div class="app"><i>nod</i> · 지금</div><b>유산균 30포가 3일 남았어요</b><p>지난번과 같은 제품을 다시 살 수 있어요.</p></div>
-                      <figure><img src="/img/probiotics.webp" alt=""></figure>
-                    </div>
-                  </div>
-                  <div class="scr re">
-                    <div class="bar"><span>8:01</span><span></span></div>
-                    <div class="head"><b>다시 사기</b></div>
-                    <div class="prod"><figure><img src="/img/probiotics.webp" alt=""></figure><div><b>유산균 30포</b><span>3일 남음</span></div></div>
-                    <div class="lbl">같은 제품을 파는 곳</div>
-                    <div class="shop first"><div><b>판매처 A</b><span>내일 도착</span></div><em>여기서 사기</em></div>
-                    <div class="shop"><div><b>판매처 B</b><span>모레 도착</span></div><em>보기</em></div>
-                    <div class="foot">화면은 예시입니다. 판매처와 도착일은 실제와 다를 수 있어요.</div>
-                  </div>
-                </div>
-              </div>
-            </div>
-            <div class="pane" id="pane-seller" role="tabpanel" aria-labelledby="tab-seller">
-              <div class="console" aria-hidden="true">
-                <aside><span class="logo">nod<i>.</i></span><div class="on">찾는 제품</div><div>상품</div><div>대량 등록</div><div>주문</div><div>정산</div></aside>
-                <main>
-                  <h4 id="cons-title">찾는 사람이 많은 제품</h4>
-                  <div class="sub" id="cons-sub">지난 30일 등록 기준 · 내 상품과 이어지지 않은 것만</div>
-                  <table>
-                    <thead><tr><th>제품</th><th class="n">등록한 사람</th><th class="n">30일 안에 떨어짐</th><th></th></tr></thead>
-                    <tbody>
-                      <tr class="hl"><td><div class="p"><img src="/img/probiotics.webp" alt="">유산균 30포</div></td><td class="n">1,284</td><td class="n">412</td><td><span class="act">판매 시작</span></td></tr>
-                      <tr><td><div class="p"><img src="/img/laundry.webp" alt="">세탁세제 3L</div></td><td class="n">968</td><td class="n">201</td><td><span class="act">판매 시작</span></td></tr>
-                      <tr><td><div class="p"><img src="/img/shampoo.webp" alt="">샴푸 500ml</div></td><td class="n">851</td><td class="n">188</td><td><span class="act">판매 시작</span></td></tr>
-                      <tr><td><div class="p"><img src="/img/dish.webp" alt="">주방세제 1L</div></td><td class="n">702</td><td class="n">176</td><td><span class="act">판매 시작</span></td></tr>
-                      <tr><td><div class="p"><img src="/img/cream.webp" alt="">핸드크림 50ml</div></td><td class="n">455</td><td class="n">63</td><td><span class="act">판매 시작</span></td></tr>
-                    </tbody>
-                  </table>
-                  <div class="note">숫자는 화면 예시입니다.</div>
-                </main>
-              </div>
-            </div>
-          </div>
-          <div class="stage-foot">
-            <button class="btn line" id="replay" type="button">처음부터 다시 보기</button>
-            <button class="btn line" id="pause" type="button" aria-pressed="false">멈추기</button>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section class="reward" id="reward" aria-labelledby="reward-title">
-    <div class="wrap center">
-      <h2 id="reward-title">한 번 찍은 제품이<br>세 번 돌려줘요</h2>
-      <p class="lede">처음 등록한 제품을 판매자가 팔기 시작하고, 그 제품이 처음 팔리면 리워드가 다시 들어옵니다.</p>
-      <div class="track">
-        <div class="stop"><div class="pin"></div><div class="amt">150<small>원</small></div><h3>처음 등록</h3><p>아직 아무도 등록하지 않은 제품을 내가 처음 찍었을 때</p></div>
-        <div class="stop"><div class="pin"></div><div class="amt">300<small>원</small></div><h3>판매자 연결</h3><p>내가 찍은 제품을 판매자가 nod.에서 팔기 시작할 때</p></div>
-        <div class="stop"><div class="pin"></div><div class="amt">500<small>원</small></div><h3>첫 거래</h3><p>그 제품이 nod.에서 처음 팔렸을 때</p></div>
-      </div>
-      <p class="fine">금액은 현재 정책 기준이며 바뀔 수 있습니다. 바뀌면 앱에서 먼저 알려 드려요. 검수를 거쳐 지급되며, 부정한 방법으로 받은 리워드는 회수됩니다.</p>
-    </div>
-  </section>
-
-  <section class="seller" id="seller" aria-labelledby="seller-title">
-    <img class="pic" src="/img/catalog.webp" alt="여러 생활용품을 위에서 내려다본 진열" width="3200" height="1800" loading="lazy">
-    <div class="card">
-      <h2 id="seller-title">찾는 사람이 이미 있는 제품부터 팔아 보세요</h2>
-      <p>nod.에는 그 제품을 실제로 쓰는 사람들의 기록이 쌓입니다. 수요가 확인된 제품에 판매 조건을 걸고, 다시 살 때가 된 고객을 만나세요.</p>
-      <ul>
-        <li>엑셀 대량 등록<span>한 파일 최대 1만 개</span></li>
-        <li>판매자 콘솔<span>주문, 출고, 정산, 반품</span></li>
-        <li>수요 목록<span>등록 수와 다시 살 시기</span></li>
-      </ul>
-      <a class="btn" href="mailto:jinosky.momo@gmail.com?subject=nod.%20입점%20문의">입점 문의하기</a>
-    </div>
-  </section>
-
-  <section class="last" aria-labelledby="last-title">
-    <div class="wrap">
-      <h2 id="last-title">오늘 산 것부터 찍어 보세요</h2>
-      <p class="lede">네이버, 카카오, Apple, Google 계정으로 바로 시작할 수 있어요.</p>
-      <div class="cta"><a class="btn" href="https://app.noddot.app/">웹에서 시작하기</a></div>
-    </div>
-    <div class="row" aria-hidden="true">
-      <img src="/img/dish.webp" alt="">
-      <img src="/img/cream.webp" alt="">
-      <img class="box" src="/img/probiotics.webp" alt="">
-      <img src="/img/shampoo.webp" alt="">
-      <img src="/img/laundry.webp" alt="">
-    </div>
-  </section>
-
-  <section class="company" id="company" aria-labelledby="company-title">
-    <div class="wrap">
-      <h2 id="company-title">회사 정보</h2>
-      <dl class="info">
-        <div><dt>상호</dt><dd>주식회사 제이엠비코퍼레이션</dd></div>
-        <div><dt>대표자</dt><dd>서진호</dd></div>
-        <div><dt>사업자등록번호</dt><dd>109-87-02378</dd></div>
-        <div><dt>통신판매업 신고번호</dt><dd>2022-고양일산동-1250</dd></div>
-        <div class="wide"><dt>사업장 주소</dt><dd>경기도 고양시 일산동구 중앙로1275번길 60-30, 401-104호(장항동, 라페스타B)</dd></div>
-        <div><dt>문의</dt><dd><a href="mailto:jinosky.momo@gmail.com">jinosky.momo@gmail.com</a></dd></div>
-      </dl>
-    </div>
-  </section>
+  </div>
+</section>
 </main>
 
 <footer>
   <div class="wrap">
-    <div class="rowf">
-      <a class="logo" href="/">nod<i>.</i></a>
-      <nav aria-label="약관">
-        <a href="/developers/">AI 비서 개발 문서</a>
-        <a href="/terms">이용약관</a>
-        <a class="strong" href="/privacy">개인정보처리방침</a>
-        <a href="https://app.noddot.app/">앱 시작하기</a>
-      </nav>
+    <div class="fcols">
+      <div><h4>nod.</h4><a href="#roles">nod.가 하는 일</a><a href="#platform">플랫폼</a></div>
+      <div><h4>제품</h4><a href="https://app.noddot.app/">사용자 앱</a><a href="/developers/">AI 비서 연결</a><a href="mailto:jinosky.momo@gmail.com?subject=nod.%20입점%20문의">판매자 입점</a></div>
+      <div><h4>개발</h4><a href="/developers/">개발 문서</a><a href="/llms.txt">llms.txt</a></div>
+      <div><h4>약관 및 정책</h4><a href="/terms">이용약관</a><a class="strong" href="/privacy">개인정보처리방침</a><a href="/account-delete">계정 삭제</a></div>
     </div>
     <address>
       주식회사 제이엠비코퍼레이션 | 대표 서진호 | 사업자등록번호 109-87-02378 | 통신판매업 신고 2022-고양일산동-1250<br>
@@ -525,72 +320,71 @@
 </footer>
 
 <script>
-(() => {
-  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const top = document.getElementById('top');
-  addEventListener('scroll', () => top.classList.toggle('scrolled', scrollY > 8), { passive: true });
-
-  // 첫 화면 타일이 마우스를 조금 따라온다
-  const hero = document.getElementById('hero');
-  if (!still && matchMedia('(pointer:fine)').matches) {
-    hero.addEventListener('pointermove', (e) => {
-      const r = hero.getBoundingClientRect();
-      hero.style.setProperty('--px', ((e.clientX - r.left) / r.width - 0.5).toFixed(3));
-      hero.style.setProperty('--py', ((e.clientY - r.top) / r.height - 0.5).toFixed(3));
+  // 세 자리: 왼쪽 목록을 누르면 오른쪽 문장이 바뀐다
+  var rtabs = document.querySelectorAll('.rlist [role=tab]'), rp = document.getElementById('rp');
+  rtabs.forEach(function (b) {
+    b.addEventListener('click', function () {
+      rtabs.forEach(function (x) { x.setAttribute('aria-selected', x === b); });
+      rp.setAttribute('aria-labelledby', b.id); rp.querySelector('p').textContent = b.dataset.q;
+    });
+  });
+  // 플랫폼 탭 (좌우 화살표 지원)
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('.seg [role=tab]'));
+  function pick(t) {
+    tabs.forEach(function (x) {
+      var on = x === t; x.setAttribute('aria-selected', on); x.tabIndex = on ? 0 : -1;
+      document.getElementById(x.getAttribute('aria-controls')).hidden = !on;
     });
   }
-
-  // 시간 줄과 화면
-  const tabs = { user: document.getElementById('tab-user'), seller: document.getElementById('tab-seller') };
-  const panes = { user: document.getElementById('pane-user'), seller: document.getElementById('pane-seller') };
-  const rails = { user: document.getElementById('rail-user'), seller: document.getElementById('rail-seller') };
-  const screens = [...panes.user.querySelectorAll('.scr')];
-  const consoleEl = panes.seller.querySelector('.console');
-  const consTitle = document.getElementById('cons-title'), consSub = document.getElementById('cons-sub');
-  const pauseBtn = document.getElementById('pause');
-  let who = 'user', step = 0, timer = null, paused = still, seen = false;
-
-  function show(n) {
-    const items = [...rails[who].children];
-    step = (n + items.length) % items.length;
-    items.forEach((li, i) => { li.classList.toggle('on', i === step); li.classList.toggle('done', i < step); });
-    if (who === 'user') screens.forEach((s, i) => s.classList.toggle('on', i === step));
-    else {
-      consoleEl.classList.remove('play'); void consoleEl.offsetWidth; consoleEl.classList.add('play');
-      consTitle.textContent = step === 0 ? '찾는 사람이 많은 제품' : '대량 등록 · 검사 끝';
-      consSub.textContent = step === 0 ? '지난 30일 등록 기준 · 내 상품과 이어지지 않은 것만' : '5행 모두 등록할 수 있어요 · 고칠 칸 없음';
-    }
-  }
-  function loop() {
-    clearInterval(timer);
-    if (!paused && seen) timer = setInterval(() => show(step + 1), 3200);
-  }
-  function pick(w) {
-    who = w;
-    for (const k of ['user', 'seller']) {
-      tabs[k].setAttribute('aria-selected', String(k === w));
-      panes[k].classList.toggle('on', k === w);
-      rails[k].classList.toggle('on', k === w);
-    }
-    show(0); loop();
-  }
-  tabs.user.onclick = () => pick('user');
-  tabs.seller.onclick = () => pick('seller');
-  for (const k of ['user', 'seller']) rails[k].addEventListener('click', (e) => {
-    const li = e.target.closest('li'); if (!li) return;
-    show(+li.dataset.s); loop();
+  tabs.forEach(function (t, i) {
+    t.addEventListener('click', function () { pick(t); });
+    t.addEventListener('keydown', function (e) {
+      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (d) { var n = tabs[(i + d + tabs.length) % tabs.length]; pick(n); n.focus(); }
+    });
   });
-  document.getElementById('replay').onclick = () => { paused = false; pauseBtn.textContent = '멈추기'; pauseBtn.setAttribute('aria-pressed', 'false'); show(0); loop(); };
-  pauseBtn.onclick = () => {
-    paused = !paused;
-    pauseBtn.textContent = paused ? '이어서 보기' : '멈추기';
-    pauseBtn.setAttribute('aria-pressed', String(paused));
-    loop();
-  };
-  if (still) { pauseBtn.textContent = '이어서 보기'; pauseBtn.setAttribute('aria-pressed', 'true'); }
-  new IntersectionObserver((es) => { seen = es[0].isIntersecting; loop(); }, { threshold: 0.35 }).observe(document.getElementById('stage'));
-  show(0);
-})();
+  // 키 비주얼: 수많은 집의 제품(아래)이 AI 비서 층(가운데)을 거쳐 제조사(위)와 바로 이어진다
+  (function () {
+    var c = document.getElementById('net'); if (!c) return;
+    var x = c.getContext('2d'), W, H, homes = [], makers = [], links = [], dpr = Math.min(devicePixelRatio || 1, 2);
+    var still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    function setup() {
+      var r = c.getBoundingClientRect(); W = r.width; H = r.height;
+      c.width = W * dpr; c.height = H * dpr; x.setTransform(dpr, 0, 0, dpr, 0, 0);
+      homes = []; makers = [];
+      var cols = Math.floor(W / 14), rows = 7, top = H * 0.62;
+      for (var j = 0; j < rows; j++) for (var i = 0; i < cols; i++) {
+        var px = 110 + (i + (j % 2) * 0.5) * ((W - 130) / cols), py = top + j * ((H * 0.30) / rows);
+        homes.push({ x: px, y: py, a: 0 });
+      }
+      var n = W < 700 ? 6 : 12;
+      for (var k = 0; k < n; k++) makers.push({ x: 110 + (k + 0.5) * ((W - 130) / n), y: H * 0.12, a: 0 });
+    }
+    function spawn() {
+      var h = homes[Math.random() * homes.length | 0], m = makers[Math.random() * makers.length | 0];
+      links.push({ h: h, m: m, t: 0, ax: h.x + (m.x - h.x) * 0.5 });
+    }
+    function seg(ax, ay, bx, by, f) { x.moveTo(ax, ay); x.lineTo(ax + (bx - ax) * f, ay + (by - ay) * f); }
+    function draw() {
+      x.clearRect(0, 0, W, H);
+      var ay = H * 0.5;
+      x.strokeStyle = '#3A1416'; x.lineWidth = 1; x.beginPath(); x.moveTo(110, ay); x.lineTo(W - 20, ay); x.stroke();
+      homes.forEach(function (h) { h.a *= 0.96; x.fillStyle = h.a > 0.05 ? 'rgba(255,74,79,' + (0.35 + h.a * 0.65) + ')' : '#3C3C3C'; x.fillRect(h.x - 1.5, h.y - 1.5, 3, 3); });
+      makers.forEach(function (m) { m.a *= 0.95; x.fillStyle = m.a > 0.05 ? '#FF4A4F' : '#EDEDED'; x.fillRect(m.x - 5, m.y - 5, 10, 10); });
+      links = links.filter(function (l) {
+        l.t += 0.012; var t = l.t;
+        var p1 = Math.min(t / 0.45, 1), p2 = Math.max(0, Math.min((t - 0.45) / 0.45, 1));
+        var fade = t > 1 ? Math.max(0, 1 - (t - 1) / 0.6) : 1;
+        x.strokeStyle = 'rgba(255,74,79,' + (0.75 * fade) + ')'; x.lineWidth = 1; x.beginPath();
+        seg(l.h.x, l.h.y, l.ax, ay, p1); if (p2 > 0) seg(l.ax, ay, l.m.x, l.m.y, p2); x.stroke();
+        if (t < 0.05) l.h.a = 1; if (p2 >= 1 && t < 0.93) l.m.a = 1;
+        return fade > 0;
+      });
+    }
+    function loop() { if (Math.random() < 0.09) spawn(); draw(); requestAnimationFrame(loop); }
+    setup(); addEventListener('resize', setup);
+    if (still) { for (var i = 0; i < 26; i++) { spawn(); links[i].t = 0.95; } draw(); } else loop();
+  })();
 </script>
 </body>
 </html>
