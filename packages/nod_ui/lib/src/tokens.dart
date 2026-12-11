@@ -32,7 +32,13 @@ abstract final class NodColors {
 abstract final class NodRadius {
   static const none = 0.0; // 카드, 표, 구역
   static const sm = 2.0; // 입력칸, 콘솔 버튼, 상태 표시
-  static const md = 4.0; // 사용자 앱 버튼
+  static const md = 4.0; // (예전 사용자 앱 버튼)
+
+  // 사용자 앱(2026-12 스타일 가이드): 회색 바닥 위 흰 패널, 알약 버튼.
+  static const field = 12.0; // 입력칸
+  static const inner = 20.0; // 패널 안의 칸
+  static const panel = 24.0; // 흰 패널
+  static const pill = 999.0; // 버튼, 선택 칩
 }
 
 /// 간격. 4의 배수만 쓴다.

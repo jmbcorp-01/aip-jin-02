@@ -117,3 +117,12 @@ FilledButton(style: nodDecisionButtonStyle(context), ...); // 레드 결정 버�
 ```
 
 시안 보드: https://claude.ai/artifact/Tp4VzMRoEQhmT5CUdx12Y1
+
+## 2026-12 스타일 가이드 (A 마침표 + B 패널)
+
+시안: https://claude.ai/artifact/6o3bRMnGy6q7aQneGp3n54 (최종: 맨 왼쪽 보드)
+
+- 글자는 크고 가볍게: 가장 큰 제목도 굵기 600. 800은 쓰지 않는다(로고만 예외).
+- 빨강은 세 곳: 문장 끝 마침표, 돈이 움직이는 결정 버튼, AI 비서 알림.
+- 사용자 앱: 회색 바닥(gray100 #F2F2F2) 위 흰 패널(반경 24), 알약 버튼, 입력칸 반경 12. 콘솔은 그대로.
+- 랜딩: 흰 바탕과 큰 글자, 첫 화면은 사진 전체 배경과 느린 움직임 한 곳만.
