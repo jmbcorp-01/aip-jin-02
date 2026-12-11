@@ -72,66 +72,64 @@ class HomeTab extends StatelessWidget {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 16, 12, 4),
-              child: Row(
-                children: [
-                  const NodLogo(height: 20),
-                  const Spacer(),
-                  TextButton(
-                    key: const Key('home-rewards'),
-                    onPressed: () => homeTab.value = 2,
-                    style: TextButton.styleFrom(foregroundColor: context.nod.mute, minimumSize: const Size(0, 44)),
-                    child: Text.rich(
-                      TextSpan(
-                        children: [
-                          const TextSpan(text: '리워드 '),
-                          TextSpan(
-                            text: won(ledger['balance']['amount'] as int),
-                            style: TextStyle(color: context.nod.ink, fontWeight: NodType.strong, fontFeatures: NodType.tabular),
-                          ),
-                          const TextSpan(text: ' ›'),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+            const Padding(
+              padding: EdgeInsets.fromLTRB(24, 18, 24, 14),
+              child: Align(alignment: Alignment.centerLeft, child: NodLogo(height: 20)),
             ),
             Expanded(
               child: ListView(
                 children: [
-                  SectionHead(todo == 0 ? '할 일 없음' : '할 일 $todo'),
-                  if (todo == 0) const _Empty('새로 할 일이 생기면 여기에 보여요.'),
-                  for (final c in confirms)
-                    Row2(
-                      dot: context.nod.red,
-                      title: '비서가 사도 되는지 물어봐요',
-                      sub: '${c['product_title']} · ${won(c['amount']['amount'] as int)}',
-                      onTap: () => open(ConfirmPage(confirmation: c)),
-                    ),
-                  for (final r in needPhoto)
-                    Row2(
-                      dot: context.nod.red,
-                      title: '바코드 사진이 필요해요',
-                      sub: (r['extracted']?['title'] as String?) ?? '등록한 제품',
-                      onTap: () => open(
-                        ResultPage(
-                          registration: r,
-                          shot: Shot(fingerprint: 'home-${r['registration_id']}'),
-                        ),
+                  Panel(
+                    padding: const EdgeInsets.fromLTRB(24, 22, 12, 18),
+                    child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                      Expanded(child: BigAmount(won(ledger['balance']['amount'] as int), label: '모은 리워드')),
+                      TextButton(
+                        key: const Key('home-rewards'),
+                        onPressed: () => homeTab.value = 2,
+                        style: TextButton.styleFrom(foregroundColor: context.nod.mute, minimumSize: const Size(0, 44)),
+                        child: const Text('내역 ›'),
                       ),
-                    ),
-                  if (reviewing > 0) Row2(dot: context.nod.line, title: '확인 중인 등록 $reviewing건', sub: '승인되면 처음 등록한 제품만 적립돼요', strong: false),
-                  SectionHead('곧 떨어져요', action: reorder.isEmpty ? null : '전체 ${reorder.length}개 ›', onAction: () => homeTab.value = 1),
-                  if (due.isEmpty) const _Empty('등록한 제품에 주기를 정하면 떨어질 때쯤 알려 드려요.'),
-                  for (final it in due.take(3))
-                    Row2(
-                      title: it['title'] as String,
-                      sub: [cycleText(it['cycle_days'] as int?), if (it['auto_order'] == true) '비서가 주문'].join(' · '),
-                      trailing: Text(dueText(it['due_at'] as String), style: const TextStyle(fontSize: 14, fontFeatures: NodType.tabular)),
-                      onTap: () => open(ReorderDetailPage(productId: it['product_id'] as String)),
-                    ),
+                    ]),
+                  ),
+                  Panel(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                      SectionHead(todo == 0 ? '할 일 없음' : '할 일 $todo'),
+                      if (todo == 0) const _Empty('새로 할 일이 생기면 여기에 보여요.'),
+                      for (final c in confirms)
+                        Row2(
+                          dot: context.nod.red,
+                          title: '비서가 사도 되는지 물어봐요',
+                          sub: '${c['product_title']} · ${won(c['amount']['amount'] as int)}',
+                          onTap: () => open(ConfirmPage(confirmation: c)),
+                        ),
+                      for (final r in needPhoto)
+                        Row2(
+                          dot: context.nod.red,
+                          title: '바코드 사진이 필요해요',
+                          sub: (r['extracted']?['title'] as String?) ?? '등록한 제품',
+                          onTap: () => open(
+                            ResultPage(
+                              registration: r,
+                              shot: Shot(fingerprint: 'home-${r['registration_id']}'),
+                            ),
+                          ),
+                        ),
+                      if (reviewing > 0) Row2(dot: context.nod.line, title: '확인 중인 등록 $reviewing건', sub: '승인되면 처음 등록한 제품만 적립돼요', strong: false),
+                    ]),
+                  ),
+                  Panel(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                      SectionHead('곧 떨어져요', action: reorder.isEmpty ? null : '전체 ${reorder.length}개 ›', onAction: () => homeTab.value = 1),
+                      if (due.isEmpty) const _Empty('등록한 제품에 주기를 정하면 떨어질 때쯤 알려 드려요.'),
+                      for (final it in due.take(3))
+                        Row2(
+                          title: it['title'] as String,
+                          sub: [cycleText(it['cycle_days'] as int?), if (it['auto_order'] == true) '비서가 주문'].join(' · '),
+                          trailing: Text(dueText(it['due_at'] as String), style: const TextStyle(fontSize: 14, fontFeatures: NodType.tabular)),
+                          onTap: () => open(ReorderDetailPage(productId: it['product_id'] as String)),
+                        ),
+                    ]),
+                  ),
                 ],
               ),
             ),
@@ -165,7 +163,7 @@ class _Empty extends StatelessWidget {
   final String text;
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(24, 16, 24, 16),
+    padding: const EdgeInsets.fromLTRB(20, 8, 20, 18),
     child: Text(text, style: TextStyle(color: context.nod.mute)),
   );
 }

@@ -19,8 +19,11 @@ ThemeData buildNodTheme({NodDensity density = NodDensity.app, Brightness brightn
   // 레드: 글자·점은 밤에 밝게, 결정 버튼 면은 낮과 같은 레드에 흰 글자.
   final red = dark ? NodColors.redOnDark : NodColors.red;
   final palette = NodPalette.of(brightness);
-  final btnRadius = BorderRadius.circular(app ? NodRadius.md : NodRadius.sm);
-  final btnShape = RoundedRectangleBorder(borderRadius: btnRadius);
+  final btnRadius = BorderRadius.circular(app ? NodRadius.pill : NodRadius.sm);
+  final OutlinedBorder btnShape = app ? const StadiumBorder() : RoundedRectangleBorder(borderRadius: btnRadius);
+  // 사용자 앱은 회색 바닥 위에 흰 패널을 얹는다. 콘솔은 그대로 흰 바탕.
+  final floor = app ? (dark ? NodColors.darkPage : NodColors.gray100) : surface;
+  final fieldRadius = BorderRadius.circular(app ? NodRadius.field : NodRadius.sm);
   const strong = TextStyle(fontWeight: NodType.strong);
 
   final scheme = ColorScheme(
@@ -56,7 +59,8 @@ ThemeData buildNodTheme({NodDensity density = NodDensity.app, Brightness brightn
   );
 
   final text = TextTheme(
-    headlineMedium: TextStyle(fontSize: NodType.display, fontWeight: NodType.strong, height: 1.3, color: ink),
+    displaySmall: TextStyle(fontSize: 40, fontWeight: NodType.strong, height: 1.15, letterSpacing: -1.4, color: ink, fontFeatures: NodType.tabular),
+    headlineMedium: TextStyle(fontSize: NodType.display, fontWeight: NodType.strong, height: 1.3, letterSpacing: app ? -0.7 : 0, color: ink),
     headlineSmall: TextStyle(fontSize: 24, fontWeight: NodType.strong, height: 1.3, color: ink),
     titleLarge: TextStyle(fontSize: NodType.title, fontWeight: NodType.strong, color: ink),
     titleMedium: TextStyle(fontSize: app ? 18 : NodType.heading, fontWeight: NodType.strong, color: ink),
@@ -78,13 +82,13 @@ ThemeData buildNodTheme({NodDensity density = NodDensity.app, Brightness brightn
     extensions: [palette],
     colorScheme: scheme,
     textTheme: text,
-    scaffoldBackgroundColor: surface,
+    scaffoldBackgroundColor: floor,
     canvasColor: surface,
     dividerColor: line,
     splashFactory: NoSplash.splashFactory,
     visualDensity: app ? VisualDensity.standard : VisualDensity.compact,
     appBarTheme: AppBarTheme(
-      backgroundColor: surface,
+      backgroundColor: floor,
       foregroundColor: ink,
       elevation: 0,
       scrolledUnderElevation: 0,
@@ -96,10 +100,9 @@ ThemeData buildNodTheme({NodDensity density = NodDensity.app, Brightness brightn
       color: surface,
       elevation: 0,
       margin: EdgeInsets.zero,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.zero,
-        side: BorderSide(color: line),
-      ),
+      shape: app
+          ? RoundedRectangleBorder(borderRadius: BorderRadius.circular(NodRadius.panel))
+          : RoundedRectangleBorder(borderRadius: BorderRadius.zero, side: BorderSide(color: line)),
     ),
     dividerTheme: DividerThemeData(color: line, thickness: 1, space: 1),
     filledButtonTheme: FilledButtonThemeData(
@@ -139,24 +142,25 @@ ThemeData buildNodTheme({NodDensity density = NodDensity.app, Brightness brightn
     ),
     inputDecorationTheme: InputDecorationTheme(
       isDense: !app,
-      filled: false,
+      filled: app,
+      fillColor: surface,
       contentPadding: app
           ? const EdgeInsets.symmetric(horizontal: 16, vertical: 18)
           : const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(NodRadius.sm),
+        borderRadius: fieldRadius,
         borderSide: BorderSide(color: line),
       ),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(NodRadius.sm),
+        borderRadius: fieldRadius,
         borderSide: BorderSide(color: strongLine),
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(NodRadius.sm),
+        borderRadius: fieldRadius,
         borderSide: BorderSide(color: ink, width: 1.5),
       ),
       errorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(NodRadius.sm),
+        borderRadius: fieldRadius,
         borderSide: BorderSide(color: red),
       ),
       labelStyle: TextStyle(color: mute),
@@ -168,7 +172,7 @@ ThemeData buildNodTheme({NodDensity density = NodDensity.app, Brightness brightn
       secondarySelectedColor: ink,
       checkmarkColor: surface,
       side: BorderSide(color: line),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(NodRadius.sm)),
+      shape: app ? const StadiumBorder() : RoundedRectangleBorder(borderRadius: BorderRadius.circular(NodRadius.sm)),
       labelStyle: TextStyle(fontSize: 13, fontWeight: NodType.medium, color: ink),
       secondaryLabelStyle: TextStyle(fontSize: 13, fontWeight: NodType.medium, color: surface),
     ),
@@ -183,8 +187,8 @@ ThemeData buildNodTheme({NodDensity density = NodDensity.app, Brightness brightn
     ),
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: surface,
-      indicatorColor: sunk,
-      indicatorShape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(NodRadius.sm)),
+      indicatorColor: app ? floor : sunk,
+      indicatorShape: app ? const StadiumBorder() : RoundedRectangleBorder(borderRadius: BorderRadius.circular(NodRadius.sm)),
       elevation: 0,
       labelTextStyle: WidgetStateProperty.resolveWith(
         (s) => TextStyle(
@@ -204,16 +208,15 @@ ThemeData buildNodTheme({NodDensity density = NodDensity.app, Brightness brightn
     dialogTheme: DialogThemeData(
       backgroundColor: surface,
       elevation: 0,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.zero,
-        side: BorderSide(color: line),
-      ),
+      shape: app
+          ? RoundedRectangleBorder(borderRadius: BorderRadius.circular(NodRadius.panel))
+          : RoundedRectangleBorder(borderRadius: BorderRadius.zero, side: BorderSide(color: line)),
       titleTextStyle: TextStyle(fontSize: 18, fontWeight: NodType.strong, color: ink),
     ),
     snackBarTheme: SnackBarThemeData(
       backgroundColor: ink,
       contentTextStyle: TextStyle(color: surface, fontSize: 14),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(NodRadius.sm)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(app ? 16 : NodRadius.sm)),
       behavior: SnackBarBehavior.floating,
     ),
     switchTheme: SwitchThemeData(

@@ -89,7 +89,7 @@ class BigMessage extends StatelessWidget {
         Container(
           width: 88,
           height: 88,
-          color: color,
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
           alignment: Alignment.center,
           child: Icon(icon, size: 44, color: color == context.nod.ink ? Theme.of(context).colorScheme.onPrimary : context.nod.ink),
         ),
@@ -188,10 +188,9 @@ class SectionHead extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final small = TextStyle(fontSize: 12, fontWeight: FontWeight.w500, letterSpacing: .4, color: context.nod.mute);
-    return Container(
-      padding: const EdgeInsets.fromLTRB(24, 18, 12, 4),
-      decoration: BoxDecoration(border: Border(bottom: BorderSide(color: context.nod.line))),
+    final small = TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: context.nod.mute);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 14, 8, 0),
       child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
         Expanded(child: Text(label, style: small)),
         if (trailing != null) Padding(padding: const EdgeInsets.only(right: 12), child: Text(trailing!, style: small.copyWith(fontFeatures: NodType.tabular))),
@@ -226,8 +225,8 @@ class Row2 extends StatelessWidget {
       onTap: onTap,
       child: Container(
         constraints: const BoxConstraints(minHeight: 58),
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
-        decoration: BoxDecoration(border: Border(bottom: BorderSide(color: context.nod.fill))),
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+        decoration: BoxDecoration(border: Border(top: BorderSide(color: context.nod.fill))),
         child: Row(children: [
           if (dot != null) ...[
             Container(width: 8, height: 8, decoration: BoxDecoration(color: dot, shape: BoxShape.circle)),
@@ -263,13 +262,16 @@ class Segments extends StatelessWidget {
   Widget build(BuildContext context) {
     final ink = context.nod.ink;
     return Container(
-      height: 38,
-      decoration: BoxDecoration(border: Border.all(color: context.nod.line), borderRadius: BorderRadius.circular(NodRadius.sm)),
+      height: 44,
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface, borderRadius: BorderRadius.circular(NodRadius.pill)),
       child: Row(children: [
         for (final (i, l) in labels.indexed)
           Expanded(
             child: Material(
               color: i == selected ? ink : Colors.transparent,
+              shape: const StadiumBorder(),
+              clipBehavior: Clip.antiAlias,
               child: InkWell(
                 key: Key('seg-$i'),
                 onTap: () => onSelect(i),
@@ -287,5 +289,40 @@ class Segments extends StatelessWidget {
           ),
       ]),
     );
+  }
+}
+
+/// 회색 바닥 위의 흰 패널. 관련된 정보를 한 묶음으로 담는다.
+class Panel extends StatelessWidget {
+  const Panel({super.key, required this.child, this.padding = EdgeInsets.zero, this.color, this.margin = const EdgeInsets.fromLTRB(16, 0, 16, 12)});
+  final Widget child;
+  final EdgeInsets padding;
+  final EdgeInsets margin;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        margin: margin,
+        padding: padding,
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(color: color ?? Theme.of(context).colorScheme.surface, borderRadius: BorderRadius.circular(NodRadius.panel)),
+        child: child,
+      );
+}
+
+/// 큰 숫자 + 빨간 마침표 (예: 12,400원.)
+class BigAmount extends StatelessWidget {
+  const BigAmount(this.text, {super.key, this.label});
+  final String text;
+  final String? label;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+      if (label != null) Text(label!, style: t.bodyMedium?.copyWith(color: context.nod.mute)),
+      if (label != null) const SizedBox(height: 4),
+      Text.rich(TextSpan(children: [TextSpan(text: text), TextSpan(text: '.', style: TextStyle(color: context.nod.red))]), style: t.displaySmall),
+    ]);
   }
 }

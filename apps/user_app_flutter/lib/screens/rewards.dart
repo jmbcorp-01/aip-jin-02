@@ -51,7 +51,7 @@ class _RewardsTabState extends State<RewardsTab> {
         ].map((t) => '${_type[t]} ${won(gateway.rewardAmount(t))}').join(' → ');
         final big = TextStyle(fontSize: 26, fontWeight: NodType.strong, fontFeatures: NodType.tabular, color: context.nod.ink);
         Widget cell(String label, int amount, {bool mute = false}) => Padding(
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+          padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -75,7 +75,7 @@ class _RewardsTabState extends State<RewardsTab> {
                   Text('리워드', style: Theme.of(context).textTheme.headlineSmall),
                   const SizedBox(height: 14),
                   Container(
-                    decoration: BoxDecoration(border: Border.all(color: context.nod.ink, width: 1.5)),
+                    decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface, borderRadius: BorderRadius.circular(NodRadius.panel)),
                     child: IntrinsicHeight(
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
