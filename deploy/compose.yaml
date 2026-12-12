@@ -27,7 +27,7 @@ services:
       - api_data:/data
 
   caddy:
-    image: caddy:2
+    image: caddy:2.11  # 2.10 이상: 양자내성 키 교환(x25519mlkem768). 부 버전 고정, 패치는 자동
     restart: unless-stopped
     depends_on: [api]
     logging: *logs

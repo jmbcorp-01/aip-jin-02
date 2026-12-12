@@ -1,4 +1,14 @@
+# 양자내성 키 교환: 접속 암호 키를 정할 때 ML-KEM(미국 NIST 표준 FIPS 203)과 X25519를 함께 쓴다(하이브리드).
+# 지금 몰래 저장해 둔 통신을 나중에 양자컴퓨터로 푸는 공격("지금 저장, 나중에 해독")을 막는다.
+# Caddy 2.10부터 기본값이지만, 이미지가 바뀌어도 빠지지 않게 명시한다. 지원 안 하는 옛 브라우저는 X25519로 접속.
+(pq_tls) {
+	tls {
+		curves x25519mlkem768 x25519 secp256r1 secp384r1
+	}
+}
+
 (web) {
+	import pq_tls
 	encode zstd gzip
 	header {
 		Strict-Transport-Security "max-age=31536000; includeSubDomains"
@@ -20,6 +30,7 @@
 
 # 회사 소개 페이지(사업자 정보) + 약관. deploy/site, deploy/legal
 {$DOMAIN} {
+	import pq_tls
 	root * /srv/web/site
 	encode zstd gzip
 	header {
@@ -37,6 +48,7 @@
 }
 
 api.{$DOMAIN} {
+	import pq_tls
 	encode zstd gzip
 	header {
 		Strict-Transport-Security "max-age=31536000; includeSubDomains"

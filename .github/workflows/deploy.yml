@@ -35,7 +35,7 @@ jobs:
           TOKEN: ${{ github.token }}
           BRANCH: ${{ github.ref_name }}
         run: git clone --depth 1 --branch "$BRANCH" "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" .
-      - uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
         with:
           channel: stable
           cache: true
@@ -46,7 +46,7 @@ jobs:
           git checkout -- README.md analysis_options.yaml 2>/dev/null || true
           flutter pub get
           flutter build web --release --dart-define=${{ matrix.define }}=https://api.${DOMAIN}${{ matrix.path }}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: web-${{ matrix.site }}
           path: ${{ matrix.dir }}/build/web
@@ -61,7 +61,7 @@ jobs:
           TOKEN: ${{ github.token }}
           BRANCH: ${{ github.ref_name }}
         run: git clone --depth 1 --branch "$BRANCH" "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" src
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           pattern: web-*
           path: dl
@@ -76,7 +76,7 @@ jobs:
           cp src/deploy/legal/*.html bundle/web/app/
           cp -r src/deploy/site bundle/web/site && cp src/deploy/legal/*.html bundle/web/site/
           find bundle -name __pycache__ -prune -exec rm -rf {} +
-      - uses: aws-actions/configure-aws-credentials@v4
+      - uses: aws-actions/configure-aws-credentials@7474bc4690e29a8392af63c5b98e7449536d5c3a # v4
         with:
           role-to-assume: ${{ env.ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
