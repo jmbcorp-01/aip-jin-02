@@ -4,6 +4,9 @@ import 'package:nod_ui/nod_ui.dart';
 
 import '../api/aip_api.dart';
 import '../main.dart';
+import 'jelly.dart';
+
+export 'jelly.dart';
 
 /// 색은 nod. 디자인 시스템(packages/nod_ui)에서 온다. 여기서는 화면에서 쓰는 이름만 붙인다.
 ThemeData buildTheme(Brightness b) => buildNodTheme(density: NodDensity.app, brightness: b);
@@ -74,11 +77,12 @@ class StepPage extends StatelessWidget {
   }
 }
 
-/// 결과 화면 가운데 큰 아이콘 + 문장
+/// 결과 화면 가운데 큰 아이콘(또는 젤리 도트) + 문장
 class BigMessage extends StatelessWidget {
-  const BigMessage({super.key, required this.icon, required this.color, this.lines = const []});
+  const BigMessage({super.key, this.icon = Icons.check, this.color = Colors.transparent, this.jelly, this.lines = const []});
   final IconData icon;
   final Color color;
+  final JellyPose? jelly;
   final List<String> lines;
 
   @override
@@ -86,6 +90,9 @@ class BigMessage extends StatelessWidget {
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
+        if (jelly != null)
+          Padding(padding: const EdgeInsets.only(bottom: 6), child: Jelly(jelly!, size: 150))
+        else
         Container(
           width: 88,
           height: 88,

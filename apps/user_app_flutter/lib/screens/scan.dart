@@ -416,15 +416,31 @@ class _BatchPageState extends State<BatchPage> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              padding: const EdgeInsets.fromLTRB(24, 0, 16, 12),
+              child: Row(
                 children: [
-                  Text('${items.length}개 찍었어요', style: Theme.of(context).textTheme.headlineMedium),
-                  if (summary.isNotEmpty) ...[
-                    const SizedBox(height: 8),
-                    Text(summary, style: TextStyle(color: context.nod.mute, fontSize: 15)),
-                  ],
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('${items.length}개 찍었어요', style: Theme.of(context).textTheme.headlineMedium),
+                        if (summary.isNotEmpty) ...[
+                          const SizedBox(height: 8),
+                          Text(summary, style: TextStyle(color: context.nod.mute, fontSize: 15)),
+                        ],
+                      ],
+                    ),
+                  ),
+                  Jelly(
+                    first > 0
+                        ? JellyPose.reward
+                        : failed == items.length
+                        ? JellyPose.oops
+                        : reviewing + needPhoto > 0
+                        ? JellyPose.think
+                        : JellyPose.nod,
+                    size: 96,
+                  ),
                 ],
               ),
             ),

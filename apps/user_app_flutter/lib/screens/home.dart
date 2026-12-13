@@ -120,7 +120,7 @@ class HomeTab extends StatelessWidget {
                   Panel(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                       SectionHead('곧 떨어져요', action: reorder.isEmpty ? null : '전체 ${reorder.length}개 ›', onAction: () => homeTab.value = 1),
-                      if (due.isEmpty) const _Empty('등록한 제품에 주기를 정하면 떨어질 때쯤 알려 드려요.'),
+                      if (due.isEmpty) const _Empty('등록한 제품에 주기를 정하면 떨어질 때쯤 알려 드려요.', jelly: false),
                       for (final it in due.take(3))
                         Row2(
                           title: it['title'] as String,
@@ -159,11 +159,15 @@ class HomeTab extends StatelessWidget {
 }
 
 class _Empty extends StatelessWidget {
-  const _Empty(this.text);
+  const _Empty(this.text, {this.jelly = true});
   final String text;
+  final bool jelly; // 한 화면에 젤리 도트는 하나만
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(20, 8, 20, 18),
-    child: Text(text, style: TextStyle(color: context.nod.mute)),
+    padding: EdgeInsets.fromLTRB(jelly ? 12 : 20, jelly ? 4 : 8, 20, jelly ? 14 : 18),
+    child: Row(children: [
+      if (jelly) ...[const Jelly(JellyPose.sleep, size: 56), const SizedBox(width: 8)],
+      Expanded(child: Text(text, style: TextStyle(color: context.nod.mute))),
+    ]),
   );
 }

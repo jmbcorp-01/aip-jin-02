@@ -97,11 +97,14 @@ class _RewardsTabState extends State<RewardsTab> {
             if (entries.isEmpty)
               Padding(
                 padding: const EdgeInsets.all(24),
-                child: Text(
-                  _filter == 0 ? '처음 등록하는 제품마다 적립돼요.' : '해당하는 내역이 없어요.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: context.nod.mute),
-                ),
+                child: Column(children: [
+                  if (_filter == 0) const Jelly(JellyPose.sleep, size: 120),
+                  Text(
+                    _filter == 0 ? '처음 등록하는 제품마다 적립돼요.' : '해당하는 내역이 없어요.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: context.nod.mute),
+                  ),
+                ]),
               ),
             for (final m in months.entries) ...[
               SectionHead(

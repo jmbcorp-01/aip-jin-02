@@ -96,6 +96,8 @@ class _ReorderTabState extends State<ReorderTab> {
                   ? Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
+                        const Jelly(JellyPose.sleep, size: 140),
+                        const SizedBox(height: 8),
                         Text('아직 등록한 제품이 없어요.', style: TextStyle(color: context.nod.mute)),
                         const SizedBox(height: 16),
                         FilledButton(onPressed: () => startRegistration(context), child: const Text('첫 제품 등록하기')),

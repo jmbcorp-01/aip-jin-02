@@ -1,6 +1,7 @@
 import 'package:aip_user_app/api/aip_api.dart';
 import 'package:aip_user_app/api/mock_gateway.dart';
 import 'package:aip_user_app/main.dart';
+import 'package:aip_user_app/ui/jelly.dart';
 import 'package:aip_user_app/screens/home.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -19,6 +20,7 @@ Future<void> sample(WidgetTester t, String name) async {
 }
 
 void main() {
+  Jelly.motion = false; // 젤리 도트가 계속 움직이면 화면이 멈추지 않는다
   setUp(() {
     gateway = MockGateway()..verifyAccount('01012345678');
     homeTab.value = 0;
