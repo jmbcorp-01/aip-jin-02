@@ -102,7 +102,7 @@ class _ResultPageState extends State<ResultPage> {
         title: e.reason == 'ALREADY_REGISTERED' ? '이미 등록한 제품이에요' : '지금은 등록할 수 없어요',
         primaryLabel: '확인',
         onPrimary: _home,
-        child: BigMessage(icon: Icons.info_outline, color: context.nod.fill, lines: [e.message]),
+        child: BigMessage(jelly: JellyPose.think, lines: [e.message]),
       );
     }
     final r = reg!;
@@ -131,7 +131,7 @@ class _ResultPageState extends State<ResultPage> {
           onPrimary: _home,
           secondaryLabel: '하나 더 등록',
           onSecondary: _again,
-          child: BigMessage(icon: Icons.check, color: context.nod.ink, lines: ['다른 분이 먼저 등록한 제품이라 리워드는 없어요.', '내 재구매 목록에는 들어갔어요.']),
+          child: BigMessage(jelly: JellyPose.nod, lines: ['다른 분이 먼저 등록한 제품이라 리워드는 없어요.', '내 재구매 목록에는 들어갔어요.']),
         );
       case 'pending_review':
         return StepPage(
@@ -140,7 +140,7 @@ class _ResultPageState extends State<ResultPage> {
           subtitle: title,
           primaryLabel: '확인',
           onPrimary: _home,
-          child: BigMessage(icon: Icons.hourglass_top, color: context.nod.fill, lines: ['어떤 제품인지 한 번 더 보고 있어요.', '처음 등록한 제품이면 승인될 때 ${won(first)}이 적립돼요.']),
+          child: BigMessage(jelly: JellyPose.think, lines: ['어떤 제품인지 한 번 더 보고 있어요.', '처음 등록한 제품이면 승인될 때 ${won(first)}이 적립돼요.']),
         );
       case 'needs_photo':
         return StepPage(
@@ -162,8 +162,7 @@ class _ResultPageState extends State<ResultPage> {
           secondaryLabel: '홈으로',
           onSecondary: _home,
           child: BigMessage(
-            icon: Icons.close,
-            color: context.nod.red,
+            jelly: JellyPose.oops,
             lines: [r['rejection_reason'] == 'duplicate_photo' ? '이미 등록에 쓰인 사진이에요. 직접 찍은 새 사진으로 해 주세요.' : '제품 사진이 맞는지 확인해 주세요.'],
           ),
         );
@@ -232,6 +231,8 @@ class _RewardSteps extends StatelessWidget {
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
+        const Jelly(JellyPose.reward, size: 120),
+        const SizedBox(height: 12),
         for (final (i, row) in rows.indexed)
           ListTile(
             contentPadding: EdgeInsets.zero,

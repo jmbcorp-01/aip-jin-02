@@ -19,7 +19,9 @@ class WelcomePage extends StatelessWidget {
       title: '집에 있는 제품을 찍으면\n${won(r)}을 드려요',
       subtitle: '등록한 제품은 내 AI 비서가 떨어질 때쯤 챙겨 줘요.',
       child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-        const NodLogo(height: 64),
+        const Jelly(JellyPose.hello, size: 180),
+        const SizedBox(height: 20),
+        const NodLogo(height: 32),
         if (gateway.loginError != null) ...[
           const SizedBox(height: 24),
           Text(gateway.loginError!, style: TextStyle(color: context.nod.mute), textAlign: TextAlign.center),
