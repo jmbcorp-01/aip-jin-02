@@ -1,0 +1,155 @@
+[
+ {
+  "gtin": "8801043157766",
+  "truth": [
+   "농심",
+   "nongshim"
+  ],
+  "note": "OFF: Seafood Ramyun"
+ },
+ {
+  "gtin": "8801043021883",
+  "truth": [
+   "농심",
+   "nongshim"
+  ],
+  "note": "OFF: ramen noodles"
+ },
+ {
+  "gtin": "8801043031011",
+  "truth": [
+   "농심",
+   "nongshim"
+  ],
+  "note": "OFF: Shin Cup"
+ },
+ {
+  "gtin": "8801043055604",
+  "truth": [
+   "농심",
+   "nongshim"
+  ],
+  "note": "OFF: bowl noodle hot spicy"
+ },
+ {
+  "gtin": "8801062289936",
+  "truth": [
+   "롯데",
+   "lotte"
+  ],
+  "note": "OFF: Cheetos Lotte"
+ },
+ {
+  "gtin": "8801019607189",
+  "truth": [
+   "해태",
+   "haitai"
+  ],
+  "note": "OFF: 신당동떡볶이"
+ },
+ {
+  "gtin": "8801114308288",
+  "truth": [
+   "풀무원",
+   "pulmuone"
+  ],
+  "note": "OFF: seaweed snack"
+ },
+ {
+  "gtin": "8801906165068",
+  "truth": [
+   "코스모스",
+   "cosmos"
+  ],
+  "note": "OFF: 짱구"
+ },
+ {
+  "gtin": "8801128503235",
+  "truth": [
+   "팔도",
+   "paldo"
+  ],
+  "note": "OFF: paldo"
+ },
+ {
+  "gtin": "8801052008240",
+  "truth": [
+   "대상",
+   "청정원",
+   "chung jung one",
+   "daesang"
+  ],
+  "note": "OFF: 올리브 김"
+ },
+ {
+  "gtin": "8801111184700",
+  "truth": [
+   "크라운",
+   "crown"
+  ],
+  "note": "OFF: 신짱"
+ },
+ {
+  "gtin": "8809470004608",
+  "truth": [
+   "rawel",
+   "로엘"
+  ],
+  "note": "OFF: jelly drink RAWEL"
+ },
+ {
+  "gtin": "8809495075485",
+  "truth": [
+   "kloop",
+   "클룹"
+  ],
+  "note": "OFF: zero soda peach"
+ },
+ {
+  "gtin": "8809869160403",
+  "truth": [
+   "baba",
+   "바바"
+  ],
+  "note": "OFF: vegetable kimbap"
+ },
+ {
+  "gtin": "8809395752226",
+  "truth": [
+   "광천",
+   "kwang cheon",
+   "kwangcheon"
+  ],
+  "note": "OFF: crispy seaweed"
+ },
+ {
+  "gtin": "8809505546547",
+  "truth": [
+   "jm solution",
+   "jmsolution",
+   "제이엠솔루션",
+   "제이준"
+  ],
+  "note": "OFF: JMsolution cosmetic"
+ },
+ {
+  "gtin": "8801999526012",
+  "truth": null,
+  "note": "probe: likely unassigned"
+ },
+ {
+  "gtin": "8809987815902",
+  "truth": null,
+  "note": "probe: likely unassigned"
+ },
+ {
+  "gtin": "8801974830165",
+  "truth": null,
+  "note": "probe: likely unassigned"
+ },
+ {
+  "gtin": "8809961613180",
+  "truth": null,
+  "note": "probe: likely unassigned"
+ }
+]
