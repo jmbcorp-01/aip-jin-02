@@ -34,7 +34,8 @@
   .copy.darkink p { color: #3B3E44; }
   .copy .cta { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 26px; }
   .copy.center { text-align: center; max-width: min(760px, 90vw); width: max-content; }
-  .copy.center .cta { justify-content: center; }
+  .copy.center .cta { justify-content: center; align-items: center; }
+  .jelly { cursor: pointer; margin: -18px 2px -14px 0; }
   header { position: fixed; inset: 0 0 auto 0; display: flex; justify-content: space-between; align-items: center; padding: clamp(18px, 3vh, 32px) clamp(20px, 4vw, 56px); opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .4s ease; z-index: 10; }
   header.on { opacity: 1; visibility: visible; pointer-events: auto; }
   header .mark { height: 24px; display: block; }
@@ -90,6 +91,7 @@
 <noscript><style>.stage,.spacer,#stage-loader{display:none}</style><p style="padding:120px 24px 40px;max-width:640px;margin:auto;font-size:20px;line-height:1.6">모든 제품이, 여기에! nod.는 AI가 장을 보는 시대, 우리 집과 만든 곳을 AI 비서로 바로 잇습니다. <a style="color:#fff" href="https://app.noddot.app/">앱 시작하기</a></p></noscript>
 
 
+<script src="/js/jelly.js"></script>
 <script>
 {
   // Each scene: layers back to front, a copy block, where the camera dives into the next scene (fx, fy in frame %).
@@ -123,9 +125,12 @@
       <div class="copy ${s.light ? 'darkink' : ''} ${s.copy.pos === 'tc' ? 'center' : ''}">
         <${i === 0 ? 'h1' : 'h2'}>${s.copy.h}</${i === 0 ? 'h1' : 'h2'}>
         <p>${s.copy.p}</p>
-        ${s.copy.cta ? '<div class="cta"><a class="btn red" href="https://app.noddot.app/">우리 집 등록하기</a><a class="btn line" href="mailto:jinosky.momo@gmail.com?subject=nod.%20입점%20문의">입점 문의</a></div>' : ''}
+        ${s.copy.cta ? '<div class="cta"><span class="jelly" id="jelly"></span><a class="btn red" href="https://app.noddot.app/">우리 집 등록하기</a><a class="btn line" href="mailto:jinosky.momo@gmail.com?subject=nod.%20입점%20문의">입점 문의</a></div>' : ''}
       </div>
     </section>`).join('');
+
+  // 젤리 도트(사용자 앱 캐릭터): 마지막 장면에서 버튼 옆 빨간 점으로 있다가, 문장이 다 보이면 깨어나 끄덕인다.
+  const jelly = window.NodJelly && $('jelly') ? NodJelly.mount($('jelly'), { size: 84 }) : null;
 
   // Put the title between the far plate and the mid layer of the cover.
   const s1 = $('s1'), t1 = s1.querySelector('.title'), f1 = s1.querySelector('.frame');
@@ -214,6 +219,7 @@
       e.copy.style.opacity = String(o);
       e.copy.style.transform = `${e.s.copy.pos === 'tc' ? 'translateX(-50%) ' : ''}translateY(${((1 - inT) * 24 - outT * 24) * k}px)`;
       e.copy.style.pointerEvents = o > 0.5 ? 'auto' : 'none';
+      if (jelly && i === N - 1 && o > 0.9) jelly.wake();
     });
     const on = p > 0.01;
     hdr.classList.toggle('on', on); on ? hdr.removeAttribute('inert') : hdr.setAttribute('inert', '');
