@@ -66,6 +66,7 @@ def normalize_company(name: str | None) -> str | None:
         return None
     n = re.sub(r"\(주\)|㈜|주식회사|\(유\)|유한회사|\(재\)|co\.,?\s*ltd\.?|inc\.?|corp\.?", "", name, flags=re.I)
     n = re.sub(r"\s+", "", n).strip(" .,")
+    n = re.sub(r"(제\d+공장|[가-힣]{2}(공장|사업장))$", "", n) or n  # 식약처는 공장 단위로 적기도 한다: 해태제과식품(주)청주공장
     return n or None
 
 
@@ -162,7 +163,8 @@ class GeminiSearchSource:
         if not company:
             return None
         chunks = (cand.get("groundingMetadata") or {}).get("groundingChunks") or []
-        evidence = [c["web"].get("uri") or c["web"].get("title") for c in chunks if c.get("web")][:5]
+        # uri는 구글의 임시 이동 주소라 곧 만료된다 → 출처 사이트 이름(title, 보통 도메인)을 남긴다
+        evidence = list(dict.fromkeys(c["web"].get("title") or c["web"].get("uri") for c in chunks if c.get("web")))[:5]
         if not evidence:  # 검색 근거 없이 나온 회사는 기억에서 나온 것일 수 있다 → 쓰지 않는다
             return None
         role = out.get("role") if out.get("role") in ROLES else "unknown"
