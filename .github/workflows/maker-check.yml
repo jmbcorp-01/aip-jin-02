@@ -1,0 +1,49 @@
+name: maker-check
+# 제조사 찾기(aip_demo/maker.py)를 실제 서버에서 시험한다: 서버 .env의 키(FOODSAFETY_API_KEY, GEMINI_API_KEY)로
+# 바코드 몇 개의 회사를 찾아 로그에 회사명·출처만 찍는다. 손으로만 실행. 키 값은 찍지 않는다.
+on:
+  workflow_dispatch:
+    inputs:
+      gtins:
+        description: 바코드(공백으로 구분)
+        default: "8801043157766 8801019607189 8801114308288 8809495075485 8809869160403 8809505546547"
+permissions:
+  contents: read
+  id-token: write
+env:
+  ROLE_ARN: ${{ vars.AWS_DEPLOY_ROLE_ARN || 'arn:aws:iam::242126391246:role/noddot-github-deploy' }}
+  INSTANCE: ${{ vars.DEPLOY_INSTANCE || 'noddot-alpha' }}
+  AWS_REGION: ap-northeast-2
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: aws-actions/configure-aws-credentials@7474bc4690e29a8392af63c5b98e7449536d5c3a # v4
+        with:
+          role-to-assume: ${{ env.ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+      - name: SSH access (Lightsail 임시 키)
+        run: |
+          install -m 700 -d ~/.ssh
+          aws lightsail get-instance-access-details --instance-name "$INSTANCE" --protocol ssh --output json > access.json
+          python3 - <<'PY'
+          import json, os
+          d = json.load(open("access.json"))["accessDetails"]
+          home = os.path.expanduser("~/.ssh")
+          open(f"{home}/id_lightsail", "w").write(d["privateKey"])
+          open(f"{home}/id_lightsail-cert.pub", "w").write(d["certKey"])
+          with open(f"{home}/known_hosts", "w") as f:
+              for k in d.get("hostKeys", []):
+                  f.write(f"{d['ipAddress']} {k['algorithm']} {k['publicKey']}\n")
+          with open(os.environ["GITHUB_ENV"], "a") as f:
+              f.write(f"HOST={d['ipAddress']}\nSSH_USER={d['username']}\n")
+          PY
+          rm access.json
+          chmod 600 ~/.ssh/id_lightsail
+          printf 'Host *\n  IdentityFile ~/.ssh/id_lightsail\n  CertificateFile ~/.ssh/id_lightsail-cert.pub\n  StrictHostKeyChecking yes\n' > ~/.ssh/config
+      - name: Look up makers on the server
+        env:
+          GTINS: ${{ inputs.gtins }}
+        run: |
+          case "$GTINS" in *[!0-9\ ]*) echo "바코드는 숫자와 공백만"; exit 1;; esac
+          ssh "$SSH_USER@$HOST" "cd /opt/noddot && docker compose exec -T api python -m aip_demo.maker $GTINS"

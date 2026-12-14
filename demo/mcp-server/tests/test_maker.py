@@ -1,0 +1,169 @@
+"""제조사 찾기(aip_demo/maker.py)와 관제 admin.maker.* (외부 API는 가짜 fetch)."""
+import json
+
+import pytest
+from starlette.testclient import TestClient
+
+from aip_demo import maker, schemas
+from aip_demo.gateway import Clock, Gateway
+from aip_demo.rpc_http import build_app
+
+from conftest import START
+
+ALICE, VIEWER = "demo-op-alice", "demo-op-viewer"
+NONGSHIM = "8801043157766"
+NONGSHIM2 = "8801043021883"
+KLOOP = "8809495075485"
+
+
+def gemini_reply(company, evidence=True, role="brand_owner"):
+    out = {"company": company, "role": role, "manufacturer": company, "product": "제품", "confidence": 0.97}
+    cand = {"content": {"parts": [{"text": "설명...\n" + json.dumps(out, ensure_ascii=False)}]}}
+    if evidence:
+        cand["groundingMetadata"] = {"groundingChunks": [{"web": {"uri": "https://example.com/a", "title": "a"}}]}
+    return {"candidates": [cand]}
+
+
+def test_gtin_and_prefix():
+    assert maker.gtin_ok(NONGSHIM) and not maker.gtin_ok("8801043157767")
+    assert maker.company_prefix(NONGSHIM) == maker.company_prefix(NONGSHIM2) == "8801043"
+    assert maker.company_prefix(KLOOP) == "880949507"
+    assert maker.normalize_company("(주)농심") == maker.normalize_company("주식회사 농심") == "농심"
+
+
+def test_foodsafety_first_then_gemini():
+    calls = []
+
+    def fetch(url, headers, body, timeout):
+        calls.append(url)
+        if "foodsafetykorea" in url and "/I2570/" in url and NONGSHIM in url:
+            return {"I2570": {"total_count": "1", "row": [{"BRCD_NO": NONGSHIM, "CMPNY_NM": "(주)농심",
+                                                          "PRDT_NM": "해물라면"}]}}
+        if "foodsafetykorea" in url:
+            return {url.split("/")[-5]: {"total_count": "0", "row": []}}
+        return gemini_reply("주식회사 이그니스")
+
+    r = maker.Resolver([maker.FoodSafetySource("k", fetch=fetch), maker.GeminiSearchSource("g", fetch=fetch)])
+    a = r.resolve(NONGSHIM)
+    assert a["company"] == "(주)농심" and a["source"] == "foodsafety:I2570" and a["status"] == "estimated"
+    assert not any("googleapis" in u for u in calls)  # 식약처에서 찾으면 AI를 부르지 않는다
+    b = r.resolve(KLOOP)
+    assert b["company"] == "주식회사 이그니스" and b["source"].startswith("web_ai:") and b["evidence"]
+    assert b["confidence"] <= 0.9  # 웹 AI는 확신도를 깎아 둔다
+
+
+def test_gemini_without_evidence_is_dropped():
+    src = maker.GeminiSearchSource("g", fetch=lambda *a: gemini_reply("하이트진로(주)", evidence=False))
+    assert src.lookup(NONGSHIM) is None
+    assert maker.Resolver([src]).resolve(NONGSHIM)["status"] == "not_found"
+
+
+def test_source_failure_falls_through():
+    def boom(*a):
+        raise TimeoutError
+    r = maker.Resolver([maker.FoodSafetySource("k", fetch=boom),
+                        maker.GeminiSearchSource("g", fetch=lambda *a: gemini_reply("(주)농심"))])
+    assert r.resolve(NONGSHIM)["company"] == "(주)농심"
+
+
+def test_resolver_from_env(monkeypatch):
+    for k in ("FOODSAFETY_API_KEY", "GEMINI_API_KEY", "AIP_MAKER"):
+        monkeypatch.delenv(k, raising=False)
+    assert maker.resolver_from_env() is None
+    monkeypatch.setenv("GEMINI_API_KEY", "x")
+    assert [s.name for s in maker.resolver_from_env().sources] == ["web_ai"]
+    monkeypatch.setenv("FOODSAFETY_API_KEY", "y")
+    assert [s.name for s in maker.resolver_from_env().sources] == ["foodsafety", "web_ai"]
+    monkeypatch.setenv("AIP_MAKER", "off")
+    assert maker.resolver_from_env() is None
+
+
+class FakeResolver(maker.Resolver):
+    def __init__(self):
+        super().__init__([])
+        self.seen = []
+
+    def resolve(self, gtin):
+        self.seen.append(gtin)
+        return maker._result(gtin, company="(주)농심" if gtin.startswith("8801043") else None,
+                             status="estimated" if gtin.startswith("8801043") else "not_found",
+                             source="fake", confidence=0.9, evidence=["https://example.com"])
+
+
+@pytest.fixture
+def setup():
+    gw = Gateway(clock=Clock(START))
+    # 가구 3곳이 농심 2개·클룹 1개를 등록 (바코드만 있는 등록)
+    for i, (uid, g) in enumerate([("u1", NONGSHIM), ("u2", NONGSHIM), ("u2", NONGSHIM2), ("u3", KLOOP)]):
+        gw.registrations[f"reg_T{i}"] = {"registration_id": f"reg_T{i}", "user_id": uid, "status": "pending_review",
+                                         "barcode": g, "images": [], "reward": {"status": "none"},
+                                         "repurchase_intent": uid == "u1",
+                                         "created_at": START, "updated_at": START}
+    fake = FakeResolver()
+    client = TestClient(build_app(gw, store=False, photo_store=False, maker_resolver=fake))
+    n = iter(range(1, 10_000))
+
+    def call(method, token=ALICE, **params):
+        res = client.post("/admin/rpc", headers={"Authorization": f"Bearer {token}"},
+                          json={"jsonrpc": "2.0", "id": next(n), "method": method, "params": params}).json()
+        if "result" in res:
+            errors = schemas.errors_def("admin", method, res["result"])
+            assert not errors, errors
+        return res
+    return gw, fake, call
+
+
+def test_candidates_lookup_confirm(setup):
+    gw, fake, call = setup
+    res = call("admin.maker.candidates")["result"]
+    assert res["lookup_enabled"] is True and res["threshold"] == maker.DEFAULT_MIN_HOUSEHOLDS
+    keys = {g["group_key"]: g for g in res["groups"]}
+    # 아직 회사를 모르면 바코드 앞자리로 묶인다: 농심 두 제품이 한 묶음, 가구 2곳
+    assert keys["prefix:8801043"]["households"] == 2 and keys["prefix:8801043"]["repurchase_households"] == 1
+    assert len(keys["prefix:8801043"]["products"]) == 2
+
+    out = call("admin.maker.lookup", gtins=[NONGSHIM, NONGSHIM2, KLOOP], idempotency_key="k-lookup-1")["result"]
+    assert [i["status"] for i in out["items"]] == ["estimated", "estimated", "not_found"]
+    assert fake.seen == [NONGSHIM, NONGSHIM2, KLOOP]
+    call("admin.maker.lookup", gtins=[NONGSHIM], idempotency_key="k-lookup-2")
+    assert fake.seen == [NONGSHIM, NONGSHIM2, KLOOP]  # 이미 찾은 것은 다시 부르지 않는다
+
+    keys = {g["group_key"]: g for g in call("admin.maker.candidates")["result"]["groups"]}
+    assert keys["company:농심"]["status"] == "estimated" and keys["company:농심"]["households"] == 2
+
+    res = call("admin.maker.confirm", group_key="company:농심", company="(주)농심", role="brand_owner",
+               contact="고객센터 080-023-5181", reason="라벨과 GS1 확인", idempotency_key="k-confirm-1")["result"]
+    assert res["group"]["status"] == "confirmed" and res["group"]["contact"] == "고객센터 080-023-5181"
+    assert gw.admin_audit[-1]["action"] == "maker.confirm"
+    # 확정한 것은 force여도 다시 찾지 않는다
+    call("admin.maker.lookup", gtins=[NONGSHIM], force=True, idempotency_key="k-lookup-3")
+    assert fake.seen.count(NONGSHIM) == 1
+    # 확정은 원래 회사 묶음을 그대로 유지
+    keys = {g["group_key"]: g for g in call("admin.maker.candidates")["result"]["groups"]}
+    assert keys["company:농심"]["status"] == "confirmed"
+
+
+def test_permissions_and_validation(setup):
+    _, fake, call = setup
+    res = call("admin.maker.lookup", token=VIEWER, gtins=[NONGSHIM], idempotency_key="k-viewer-1")
+    assert res["error"]["data"]["reason"] == "PERMISSION_DENIED"
+    assert fake.seen == []  # 권한 없으면 외부 호출도 없다
+    groups = call("admin.maker.candidates", token=VIEWER)["result"]["groups"]
+    assert "prefix:8801043" in {g["group_key"] for g in groups}  # 조회는 누구나
+    res = call("admin.maker.lookup", gtins=["8801043157767"], idempotency_key="k-bad-gtin")
+    assert res["error"]["data"]["reason"] == "INVALID_REQUEST"
+    res = call("admin.maker.confirm", group_key="prefix:8801043", company="농심", role="unknown",
+               reason="x", idempotency_key="k-bad-role")
+    assert res["error"]["data"]["reason"] == "INVALID_REQUEST"
+    res = call("admin.maker.confirm", group_key="prefix:0000000", company="농심", role="brand_owner",
+               reason="x", idempotency_key="k-notfound")
+    assert res["error"]["data"]["reason"] == "NOT_FOUND"
+
+
+def test_lookup_disabled_without_keys():
+    gw = Gateway(clock=Clock(START))
+    client = TestClient(build_app(gw, store=False, photo_store=False, maker_resolver=False))
+    res = client.post("/admin/rpc", headers={"Authorization": f"Bearer {ALICE}"},
+                      json={"jsonrpc": "2.0", "id": 1, "method": "admin.maker.lookup",
+                            "params": {"gtins": [NONGSHIM], "idempotency_key": "k-disabled-1"}}).json()["result"]
+    assert res["lookup_enabled"] is False and res["items"][0]["status"] == "unknown"

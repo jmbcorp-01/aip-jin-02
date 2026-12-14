@@ -2147,6 +2147,253 @@
         }
       },
       "additionalProperties": false
+    },
+    "maker_info": {
+      "type": "object",
+      "required": [
+        "gtin",
+        "prefix",
+        "status",
+        "company",
+        "role",
+        "manufacturer",
+        "product",
+        "source",
+        "confidence",
+        "evidence"
+      ],
+      "properties": {
+        "gtin": {
+          "type": "string",
+          "pattern": "^[0-9]{8,14}$"
+        },
+        "prefix": {
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "unknown",
+            "not_found",
+            "estimated",
+            "confirmed"
+          ]
+        },
+        "company": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "role": {
+          "enum": [
+            "brand_owner",
+            "manufacturer",
+            "importer",
+            "distributor",
+            "unknown"
+          ]
+        },
+        "manufacturer": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "product": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "source": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "confidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "contact": {
+          "type": "string"
+        },
+        "looked_up_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "confirmed_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "confirmed_by": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "maker_group": {
+      "type": "object",
+      "required": [
+        "group_key",
+        "company",
+        "status",
+        "households",
+        "repurchase_households",
+        "prefixes",
+        "products",
+        "threshold_met"
+      ],
+      "properties": {
+        "group_key": {
+          "type": "string"
+        },
+        "company": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "status": {
+          "enum": [
+            "unknown",
+            "not_found",
+            "estimated",
+            "confirmed"
+          ]
+        },
+        "households": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "repurchase_households": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "prefixes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "products": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "gtin",
+              "title",
+              "households",
+              "maker"
+            ],
+            "properties": {
+              "gtin": {
+                "type": "string"
+              },
+              "title": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "households": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "maker": {
+                "$ref": "#/$defs/maker_info"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "threshold_met": {
+          "type": "boolean"
+        },
+        "contact": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "admin.maker.candidates": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "groups",
+        "total",
+        "threshold",
+        "lookup_enabled"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "groups": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/maker_group"
+          }
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "threshold": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "lookup_enabled": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "admin.maker.lookup": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "items",
+        "lookup_enabled"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/maker_info"
+          }
+        },
+        "lookup_enabled": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "admin.maker.confirm": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "group"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "group": {
+          "$ref": "#/$defs/maker_group"
+        }
+      },
+      "additionalProperties": false
     }
   }
 }

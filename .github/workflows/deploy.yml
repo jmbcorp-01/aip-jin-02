@@ -124,7 +124,9 @@ jobs:
                   "KAKAO_ADMIN_KEY", "KAKAO_APP_ID")
           # 사진 인식(aip_demo/vision.py): 같은 비밀에 ANTHROPIC_API_KEY가 있으면 켜진다. 로그인 켜기와는 상관없다.
           # 앱 심사용 번호(AIP_REVIEW_PHONE·AIP_REVIEW_CODE)도 같은 비밀에서. 심사 끝나면 지운다.
-          for k in ("ANTHROPIC_API_KEY", "AIP_VISION_MODEL", "AIP_VISION", "AIP_REVIEW_PHONE", "AIP_REVIEW_CODE"):
+          # 제조사 찾기(aip_demo/maker.py): 식약처 FOODSAFETY_API_KEY, 구글 검색 Gemini GEMINI_API_KEY, 제안 기준 가구 수.
+          for k in ("ANTHROPIC_API_KEY", "AIP_VISION_MODEL", "AIP_VISION", "AIP_REVIEW_PHONE", "AIP_REVIEW_CODE",
+                    "FOODSAFETY_API_KEY", "GEMINI_API_KEY", "AIP_MAKER_MODEL", "AIP_MAKER_MIN_HOUSEHOLDS", "AIP_MAKER"):
               if login.get(k):
                   print(f"{k}={str(login[k]).strip()}")
           for k in keys:

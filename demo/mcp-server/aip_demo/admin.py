@@ -12,6 +12,7 @@ from typing import Any, Callable
 
 from . import accounts, schemas, seed
 from .catalog_admin import CatalogOps
+from .maker_admin import MakerOps
 from .proxy import ProxyOps
 from .gateway import SPEC_VERSION, Gateway, GatewayError, invalid, money, new_id, not_found, ts
 
@@ -57,6 +58,9 @@ ROLES: dict[str, str | None] = {
     "admin.seller.key.list": None,
     "admin.seller.key.issue": "policy_admin",
     "admin.seller.key.revoke": "policy_admin",
+    "admin.maker.candidates": None,
+    "admin.maker.lookup": "reviewer",
+    "admin.maker.confirm": "reviewer",
 }
 
 REJECTION_REASONS = {"not_a_product", "duplicate_photo", "prohibited_category", "fraud_suspected", "unreadable"}
@@ -71,7 +75,7 @@ SIGNAL_LABELS = {
 }
 
 
-class Admin(ProxyOps, CatalogOps):
+class Admin(ProxyOps, CatalogOps, MakerOps):
     """운영자 한 명의 세션. 운영자 정보는 전송 계층이 토큰으로 찾아 넘긴다."""
 
     def __init__(self, gw: Gateway, operator: dict):
