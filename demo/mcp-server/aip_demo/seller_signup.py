@@ -98,6 +98,7 @@ def invite_summary(gw: Gateway, token: str) -> dict:
     inv = _invite(gw, token)
     if inv is None:
         raise not_found("제안 링크가 없거나 기간이 지났습니다. nod. 운영팀에 새 링크를 요청해 주세요.")
+    inv.setdefault("opened_at", int(NOW()))  # 보낸 제안 따라가기: 링크를 연 것만 센다(메일 열람 픽셀 없음)
     from .maker_admin import registration_gtin  # 순환 import 피하기
     want = set(inv["gtins"])
     homes: dict[str, set] = {g: set() for g in want}
@@ -137,6 +138,10 @@ def start(gw: Gateway, email: str, invite: str | None, send: Callable[[str, str,
         raise GatewayError("RATE_LIMITED", "방금 보낸 링크가 있습니다. 1분 뒤에 다시 시도해 주세요.", retryable=True)
     token = "nod_ml_" + secrets.token_urlsafe(24)
     gw.seller_links[_h(gw, "ml", token)] = {"email": e, "invite": invite or None, "exp": NOW() + LINK_SECONDS}
+    if invite:
+        inv = _invite(gw, invite)
+        inv.setdefault("joining_at", int(NOW()))
+        inv.setdefault("opened_at", int(NOW()))
     url = f"{seller_origin()}/?mail={token}"
     existing = e in gw.seller_accounts
     subject = "nod. 판매자 로그인 링크" if existing else "nod. 판매자 가입 링크"
@@ -249,6 +254,8 @@ def otp(gw: Gateway, ticket: str, code: str) -> dict:
                            "joined_days_ago": 0, "trust": dict(NEW_SELLER_TRUST), "email": e, "business": b,
                            "invited_gtins": list(inv["gtins"]) if inv else [],
                            "invite_company": inv["company"] if inv else None}
+        if inv is not None:
+            inv["seller_id"] = sid
         codes = [f"{secrets.token_hex(2)}-{secrets.token_hex(2)}" for _ in range(8)]
         gw.seller_accounts[e] = {"seller_id": sid, "email": e, "brn": b["brn"], "totp_secret": t["totp_secret"],
                                  "last_step": step, "recovery": [_h(gw, "rc", c) for c in codes],

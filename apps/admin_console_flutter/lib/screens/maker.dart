@@ -5,6 +5,8 @@ import 'package:nod_ui/nod_ui.dart';
 import '../api/admin_api.dart';
 import '../ui/kit.dart';
 
+part 'maker_offer.dart';
+
 /// 제조사 후보 (`admin.maker.*`, spec/v0.2/admin.md): 같은 회사 제품을 등록한 가구 수로 입점 제안 대상을 고른다.
 /// 회사 찾기 결과는 추정이고, 운영자가 근거를 적고 확정해야 제안할 수 있다. 제안 발송은 운영자가 직접 한다.
 class MakerPage extends StatefulWidget {
@@ -15,7 +17,7 @@ class MakerPage extends StatefulWidget {
   State<MakerPage> createState() => _MakerPageState();
 }
 
-enum MakerView { ready, confirmed, unknown, all }
+enum MakerView { ready, confirmed, sent, unknown, all }
 
 const makerRoles = {'brand_owner': '브랜드 소유', 'manufacturer': '제조원', 'importer': '수입원', 'distributor': '판매원'};
 
@@ -47,6 +49,7 @@ bool makerInView(Json g, MakerView v) => switch (v) {
   MakerView.confirmed => g['status'] == 'confirmed',
   MakerView.unknown => g['company'] == null,
   MakerView.all => true,
+  MakerView.sent => false, // 보낸 제안은 따로 그린다
 };
 
 class _MakerPageState extends State<MakerPage> {
@@ -67,7 +70,10 @@ class _MakerPageState extends State<MakerPage> {
     final p = context.nod;
     return Loaded(
       api: api,
-      load: () => api.read('admin.maker.candidates', {'limit': 500}),
+      load: () async => {
+        ...await api.read('admin.maker.candidates', {'limit': 500}),
+        'offers': await api.read('admin.maker.offer.list'),
+      },
       builder: (context, d) {
         final groups = [for (final g in d['groups'] as List) g as Json];
         final threshold = d['threshold'] as int;
@@ -79,7 +85,9 @@ class _MakerPageState extends State<MakerPage> {
             for (final pr in makerProducts(g))
               if ((pr['maker'] as Json)['status'] == 'unknown') pr['gtin'] as String,
         ];
-        int count(MakerView v) => groups.where((g) => makerInView(g, v)).length;
+        final offers = d['offers'] as Json;
+        int count(MakerView v) =>
+            v == MakerView.sent ? (offers['items'] as List).length : groups.where((g) => makerInView(g, v)).length;
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -127,6 +135,7 @@ class _MakerPageState extends State<MakerPage> {
                       for (final (v, label) in const [
                         (MakerView.ready, '기준 넘음'),
                         (MakerView.confirmed, '확정됨'),
+                        (MakerView.sent, '보낸 제안'),
                         (MakerView.unknown, '회사 모름'),
                         (MakerView.all, '전체'),
                       ])
@@ -146,12 +155,15 @@ class _MakerPageState extends State<MakerPage> {
               ),
             ),
             Expanded(
-              child: rows.isEmpty
+              child: view == MakerView.sent
+                  ? OffersView(api: api, data: offers)
+                  : rows.isEmpty
                   ? EmptyState(switch (view) {
                       MakerView.ready => '기준을 넘었는데 확정하지 않은 회사가 없습니다.',
                       MakerView.confirmed => '확정한 회사가 없습니다.',
                       MakerView.unknown => '회사를 모르는 묶음이 없습니다.',
                       MakerView.all => '등록된 바코드가 없습니다.',
+                      MakerView.sent => '',
                     })
                   : LayoutBuilder(
                       builder: (context, c) {
@@ -373,35 +385,9 @@ class _DetailState extends State<_Detail> {
     if (ok) reason.clear();
   }
 
-  /// 가입 링크(30일)를 만들어 한 번 보여 준다. 판매자는 이 링크로 들어와 제품 요약을 보고 가입한다.
-  Future<void> _invite() async {
-    Json? out;
-    await runAction(context, () async {
-      out = await widget.api.write('admin.maker.invite', {'group_key': widget.g['group_key']});
-    });
-    if (out == null || !mounted) return;
-    final url = '${out!['invite_url']}';
-    await showDialog<void>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text('${out!['company']} 제안 링크'),
-        content: SizedBox(
-          width: 520,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text('회사 담당자에게 메일로 보내세요. 30일 동안 쓸 수 있고, 이 창을 닫으면 다시 볼 수 없습니다.'),
-              const SizedBox(height: 12),
-              SelectableText(url, key: const Key('maker-invite-url'), style: const TextStyle(fontFeatures: NodType.tabular)),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(onPressed: () => Clipboard.setData(ClipboardData(text: url)), child: const Text('복사')),
-          FilledButton(onPressed: () => Navigator.pop(context), child: const Text('닫기')),
-        ],
-      ),
+  Future<void> _offer() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => OfferSendPage(api: widget.api, groupKey: widget.g['group_key'] as String)),
     );
   }
 
@@ -530,7 +516,7 @@ class _DetailState extends State<_Detail> {
               const SizedBox(height: 8),
               Text(
                 confirmed
-                    ? '연락처: ${g['contact'] ?? '없음'}\n제안은 운영자가 직접 보냅니다. 등록 가구 수·제품별 수·다시 살 비율만 알리고 개인 정보는 넣지 않습니다.'
+                    ? '연락처: ${g['contact'] ?? '없음'}\n제안서는 자동으로 씁니다(등록 가구 수·제품별 수만, 개인 정보 없음). 받는 곳을 확인하고 운영자가 보내기를 눌러야 나갑니다.'
                     : '확정한 회사에만 제안할 수 있습니다. 제안은 운영자가 직접 보내고, 개인 정보는 넣지 않습니다.',
                 style: TextStyle(color: p.mute, height: 1.6),
               ),
@@ -541,10 +527,10 @@ class _DetailState extends State<_Detail> {
                   child: guarded(
                     widget.api,
                     'reviewer',
-                    (ok) => OutlinedButton(
-                      key: const Key('maker-invite'),
-                      onPressed: ok ? _invite : null,
-                      child: const Text('제안 링크 만들기'),
+                    (ok) => FilledButton(
+                      key: const Key('maker-offer'),
+                      onPressed: _offer,
+                      child: const Text('제안서 보기 · 보내기'),
                     ),
                   ),
                 ),

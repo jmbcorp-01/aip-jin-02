@@ -79,10 +79,17 @@ alice.call("admin.maker.confirm", {"group_key": "company:해태제과식품", "c
 # 가입 확인 대기: 확정한 회사에 제안 링크를 만들고, 그 회사가 스스로 가입해 운영자 확인을 기다리는 상태 (메일·국세청 호출 없음).
 from aip_demo import accounts, seller_signup  # noqa: E402
 
-accounts.NOW = seller_signup.NOW = lambda: START.timestamp()
-inv = alice.call("admin.maker.invite", {"group_key": "company:해태제과식품", "idempotency_key": "sample-0009"})
+from aip_demo import mailer, maker_offer  # noqa: E402
+
+accounts.NOW = seller_signup.NOW = maker_offer.NOW = lambda: START.timestamp()
+mails = []
+mailer.send = lambda to, subject, body: mails.append(body)  # 샘플은 실제로 보내지 않는다
+alice.call("admin.maker.offer.send", {"group_key": "company:해태제과식품", "channel": "email",
+                                      "to": "partner@haitai.example", "idempotency_key": "sample-0009"})
+inv = mails[-1].split("invite=")[1].split()[0]
+seller_signup.invite_summary(gw, inv)  # 링크를 열었다
 sent = []
-seller_signup.start(gw, "partner@haitai.example", inv["invite_url"].split("invite=")[1], send=lambda *a: sent.append(a[2]))
+seller_signup.start(gw, "partner@haitai.example", inv, send=lambda *a: sent.append(a[2]))
 tk = seller_signup.verify(gw, sent[0].split("mail=")[1].split()[0])["ticket"]
 b = seller_signup.business(gw, tk, {"brn": "1234567800", "company": "해태제과식품(주)", "ceo": "홍길동",
                                     "cs_phone": "080-000-0000", "mail_order_no": "2026-서울용산-0000",
@@ -90,12 +97,21 @@ b = seller_signup.business(gw, tk, {"brn": "1234567800", "company": "해태제�
                            nts={"b_no": "1234567800", "b_stt": "계속사업자", "b_stt_cd": "01"})
 seller_signup.otp(gw, b["ticket"], accounts.totp(b["totp_secret"]))
 
+# 보낸 제안 하나 더: 예시생활은 확정하고 메일만 보낸 상태(아직 안 열림)
+alice.call("admin.maker.confirm", {"group_key": "company:예시생활", "company": "예시생활(주)", "role": "distributor",
+                                   "contact": "입점 문의 partner@yesilife.example · 1588-0000", "reason": "홈페이지 회사 소개와 일치",
+                                   "idempotency_key": "sample-0010"})
+alice.call("admin.maker.offer.send", {"group_key": "company:예시생활", "channel": "email",
+                                      "to": "partner@yesilife.example", "idempotency_key": "sample-0011"})
+
 out = {}
 for m in ["admin.me", "admin.dashboard", "admin.review.list", "admin.claim.list", "admin.abuse.list",
           "admin.dispute.list", "admin.policy.list", "admin.block.list", "admin.audit.list",
           "admin.proxy.queue", "admin.proxy.stores", "admin.job.list", "admin.operator.list", "admin.seller.list",
-          "admin.seller.key.list", "admin.maker.candidates"]:
+          "admin.seller.key.list", "admin.maker.candidates", "admin.maker.offer.list"]:
     out[m] = alice.call(m, {})
+for gk in ("company:해태제과식품", "company:예시생활"):
+    out["admin.maker.offer.preview:" + gk] = alice.call("admin.maker.offer.preview", {"group_key": gk})
 out["admin.seller.list:pending_review"] = alice.call("admin.seller.list", {"status": "pending_review"})
 out["admin.proxy.queue:proxy_purchased"] = alice.call("admin.proxy.queue", {"status": "proxy_purchased"})
 # 상품 조회는 앱이 샘플 행 전체를 받아 서버와 같은 규칙으로 거른다 (api/admin_api.dart sampleCatalogSearch).

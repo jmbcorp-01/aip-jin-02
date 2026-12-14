@@ -128,7 +128,9 @@ jobs:
           for k in ("ANTHROPIC_API_KEY", "AIP_VISION_MODEL", "AIP_VISION", "AIP_REVIEW_PHONE", "AIP_REVIEW_CODE",
                     "FOODSAFETY_API_KEY", "GEMINI_API_KEY", "AIP_MAKER_MODEL", "AIP_MAKER_MIN_HOUSEHOLDS", "AIP_MAKER",
                     # 판매자 가입(aip_demo/seller_signup.py): 국세청 사업자 상태 NTS_SERVICE_KEY, 메일 발송 AIP_MAIL_FROM (deploy/ses-aws.sh)
-                    "NTS_SERVICE_KEY", "AIP_MAIL_FROM", "AIP_MAIL_REGION"):
+                    "NTS_SERVICE_KEY", "AIP_MAIL_FROM", "AIP_MAIL_REGION",
+                    # 입점 제안 메일 제목의 (광고) 표시: 기본 켜짐, "0"이면 끔 (aip_demo/maker_offer.py)
+                    "AIP_OFFER_AD_LABEL"):
               if login.get(k):
                   print(f"{k}={str(login[k]).strip()}")
           for k in keys:

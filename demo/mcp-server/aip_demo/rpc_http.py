@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import html
 import json
 import logging
 import os
@@ -594,6 +595,34 @@ def build_app(gw: Gateway | None = None, mcp: bool = False, store: Store | None 
                         await task
                     persistence.save_now()  # 배포·재시작 직전 마지막 저장
 
+    async def offer_optout(request: Request) -> HTMLResponse:
+        """입점 제안 메일의 수신 거부. GET은 확인 화면(메일 보안 검사기가 링크를 열어도 거부되지 않게), POST가 실제 거부."""
+        from . import maker_offer
+
+        def page(body: str, status: int = 200) -> HTMLResponse:
+            return HTMLResponse(body, status, headers={"cache-control": "no-store", "x-frame-options": "DENY",
+                                                       "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; "
+                                                       "form-action 'self'; frame-ancestors 'none'"})
+        if request.method == "POST":
+            form = urllib.parse.parse_qs((await request.body())[:4096].decode("utf-8", "replace"))
+            token = (form.get("t") or [""])[0]
+        else:
+            token = request.query_params.get("t", "")
+        with GW_LOCK:
+            o = maker_offer.optout_find(gw, token)
+            if o is None:
+                return page(agent_oauth.message_page("링크가 맞지 않아요", "수신 거부 링크를 다시 확인해 주세요."), 404)
+            if request.method == "POST":
+                maker_offer.optout(gw, token)
+                return page(agent_oauth.message_page("수신 거부했어요",
+                                                     f"{o['company']}에는 nod. 입점 제안을 다시 보내지 않습니다."))
+        t = html.escape(token, quote=True)
+        return page(agent_oauth._page("수신 거부", (
+            f"<h1>입점 제안 수신 거부</h1><div class=\"note\">{html.escape(o['company'])}에 nod. 입점 제안을 더 보내지 않습니다. "
+            "이미 받은 제안 링크도 닫힙니다.</div>"
+            f"<form method=\"post\" action=\"/offer/optout\"><input type=\"hidden\" name=\"t\" value=\"{t}\">"
+            "<button type=\"submit\">수신 거부</button></form>")))
+
     routes = [Route("/rpc", rpc, methods=["POST"]), Route("/upload", upload, methods=["POST"]),
               Route("/policy", policy, methods=["GET"]),
               Route("/auth/providers", auth_providers, methods=["GET"]),
@@ -609,6 +638,7 @@ def build_app(gw: Gateway | None = None, mcp: bool = False, store: Store | None 
               Route("/auth/seller/business", seller_business, methods=["POST"]),
               Route("/auth/seller/otp", seller_otp, methods=["POST"]),
               Route("/auth/seller/logout", seller_logout, methods=["POST"]),
+              Route("/offer/optout", offer_optout, methods=["GET", "POST"]),
               Route("/admin/rpc", _scoped(handle_admin, lambda t: operator_for(t, gw)), methods=["POST"]),
               Route("/seller/rpc", _scoped(handle_seller, lambda k: seller_for(k, gw)), methods=["POST"]),
               Route("/", health, methods=["GET"])]
