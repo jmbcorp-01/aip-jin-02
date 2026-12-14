@@ -42,7 +42,7 @@
 
 ## 5. 인증
 
-- 에이전트: OAuth 2.0 클라이언트 자격 + 사용자 위임 토큰. 위임 토큰에는 사용자 ID와 연결된 위임(Mandate) ID가 들어 있다.
+- 에이전트: MCP 인증 규격(OAuth 2.1, 인가 코드 + PKCE). 사용자가 nod.에 로그인해 비서마다 따로 연결하고 한도를 정한다. 검색·상세·판매 조건은 연결 없이 쓴다 ([agent-auth.md](agent-auth.md)).
 - 사용자 앱: 사용자 본인 로그인 토큰. 에이전트 위임 토큰으로는 사용자 앱 메서드를 부를 수 없다.
 - 판매자 API: 별도 API 키와 OAuth. 엔드포인트 `POST /seller/rpc` ([seller.md](seller.md)).
 - 모든 요청은 `agent_id`를 식별할 수 있어야 하며, 관제 콘솔에서 에이전트 단위로 차단할 수 있다.
@@ -57,6 +57,7 @@
 | [errors.md](errors.md) | 오류 모델과 이유 코드 |
 | [fee-policy.md](fee-policy.md) | 수수료·리워드·역주문 비용 정책 (설정값) |
 | [security.md](security.md) | 에이전트 특유 위협과 대응 |
+| [agent-auth.md](agent-auth.md) | AI 비서 연결: /mcp OAuth, 연결마다 따로 정한 한도, 앱에서 연결 끊기 |
 | [mapping.md](mapping.md) | MCP·UCP·ACP 대응 |
 | [registration.md](registration.md) | 사용자 상품 등록·자동 분류·리워드 |
 | [seller.md](seller.md) | 판매자 메서드: 바코드 조회, 판매 조건, 재고, 출고, 반품, 정산, 상품 등록 요청 |

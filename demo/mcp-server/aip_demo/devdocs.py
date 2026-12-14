@@ -643,8 +643,15 @@ if not check.structured_content["mandate"]["allowed_without_confirmation"]:
         "message": "비타민D 90정을 18,800원에 주문할까요?",
         "idempotency_key": key,
     })''')])}
-<h2>준비 중: OAuth 연결</h2>
-<p>정식 연결은 MCP 인증 규격(OAuth 2.1)을 따릅니다. 비서가 처음 연결하면 사용자가 nod. 로그인 화면에서 이 비서에게 권한을 주고, 비서마다 따로 토큰을 받습니다. 사용자는 앱에서 연결한 비서를 보고 언제든 끊을 수 있습니다.</p>
+<h2>OAuth 연결 (곧 켜짐)</h2>
+<p>정식 연결은 MCP 인증 규격(OAuth 2.1)을 따릅니다. 사용자 로그인이 켜지면 함께 켜집니다.</p>
+<ul>
+<li><b>로그인 없이</b>: <code>catalog_search</code>, <code>catalog_get</code>, <code>offers_list</code>는 연결 없이 씁니다.</li>
+<li><b>연결 필요</b>: 위임 확인·홀드·장바구니·주문 도구를 토큰 없이 부르면 <code>401</code>과 <code>WWW-Authenticate: Bearer resource_metadata="…/.well-known/oauth-protected-resource/mcp", scope="shop"</code>을 돌려줍니다.</li>
+<li><b>클라이언트 등록</b>: Client ID Metadata Document(https 주소를 client_id로)와 동적 등록(<code>/register</code>)을 모두 받습니다. PKCE S256 필수, scope는 <code>shop</code> 하나입니다.</li>
+<li><b>사용자 동의</b>: 사용자가 nod. 로그인 뒤 이 비서의 한 번 한도·한 달 한도·살 수 있는 분류를 정합니다. 한도는 비서마다 따로이고, 넘으면 사용자 앱에서 확인을 받습니다.</li>
+<li><b>토큰</b>: 액세스 1시간, 리프레시 30일(쓸 때마다 새로 발급, 30일 안 쓰면 연결 만료). 사용자는 앱 '연결된 AI 비서'에서 언제든 끊을 수 있고, 끊으면 그 토큰은 바로 <code>invalid_token</code>이 됩니다.</li>
+</ul>
 """, "mandate 위임 OAuth 권한 확인 토큰")
 
     rules = "".join(f"<h3>{h}</h3><p>{b}</p>" for h, b in RULES)

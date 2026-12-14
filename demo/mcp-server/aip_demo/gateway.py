@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import copy
+import threading
 import hashlib
 import json
 import secrets
@@ -26,6 +27,11 @@ SHIPPED_OR_LATER = {"shipped", "delivered", "confirmed", "disputed", "settled"}
 
 
 # ---------------------------------------------------------------- 공통 도구
+
+
+# 게이트웨이는 메모리 한 덩어리다. MCP 도구는 SDK가 다른 스레드에서 돌리므로, 사용자 전환·상태 저장과 겹치지 않게
+# 이 잠금 안에서만 사용자를 바꿔 끼운다 (rpc_http.handle, server._result, store.dump).
+GW_LOCK = threading.RLock()
 
 class Clock:
     """현재 시각. 데모에서 시간을 앞당길 수 있다."""

@@ -24,6 +24,14 @@ class MeTab extends StatelessWidget {
           trailing: const Icon(Icons.chevron_right),
           onTap: () => open(const MandatePage()),
         ),
+        ListTile(
+          key: const Key('me-agents'),
+          contentPadding: EdgeInsets.zero,
+          leading: const Icon(Icons.link),
+          title: const Text('연결된 AI 비서', style: TextStyle(fontSize: 17)),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => open(const AgentsPage()),
+        ),
         const Divider(height: 32),
         ListTile(
           contentPadding: EdgeInsets.zero,

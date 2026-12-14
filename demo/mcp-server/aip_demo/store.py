@@ -126,8 +126,10 @@ def store_from_env() -> Store | None:
 # ---------------------------------------------------------------- 게이트웨이 ↔ 바이트
 
 def dump(gw) -> bytes:
-    return pickle.dumps({"state_version": STATE_VERSION, "gateway": gw.__dict__},
-                        protocol=pickle.HIGHEST_PROTOCOL)
+    from .gateway import GW_LOCK
+    with GW_LOCK:  # MCP 도구 스레드가 바꾸는 중에 저장하지 않게
+        return pickle.dumps({"state_version": STATE_VERSION, "gateway": gw.__dict__},
+                            protocol=pickle.HIGHEST_PROTOCOL)
 
 
 def restore(gw, blob: bytes) -> None:

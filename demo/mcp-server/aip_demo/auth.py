@@ -236,6 +236,9 @@ def allowed_redirect(url: str) -> bool:
     origin = f"{p.scheme}://{p.netloc}"
     if url == APP_REDIRECT:
         return True  # 휴대폰 앱: 로그인 창이 이 주소로 돌아오면 앱이 받는다
+    api = (os.environ.get("AIP_PUBLIC_API") or "").rstrip("/")
+    if api and url.startswith(api + "/oauth/consent?"):
+        return True  # AI 비서 연결 화면 (agent_oauth.py): 로그인한 뒤 같은 서버의 연결 화면으로 돌아온다
     if origins:
         return origin in origins
     return p.scheme in ("http", "https") and p.hostname in ("localhost", "127.0.0.1")

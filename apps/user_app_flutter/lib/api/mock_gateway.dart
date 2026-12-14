@@ -70,8 +70,28 @@ class MockGateway extends AipApi {
       'expires_at': '2027-03-09T11:00:00+09:00',
     };
     _confirmations = [];
+    final t = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+    _agents = [
+      {
+        'grant_id': 'agr_DEMOCLAUDE1', 'client_name': 'Claude', 'client_host': 'claude.ai',
+        'connected_at': t - 86400 * 12, 'last_used_at': t - 3600 * 2,
+        'limits': {'per_order': 30000, 'monthly': 100000, 'categories': ['household', 'health']},
+        'spent_this_month': 12900, 'orders': 1,
+      },
+    ];
     notifyListeners();
   }
+
+  List<Json> _agents = [];
+
+  @override
+  Future<Json> agentsList() => _call('auth.agents.list', () => {'items': [for (final a in _agents) _copy(a)]});
+
+  @override
+  Future<Json> agentsRevoke(String grantId) => _call('auth.agents.revoke', () {
+        _agents.removeWhere((a) => a['grant_id'] == grantId);
+        return {'grant_id': grantId, 'revoked': true};
+      });
 
   // ---------- 공통 ----------
   DateTime get now => DateTime.now().toUtc().add(Duration(days: _dayOffset));
@@ -81,7 +101,7 @@ class MockGateway extends AipApi {
   Json _copy(Object o) => jsonDecode(jsonEncode(o)) as Json;
   int get _dailyLimit => ((policy['reward'] as Map)['daily_registration_limit'] as num).toInt();
 
-  static const _reads = {'registration.list', 'reward.ledger', 'reorder.list', 'mandate.get', 'confirmation.list'};
+  static const _reads = {'registration.list', 'reward.ledger', 'reorder.list', 'mandate.get', 'confirmation.list', 'auth.agents.list'};
 
   Future<Json> _call(String method, Json Function() fn, {String? idempotencyKey}) async {
     final key = idempotencyKey == null ? null : '$method|$idempotencyKey';

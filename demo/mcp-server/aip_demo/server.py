@@ -14,7 +14,8 @@ from mcp.server.mcpserver import MCPServer
 from mcp.types import CallToolResult, TextContent, ToolAnnotations
 from pydantic import BaseModel, Field
 
-from .gateway import Gateway, GatewayError
+from . import agent_oauth
+from .gateway import GW_LOCK, Gateway, GatewayError
 
 INSTRUCTIONS = """\
 AIP 에이전트 커머스 게이트웨이 (데모, 스펙 v0.2). 실제 결제·배송은 일어나지 않습니다.
@@ -73,6 +74,23 @@ def _result(fn: Callable[[], dict]) -> CallToolResult:
 def build_server(gw: Gateway | None = None, demo_controls: bool = True) -> MCPServer:
     gw = gw or Gateway()
     mcp = MCPServer(name="aip-gateway-demo", version="0.1.0", instructions=INSTRUCTIONS)
+    base = globals()["_result"]
+
+    def _result(fn: Callable[[], dict]) -> CallToolResult:
+        """연결된 AI 비서(OAuth)의 요청이면 그 사용자·그 연결의 위임 한도·그 비서 ID로 처리한다.
+        연결이 없으면(데모, 또는 로그인 없이 쓰는 검색) 지금처럼 데모 사용자 기준."""
+        g = agent_oauth.CURRENT.get()
+        with GW_LOCK:
+            if g is None:
+                return base(fn)
+            saved = (gw.user_id, gw.agent_id, gw.mandate)
+            try:
+                gw.use_user(g["user_id"])
+                gw.mandate, gw.agent_id = g["mandate"], g["agent_id"]
+                return base(fn)
+            finally:
+                gw.use_user(saved[0])
+                gw.agent_id, gw.mandate = saved[1], saved[2]
 
     # ---------------------------------------------------------- 에이전트 도구 (스펙 v0.1)
 

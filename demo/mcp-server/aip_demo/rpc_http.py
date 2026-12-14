@@ -24,14 +24,14 @@ from starlette.applications import Starlette
 from starlette.middleware import Middleware
 from starlette.middleware.cors import CORSMiddleware
 from starlette.requests import Request
-from starlette.responses import JSONResponse, RedirectResponse
+from starlette.responses import HTMLResponse, JSONResponse, RedirectResponse
 from starlette.routing import Route
 
 from . import accounts
 from .admin import Admin, operator_for
 from .seller import Seller, seller_for
-from . import auth, mailer, maker, maker_admin, nts, photos, seed, seller_signup, vision
-from .gateway import Gateway, GatewayError, invalid, new_id
+from . import agent_oauth, auth, mailer, maker, maker_admin, nts, photos, seed, seller_signup, vision
+from .gateway import GW_LOCK, Gateway, GatewayError, invalid, new_id
 from .limits import ProtectMiddleware, RateLimiter
 from .store import Persistence, Store, store_from_env
 
@@ -137,6 +137,9 @@ def _auth_methods(token: str | None, sms: Callable[[str, str], None]) -> dict[st
         "auth.phone.verify": lambda gw, p: auth.phone_verify(gw, gw.user_id, p["code"]),
         "auth.logout": lambda gw, p: auth.logout(gw, token or ""),
         "auth.withdraw": lambda gw, p: _withdraw(gw, p),
+        # 앱 "내 정보 > 연결된 AI 비서" (aip_demo/agent_oauth.py)
+        "auth.agents.list": lambda gw, p: {"items": agent_oauth.grants_for(gw, gw.user_id)},
+        "auth.agents.revoke": lambda gw, p: agent_oauth.revoke_grant(gw, gw.user_id, p["grant_id"]),
     }
 
 
@@ -144,6 +147,7 @@ def _withdraw(gw: Gateway, p: Params) -> dict:
     """앱 "내 정보"의 탈퇴. confirm=true가 있어야 한다. 카카오 연결 끊기·애플 토큰 회수는 다른 스레드에서 한다(실패해도 탈퇴는 끝남)."""
     if p.get("confirm") is not True:
         raise invalid("탈퇴하려면 confirm: true 가 필요합니다.")
+    agent_oauth.revoke_user(gw, gw.user_id)  # 연결된 AI 비서도 모두 끊는다
     links = auth.withdraw(gw, gw.user_id, "user_request")
     for provider, subject in links:
         token = auth.take_token(gw, provider, subject)
@@ -176,18 +180,19 @@ def handle(gw: Gateway, msg: Any, user_id: str | None = None, token: str | None 
     if not isinstance(params, dict):
         return _error(id_, -32602, "INVALID_REQUEST",
                       {"reason": "INVALID_REQUEST", "retryable": False, "message": "params는 객체여야 합니다."})
-    try:
-        if user_id:
-            gw.use_user(user_id)
-        return {"jsonrpc": "2.0", "id": id_, "result": fn(gw, params)}
-    except GatewayError as e:
-        return {"jsonrpc": "2.0", "id": id_, "error": e.to_jsonrpc()}
-    except (KeyError, TypeError) as e:
-        return _error(id_, -32602, "INVALID_REQUEST",
-                      {"reason": "INVALID_REQUEST", "retryable": False, "message": f"필수 입력이 없거나 형식이 틀립니다: {e}"})
-    finally:
-        if user_id and user_id != seed.USER_ID:
-            gw.use_user(seed.USER_ID)  # 에이전트(MCP)·데모 도구는 데모 사용자 기준
+    with GW_LOCK:
+        try:
+            if user_id:
+                gw.use_user(user_id)
+            return {"jsonrpc": "2.0", "id": id_, "result": fn(gw, params)}
+        except GatewayError as e:
+            return {"jsonrpc": "2.0", "id": id_, "error": e.to_jsonrpc()}
+        except (KeyError, TypeError) as e:
+            return _error(id_, -32602, "INVALID_REQUEST",
+                          {"reason": "INVALID_REQUEST", "retryable": False, "message": f"필수 입력이 없거나 형식이 틀립니다: {e}"})
+        finally:
+            if user_id and user_id != seed.USER_ID:
+                gw.use_user(seed.USER_ID)  # 에이전트(MCP)·데모 도구는 데모 사용자 기준
 
 
 def _handle_scoped(msg: Any, session: Any, who: str) -> dict:
@@ -620,6 +625,8 @@ def build_app(gw: Gateway | None = None, mcp: bool = False, store: Store | None 
                                               allowed_origins=[f"https://{h}" for h in hosts])
                     if hosts else TransportSecuritySettings(enable_dns_rebinding_protection=False))
         mcp_app = server.streamable_http_app(streamable_http_path="/mcp", transport_security=security)
+        if agent_oauth.enabled():
+            routes += _agent_oauth_routes(gw)
         routes += list(mcp_app.routes)
         mcp_lifespan = mcp_app.router.lifespan_context
 
@@ -630,6 +637,155 @@ def build_app(gw: Gateway | None = None, mcp: bool = False, store: Store | None 
         lifespan=lifespan,
         middleware=[Middleware(CORSMiddleware, allow_origins=origins, allow_methods=["POST", "GET", "DELETE"],
                                allow_headers=["content-type", "authorization", "x-device-id", "mcp-session-id", "mcp-protocol-version"],
-                               expose_headers=["mcp-session-id"]),
-                    Middleware(ProtectMiddleware, limiter=limiter)],
+                               expose_headers=["mcp-session-id", "www-authenticate"]),
+                    Middleware(ProtectMiddleware, limiter=limiter),
+                    Middleware(AgentAuthMiddleware, gw=gw, on=mcp and agent_oauth.enabled())],
     )
+
+
+# ---------------------------------------------------------------- AI 비서 연결 (/mcp OAuth, aip_demo/agent_oauth.py)
+
+def _agent_oauth_routes(gw: Gateway) -> list[Route]:
+    """인증 서버(MCP SDK 처리기 + 우리 저장소)와 연결 화면. AIP_AGENT_OAUTH=1 또는 로그인 켠 서버에서만."""
+    from mcp.server.auth.routes import build_metadata, create_auth_routes, create_protected_resource_routes
+    from mcp.server.auth.settings import ClientRegistrationOptions, RevocationOptions
+    from pydantic import AnyHttpUrl
+
+    provider = agent_oauth.NodOAuthProvider(gw)
+    reg = ClientRegistrationOptions(enabled=True, valid_scopes=[agent_oauth.SCOPE], default_scopes=[agent_oauth.SCOPE])
+    rev = RevocationOptions(enabled=True)
+    issuer = AnyHttpUrl(agent_oauth.issuer())
+    sdk = create_auth_routes(provider, issuer_url=issuer, client_registration_options=reg, revocation_options=rev)
+    meta = build_metadata(issuer, None, reg, rev).model_dump(mode="json", exclude_none=True)
+    meta.update(agent_oauth.metadata_extra())
+
+    async def as_metadata(request: Request) -> JSONResponse:
+        return JSONResponse(meta, headers={"access-control-allow-origin": "*", "cache-control": "public, max-age=3600"})
+
+    prm = create_protected_resource_routes(resource_url=AnyHttpUrl(agent_oauth.resource_url()), authorization_servers=[issuer],
+                                           scopes_supported=[agent_oauth.SCOPE], resource_name="nod.")
+
+    def page(body: str, status: int = 200) -> HTMLResponse:
+        return HTMLResponse(body, status, headers={"cache-control": "no-store", "x-frame-options": "DENY",
+                                                   "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; "
+                                                   "form-action 'self' https: http://localhost:* http://127.0.0.1:*; frame-ancestors 'none'"})
+
+    async def consent(request: Request):
+        q = request.query_params
+        rid = q.get("req", "")
+        try:
+            p = agent_oauth.pending(gw, rid)
+            client = await provider.get_client(p["client_id"])
+            if client is None:
+                raise invalid("알 수 없는 AI 비서입니다. 비서에서 다시 연결해 주세요.")
+            if q.get("login_code"):
+                agent_oauth.attach_user(gw, rid, q["login_code"])
+                return RedirectResponse(f"/oauth/consent?req={urllib.parse.quote(rid)}", 303)  # 주소에서 코드 지우기
+            if q.get("demo") == "1" and not accounts.production():
+                p["user_id"] = seed.USER_ID
+            if not p["user_id"]:
+                providers = [x for x in auth.PROVIDERS if auth.configured(x)]
+                return page(agent_oauth.login_page(rid, client, p["redirect_uri"], providers,
+                                                   demo=not accounts.production(), error=q.get("login_error")))
+            u = gw.users.get(p["user_id"]) or {}
+            if u.get("status") != "active":
+                return page(agent_oauth.message_page("연결할 수 없어요", "이용할 수 없는 계정입니다."), 403)
+            if accounts.production() and not u.get("phone_hash"):
+                return page(agent_oauth.message_page("휴대폰 확인이 필요해요",
+                                                     "nod. 앱에서 휴대폰 확인을 마친 뒤 AI 비서에서 다시 연결해 주세요."), 403)
+            return page(agent_oauth.consent_page(rid, p, client, agent_oauth.who_label(gw, p["user_id"])))
+        except GatewayError as e:
+            return page(agent_oauth.message_page("연결할 수 없어요", e.message), 400)
+
+    async def consent_post(request: Request):
+        form = await request.form()
+        rid, csrf = str(form.get("req", "")), str(form.get("csrf", ""))
+        try:
+            p = agent_oauth.pending(gw, rid)
+            if form.get("action") == "deny":
+                return RedirectResponse(agent_oauth.deny(gw, rid, csrf), 303)
+            client = await provider.get_client(p["client_id"])
+            if client is None:
+                raise invalid("알 수 없는 AI 비서입니다.")
+            data = {"per_order": form.get("per_order", ""), "monthly": form.get("monthly", ""),
+                    "categories": [str(x) for x in form.getlist("categories")]}
+            try:
+                limits = agent_oauth.parse_limits(data)
+            except GatewayError as e:
+                return page(agent_oauth.consent_page(rid, p, client, agent_oauth.who_label(gw, p["user_id"] or ""),
+                                                     error=e.message), 400)
+            return RedirectResponse(agent_oauth.approve(gw, rid, csrf, limits, client), 303)
+        except GatewayError as e:
+            return page(agent_oauth.message_page("연결할 수 없어요", e.message), 400)
+
+    return [Route("/.well-known/oauth-authorization-server", as_metadata, methods=["GET", "OPTIONS"]),
+            *prm, *[r for r in sdk if r.path != "/.well-known/oauth-authorization-server"],
+            Route("/oauth/consent", consent, methods=["GET"]),
+            Route("/oauth/consent", consent_post, methods=["POST"])]
+
+
+class AgentAuthMiddleware:
+    """/mcp 요청의 Bearer 토큰 → 연결(grant)을 이번 요청에 붙인다. 토큰 없이 로그인이 필요한 도구를 부르면 401로
+    비서에게 연결(OAuth)을 시작하게 한다. 검색·상세·판매 조건 도구는 로그인 없이 된다."""
+
+    def __init__(self, app, gw: Gateway, on: bool):
+        self.app, self.gw, self.on = app, gw, on
+
+    async def __call__(self, scope, receive, send):
+        if not self.on or scope["type"] != "http" or scope["path"].rstrip("/") != "/mcp" or scope["method"] == "OPTIONS":
+            return await self.app(scope, receive, send)
+        headers = {k.decode().lower(): v.decode() for k, v in scope.get("headers", [])}
+        authz = headers.get("authorization", "")
+        meta = agent_oauth.resource_metadata_url()
+        if authz.startswith("Bearer "):
+            with GW_LOCK:
+                g = agent_oauth.grant_for_token(self.gw, authz[7:].strip())
+            if g is None:
+                return await _unauthorized(send, f'Bearer error="invalid_token", resource_metadata="{meta}"',
+                                           "연결이 끝났거나 토큰이 올바르지 않습니다. 다시 연결해 주세요.")
+            agent_oauth.CURRENT.set(g)
+            return await self.app(scope, receive, send)
+        if scope["method"] != "POST":
+            return await self.app(scope, receive, send)
+        chunks, more = [], True
+        while more:
+            m = await receive()
+            chunks.append(m.get("body", b""))
+            more = m.get("more_body", False)
+        body = b"".join(chunks)
+        if _needs_login(body):
+            return await _unauthorized(send, f'Bearer resource_metadata="{meta}", scope="{agent_oauth.SCOPE}"',
+                                       "이 도구는 nod. 계정 연결이 필요합니다.")
+        sent = False
+
+        async def replay():
+            nonlocal sent
+            if not sent:
+                sent = True
+                return {"type": "http.request", "body": body, "more_body": False}
+            return await receive()
+        return await self.app(scope, replay, send)
+
+
+def _needs_login(body: bytes) -> bool:
+    try:
+        msg = json.loads(body)
+    except ValueError:
+        return False
+    msgs = msg if isinstance(msg, list) else [msg]
+    for m in msgs:
+        if isinstance(m, dict) and m.get("method") == "tools/call":
+            name = (m.get("params") or {}).get("name") if isinstance(m.get("params"), dict) else None
+            if name not in agent_oauth.PUBLIC_TOOLS:
+                return True
+    return False
+
+
+async def _unauthorized(send, www: str, message: str) -> None:
+    body = json.dumps({"jsonrpc": "2.0", "id": None, "error": {"code": -32001, "message": "UNAUTHORIZED", "data": {
+        "reason": "PERMISSION_DENIED", "retryable": False, "message": message,
+        "next_actions": [{"type": "reconnect_user"}]}}}, ensure_ascii=False).encode()
+    await send({"type": "http.response.start", "status": 401, "headers": [
+        (b"content-type", b"application/json; charset=utf-8"), (b"www-authenticate", www.encode()),
+        (b"content-length", str(len(body)).encode())]})
+    await send({"type": "http.response.body", "body": body})
