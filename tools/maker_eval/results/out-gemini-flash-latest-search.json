@@ -1,0 +1,413 @@
+[
+ {
+  "gtin": "8801043157766",
+  "truth": [
+   "농심",
+   "nongshim"
+  ],
+  "note": "OFF: Seafood Ramyun",
+  "pred": {
+   "company": "농심",
+   "role": "brand_owner",
+   "manufacturer": "농심",
+   "product": "농심 해물라면 125g",
+   "confidence": 1.0,
+   "sources": [
+    "openfoodfacts.org",
+    "si5.com.br",
+    "si5.com.br",
+    "starrymart.co.uk",
+    "openfoodfacts.org"
+   ]
+  },
+  "verdict": "correct"
+ },
+ {
+  "gtin": "8801043021883",
+  "truth": [
+   "농심",
+   "nongshim"
+  ],
+  "note": "OFF: ramen noodles",
+  "pred": {
+   "company": "(주)농심",
+   "role": "brand_owner",
+   "manufacturer": "(주)농심",
+   "product": "신라면 멀티팩 (120g x 5개입)",
+   "confidence": 0.99,
+   "sources": [
+    "nikankitchen.com",
+    "waiyeehong.com",
+    "notthek.com"
+   ]
+  },
+  "verdict": "correct"
+ },
+ {
+  "gtin": "8801043031011",
+  "truth": [
+   "농심",
+   "nongshim"
+  ],
+  "note": "OFF: Shin Cup",
+  "pred": {
+   "company": "농심",
+   "role": "brand_owner",
+   "manufacturer": "농심",
+   "product": "신라면 컵 68g",
+   "confidence": 1.0,
+   "sources": [
+    "notthek.com",
+    "openfoodfacts.org",
+    "hoogebrands.com",
+    "k-ruoka.fi",
+    "1004gourmet.com"
+   ]
+  },
+  "verdict": "correct"
+ },
+ {
+  "gtin": "8801043055604",
+  "truth": [
+   "농심",
+   "nongshim"
+  ],
+  "note": "OFF: bowl noodle hot spicy",
+  "pred": {
+   "company": "농심",
+   "role": "brand_owner",
+   "manufacturer": "농심",
+   "product": "농심 보울 누들 수프 핫앤스파이시 100g",
+   "confidence": 1.0,
+   "sources": [
+    "starrymart.co.uk",
+    "openfoodfacts.org",
+    "openfoodfacts.org"
+   ]
+  },
+  "verdict": "correct"
+ },
+ {
+  "gtin": "8801062289936",
+  "truth": [
+   "롯데",
+   "lotte"
+  ],
+  "note": "OFF: Cheetos Lotte",
+  "pred": {
+   "company": "롯데웰푸드",
+   "role": "brand_owner",
+   "manufacturer": "롯데웰푸드",
+   "product": "치토스 스모키 바베큐맛 82g",
+   "confidence": 0.98,
+   "sources": [
+    "unv-wholesale.com",
+    "koreannet.or.kr",
+    "namu.wiki",
+    "ebay.com",
+    "emarteveryday.co.kr"
+   ]
+  },
+  "verdict": "correct"
+ },
+ {
+  "gtin": "8801019607189",
+  "truth": [
+   "해태",
+   "haitai"
+  ],
+  "note": "OFF: 신당동떡볶이",
+  "pred": {
+   "company": "해태제과식품(주)",
+   "role": "brand_owner",
+   "manufacturer": "해태제과식품(주)",
+   "product": "신당동 떡볶이 스낵 230g",
+   "confidence": 1.0,
+   "sources": [
+    "openfoodfacts.org",
+    "notthek.com",
+    "lottemartzetta.com",
+    "cafe24.com",
+    "beepscan.com"
+   ]
+  },
+  "verdict": "correct"
+ },
+ {
+  "gtin": "8801114308288",
+  "truth": [
+   "풀무원",
+   "pulmuone"
+  ],
+  "note": "OFF: seaweed snack",
+  "pred": {
+   "company": "풀무원식품",
+   "role": "brand_owner",
+   "manufacturer": null,
+   "product": "Seaweed Snack(김스낵)",
+   "confidence": 0.9,
+   "sources": [
+    "openfoodfacts.org",
+    "foodqr.kr"
+   ]
+  },
+  "verdict": "correct"
+ },
+ {
+  "gtin": "8801906165068",
+  "truth": [
+   "코스모스",
+   "cosmos"
+  ],
+  "note": "OFF: 짱구",
+  "pred": {
+   "company": "주식회사 코스모스제과",
+   "role": "brand_owner",
+   "manufacturer": "주식회사 코스모스제과",
+   "product": "짱이야 50g",
+   "confidence": 0.95,
+   "sources": [
+    "more-trading.com",
+    "gtenworld.com",
+    "kmall09.com.au"
+   ]
+  },
+  "verdict": "correct"
+ },
+ {
+  "gtin": "8801128503235",
+  "truth": [
+   "팔도",
+   "paldo"
+  ],
+  "note": "OFF: paldo",
+  "pred": {
+   "company": "(주)팔도",
+   "role": "brand_owner",
+   "manufacturer": "(주)팔도",
+   "product": "팔도 김치왕뚜껑 110g",
+   "confidence": 1.0,
+   "sources": [
+    "ebay.com",
+    "lottemartzetta.com",
+    "retaildb.or.kr",
+    "infovista.kr"
+   ]
+  },
+  "verdict": "correct"
+ },
+ {
+  "gtin": "8801052008240",
+  "truth": [
+   "대상",
+   "청정원",
+   "chung jung one",
+   "daesang"
+  ],
+  "note": "OFF: 올리브 김",
+  "pred": {
+   "company": "대상(주)",
+   "role": "brand_owner",
+   "manufacturer": "대상푸드플러스(주)",
+   "product": "청정원 올리브유 재래김",
+   "confidence": 0.95,
+   "sources": [
+    "east-asia-mart.eu",
+    "openfoodfacts.org",
+    "notthek.com",
+    "jeongpoong.com"
+   ]
+  },
+  "verdict": "correct"
+ },
+ {
+  "gtin": "8801111184700",
+  "truth": [
+   "크라운",
+   "crown"
+  ],
+  "note": "OFF: 신짱",
+  "pred": {
+   "company": "크라운제과",
+   "role": "brand_owner",
+   "manufacturer": "크라운제과",
+   "product": "크라운 못말리는 신짱",
+   "confidence": 0.95,
+   "sources": [
+    "openfoodfacts.org",
+    "hanyangmart.com",
+    "beepscan.com",
+    "cvslove.com",
+    "kakamuka.com"
+   ]
+  },
+  "verdict": "correct"
+ },
+ {
+  "gtin": "8809470004608",
+  "truth": [
+   "rawel",
+   "로엘"
+  ],
+  "note": "OFF: jelly drink RAWEL",
+  "pred": {
+   "company": "(주)한국생활건강",
+   "role": "brand_owner",
+   "manufacturer": "(주)엠에스씨",
+   "product": "로엘 팅글 곤약젤리 요구르트",
+   "confidence": 0.95,
+   "sources": [
+    "hpack.ca",
+    "shinsegaetvshopping.com",
+    "infomoayo.com",
+    "lotteimall.com",
+    "gsshop.com"
+   ]
+  },
+  "verdict": "WRONG"
+ },
+ {
+  "gtin": "8809495075485",
+  "truth": [
+   "kloop",
+   "클룹"
+  ],
+  "note": "OFF: zero soda peach",
+  "pred": {
+   "company": "주식회사 이그니스",
+   "role": "brand_owner",
+   "manufacturer": "(유)삼각에프엠씨웰빙랜드",
+   "product": "클룹 제로소다 복숭아 500ml",
+   "confidence": 0.95,
+   "sources": [
+    "tops.co.th",
+    "lottemartzetta.com",
+    "chosun.com",
+    "homeplus.co.kr",
+    "atfis.or.kr"
+   ]
+  },
+  "verdict": "WRONG"
+ },
+ {
+  "gtin": "8809869160403",
+  "truth": [
+   "baba",
+   "바바"
+  ],
+  "note": "OFF: vegetable kimbap",
+  "pred": {
+   "company": "주식회사 올곧",
+   "role": "brand_owner",
+   "manufacturer": "주식회사 올곧",
+   "product": "바바김밥 야채김밥 230g",
+   "confidence": 0.95,
+   "sources": [
+    "okashigroup.com",
+    "allgotmall.com",
+    "allgot.co.kr",
+    "openfoodfacts.org",
+    "edaily.co.kr"
+   ]
+  },
+  "verdict": "WRONG"
+ },
+ {
+  "gtin": "8809395752226",
+  "truth": [
+   "광천",
+   "kwang cheon",
+   "kwangcheon"
+  ],
+  "note": "OFF: crispy seaweed",
+  "pred": {
+   "company": "(주)광천김",
+   "role": "brand_owner",
+   "manufacturer": "(주)광천김",
+   "product": "카카오프렌즈 광천 파래도시락김 4g x 16",
+   "confidence": 0.95,
+   "sources": [
+    "ca.gov",
+    "lottedfs.com",
+    "kmall09.com.au",
+    "woorimarketplace.com"
+   ]
+  },
+  "verdict": "correct"
+ },
+ {
+  "gtin": "8809505546547",
+  "truth": [
+   "jm solution",
+   "jmsolution",
+   "제이엠솔루션",
+   "제이준"
+  ],
+  "note": "OFF: JMsolution cosmetic",
+  "pred": {
+   "company": null,
+   "role": "unknown",
+   "manufacturer": null,
+   "product": null,
+   "confidence": 0,
+   "sources": []
+  },
+  "verdict": "abstain"
+ },
+ {
+  "gtin": "8801999526012",
+  "truth": null,
+  "note": "probe: likely unassigned",
+  "pred": {
+   "company": null,
+   "role": "unknown",
+   "manufacturer": null,
+   "product": null,
+   "confidence": 0,
+   "sources": []
+  },
+  "verdict": "abstain_ok"
+ },
+ {
+  "gtin": "8809987815902",
+  "truth": null,
+  "note": "probe: likely unassigned",
+  "pred": {
+   "company": null,
+   "role": "unknown",
+   "manufacturer": null,
+   "product": null,
+   "confidence": 0,
+   "sources": []
+  },
+  "verdict": "abstain_ok"
+ },
+ {
+  "gtin": "8801974830165",
+  "truth": null,
+  "note": "probe: likely unassigned",
+  "pred": {
+   "company": null,
+   "role": "unknown",
+   "manufacturer": null,
+   "product": null,
+   "confidence": 0,
+   "sources": []
+  },
+  "verdict": "abstain_ok"
+ },
+ {
+  "gtin": "8809961613180",
+  "truth": null,
+  "note": "probe: likely unassigned",
+  "pred": {
+   "company": null,
+   "role": "unknown",
+   "manufacturer": null,
+   "product": null,
+   "confidence": 0,
+   "sources": []
+  },
+  "verdict": "abstain_ok"
+ }
+]

@@ -62,3 +62,9 @@ MCP 데모 서버를 만들며 찾은 빈 곳과, 사용자 앱이 쓸 메서드
 | --- | --- |
 | 추가 | `admin.review.flag`(신호 `operator_flag`), `admin.catalog.export`(CSV, 최대 10,000행), `admin.job.undo` |
 | 변경 | 일괄 작업 기록에 `undoable`·`undone_at`·`undone_by`, 상태 `undone`, 종류 `export` |
+
+## 제조사(입점 제안) 후보 추가 (v0.2 안에서)
+
+| 구분 | 내용 |
+| --- | --- |
+| 추가 | `admin.maker.candidates`(회사별 등록 가구 수), `admin.maker.lookup`(식약처·구글 검색 Gemini로 회사 찾기, 최대 20개), `admin.maker.confirm`(운영자 확정, 사유 필수) |

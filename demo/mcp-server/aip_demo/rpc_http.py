@@ -30,7 +30,7 @@ from starlette.routing import Route
 from . import accounts
 from .admin import Admin, operator_for
 from .seller import Seller, seller_for
-from . import auth, photos, seed, vision
+from . import auth, maker, maker_admin, photos, seed, vision
 from .gateway import Gateway, GatewayError, invalid, new_id
 from .limits import ProtectMiddleware, RateLimiter
 from .store import Persistence, Store, store_from_env
@@ -230,10 +230,12 @@ def handle_seller(gw: Gateway, msg: Any, key: str | None) -> dict:
 
 def build_app(gw: Gateway | None = None, mcp: bool = False, store: Store | None | bool = None,
               photo_store: photos.PhotoStore | None | bool = None, limiter: RateLimiter | None = None,
-              recognizer: vision.Recognizer | None | bool = None) -> Starlette:
+              recognizer: vision.Recognizer | None | bool = None,
+              maker_resolver: maker.Resolver | None | bool = None) -> Starlette:
     """store: None이면 환경 변수(AIP_DATABASE_URL, AIP_STATE_FILE)로 고르고, False면 저장하지 않는다.
     photo_store: None이면 환경 변수(AIP_PHOTO_BUCKET, AIP_PHOTO_DIR), False면 사진을 받지 않는다(데모).
-    recognizer: None이면 환경 변수(ANTHROPIC_API_KEY), False면 사진 인식을 하지 않는다. 사진 저장소가 있어야 쓴다."""
+    recognizer: None이면 환경 변수(ANTHROPIC_API_KEY), False면 사진 인식을 하지 않는다. 사진 저장소가 있어야 쓴다.
+    maker_resolver: None이면 환경 변수(FOODSAFETY_API_KEY, GEMINI_API_KEY), False면 회사 찾기를 하지 않는다."""
     gw = gw or Gateway(extra_products=int(os.environ.get("AIP_DEMO_EXTRA_PRODUCTS", "0") or 0))
     if store is None:
         store = store_from_env()
@@ -245,6 +247,8 @@ def build_app(gw: Gateway | None = None, mcp: bool = False, store: Store | None 
     # 설정값은 불러온 상태가 아니라 지금 환경을 따른다
     gw.photos_required = photo_store is not None
     recognizer = (vision.recognizer_from_env() if recognizer is None else (recognizer or None)) if photo_store else None
+    maker_resolver = maker.resolver_from_env() if maker_resolver is None else (maker_resolver or None)
+    gw.__dict__["maker_lookup_enabled"] = maker_resolver is not None
 
     async def read_photos(msg: Any, uid: str) -> None:
         """등록 요청이면 처리 전에 사진을 읽어 둔다: 무료 바코드 해독 먼저, 처음 보는 제품일 때만 AI.
@@ -410,6 +414,23 @@ def build_app(gw: Gateway | None = None, mcp: bool = False, store: Store | None 
         auth = request.headers.get("authorization", "")
         return auth.removeprefix("Bearer ").strip() if auth.startswith("Bearer ") else None
 
+    async def find_makers(msg: Any, token: str | None) -> None:
+        """admin.maker.lookup이면 회사 찾기(외부 API, 느림)를 다른 스레드에서 먼저 해 둔다. 권한은 reviewer."""
+        if maker_resolver is None or not isinstance(msg, dict) or msg.get("method") != "admin.maker.lookup":
+            return
+        op = operator_for(token, gw)
+        params = msg.get("params") if isinstance(msg.get("params"), dict) else {}
+        if not op or "reviewer" not in op["roles"] or not isinstance(params.get("gtins"), list):
+            return
+        targets = maker_admin.lookup_targets(gw, params["gtins"], bool(params.get("force")))
+        results = []
+        for g in targets:
+            try:
+                results.append(await asyncio.to_thread(maker_resolver.resolve, g))
+            except Exception:  # 찾기는 덤: 실패한 바코드는 다음에 다시
+                logging.getLogger("aip.maker").exception("회사 찾기 실패")
+        maker_admin.maker_put(gw, results)
+
     def _scoped(handler: Callable[[Gateway, Any, str | None], dict], lookup: Callable[[str | None], Any]):
         async def endpoint(request: Request) -> JSONResponse:
             token = _bearer(request)
@@ -417,6 +438,8 @@ def build_app(gw: Gateway | None = None, mcp: bool = False, store: Store | None 
                 msg = json.loads(await request.body())
             except (ValueError, UnicodeDecodeError):
                 return JSONResponse(_error(None, -32700, "Parse error"))
+            if handler is handle_admin:
+                await find_makers(msg, token)
             res = handler(gw, msg, token)
             return JSONResponse(res, status_code=401 if lookup(token) is None and "error" in res else 200)
         return endpoint
@@ -470,6 +493,7 @@ def build_app(gw: Gateway | None = None, mcp: bool = False, store: Store | None 
         ok = state is None or state["ok"]
         return JSONResponse({"ok": ok, "persisted": persistence is not None, "state": state,
                              "photos": photo_store is not None, "photo_ai": recognizer is not None,
+                             "maker_lookup": maker_resolver is not None,
                              "login_required": auth_required,
                              "methods": sorted(METHODS)}, status_code=200 if ok else 503)
 

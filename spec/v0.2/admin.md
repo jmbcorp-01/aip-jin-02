@@ -48,6 +48,9 @@
 | `admin.seller.key.list` | | 판매자 API 키(앞자리, 이름표, 발급·마지막 사용·폐기 시각). 원문은 없음 |
 | `admin.seller.key.issue` | policy_admin | 판매자 API 키(`nod_sk_…`) 발급. 원문은 응답에 한 번만, 서버는 해시만 저장 |
 | `admin.seller.key.revoke` | policy_admin | 키 폐기(사유 필수). 즉시 그 키로 `/seller/rpc` 불가 |
+| `admin.maker.candidates` | | 등록된 바코드를 회사별로 묶은 입점 제안 후보(가구 수 많은 순). 회사를 모르면 바코드 앞자리(GS1 회사 코드 추정, `prefix:`)로 묶음. `threshold`(환경 `AIP_MAKER_MIN_HOUSEHOLDS`, 기본 30) 이상이면 `threshold_met`. 외부 호출 없음 |
+| `admin.maker.lookup` | reviewer | 바코드 1~20개의 회사 찾기: 저장된 결과 → 식약처(I2570·C005) → 구글 검색 Gemini. 결과는 `estimated`, 근거(`evidence`) 없는 AI 답은 버림. 이미 찾은 것은 `force` 없이 다시 부르지 않음. 키가 없으면 `lookup_enabled: false` |
+| `admin.maker.confirm` | reviewer | 묶음(`group_key`)의 회사·역할(`brand_owner`·`manufacturer`·`importer`·`distributor`)·연락처 확정, 사유 필수, 감사 로그 `maker.confirm`. 입점 제안 발송은 운영자가 직접(자동 발송 없음) |
 | `admin.proxy.*` | proxy_ops | 역주문 대기열, 맡기, 구매 기록, 취소, 송장, 판매처와 가입 권유 ([proxy.md](proxy.md)) |
 
 ## 긴급 차단 대상
