@@ -759,7 +759,8 @@
             "blocks_active",
             "rewards_pending",
             "proxy_queue",
-            "proxy_overdue"
+            "proxy_overdue",
+            "makers_ready"
           ],
           "properties": {
             "review_queue": {
@@ -795,6 +796,10 @@
               "minimum": 0
             },
             "proxy_overdue": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "makers_ready": {
               "type": "integer",
               "minimum": 0
             }

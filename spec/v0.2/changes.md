@@ -68,3 +68,4 @@ MCP 데모 서버를 만들며 찾은 빈 곳과, 사용자 앱이 쓸 메서드
 | 구분 | 내용 |
 | --- | --- |
 | 추가 | `admin.maker.candidates`(회사별 등록 가구 수), `admin.maker.lookup`(식약처·구글 검색 Gemini로 회사 찾기, 최대 20개), `admin.maker.confirm`(운영자 확정, 사유 필수) |
+| 추가 | 대시보드 `counts.makers_ready`(기준 가구 수를 넘었는데 아직 확정하지 않은 회사 묶음 수) |

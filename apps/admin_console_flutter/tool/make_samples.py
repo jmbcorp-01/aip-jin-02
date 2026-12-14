@@ -46,11 +46,41 @@ alice.call("admin.catalog.bulk", {"action": "set_category", "category": "househo
 alice.call("admin.operator.create", {"name": "검수 담당 C", "roles": ["reviewer"], "idempotency_key": "sample-0006"})
 alice.call("admin.seller.key.issue", {"seller_id": "slr_NEWSHOP0001", "label": "사무실 PC", "idempotency_key": "sample-0007"})
 
+# 제조사 후보 화면: 합성 상품을 여러 가구가 등록한 것처럼 꾸미고, 회사 찾기 결과 몇 개를 넣어 둔다 (외부 호출 없음).
+from aip_demo import maker_admin  # noqa: E402
+
+syn = sorted(p for p in gw.products if p.startswith("prd_SYN"))[:10]
+households = [92, 41, 27, 12, 33, 20, 9, 18, 7, 4]
+n = 0
+for pid, k in zip(syn, households):
+    for h in range(k):
+        n += 1
+        gw.registrations[f"reg_SAMPLE{n:08d}"] = {
+            "registration_id": f"reg_SAMPLE{n:08d}", "user_id": f"usr_SAMPLE{h:06d}", "status": "approved",
+            "product_id": pid, "is_first_registrant": h == 0, "images": [], "reward": {"status": "none"},
+            "repurchase_intent": h % 3 != 0, "created_at": START, "updated_at": START}
+g = [gw.products[p]["gtins"][0] for p in syn]
+found = [("(주)예시식품", "brand_owner", "foodsafety:C005", 0.95, ["식품안전나라 C005"]),
+         ("(주)예시식품", "brand_owner", "gemini_search", 0.8, ["yesifood.co.kr", "openfoodfacts.org"]),
+         ("(주)예시식품", "brand_owner", "gemini_search", 0.8, ["yesifood.co.kr"]),
+         ("(주)예시식품", "brand_owner", "gemini_search", 0.7, ["coupang.com"]),
+         ("예시생활(주)", "distributor", "gemini_search", 0.8, ["yesilife.com", "ssg.com"]),
+         ("예시생활(주)", "distributor", "gemini_search", 0.75, ["yesilife.com"]),
+         ("해태제과식품(주)", "brand_owner", "foodsafety:C005", 0.95, ["식품안전나라 C005"])]
+maker_admin.maker_put(gw, [
+    {"gtin": gt, "prefix": "8800050", "status": "estimated", "company": c, "role": r,
+     "manufacturer": "예시공장(주)" if r == "distributor" else None, "product": gw.products[pid]["title"],
+     "source": src, "confidence": cf, "evidence": ev}
+    for gt, pid, (c, r, src, cf, ev) in zip(g, syn, found)])
+alice.call("admin.maker.confirm", {"group_key": "company:해태제과식품", "company": "해태제과식품(주)", "role": "brand_owner",
+                                   "contact": "080-000-0000 (고객센터, 라벨)", "reason": "제품 뒷면 라벨 판매원 표기와 일치",
+                                   "idempotency_key": "sample-0008"})
+
 out = {}
 for m in ["admin.me", "admin.dashboard", "admin.review.list", "admin.claim.list", "admin.abuse.list",
           "admin.dispute.list", "admin.policy.list", "admin.block.list", "admin.audit.list",
           "admin.proxy.queue", "admin.proxy.stores", "admin.job.list", "admin.operator.list", "admin.seller.list",
-          "admin.seller.key.list"]:
+          "admin.seller.key.list", "admin.maker.candidates"]:
     out[m] = alice.call(m, {})
 out["admin.proxy.queue:proxy_purchased"] = alice.call("admin.proxy.queue", {"status": "proxy_purchased"})
 # 상품 조회는 앱이 샘플 행 전체를 받아 서버와 같은 규칙으로 거른다 (api/admin_api.dart sampleCatalogSearch).
