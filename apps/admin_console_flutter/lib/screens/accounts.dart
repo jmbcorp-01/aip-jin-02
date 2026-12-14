@@ -6,12 +6,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 import '../api/admin_api.dart';
 import '../ui/kit.dart';
 
-const roleNames = {
-  'reviewer': '검수',
-  'trust_safety': '어뷰징·차단',
-  'policy_admin': '정책·계정 관리',
-  'proxy_ops': '역주문',
-};
+const roleNames = {'reviewer': '검수', 'trust_safety': '어뷰징·차단', 'policy_admin': '정책·계정 관리', 'proxy_ops': '역주문'};
 
 /// 계정: 운영자(인증 앱 OTP 로그인)와 판매자 API 키.
 class AccountsPage extends StatefulWidget {
@@ -36,6 +31,12 @@ class _AccountsPageState extends State<AccountsPage> {
           api: api,
           load: () => api.read('admin.operator.list'),
           builder: (context, d) => _operators(context, [for (final o in d['items'] as List) o as Json]),
+        ),
+        const SizedBox(height: 16),
+        Loaded(
+          api: api,
+          load: () => api.read('admin.seller.list', {'status': 'pending_review'}),
+          builder: (context, d) => _pending(context, [for (final s in d['items'] as List) s as Json]),
         ),
         const SizedBox(height: 16),
         Loaded(
@@ -90,7 +91,9 @@ class _AccountsPageState extends State<AccountsPage> {
                   DataRow(
                     cells: [
                       DataCell(Text('${o['name']}')),
-                      DataCell(SelectableText('${o['operator_id']}', style: const TextStyle(fontFeatures: NodType.tabular))),
+                      DataCell(
+                        SelectableText('${o['operator_id']}', style: const TextStyle(fontFeatures: NodType.tabular)),
+                      ),
                       DataCell(Text([for (final r in o['roles'] as List) roleNames[r] ?? '$r'].join(' · '))),
                       DataCell(Pill.status('${o['status']}')),
                       DataCell(Text(o['last_login_at'] == null ? '-' : when(_epoch(o['last_login_at'])))),
@@ -105,7 +108,10 @@ class _AccountsPageState extends State<AccountsPage> {
                                 onPressed: on ? () => _toggle(context, o) : null,
                                 child: Text(o['status'] == 'active' ? '끄기' : '켜기'),
                               ),
-                              TextButton(onPressed: on ? () => _resetOtp(context, o) : null, child: const Text('OTP 재설정')),
+                              TextButton(
+                                onPressed: on ? () => _resetOtp(context, o) : null,
+                                child: const Text('OTP 재설정'),
+                              ),
                             ],
                           ),
                         ),
@@ -198,6 +204,113 @@ class _AccountsPageState extends State<AccountsPage> {
     if (out != null && context.mounted) await showOtpSecret(context, out!);
   }
 
+  // ---------------------------------------------------------------- 가입 확인 대기
+
+  static const _ntsState = {'01': '계속사업자', '02': '휴업자', '03': '폐업자'};
+
+  Widget _pending(BuildContext context, List<Json> items) {
+    final p = context.nod;
+    return Section(
+      title: '가입 확인 대기',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            '제안 링크나 메일로 스스로 가입한 판매자입니다. 사업자 정보와 국세청 상태를 보고 확인하면 판매가 켜집니다. 확인 전에는 상품이 주문되지 않습니다.',
+            style: TextStyle(color: p.mute, fontSize: 13),
+          ),
+          const SizedBox(height: 8),
+          if (items.isEmpty)
+            const EmptyState('확인할 판매자가 없습니다.')
+          else
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: DataTable(
+                columns: const [
+                  DataColumn(label: Text('상호 · 대표자')),
+                  DataColumn(label: Text('사업자번호')),
+                  DataColumn(label: Text('국세청')),
+                  DataColumn(label: Text('통신판매업')),
+                  DataColumn(label: Text('메일 · 고객 문의')),
+                  DataColumn(label: Text('제안')),
+                  DataColumn(label: Text('')),
+                ],
+                rows: [
+                  for (final s in items)
+                    DataRow(
+                      key: ValueKey('pending-${s['seller_id']}'),
+                      cells: [
+                        DataCell(_two(context, '${_b(s, 'company')}', '${_b(s, 'ceo')}')),
+                        DataCell(Text(_brn('${_b(s, 'brn')}'), style: const TextStyle(fontFeatures: NodType.tabular))),
+                        DataCell(_nts(context, _b(s, 'nts'))),
+                        DataCell(Text('${_b(s, 'mail_order_no') ?? '-'}')),
+                        DataCell(_two(context, '${s['email'] ?? '-'}', '${_b(s, 'cs_phone')}')),
+                        DataCell(
+                          Text(
+                            s['invite_company'] == null
+                                ? '-'
+                                : '${s['invite_company']} · 제품 ${(s['invited_gtins'] as List? ?? const []).length}개',
+                          ),
+                        ),
+                        DataCell(
+                          guarded(
+                            api,
+                            'trust_safety',
+                            (on) => FilledButton(
+                              key: Key('approve-${s['seller_id']}'),
+                              onPressed: on ? () => _approve(context, s) : null,
+                              child: const Text('확인'),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  static Widget _two(BuildContext context, String a, String b) => Column(
+    mainAxisAlignment: MainAxisAlignment.center,
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(a),
+      Text(
+        b,
+        style: TextStyle(color: context.nod.mute, fontSize: 12, fontFeatures: NodType.tabular),
+      ),
+    ],
+  );
+
+  static Object? _b(Json s, String k) => (s['business'] as Json? ?? const {})[k];
+
+  static String _brn(String b) => b.length == 10 ? '${b.substring(0, 3)}-${b.substring(3, 5)}-${b.substring(5)}' : b;
+
+  Widget _nts(BuildContext context, Object? nts) {
+    if (nts is! Json) return Text('조회 안 함', style: TextStyle(color: context.nod.mute));
+    final code = '${nts['code'] ?? ''}';
+    final label = _ntsState[code] ?? '${nts['status'] ?? '알 수 없음'}';
+    return code == '01' ? Pill.ok(label) : Pill.warn(label);
+  }
+
+  Future<void> _approve(BuildContext context, Json s) async {
+    final why = await askReason(
+      context,
+      title: '${_b(s, 'company')} 판매 시작',
+      hint: '확인한 내용 (예: 국세청 계속사업자, 통신판매업 번호 정부24 조회 일치)',
+      action: '확인',
+    );
+    if (why == null || !context.mounted) return;
+    await runAction(
+      context,
+      () => api.write('admin.seller.approve', {'seller_id': s['seller_id'], 'reason': why}),
+      done: '확인했습니다. 이제 판매할 수 있습니다.',
+    );
+  }
+
   // ---------------------------------------------------------------- 판매자 API 키
 
   Widget _sellers(BuildContext context, List<Json> sellers, List<Json> keys) {
@@ -214,10 +327,7 @@ class _AccountsPageState extends State<AccountsPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            '판매자 콘솔은 이 키로 들어갑니다. 키는 발급할 때 한 번만 보이고, 서버에는 남지 않습니다.',
-            style: TextStyle(color: p.mute, fontSize: 13),
-          ),
+          Text('판매자 콘솔은 이 키로 들어갑니다. 키는 발급할 때 한 번만 보이고, 서버에는 남지 않습니다.', style: TextStyle(color: p.mute, fontSize: 13)),
           const SizedBox(height: 8),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -258,7 +368,9 @@ class _AccountsPageState extends State<AccountsPage> {
                             DataRow(
                               cells: [
                                 DataCell(Text('${k['label']}')),
-                                DataCell(Text('${k['prefix']}…', style: const TextStyle(fontFeatures: NodType.tabular))),
+                                DataCell(
+                                  Text('${k['prefix']}…', style: const TextStyle(fontFeatures: NodType.tabular)),
+                                ),
                                 DataCell(Text(when(_epoch(k['created_at'])))),
                                 DataCell(Text(k['last_used_at'] == null ? '-' : when(_epoch(k['last_used_at'])))),
                                 DataCell(Pill.status('${k['status']}')),

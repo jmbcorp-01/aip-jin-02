@@ -57,8 +57,12 @@ class Seller(SellerBulkOps):
 
     def m_me(self) -> dict:
         s = self.gw.sellers[self.sid]
-        return self._env(seller={"seller_id": self.sid, "name": s["name"], "status": s.get("status", "active"),
-                                 "joined_at": ts(s["joined_at"]), "trust": copy.deepcopy(s["trust"])})
+        me = {"seller_id": self.sid, "name": s["name"], "status": s.get("status", "active"),
+              "joined_at": ts(s["joined_at"]), "trust": copy.deepcopy(s["trust"])}
+        if s.get("email"):  # 스스로 가입한 판매자: 제안 받은 바코드는 가입 후 바로 가격을 넣을 수 있게
+            me.update(email=s["email"], invited_gtins=list(s.get("invited_gtins") or []),
+                      invite_company=s.get("invite_company"))
+        return self._env(seller=me)
 
     # ------------------------------------------------------------ 카탈로그 찾기
 

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:nod_ui/nod_ui.dart';
 
 import '../api/admin_api.dart';
@@ -372,6 +373,38 @@ class _DetailState extends State<_Detail> {
     if (ok) reason.clear();
   }
 
+  /// 가입 링크(30일)를 만들어 한 번 보여 준다. 판매자는 이 링크로 들어와 제품 요약을 보고 가입한다.
+  Future<void> _invite() async {
+    Json? out;
+    await runAction(context, () async {
+      out = await widget.api.write('admin.maker.invite', {'group_key': widget.g['group_key']});
+    });
+    if (out == null || !mounted) return;
+    final url = '${out!['invite_url']}';
+    await showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('${out!['company']} 제안 링크'),
+        content: SizedBox(
+          width: 520,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('회사 담당자에게 메일로 보내세요. 30일 동안 쓸 수 있고, 이 창을 닫으면 다시 볼 수 없습니다.'),
+              const SizedBox(height: 12),
+              SelectableText(url, key: const Key('maker-invite-url'), style: const TextStyle(fontFeatures: NodType.tabular)),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Clipboard.setData(ClipboardData(text: url)), child: const Text('복사')),
+          FilledButton(onPressed: () => Navigator.pop(context), child: const Text('닫기')),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = context.nod;
@@ -501,6 +534,21 @@ class _DetailState extends State<_Detail> {
                     : '확정한 회사에만 제안할 수 있습니다. 제안은 운영자가 직접 보내고, 개인 정보는 넣지 않습니다.',
                 style: TextStyle(color: p.mute, height: 1.6),
               ),
+              if (confirmed) ...[
+                const SizedBox(height: 10),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: guarded(
+                    widget.api,
+                    'reviewer',
+                    (ok) => OutlinedButton(
+                      key: const Key('maker-invite'),
+                      onPressed: ok ? _invite : null,
+                      child: const Text('제안 링크 만들기'),
+                    ),
+                  ),
+                ),
+              ],
             ],
           ),
         ),

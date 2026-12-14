@@ -380,6 +380,9 @@ class Gateway:
         return view
 
     def _buyable(self, offer: OfferState) -> bool:
+        # 스스로 가입해 관제 확인 전(pending_review)인 판매자의 조건은 손님에게 보이지 않는다
+        if offer.seller_id and self.sellers.get(offer.seller_id, {}).get("status", "active") != "active":
+            return False
         return (offer.status == "active" and self.products[offer.product_id]["catalog_status"] == "approved"
                 and (offer.stock is None or offer.available > 0))
 
@@ -577,7 +580,8 @@ class Gateway:
         def run():
             offer = self.offers.get(offer_id)
             if not offer or offer.status != "active" or \
-                    self.products[offer.product_id]["catalog_status"] != "approved":
+                    self.products[offer.product_id]["catalog_status"] != "approved" or \
+                    (offer.seller_id and self.sellers.get(offer.seller_id, {}).get("status", "active") != "active"):
                 raise not_found(f"판매 조건을 찾을 수 없습니다: {offer_id}")
             if not 1 <= quantity <= 10:
                 raise invalid("수량은 1~10입니다.")

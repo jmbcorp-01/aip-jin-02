@@ -167,3 +167,16 @@ class MakerOps:
             return self._env(group=next(g for g in self._maker_groups() if g["group_key"] == new_key))
         return self._write("admin.maker.confirm", idempotency_key,
                            {"group_key": group_key, "company": company, "role": role, "contact": contact}, run)
+
+    def m_maker_invite(self, group_key: str, idempotency_key: str) -> dict:
+        """확정한 회사 묶음의 입점 제안 링크(30일). 운영자가 직접 회사에 보낸다. 원문 링크는 이때 한 번만 보인다."""
+        from . import seller_signup
+        grp = next((g for g in self._maker_groups() if g["group_key"] == group_key), None)
+        if grp is None:
+            raise not_found("그런 제조사 묶음이 없습니다.")
+        if grp["status"] != "confirmed":
+            raise invalid("확정한 회사에만 제안 링크를 만들 수 있습니다.")
+        out = seller_signup.create_invite(self.gw, grp, by=self.op["operator_id"])
+        self._log("maker.invite", "maker", group_key, None, company=grp["company"])
+        return self._env(group_key=group_key, company=grp["company"], **out)
+

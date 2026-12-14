@@ -30,7 +30,7 @@ from starlette.routing import Route
 from . import accounts
 from .admin import Admin, operator_for
 from .seller import Seller, seller_for
-from . import auth, maker, maker_admin, photos, seed, vision
+from . import auth, mailer, maker, maker_admin, nts, photos, seed, seller_signup, vision
 from .gateway import Gateway, GatewayError, invalid, new_id
 from .limits import ProtectMiddleware, RateLimiter
 from .store import Persistence, Store, store_from_env
@@ -458,6 +458,77 @@ def build_app(gw: Gateway | None = None, mcp: bool = False, store: Store | None 
     async def operator_logout(request: Request) -> JSONResponse:
         return JSONResponse(accounts.logout(gw, _bearer(request)))
 
+    # ---------------------------------------------------------- 판매자 스스로 가입·로그인 (aip_demo/seller_signup.py)
+
+    def _signup_error(e: GatewayError) -> JSONResponse:
+        code = {"RATE_LIMITED": 429, "PERMISSION_DENIED": 401, "NOT_FOUND": 404, "CONFLICT": 409,
+                "MAIL_NOT_CONFIGURED": 503, "MAIL_FAILED": 502}.get(e.reason, 400)
+        return JSONResponse({"error": {"reason": e.reason, "message": e.message}}, code)
+
+    async def _body(request: Request) -> dict:
+        try:
+            body = json.loads(await request.body())
+        except (ValueError, UnicodeDecodeError):
+            body = None
+        if not isinstance(body, dict):
+            raise GatewayError("INVALID_REQUEST", "JSON 객체를 보내 주세요.")
+        return body
+
+    async def seller_invite(request: Request) -> JSONResponse:
+        """제안 링크 요약 {invite} → 회사·제품별 등록 가구 수 (로그인 없이, 개인 정보 없음)."""
+        try:
+            body = await _body(request)
+            return JSONResponse(seller_signup.invite_summary(gw, str(body.get("invite", ""))))
+        except GatewayError as e:
+            return _signup_error(e)
+
+    async def seller_start(request: Request) -> JSONResponse:
+        """{email, invite?} → 가입·로그인 메일 링크. 메일이 설정 안 된 데모·로컬에서는 dev_link로 링크를 돌려준다."""
+        outbox: list[tuple[str, str, str]] = []
+        try:
+            body = await _body(request)
+            if accounts.production() and not mailer.configured():
+                raise GatewayError("MAIL_NOT_CONFIGURED", "메일 발송이 아직 준비되지 않았습니다. 운영팀에 문의해 주세요.")
+            out = seller_signup.start(gw, str(body.get("email", "")), body.get("invite") or None,
+                                      lambda to, subj, text: outbox.append((to, subj, text)))
+            if mailer.configured():
+                try:
+                    await asyncio.to_thread(mailer.send, *outbox[0])
+                except Exception:
+                    logging.getLogger("aip.mail").exception("메일 보내기 실패")
+                    raise GatewayError("MAIL_FAILED", "메일을 보내지 못했습니다. 잠시 뒤 다시 시도해 주세요.", retryable=True)
+            elif outbox:
+                out["dev_link"] = outbox[0][2].split("\n\n")[1]
+            return JSONResponse(out)
+        except GatewayError as e:
+            return _signup_error(e)
+
+    async def seller_verify(request: Request) -> JSONResponse:
+        try:
+            body = await _body(request)
+            return JSONResponse(seller_signup.verify(gw, str(body.get("token", ""))))
+        except GatewayError as e:
+            return _signup_error(e)
+
+    async def seller_business(request: Request) -> JSONResponse:
+        try:
+            body = await _body(request)
+            brn = "".join(ch for ch in str(body.get("brn", "")) if ch.isdigit())
+            check = await asyncio.to_thread(nts.status, brn) if seller_signup.brn_ok(brn) else None
+            return JSONResponse(seller_signup.business(gw, str(body.get("ticket", "")), body, check))
+        except GatewayError as e:
+            return _signup_error(e)
+
+    async def seller_otp(request: Request) -> JSONResponse:
+        try:
+            body = await _body(request)
+            return JSONResponse(seller_signup.otp(gw, str(body.get("ticket", "")), str(body.get("code", ""))))
+        except GatewayError as e:
+            return _signup_error(e)
+
+    async def seller_logout(request: Request) -> JSONResponse:
+        return JSONResponse(seller_signup.logout(gw, _bearer(request)))
+
     async def upload(request: Request) -> JSONResponse:
         """사진 한 장 받기: 본문은 사진 바이트, Content-Type은 image/jpeg·png·webp. 응답 {upload_ref, width, height}."""
         def fail(status: int, reason: str, message: str) -> JSONResponse:
@@ -524,6 +595,12 @@ def build_app(gw: Gateway | None = None, mcp: bool = False, store: Store | None 
               Route("/auth/{provider}/callback", auth_callback, methods=["GET", "POST"]), 
               Route("/auth/operator/login", operator_login, methods=["POST"]),
               Route("/auth/operator/logout", operator_logout, methods=["POST"]),
+              Route("/auth/seller/invite", seller_invite, methods=["POST"]),
+              Route("/auth/seller/start", seller_start, methods=["POST"]),
+              Route("/auth/seller/verify", seller_verify, methods=["POST"]),
+              Route("/auth/seller/business", seller_business, methods=["POST"]),
+              Route("/auth/seller/otp", seller_otp, methods=["POST"]),
+              Route("/auth/seller/logout", seller_logout, methods=["POST"]),
               Route("/admin/rpc", _scoped(handle_admin, lambda t: operator_for(t, gw)), methods=["POST"]),
               Route("/seller/rpc", _scoped(handle_seller, lambda k: seller_for(k, gw)), methods=["POST"]),
               Route("/", health, methods=["GET"])]
