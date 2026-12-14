@@ -85,3 +85,12 @@ MCP 데모 서버를 만들며 찾은 빈 곳과, 사용자 앱이 쓸 메서드
 | 추가 | `/mcp` OAuth 2.1: 보호 자원·인가 서버 메타데이터, Client ID Metadata Document·동적 등록, PKCE, scope `shop` ([agent-auth.md](agent-auth.md)) |
 | 추가 | 사용자 앱 메서드 `auth.agents.list`, `auth.agents.revoke` |
 | 변경 | 연결이 켜진 서버에서는 검색·상세·판매 조건 외 도구가 연결을 요구(`401` + `WWW-Authenticate`). 연결마다 따로 `agent_id`·위임 한도 |
+
+## 입점 제안 보내기 (v0.2 안에서)
+
+| 구분 | 내용 |
+| --- | --- |
+| 추가 | `admin.maker.offer.preview`, `admin.maker.offer.send`, `admin.maker.offer.list` ([admin.md](admin.md)) |
+| 추가 | `GET/POST /offer/optout?t=` 수신 거부(GET은 확인 화면만, POST가 거부). 회사·주소 모두 막고 열린 제안 링크도 닫음 |
+| 추가 | 제목 (광고) 표시 `AIP_OFFER_AD_LABEL`(기본 켜짐). 메일 수수료 문구는 지금 수수료 정책 값 |
+

@@ -63,6 +63,9 @@ ROLES: dict[str, str | None] = {
     "admin.maker.lookup": "reviewer",
     "admin.maker.confirm": "reviewer",
     "admin.maker.invite": "reviewer",
+    "admin.maker.offer.preview": None,
+    "admin.maker.offer.send": "reviewer",
+    "admin.maker.offer.list": None,
 }
 
 REJECTION_REASONS = {"not_a_product", "duplicate_photo", "prohibited_category", "fraud_suspected", "unreadable"}

@@ -293,9 +293,9 @@ void main() {
     testWidgets('제조사 후보: 기준 넘은 회사, 출처, 근거를 적어야 확정', (t) async {
       await pumpConsole(t, await previewApi());
       await openTab(t, '제조사 후보');
-      // 기준 넘음 탭: 확정 안 한 두 회사, 가구 수 많은 순
+      // 기준 넘음 탭: 확정 안 한 회사만 (예시생활은 확정하고 제안까지 보냄)
       expect(find.byKey(const Key('maker-row-company:예시식품')), findsOneWidget);
-      expect(find.byKey(const Key('maker-row-company:예시생활')), findsOneWidget);
+      expect(find.byKey(const Key('maker-row-company:예시생활')), findsNothing);
       expect(find.byKey(const Key('maker-row-company:해태제과식품')), findsNothing);
       expect(find.text('식약처 1 · 구글 검색 AI 3'), findsOneWidget);
       expect(find.text('확정 필요'), findsWidgets);
@@ -316,11 +316,31 @@ void main() {
       await t.tap(find.textContaining('확정됨'));
       await t.pumpAndSettle();
       expect(find.byKey(const Key('maker-row-company:해태제과식품')), findsOneWidget);
-      expect(find.textContaining('연락처: 080-000-0000'), findsOneWidget);
-      // 확정한 회사에는 제안 링크 버튼이 있다 (미리보기라 만들지는 않는다)
-      await t.tap(find.byKey(const Key('maker-invite')));
+      await t.tap(find.byKey(const Key('maker-row-company:해태제과식품')));
       await t.pumpAndSettle();
-      expect(find.textContaining('미리보기라 저장되지 않습니다'), findsWidgets);
+      expect(find.textContaining('연락처: 080-000-0000'), findsOneWidget);
+      // 확정한 회사는 제안서를 보고 보낸다: 이미 보낸 지 7일이 안 돼 막혀 있다
+      await t.tap(find.byKey(const Key('maker-offer')));
+      await t.pumpAndSettle();
+      expect(find.textContaining('(광고) [nod.] 해태제과식품(주)'), findsOneWidget);
+      expect(find.textContaining('개인 정보는 담지 않았습니다'), findsOneWidget);
+      expect(find.textContaining('이미 링크를 열었습니다'), findsOneWidget);
+      await t.tap(find.byKey(const Key('offer-checked')));
+      await t.pump();
+      expect(t.widget<FilledButton>(find.byKey(const Key('offer-send'))).onPressed, isNull);
+    });
+
+    testWidgets('보낸 제안: 열림·가입·판매를 따라가고, 메일 없는 회사는 전화+문자', (t) async {
+      await pumpConsole(t, await previewApi());
+      await openTab(t, '제조사 후보');
+      await t.tap(find.textContaining('보낸 제안'));
+      await t.pumpAndSettle();
+      final table = find.byKey(const Key('offer-table'));
+      expect(find.descendant(of: table, matching: find.text('해태제과식품(주)')), findsOneWidget);
+      expect(find.descendant(of: table, matching: find.text('가입 완료 · 관제 확인 대기')), findsOneWidget);
+      expect(find.descendant(of: table, matching: find.text('예시생활(주)')), findsOneWidget);
+      expect(find.descendant(of: table, matching: find.text('안 열림')), findsOneWidget);
+      expect(find.textContaining('이번 달 보냄 '), findsOneWidget);
     });
 
     testWidgets('계정: 스스로 가입한 판매자는 사업자 정보를 보고 확인한다', (t) async {

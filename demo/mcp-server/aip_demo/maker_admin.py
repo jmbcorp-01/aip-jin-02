@@ -180,3 +180,35 @@ class MakerOps:
         self._log("maker.invite", "maker", group_key, None, company=grp["company"])
         return self._env(group_key=group_key, company=grp["company"], **out)
 
+    def _group(self, group_key: str) -> dict:
+        grp = next((g for g in self._maker_groups() if g["group_key"] == group_key), None)
+        if grp is None:
+            raise not_found("그런 제조사 묶음이 없습니다.")
+        return grp
+
+    def m_maker_offer_preview(self, group_key: str) -> dict:
+        """입점 제안 메일 미리보기(자동 작성), 연락처에서 뽑은 메일·전화, 보낼 수 있는지와 지난 제안."""
+        from . import maker_offer
+        grp = self._group(group_key)
+        if grp["status"] != "confirmed":
+            raise invalid("확정한 회사에만 제안을 보낼 수 있습니다.")
+        return self._env(**maker_offer.preview(self.gw, grp))
+
+    def m_maker_offer_send(self, group_key: str, channel: str, idempotency_key: str, to: str | None = None) -> dict:
+        """운영자가 확인하고 누른 보내기. email은 SES로 보내고, manual은 링크·통화 안내문·문자 문구를 돌려준다."""
+        from . import maker_offer
+
+        def run():
+            grp = self._group(group_key)
+            out = maker_offer.send(self.gw, grp, channel, to, by=self.op["operator_id"])
+            self._log("maker.offer.send", "maker", group_key, None, company=grp["company"], channel=channel,
+                      to=out["offer"]["to"], offer_id=out["offer"]["offer_id"])
+            return self._env(**out)
+        if channel == "manual":
+            return run()  # 링크 원문이 멱등 저장소에 남지 않게
+        return self._write("admin.maker.offer.send", idempotency_key,
+                           {"group_key": group_key, "channel": channel, "to": to}, run)
+
+    def m_maker_offer_list(self, stage: str | None = None) -> dict:
+        from . import maker_offer
+        return self._env(**maker_offer.list_offers(self.gw, stage))

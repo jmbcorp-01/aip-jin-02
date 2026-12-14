@@ -51,7 +51,10 @@
 | `admin.maker.candidates` | | 등록된 바코드를 회사별로 묶은 입점 제안 후보(가구 수 많은 순). 회사를 모르면 바코드 앞자리(GS1 회사 코드 추정, `prefix:`)로 묶음. `threshold`(환경 `AIP_MAKER_MIN_HOUSEHOLDS`, 기본 30) 이상이면 `threshold_met`. 외부 호출 없음 |
 | `admin.maker.lookup` | reviewer | 바코드 1~20개의 회사 찾기: 저장된 결과 → 식약처(I2570·C005) → 구글 검색 Gemini. 결과는 `estimated`, 근거(`evidence`) 없는 AI 답은 버림. 이미 찾은 것은 `force` 없이 다시 부르지 않음. 키가 없으면 `lookup_enabled: false` |
 | `admin.maker.confirm` | reviewer | 묶음(`group_key`)의 회사·역할(`brand_owner`·`manufacturer`·`importer`·`distributor`)·연락처 확정, 사유 필수, 감사 로그 `maker.confirm`. 입점 제안 발송은 운영자가 직접(자동 발송 없음) |
-| `admin.maker.invite` | reviewer | 확정한 묶음의 입점 제안 링크(30일) 만들기. 원문 링크는 응답에 한 번만, 감사 로그 `maker.invite`. 보내기는 운영자가 직접 |
+| `admin.maker.invite` | reviewer | 확정한 묶음의 입점 제안 링크(30일)만 만들기(따라가기 없음). 관제 화면은 아래 `offer.*`를 씀 |
+| `admin.maker.offer.preview` | — | 확정한 묶음의 제안 메일 자동 작성(제목·본문·통화 안내문·문자 문구, 가구 수·제품만), 연락처에서 뽑은 메일·전화, 보낼 수 있는지(`can_send`, `blocked_reason`), 지난 제안 |
+| `admin.maker.offer.send` | reviewer | 운영자가 확인하고 누른 보내기. `channel: email`은 SES로 보냄, `manual`은 링크·안내문을 한 번만 돌려주고 "보냄"으로 기록(전화·업무폰 문자). 감사 로그 `maker.offer.send`. 수신 거부한 회사·주소는 `CONFLICT`, 링크가 살아 있는 동안 안 열렸고 7일 지났을 때만 한 번 더(최대 2번) |
+| `admin.maker.offer.list` | — | 보낸 제안과 단계: `sent`(안 열림) → `opened`(링크 연 것만, 열람 픽셀 없음) → `joining` → `joined` → `selling`, 또는 `expired`·`opted_out`. 이번 달 보냄·열림·가입·판매 수 |
 | `admin.seller.approve` | trust_safety | 스스로 가입한 판매자(`pending_review`) 확인 → `active`. 사유 필수, 감사 로그 `seller.approve` |
 | `admin.proxy.*` | proxy_ops | 역주문 대기열, 맡기, 구매 기록, 취소, 송장, 판매처와 가입 권유 ([proxy.md](proxy.md)) |
 

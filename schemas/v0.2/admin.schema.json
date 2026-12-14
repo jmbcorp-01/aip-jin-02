@@ -2524,6 +2524,257 @@
         }
       },
       "additionalProperties": false
+    },
+    "maker_offer": {
+      "type": "object",
+      "required": [
+        "offer_id",
+        "group_key",
+        "company",
+        "channel",
+        "sent_at",
+        "expires_at",
+        "attempt",
+        "stage",
+        "days",
+        "can_resend"
+      ],
+      "properties": {
+        "offer_id": {
+          "type": "string"
+        },
+        "group_key": {
+          "type": "string"
+        },
+        "company": {
+          "type": "string"
+        },
+        "channel": {
+          "enum": [
+            "email",
+            "manual"
+          ]
+        },
+        "to": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "sent_at": {
+          "type": "number"
+        },
+        "sent_by": {
+          "type": "string"
+        },
+        "expires_at": {
+          "type": "integer"
+        },
+        "attempt": {
+          "type": "integer"
+        },
+        "households": {
+          "type": "integer"
+        },
+        "repurchase_households": {
+          "type": "integer"
+        },
+        "subject": {
+          "type": "string"
+        },
+        "opened_at": {
+          "type": [
+            "number",
+            "integer",
+            "null"
+          ]
+        },
+        "joining_at": {
+          "type": [
+            "number",
+            "integer",
+            "null"
+          ]
+        },
+        "seller_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "seller_status": {
+          "type": "string"
+        },
+        "selling": {
+          "type": "boolean"
+        },
+        "offers": {
+          "type": "integer"
+        },
+        "stage": {
+          "enum": [
+            "sent",
+            "opened",
+            "joining",
+            "joined",
+            "selling",
+            "expired",
+            "opted_out"
+          ]
+        },
+        "days": {
+          "type": "integer"
+        },
+        "can_resend": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "admin.maker.offer.preview": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "group_key",
+        "company",
+        "emails",
+        "phones",
+        "subject",
+        "body",
+        "call_script",
+        "sms",
+        "can_send",
+        "blocked_reason",
+        "mail_ready",
+        "ad_label",
+        "history"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "group_key": {
+          "type": "string"
+        },
+        "company": {
+          "type": "string"
+        },
+        "emails": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "phones": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "subject": {
+          "type": "string"
+        },
+        "body": {
+          "type": "string"
+        },
+        "call_script": {
+          "type": "string"
+        },
+        "sms": {
+          "type": "string"
+        },
+        "can_send": {
+          "type": "boolean"
+        },
+        "blocked_reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "mail_ready": {
+          "type": "boolean"
+        },
+        "ad_label": {
+          "type": "boolean"
+        },
+        "history": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/maker_offer"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "admin.maker.offer.send": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "offer"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "offer": {
+          "$ref": "#/$defs/maker_offer"
+        },
+        "invite_url": {
+          "type": "string"
+        },
+        "call_script": {
+          "type": "string"
+        },
+        "sms": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "admin.maker.offer.list": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "items",
+        "this_month"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/maker_offer"
+          }
+        },
+        "this_month": {
+          "type": "object",
+          "required": [
+            "sent",
+            "opened",
+            "joined",
+            "selling"
+          ],
+          "properties": {
+            "sent": {
+              "type": "integer"
+            },
+            "opened": {
+              "type": "integer"
+            },
+            "joined": {
+              "type": "integer"
+            },
+            "selling": {
+              "type": "integer"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
     }
   }
 }
