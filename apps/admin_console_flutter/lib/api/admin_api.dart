@@ -100,7 +100,7 @@ class SampleBackend extends AdminBackend {
     }
     final key = switch (method) {
       'admin.policy.get' => '$method:${params['version']}',
-      'admin.proxy.queue' when params['status'] != null => '$method:${params['status']}',
+      'admin.proxy.queue' || 'admin.seller.list' when params['status'] != null => '$method:${params['status']}',
       _ => method,
     };
     final r = responses[key] ?? responses[method];

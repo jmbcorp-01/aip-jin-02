@@ -232,6 +232,9 @@ def revoke_seller_key(gw: Gateway, key_id: str, by: str) -> dict:
 def seller_for(key: str | None, gw: Gateway | None = None) -> str | None:
     if not key:
         return None
+    if gw is not None and key.startswith("nod_ss_"):  # 스스로 가입한 판매자의 로그인 세션 (seller_signup.py)
+        from . import seller_signup
+        return seller_signup.seller_for_session(gw, key)
     if gw is not None and key.startswith("nod_sk_"):
         _state(gw)
         k = gw.seller_api_keys.get(_h(gw, "sk", key))

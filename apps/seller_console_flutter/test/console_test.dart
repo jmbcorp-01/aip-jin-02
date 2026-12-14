@@ -3,6 +3,8 @@ import 'dart:io';
 
 import 'package:aip_seller_console/api/bulk.dart';
 import 'package:aip_seller_console/api/seller_api.dart';
+import 'package:aip_seller_console/api/seller_auth.dart';
+import 'package:aip_seller_console/screens/join.dart';
 import 'package:aip_seller_console/main.dart';
 import 'package:aip_seller_console/ui/kit.dart' show themeMode;
 import 'package:flutter/material.dart';
@@ -247,5 +249,162 @@ void main() {
     await t.tap(find.text('반품 요청'));
     await t.pumpAndSettle();
     expect(find.textContaining('용기가 깨져서'), findsOneWidget);
+  });
+
+  group('가입·로그인 (메일 링크, 비밀번호 없음)', () {
+    // 서버 /auth/seller/* 를 흉내 낸다. 받은 요청을 순서대로 남긴다.
+    (SellerAuth, List<(String, Json)>) fakeAuth({String stage = 'business'}) {
+      final seen = <(String, Json)>[];
+      final client = MockClient((req) async {
+        final body = jsonDecode(req.body) as Json;
+        final path = req.url.path.split('/').last;
+        seen.add((path, body));
+        Json out = switch (path) {
+          'invite' => {
+            'company': '(주)예시화장품',
+            'households': 1234,
+            'products': [
+              {'gtin': '8801234567893', 'title': '예시 수분크림 50ml', 'households': 1200, 'repurchase_households': 640},
+            ],
+            'expires_at': 0,
+          },
+          'start' => {'sent': true, 'expires_in': 1800, 'dev_link': 'https://seller.example/?mail=nod_ml_TEST'},
+          'verify' => {'stage': stage, 'ticket': 'nod_tk_1', 'email': 'sales@yesi.example'},
+          'business' => {
+            'ticket': 'nod_tk_1',
+            'totp_secret': 'JBSWY3DPEHPK3PXP',
+            'otpauth_uri': 'otpauth://totp/nod.:sales@yesi.example?secret=JBSWY3DPEHPK3PXP',
+            'nts': {'status': '계속사업자', 'code': '01'},
+          },
+          'otp' => {
+            'token': 'nod_ss_SESSION',
+            'expires_in': 43200,
+            'seller': {'seller_id': 'slr_X', 'name': '(주)예시화장품', 'status': 'pending_review'},
+            if (stage == 'business') 'recovery_codes': ['aaaa-0001', 'bbbb-0002'],
+          },
+          _ => {},
+        };
+        if (path == 'otp' && body['code'] == '000000') {
+          return http.Response(
+            jsonEncode({'error': {'reason': 'PERMISSION_DENIED', 'message': '코드가 맞지 않습니다.'}}),
+            401,
+            headers: {'content-type': 'application/json; charset=utf-8'},
+          );
+        }
+        return http.Response(jsonEncode(out), 200, headers: {'content-type': 'application/json; charset=utf-8'});
+      });
+      return (SellerAuth(Uri.parse('http://x/seller/rpc'), client: client), seen);
+    }
+
+    Future<void> pumpFlow(WidgetTester t, Widget w) async {
+      t.view.physicalSize = const Size(1200, 1600);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      await t.pumpWidget(MaterialApp(home: w));
+      await t.pumpAndSettle();
+    }
+
+    testWidgets('제안 링크: 요약 → 메일 → 사업자 → 인증 앱 → 복구 코드 → 세션', (t) async {
+      final (auth, seen) = fakeAuth();
+      String? token;
+      await pumpFlow(
+        t,
+        SignInFlow(auth: auth, query: const {'invite': 'nod_inv_X'}, onSession: (s) async => token = s),
+      );
+      expect(find.textContaining('1,234가구가 집에 두고 쓰고 있습니다'), findsOneWidget);
+      expect(find.text('예시 수분크림 50ml'), findsOneWidget);
+      expect(find.text('1 메일'), findsOneWidget);
+      // 메일 형식이 아니면 버튼이 꺼져 있다
+      await t.enterText(find.byKey(const Key('join-email')), 'sales');
+      await t.pump();
+      expect(t.widget<FilledButton>(find.byKey(const Key('join-start'))).onPressed, isNull);
+      await t.enterText(find.byKey(const Key('join-email')), 'sales@yesi.example');
+      await t.pump();
+      await t.tap(find.byKey(const Key('join-start')));
+      await t.pumpAndSettle();
+      expect(seen.last.$1, 'start');
+      expect(seen.last.$2, {'email': 'sales@yesi.example', 'invite': 'nod_inv_X'});
+      expect(find.text('메일을 보냈습니다'), findsOneWidget);
+      await t.tap(find.byKey(const Key('join-dev-link')));
+      await t.pumpAndSettle();
+      expect(seen.last.$2['token'], 'nod_ml_TEST');
+      // 사업자: 필수 칸·동의가 다 차야 다음
+      await t.enterText(find.byKey(const Key('join-brn')), '123-45-67800');
+      await t.enterText(find.byKey(const Key('join-company')), '(주)예시화장품');
+      await t.enterText(find.byKey(const Key('join-ceo')), '홍길동');
+      await t.enterText(find.byKey(const Key('join-phone')), '02-000-0000');
+      await t.pump();
+      expect(t.widget<FilledButton>(find.byKey(const Key('join-business'))).onPressed, isNull);
+      await t.tap(find.byKey(const Key('join-agree-terms')));
+      await t.tap(find.byKey(const Key('join-agree-privacy')));
+      await t.pump();
+      await t.tap(find.byKey(const Key('join-business')));
+      await t.pumpAndSettle();
+      expect(seen.last.$1, 'business');
+      expect(seen.last.$2['agree_terms'], isTrue);
+      expect(find.text('JBSW Y3DP EHPK 3PXP'), findsOneWidget);
+      expect(find.text('국세청 조회: 계속사업자'), findsOneWidget);
+      // 틀린 코드는 이유를 보여 준다
+      await t.enterText(find.byKey(const Key('join-code')), '000000');
+      await t.pump();
+      await t.tap(find.byKey(const Key('join-otp')));
+      await t.pumpAndSettle();
+      expect(find.text('코드가 맞지 않습니다.'), findsOneWidget);
+      await t.enterText(find.byKey(const Key('join-code')), '123456');
+      await t.pump();
+      await t.tap(find.byKey(const Key('join-otp')));
+      await t.pumpAndSettle();
+      expect(find.text('aaaa-0001'), findsOneWidget);
+      expect(token, isNull); // 복구 코드를 적어 두었다고 해야 넘어간다
+      await t.tap(find.byKey(const Key('join-saved')));
+      await t.pump();
+      await t.tap(find.byKey(const Key('join-done')));
+      await t.pumpAndSettle();
+      expect(token, 'nod_ss_SESSION');
+    });
+
+    testWidgets('가입한 판매자: 메일 링크 → 인증 앱 6자리 또는 복구 코드로 로그인', (t) async {
+      final (auth, seen) = fakeAuth(stage: 'otp');
+      String? token;
+      await pumpFlow(t, SignInFlow(auth: auth, query: const {'mail': 'nod_ml_X'}, onSession: (s) async => token = s));
+      expect(find.text('로그인'), findsWidgets);
+      expect(find.text('1 메일'), findsNothing);
+      await t.enterText(find.byKey(const Key('join-code')), 'abcd-12');
+      await t.pump();
+      expect(t.widget<FilledButton>(find.byKey(const Key('join-otp'))).onPressed, isNull);
+      await t.enterText(find.byKey(const Key('join-code')), 'abcd-1234');
+      await t.pump();
+      await t.tap(find.byKey(const Key('join-otp')));
+      await t.pumpAndSettle();
+      expect(seen.last.$1, 'otp');
+      expect(seen.last.$2, {'ticket': 'nod_tk_1', 'code': 'abcd-1234'});
+      expect(token, 'nod_ss_SESSION');
+    });
+
+    testWidgets('확인 대기 판매자: 안내가 보이고, 제안받은 제품에서 바로 가격 넣기', (t) async {
+      final s = samples();
+      final me = (s['seller.me'] as Json)['seller'] as Json;
+      final gtin = ((s['seller.home'] as Json)['demand'] as List).first['gtin'] as String;
+      me['status'] = 'pending_review';
+      me['invited_gtins'] = [gtin];
+      me['invite_company'] = '(주)예시화장품';
+      await pumpConsole(t, await previewApi(s));
+      expect(find.byKey(const Key('pending-banner')), findsOneWidget);
+      expect(find.byKey(const Key('home-invited')), findsOneWidget);
+      await t.tap(find.descendant(of: find.byKey(const Key('home-invited')), matching: find.text('가격 넣기')));
+      await t.pumpAndSettle();
+      expect(find.text(gtin), findsWidgets);
+    });
+
+    test('세션 로그아웃은 서버에도 알린다', () async {
+      final hits = <String>[];
+      final client = MockClient((req) async {
+        hits.add('${req.url.path} ${req.headers['authorization']}');
+        return http.Response('{"ok":true}', 200);
+      });
+      await HttpBackend(Uri.parse('http://x/seller/rpc'), 'nod_ss_A', client: client).logout();
+      await HttpBackend(Uri.parse('http://x/seller/rpc'), 'demo-seller-newshop', client: client).logout();
+      expect(hits, ['/auth/seller/logout Bearer nod_ss_A']);
+    });
   });
 }

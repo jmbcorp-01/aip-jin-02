@@ -10,6 +10,17 @@
 - 모든 쓰기는 `idempotency_key`를 받습니다 (키 범위: 판매자, 메서드, 키).
 - 관제에서 판매자를 차단하면 쓰기는 모두 `ACCOUNT_SUSPENDED`. 조회는 됩니다.
 
+## 가입과 로그인 (비밀번호 없음)
+
+판매자는 스스로 가입합니다. 서버 `aip_demo/seller_signup.py`, 판매자 콘솔 `screens/join.dart`.
+
+1. **제안 링크** (선택): 관제가 확정한 회사에 `admin.maker.invite`로 만든 `https://seller.<도메인>/?invite=nod_inv_…`(30일). `POST /auth/seller/invite {invite}` → 회사, 등록 가구 수, 제품별 등록·다시 살 가구 수. 개인 정보 없음.
+2. **메일 링크**: `POST /auth/seller/start {email, invite?}` → 업무용 메일로 `?mail=nod_ml_…`(30분, 한 번). 가입·로그인 같은 답, 같은 메일은 1분에 한 번. 메일 발송은 SES(`AIP_MAIL_FROM`, `deploy/ses-aws.sh`). 메일이 없으면 로컬 데모만 응답에 `dev_link`, 실제 도메인 서버는 `MAIL_NOT_CONFIGURED`(503).
+3. `POST /auth/seller/verify {token}` → `{stage: business|otp, ticket, email, invite?}`. 가입한 메일이면 `otp`.
+4. **사업자 정보**: `POST /auth/seller/business {ticket, brn, company, ceo, cs_phone, mail_order_no?, agree_terms, agree_privacy}`. 사업자번호 검증 숫자 확인, 국세청 상태 조회(`NTS_SERVICE_KEY`, 공공데이터포털): 휴업·폐업·미등록이면 거절, 키가 없으면 운영자가 확인. 같은 사업자번호는 `CONFLICT`. → 인증 앱 비밀값(`otpauth_uri`).
+5. **인증 앱**: `POST /auth/seller/otp {ticket, code}`. 가입 마무리면 판매자(`status: pending_review`)와 복구 코드 8개(한 번씩), 로그인이면 6자리 또는 복구 코드. 5번 틀리면 15분 잠김. → 세션 `nod_ss_…`(12시간)을 `/seller/rpc`의 Bearer로. `POST /auth/seller/logout`.
+6. **운영자 확인**: 관제 `admin.seller.approve`(trust_safety, 사유 필수) 전에는 판매 조건을 걸 수 있지만 주문이 되지 않습니다(에이전트 검색·홀드에서 빠짐). `seller.me`에 `email`, `invited_gtins`, `invite_company`.
+
 ## 메서드
 
 | 메서드 | 쓰기 | 설명 |

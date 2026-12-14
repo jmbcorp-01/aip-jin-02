@@ -206,7 +206,8 @@
             "status": {
               "enum": [
                 "active",
-                "suspended"
+                "suspended",
+                "pending_review"
               ]
             },
             "joined_at": {
@@ -214,6 +215,21 @@
             },
             "trust": {
               "$ref": "https://schemas.aip.invalid/v0.2/offer.schema.json#/properties/seller/properties/trust"
+            },
+            "email": {
+              "type": "string"
+            },
+            "invited_gtins": {
+              "type": "array",
+              "items": {
+                "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/gtin"
+              }
+            },
+            "invite_company": {
+              "type": [
+                "string",
+                "null"
+              ]
             }
           },
           "additionalProperties": false

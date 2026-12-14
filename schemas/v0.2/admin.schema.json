@@ -760,7 +760,8 @@
             "rewards_pending",
             "proxy_queue",
             "proxy_overdue",
-            "makers_ready"
+            "makers_ready",
+            "sellers_pending"
           ],
           "properties": {
             "review_queue": {
@@ -800,6 +801,10 @@
               "minimum": 0
             },
             "makers_ready": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "sellers_pending": {
               "type": "integer",
               "minimum": 0
             }
@@ -2066,32 +2071,7 @@
         "items": {
           "type": "array",
           "items": {
-            "type": "object",
-            "required": [
-              "seller_id",
-              "name",
-              "status",
-              "active_keys"
-            ],
-            "properties": {
-              "seller_id": {
-                "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/id"
-              },
-              "name": {
-                "type": [
-                  "string",
-                  "null"
-                ]
-              },
-              "status": {
-                "type": "string"
-              },
-              "active_keys": {
-                "type": "integer",
-                "minimum": 0
-              }
-            },
-            "additionalProperties": false
+            "$ref": "#/$defs/seller_item"
           }
         }
       },
@@ -2396,6 +2376,151 @@
         },
         "group": {
           "$ref": "#/$defs/maker_group"
+        }
+      },
+      "additionalProperties": false
+    },
+    "seller_item": {
+      "type": "object",
+      "required": [
+        "seller_id",
+        "name",
+        "status",
+        "active_keys"
+      ],
+      "properties": {
+        "seller_id": {
+          "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/id"
+        },
+        "name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "status": {
+          "type": "string"
+        },
+        "active_keys": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "email": {
+          "type": "string"
+        },
+        "joined_at": {
+          "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/timestamp"
+        },
+        "invite_company": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "invited_gtins": {
+          "type": "array",
+          "items": {
+            "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/gtin"
+          }
+        },
+        "business": {
+          "type": "object",
+          "properties": {
+            "brn": {
+              "type": "string",
+              "pattern": "^[0-9]{10}$"
+            },
+            "company": {
+              "type": "string"
+            },
+            "ceo": {
+              "type": "string"
+            },
+            "cs_phone": {
+              "type": "string"
+            },
+            "mail_order_no": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "nts": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "properties": {
+                "status": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "code": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "tax_type": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "checked_at": {
+                  "type": "integer"
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "admin.seller.approve": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "seller"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "seller": {
+          "$ref": "#/$defs/seller_item"
+        }
+      },
+      "additionalProperties": false
+    },
+    "admin.maker.invite": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "group_key",
+        "company",
+        "invite_url",
+        "expires_at"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "group_key": {
+          "type": "string"
+        },
+        "company": {
+          "type": "string"
+        },
+        "invite_url": {
+          "type": "string"
+        },
+        "expires_at": {
+          "type": "integer"
         }
       },
       "additionalProperties": false

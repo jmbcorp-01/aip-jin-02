@@ -16,6 +16,8 @@ services:
       AIP_PUBLIC_API: https://api.${DOMAIN}
       AIP_APP_ORIGINS: https://app.${DOMAIN}
       AIP_ALLOWED_HOSTS: api.${DOMAIN}
+      # 판매자 가입 메일·제안 링크가 여는 주소 (aip_demo/seller_signup.py)
+      AIP_SELLER_ORIGIN: https://seller.${DOMAIN}
       AIP_CORS_ORIGINS: https://app.${DOMAIN},https://admin.${DOMAIN},https://seller.${DOMAIN}
     expose: ["8080"]
     mem_limit: 1g

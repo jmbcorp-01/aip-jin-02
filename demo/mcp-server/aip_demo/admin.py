@@ -58,9 +58,11 @@ ROLES: dict[str, str | None] = {
     "admin.seller.key.list": None,
     "admin.seller.key.issue": "policy_admin",
     "admin.seller.key.revoke": "policy_admin",
+    "admin.seller.approve": "trust_safety",
     "admin.maker.candidates": None,
     "admin.maker.lookup": "reviewer",
     "admin.maker.confirm": "reviewer",
+    "admin.maker.invite": "reviewer",
 }
 
 REJECTION_REASONS = {"not_a_product", "duplicate_photo", "prohibited_category", "fraud_suspected", "unreadable"}
@@ -134,6 +136,7 @@ class Admin(ProxyOps, CatalogOps, MakerOps):
                 "rewards_pending": sum(e["status"] == "pending" for e in gw.rewards),
                 "proxy_queue": sum(o.status == "proxy_queued" for o in gw.orders.values()),
                 "proxy_overdue": sum(v["overdue"] for v in self.m_proxy_queue()["items"]),
+                "sellers_pending": sum(s.get("status") == "pending_review" for s in gw.sellers.values()),
                 "makers_ready": sum(g["threshold_met"] and g["status"] != "confirmed" for g in self._maker_groups()),
             },
             policy={"version": p["version"], "effective_from": p["effective_from"]},
@@ -601,12 +604,39 @@ class Admin(ProxyOps, CatalogOps, MakerOps):
             return self._env(**out)
         return run()  # 비밀값이 멱등 저장소에 남지 않도록
 
-    def m_seller_list(self) -> dict:
+    def _seller_item(self, sid: str, keys: list[dict] | None = None) -> dict:
+        s = self.gw.sellers[sid]
+        keys = accounts.list_seller_keys(self.gw) if keys is None else keys
+        v = {"seller_id": sid, "name": s.get("name"), "status": s.get("status", "active"),
+             "active_keys": sum(1 for k in keys if k["seller_id"] == sid and k["status"] == "active")}
+        if s.get("email"):  # 스스로 가입한 판매자 (seller_signup.py)
+            b = s.get("business") or {}
+            v.update(email=s["email"], joined_at=ts(s["joined_at"]), invite_company=s.get("invite_company"),
+                     invited_gtins=list(s.get("invited_gtins") or []),
+                     business={k: b.get(k) for k in ("brn", "company", "ceo", "cs_phone", "mail_order_no", "nts")})
+        return v
+
+    def m_seller_list(self, status: str | None = None) -> dict:
         keys = accounts.list_seller_keys(self.gw)
-        items = [{"seller_id": sid, "name": s.get("name"), "status": s.get("status", "active"),
-                  "active_keys": sum(1 for k in keys if k["seller_id"] == sid and k["status"] == "active")}
-                 for sid, s in self.gw.sellers.items()]
+        items = [self._seller_item(sid, keys) for sid, s in self.gw.sellers.items()
+                 if status in (None, s.get("status", "active"))]
+        items.sort(key=lambda i: (i["status"] != "pending_review", i.get("joined_at") or ""), reverse=False)
         return self._env(items=items)
+
+    def m_seller_approve(self, seller_id: str, reason: str, idempotency_key: str) -> dict:
+        """스스로 가입한 판매자 확인: 사업자 정보·국세청 상태를 보고 판매를 켠다. 사유 필수, 감사 로그."""
+        def run():
+            why = self._need_reason(reason)
+            s = self.gw.sellers.get(seller_id)
+            if not s:
+                raise not_found(f"판매자 {seller_id}를 찾을 수 없습니다.")
+            if s.get("status") != "pending_review":
+                raise invalid("확인 대기 중인 판매자가 아닙니다.")
+            s["status"] = "active"
+            s["approved_by"] = self.op["operator_id"]
+            self._log("seller.approve", "seller", seller_id, why)
+            return self._env(seller=self._seller_item(seller_id))
+        return self._write("admin.seller.approve", idempotency_key, {"seller_id": seller_id}, run)
 
     def m_seller_key_list(self, seller_id: str | None = None) -> dict:
         return self._env(items=accounts.list_seller_keys(self.gw, seller_id))

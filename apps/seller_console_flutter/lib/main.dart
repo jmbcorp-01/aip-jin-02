@@ -5,15 +5,18 @@ import 'package:nod_ui/nod_ui.dart';
 import 'package:flutter/services.dart';
 
 import 'api/seller_api.dart';
+import 'api/seller_auth.dart';
 import 'nav.dart';
 import 'screens/bulk.dart';
 import 'screens/home.dart';
+import 'screens/join.dart';
 import 'screens/list_product.dart';
 import 'screens/offers.dart';
 import 'screens/orders.dart';
 import 'screens/returns.dart';
 import 'screens/settlement.dart';
 import 'ui/kit.dart';
+import 'ui/page_url.dart';
 
 /// 기본 서버 주소. 예: flutter run -d chrome --dart-define=AIP_SELLER_URL=http://127.0.0.1:8080/seller/rpc
 const defaultUrl = String.fromEnvironment('AIP_SELLER_URL', defaultValue: 'http://127.0.0.1:8080/seller/rpc');
@@ -49,7 +52,13 @@ class _SellerConsoleAppState extends State<SellerConsoleApp> {
         themeMode: mode,
         home: api == null || api!.seller == null
             ? LoginPage(onLogin: (a) => setState(() => api = a))
-            : Shell(api: api!, onLogout: () => setState(() => api = null)),
+            : Shell(
+                api: api!,
+                onLogout: () {
+                  api!.backend.logout();
+                  setState(() => api = null);
+                },
+              ),
       ),
     );
   }
@@ -57,9 +66,16 @@ class _SellerConsoleAppState extends State<SellerConsoleApp> {
 
 const demoSellers = {'demo-seller-newshop': '새로 온 생활용품점 (가입 12일)', 'demo-seller-beauty': '예시 화장품 상점', 'demo-seller-gadget': '예시 가전몰'};
 
+/// 운영 서버면(https) 데모 키 로그인은 숨긴다. 미리보기는 어디서나 된다.
+final isProductionUrl = defaultUrl.startsWith('https://');
+
+/// 첫 화면: 메일 링크로 가입·로그인 (screens/join.dart). 아래에 데모 키·미리보기.
 class LoginPage extends StatefulWidget {
-  const LoginPage({super.key, required this.onLogin});
+  const LoginPage({super.key, required this.onLogin, this.query});
   final void Function(SellerApi api) onLogin;
+
+  /// 테스트용. 없으면 주소창의 ?invite= / ?mail= 을 읽는다.
+  final Map<String, String>? query;
 
   @override
   State<LoginPage> createState() => _LoginPageState();
@@ -67,9 +83,17 @@ class LoginPage extends StatefulWidget {
 
 class _LoginPageState extends State<LoginPage> {
   final url = TextEditingController(text: defaultUrl);
+  late final Map<String, String> query;
   String key = demoSellers.keys.first;
   String? error;
   bool busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    query = widget.query ?? pageQuery();
+    if (widget.query == null) clearPageQuery(); // 링크 토큰이 주소창·기록에 남지 않게
+  }
 
   Future<void> _go(SellerBackend backend) async {
     setState(() {
@@ -94,58 +118,43 @@ class _LoginPageState extends State<LoginPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 420),
-            child: Card(
-              child: Padding(
-                padding: const EdgeInsets.all(28),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const Row(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        NodLogo(height: 28),
-                        SizedBox(width: 10),
-                        Text('판매자 센터', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600, height: 1.0)),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    const SizedBox(height: 4),
-                    Text('상품 정보는 산 사람들이 만듭니다. 바코드로 찾아 가격·재고·배송만 거세요.', style: TextStyle(color: context.nod.mute)),
-                    const SizedBox(height: 24),
-                    TextField(
-                      controller: url,
-                      decoration: const InputDecoration(labelText: '서버 주소 (/seller/rpc)'),
-                    ),
-                    const SizedBox(height: 12),
-                    DropdownButtonFormField<String>(
-                      isExpanded: true,
-                      initialValue: key,
-                      decoration: const InputDecoration(labelText: '판매자 (데모 API 키)'),
-                      items: [for (final e in demoSellers.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],
-                      onChanged: (v) => setState(() => key = v!),
-                    ),
-                    if (error != null) ...[const SizedBox(height: 12), Text(error!, style: TextStyle(color: context.nod.red))],
-                    const SizedBox(height: 20),
-                    FilledButton(
-                      onPressed: busy ? null : () => _go(HttpBackend(Uri.parse(url.text.trim()), key)),
-                      child: const Padding(padding: EdgeInsets.all(12), child: Text('로그인')),
-                    ),
-                    const SizedBox(height: 8),
-                    TextButton(onPressed: busy ? null : _preview, child: const Text('서버 없이 샘플 데이터로 둘러보기')),
-                  ],
-                ),
-              ),
+    final p = context.nod;
+    final dev = Theme(
+      data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+      child: ExpansionTile(
+        key: const Key('login-dev'),
+        tilePadding: EdgeInsets.zero,
+        title: Text(isProductionUrl ? '미리보기' : '개발 · 데모 접속', style: TextStyle(color: p.mute, fontSize: 13)),
+        children: [
+          if (!isProductionUrl) ...[
+            TextField(
+              controller: url,
+              decoration: const InputDecoration(labelText: '서버 주소 (/seller/rpc)'),
             ),
-          ),
-        ),
+            const SizedBox(height: 12),
+            DropdownButtonFormField<String>(
+              isExpanded: true,
+              initialValue: key,
+              decoration: const InputDecoration(labelText: '판매자 (데모 API 키)'),
+              items: [for (final e in demoSellers.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],
+              onChanged: (v) => setState(() => key = v!),
+            ),
+            const SizedBox(height: 8),
+            OutlinedButton(
+              onPressed: busy ? null : () => _go(HttpBackend(Uri.parse(url.text.trim()), key)),
+              child: const Text('데모 키로 로그인'),
+            ),
+          ],
+          if (error != null) ...[const SizedBox(height: 8), Text(error!, style: TextStyle(color: p.red))],
+          TextButton(onPressed: busy ? null : _preview, child: const Text('서버 없이 샘플 데이터로 둘러보기')),
+        ],
       ),
+    );
+    return SignInFlow(
+      auth: SellerAuth(Uri.parse(url.text.trim())),
+      query: query,
+      onSession: (token) => _go(HttpBackend(Uri.parse(url.text.trim()), token)),
+      footer: dev,
     );
   }
 }
@@ -258,6 +267,13 @@ class _ShellState extends State<Shell> {
           children: [
             header,
             if (wide) menu,
+            if (api.pendingReview)
+              Container(
+                key: const Key('pending-banner'),
+                color: p.fill,
+                padding: const EdgeInsets.all(12),
+                child: const Text('운영팀이 사업자 정보를 확인하고 있습니다 (보통 1영업일). 그동안 가격·재고를 넣어 두면 확인되는 대로 주문을 받습니다.'),
+              ),
             if (api.suspended)
               Container(
                 color: p.redTint,

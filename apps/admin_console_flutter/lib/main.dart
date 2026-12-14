@@ -253,6 +253,7 @@ const areaCount = {
   Area.makers: 'makers_ready',
   Area.policy: 'policies_pending',
   Area.blocks: 'blocks_active',
+  Area.accounts: 'sellers_pending',
 };
 
 /// 숫자를 레드로 보여 줄 곳(사람·돈이 걸린 일).

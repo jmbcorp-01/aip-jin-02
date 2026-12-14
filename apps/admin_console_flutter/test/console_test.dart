@@ -317,6 +317,30 @@ void main() {
       await t.pumpAndSettle();
       expect(find.byKey(const Key('maker-row-company:해태제과식품')), findsOneWidget);
       expect(find.textContaining('연락처: 080-000-0000'), findsOneWidget);
+      // 확정한 회사에는 제안 링크 버튼이 있다 (미리보기라 만들지는 않는다)
+      await t.tap(find.byKey(const Key('maker-invite')));
+      await t.pumpAndSettle();
+      expect(find.textContaining('미리보기라 저장되지 않습니다'), findsWidgets);
+    });
+
+    testWidgets('계정: 스스로 가입한 판매자는 사업자 정보를 보고 확인한다', (t) async {
+      await pumpConsole(t, await previewApi());
+      final side = find.descendant(of: find.byKey(const Key('sidebar')), matching: find.text('1'));
+      expect(side, findsWidgets);
+      await openTab(t, '계정');
+      expect(find.text('가입 확인 대기'), findsOneWidget);
+      final row = find.byWidgetPredicate((w) => w is DataTable && w.rows.any((r) => '${r.key}'.contains('pending-')));
+      expect(row, findsOneWidget);
+      expect(find.descendant(of: row, matching: find.text('해태제과식품(주)')), findsOneWidget);
+      expect(find.descendant(of: row, matching: find.text('123-45-67800')), findsOneWidget);
+      expect(find.descendant(of: row, matching: find.text('계속사업자')), findsOneWidget);
+      expect(find.descendant(of: row, matching: find.textContaining('제품 ')), findsOneWidget);
+      final ok = find.descendant(of: row, matching: find.widgetWithText(FilledButton, '확인'));
+      await t.ensureVisible(ok);
+      await t.pumpAndSettle();
+      await t.tap(ok);
+      await t.pumpAndSettle();
+      expect(find.text('해태제과식품(주) 판매 시작'), findsOneWidget);
     });
 
     testWidgets('조회 전용 운영자는 결정 버튼이 꺼진다', (t) async {

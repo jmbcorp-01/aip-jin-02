@@ -70,6 +70,10 @@ class HomePage extends StatelessWidget {
         return ListView(
           padding: EdgeInsets.all(wide ? 24 : 16),
           children: [
+            if ((api.seller?['invited_gtins'] as List?)?.isNotEmpty ?? false) ...[
+              _Invited(api: api, go: go),
+              const SizedBox(height: 16),
+            ],
             Section(
               title: '오늘 할 일',
               child: Column(children: todos),
@@ -177,6 +181,63 @@ class _TodoRow extends StatelessWidget {
             Icon(Icons.chevron_right, color: p.mute, size: 20),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// 제안 링크로 가입한 판매자: 제안받은 제품에 가격·재고를 넣는 곳 (가입 4단계).
+class _Invited extends StatelessWidget {
+  const _Invited({required this.api, required this.go});
+  final SellerApi api;
+  final GoTo go;
+
+  Future<List<Json>> _load() async {
+    final gtins = [for (final g in api.seller!['invited_gtins'] as List) '$g'].take(20);
+    return Future.wait([
+      for (final g in gtins)
+        api.read('seller.catalog.lookup', {'gtin': g}).then<Json>((r) => {'gtin': g, ...r}).catchError((_) => <String, dynamic>{'gtin': g}),
+    ]);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.nod;
+    return Section(
+      key: const Key('home-invited'),
+      title: '제안받은 제품',
+      trailing: Text('${api.seller?['invite_company'] ?? ''} · 가격과 재고를 넣어 주세요', style: TextStyle(color: p.mute, fontSize: 12)),
+      child: FutureBuilder<List<Json>>(
+        future: _load(),
+        builder: (context, snap) {
+          final rows = snap.data ?? [for (final g in api.seller!['invited_gtins'] as List) <String, dynamic>{'gtin': '$g'}];
+          return Column(
+            children: [
+              for (final r in rows)
+                Container(
+                  padding: const EdgeInsets.symmetric(vertical: 10),
+                  decoration: BoxDecoration(border: Border(bottom: BorderSide(color: p.line))),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('${(r['product'] as Json?)?['title'] ?? '바코드 ${r['gtin']}'}', style: const TextStyle(fontSize: 14)),
+                            Text('${r['gtin']}', style: TextStyle(color: p.mute, fontSize: 12)),
+                          ],
+                        ),
+                      ),
+                      OutlinedButton(
+                        onPressed: () => go(Area.list, gtin: '${r['gtin']}'),
+                        child: const Text('가격 넣기'),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          );
+        },
       ),
     );
   }

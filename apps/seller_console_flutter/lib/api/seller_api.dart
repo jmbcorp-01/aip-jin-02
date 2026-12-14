@@ -28,9 +28,12 @@ class RpcError implements Exception {
 abstract class SellerBackend {
   String get label;
   Future<Json> call(String method, Json params);
+
+  /// 로그아웃: 메일·인증 앱으로 들어온 세션이면 서버에서도 끊는다.
+  Future<void> logout() async {}
 }
 
-class HttpBackend implements SellerBackend {
+class HttpBackend extends SellerBackend {
   HttpBackend(this.endpoint, this.token, {http.Client? client}) : _client = client ?? http.Client();
   final Uri endpoint;
   final String token;
@@ -39,6 +42,16 @@ class HttpBackend implements SellerBackend {
 
   @override
   String get label => '서버: $endpoint';
+
+  @override
+  Future<void> logout() async {
+    if (!token.startsWith('nod_ss_')) return;
+    try {
+      await _client.post(endpoint.replace(path: '/auth/seller/logout'), headers: {'authorization': 'Bearer $token'});
+    } catch (_) {
+      // 서버에 못 닿아도 화면에서는 나간다. 세션은 12시간 뒤 끝난다.
+    }
+  }
 
   @override
   Future<Json> call(String method, Json params) async {
@@ -67,7 +80,7 @@ class HttpBackend implements SellerBackend {
 }
 
 /// 미리보기: 조회는 저장된 응답, 쓰기는 PREVIEW 오류.
-class SampleBackend implements SellerBackend {
+class SampleBackend extends SellerBackend {
   SampleBackend(this.responses);
   final Json responses;
 
@@ -107,6 +120,9 @@ class SellerApi extends ChangeNotifier {
   int revision = 0;
 
   bool get suspended => seller?['status'] == 'suspended';
+
+  /// 스스로 가입하고 운영팀 확인을 기다리는 중: 판매 조건은 걸 수 있지만 아직 주문되지 않는다.
+  bool get pendingReview => seller?['status'] == 'pending_review';
 
   Future<void> login() async {
     seller = (await backend.call('seller.me', {}))['seller'] as Json;

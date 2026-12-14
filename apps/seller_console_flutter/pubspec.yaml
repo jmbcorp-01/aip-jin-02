@@ -12,6 +12,7 @@ dependencies:
   nod_ui:
     path: ../../packages/nod_ui
   http: ^1.2.2
+  qr_flutter: ^4.1.0
   excel: ^4.0.6
   file_picker: ^13.6.1
   shared_preferences: ^2.5.6
