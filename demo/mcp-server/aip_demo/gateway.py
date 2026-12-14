@@ -12,7 +12,7 @@ import hashlib
 import json
 import secrets
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Callable
 
@@ -32,6 +32,17 @@ SHIPPED_OR_LATER = {"shipped", "delivered", "confirmed", "disputed", "settled"}
 # 게이트웨이는 메모리 한 덩어리다. MCP 도구는 SDK가 다른 스레드에서 돌리므로, 사용자 전환·상태 저장과 겹치지 않게
 # 이 잠금 안에서만 사용자를 바꿔 끼운다 (rpc_http.handle, server._result, store.dump).
 GW_LOCK = threading.RLock()
+
+def reorder_due(r: dict) -> "date | None":
+    """재구매 항목이 떨어질 날(KST): 지난번 + 주기, 미뤘으면(snooze_until) 미룬 날. 주기가 없으면 None."""
+    if not r.get("cycle_days"):
+        return None
+    due = (r["last_purchased_at"] + timedelta(days=r["cycle_days"])).astimezone(KST).date()
+    snooze = r.get("snooze_until")
+    if snooze and date.fromisoformat(snooze) > due:
+        due = date.fromisoformat(snooze)
+    return due
+
 
 class Clock:
     """현재 시각. 데모에서 시간을 앞당길 수 있다."""
@@ -703,6 +714,8 @@ class Gateway:
         for r in self.reorder:
             if r["product_id"] == product_id:
                 r["last_purchased_at"] = at
+                r.pop("stopped", None)  # 다시 샀으면 목록에 다시
+                r.pop("snooze_until", None)
                 return
         self.reorder.append({"product_id": product_id, "source": "previous_order",
                              "last_purchased_at": at, "cycle_days": None, "auto_order": False})
@@ -753,6 +766,8 @@ class Gateway:
         today = self.clock.now().astimezone(KST).date()
         items = []
         for r in self.reorder:
+            if r.get("stopped"):  # 앱에서 "이제 안 써요"
+                continue
             item = {
                 "product_id": r["product_id"],
                 "title": self.products[r["product_id"]]["title"],
@@ -761,7 +776,7 @@ class Gateway:
                 "auto_order": r["auto_order"],
             }
             if r.get("cycle_days"):
-                due = (r["last_purchased_at"] + timedelta(days=r["cycle_days"])).astimezone(KST).date()
+                due = reorder_due(r)
                 item["cycle_days"] = r["cycle_days"]
                 item["due_at"] = due.isoformat()
                 if due_within_days is not None and due > today + timedelta(days=due_within_days):

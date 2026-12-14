@@ -6,6 +6,7 @@ import '../main.dart';
 import '../ui/kit.dart';
 import 'agent.dart';
 import 'me.dart';
+import 'notify.dart';
 import 'register.dart';
 import 'reorder.dart';
 import 'rewards.dart';
@@ -38,8 +39,8 @@ class HomeShell extends StatelessWidget {
 }
 
 Future<Json> _loadHome() async {
-  final r = await Future.wait([gateway.rewardLedger(), gateway.confirmationList(), gateway.registrationList(), gateway.reorderList()]);
-  return {'ledger': r[0], 'confirmations': r[1]['confirmations'], 'registrations': r[2]['registrations'], 'reorder': r[3]['items']};
+  final r = await Future.wait([gateway.rewardLedger(), gateway.confirmationList(), gateway.registrationList(), gateway.reorderList(), gateway.inboxList()]);
+  return {'unread': r[4]['unread'], 'ledger': r[0], 'confirmations': r[1]['confirmations'], 'registrations': r[2]['registrations'], 'reorder': r[3]['items']};
 }
 
 /// 오늘 기준 며칠 뒤인지 ("오늘", "3일 뒤", "2일 지남")
@@ -72,9 +73,13 @@ class HomeTab extends StatelessWidget {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Padding(
-              padding: EdgeInsets.fromLTRB(24, 18, 24, 14),
-              child: Align(alignment: Alignment.centerLeft, child: NodLogo(height: 20)),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 8, 12, 4),
+              child: Row(children: [
+                const NodLogo(height: 20),
+                const Spacer(),
+                InboxBell(unread: d['unread'] as int),
+              ]),
             ),
             Expanded(
               child: ListView(

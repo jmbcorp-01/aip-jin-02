@@ -58,6 +58,14 @@
 | `registration.list` | 아니요 | 내 등록 목록 | `status`(선택), `cursor` → `registration.list` |
 | `reward.ledger` | 아니요 | 리워드 잔액·대기액·내역 | `cursor` → `reward.ledger` |
 | `reorder.setAuto` | 예 | 재구매 주기와 "떨어지면 비서가 주문" 켜기·끄기 | `product_id`, `auto_order`, `cycle_days`(선택) → `reorder.list` |
+| `reorder.snooze` | 예 | "아직 남았어요": 오늘부터 `days`일 뒤로 미룸 (기본 7) | `product_id`, `days`(1~60) → `reorder.list` |
+| `reorder.skipNext` | 예 | 비서 자동 주문 "이번엔 건너뛰기": 이번 떨어질 날에서 한 주기 뒤로 | `product_id` → `reorder.list` |
+| `reorder.stop` | 예 | "이제 안 써요": 재구매 목록·알림에서 뺌, 자동 주문도 끔. 다시 사면 목록에 다시 들어옴 | `product_id` → `reorder.list` |
+| `notify.prefs.get` | 아니요 | 알림 설정 (재구매·비서 주문 전·리워드·주문·광고, 알림 시간) | → `prefs`, `hours`, `quiet`, `push` |
+| `notify.prefs.update` | 예 | 알림 설정 바꾸기. 광고(`marketing`)는 동의·철회 시각을 `marketing_agreed_at`에 남김 | `changes` → `notify.prefs.get`과 같음 |
+| `notify.device.register` | 예 | 푸시 토큰 등록 (한 토큰은 한 계정, 계정당 5대) | `token`, `platform`(`ios`·`android`·`web`) → `registered`, `devices` |
+| `notify.inbox.list` | 아니요 | 앱 알림함 (최근 100개, 새것 먼저) | → `items`, `unread` |
+| `notify.inbox.read` | 예 | 읽음 표시. `ids`가 없으면 모두 | `ids`(선택) → `notify.inbox.list`와 같음 |
 | `mandate.get` | 아니요 | 에이전트에게 준 위임 | `agent_id` → `mandate` |
 | `mandate.update` | 예 | 건당·월 한도, 허용 카테고리, 만료일 변경 | `agent_id`, `per_order`, `monthly`, `allowed_categories`, `expires_at`, `idempotency_key` → `mandate` |
 | `mandate.revoke` | 예 | 위임 철회. 이후 에이전트 호출은 `MANDATE_INVALID` | `agent_id` → `mandate` |
@@ -78,7 +86,7 @@
 | `mandate.requestConfirmation`, `mandate.getConfirmation`, `confirmation.respond` | `mandate.confirmation` | `confirmation` |
 | `hold.create`, `hold.release` | `hold` | `hold` |
 | `order.*` | `order` | `order` |
-| `reorder.list`, `reorder.setAuto` | `reorder.list` | `items` |
+| `reorder.list`, `reorder.setAuto`, `reorder.snooze`, `reorder.skipNext`, `reorder.stop` | `reorder.list` | `items` |
 
 ## 멱등성 (v0.2 명확화)
 
@@ -92,3 +100,12 @@
 - 금액은 정수 최소 단위(원화는 원)와 `currency`(ISO 4217)로 표현합니다.
 - 시각은 RFC 3339(UTC 오프셋 포함)입니다.
 - 모든 응답에는 `spec_version`이 들어갑니다.
+
+## 재구매 알림 (v0.2 안에서)
+
+- 서버가 사용자마다 하루 한 번, 정한 시간(기본 오전 9시, 8~20시 중 선택)에 모아서 보냅니다. 밤 9시부터 아침 8시(한국 시각)에는 보내지 않습니다.
+- "곧 떨어져요": 자동 주문을 켜지 않은 제품이 떨어지기 3일 전부터, 그 주기에 한 번.
+- "내일 비서가 주문해요": 자동 주문을 켠 제품이 내일 떨어질 때 한 번. 끄면 묻지 않고 주문합니다.
+- 보내는 길: 앱 알림함(항상) + 푸시(서버에 `FIREBASE_SERVICE_ACCOUNT`가 있고 기기가 등록돼 있을 때). 푸시가 실패해도 알림함에는 남습니다.
+- 할인·이벤트(광고)는 기본 꺼짐이고 따로 동의를 받습니다. 재구매·주문·리워드 알림은 서비스 안내라 기본 켜짐입니다.
+- 탈퇴하면 알림 설정·기기·알림함을 지웁니다.

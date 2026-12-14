@@ -133,6 +133,12 @@ jobs:
                     "AIP_OFFER_AD_LABEL"):
               if login.get(k):
                   print(f"{k}={str(login[k]).strip()}")
+          # 재구매 알림 푸시(aip_demo/notify.py): Firebase 서비스 계정 JSON을 통째로 넣은 값 → .env 한 줄(base64)
+          if login.get("FIREBASE_SERVICE_ACCOUNT"):
+              import base64
+              sa = login["FIREBASE_SERVICE_ACCOUNT"]
+              sa = sa if isinstance(sa, dict) else json.loads(sa)
+              print("FIREBASE_SERVICE_ACCOUNT=" + base64.b64encode(json.dumps(sa, separators=(",", ":")).encode()).decode())
           for k in keys:
               if login.get(k):
                   # .env 한 줄에 넣기: 줄바꿈(애플 .p8)은 \n 두 글자로 (서버가 되돌림)

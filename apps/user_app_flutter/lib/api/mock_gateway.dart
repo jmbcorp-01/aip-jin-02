@@ -70,6 +70,8 @@ class MockGateway extends AipApi {
       'expires_at': '2027-03-09T11:00:00+09:00',
     };
     _confirmations = [];
+    _inbox.clear();
+    _sentKeys.clear();
     final t = DateTime.now().millisecondsSinceEpoch ~/ 1000;
     _agents = [
       {
@@ -83,6 +85,96 @@ class MockGateway extends AipApi {
   }
 
   List<Json> _agents = [];
+  final Json _prefs = {'reorder_due': true, 'auto_order_heads_up': true, 'rewards': true, 'orders': true, 'marketing': false, 'marketing_agreed_at': null, 'hour': 9};
+  final List<Json> _inbox = [];
+  final Set<String> _sentKeys = {};
+
+  @override
+  Future<Json> notifyPrefs() => _call('notify.prefs.get', () => {
+        'prefs': _copy(_prefs),
+        'hours': [for (var h = 8; h < 21; h++) h],
+        'quiet': {'from': 21, 'until': 8},
+        'push': {'devices': 0, 'enabled': false},
+      });
+
+  @override
+  Future<Json> notifyPrefsUpdate(Json changes) => _call('notify.prefs.update', () {
+        for (final e in changes.entries) {
+          if (e.key == 'marketing' && e.value != _prefs['marketing']) _prefs['marketing_agreed_at'] = e.value == true ? _iso(now) : null;
+          _prefs[e.key] = e.value;
+        }
+        return {'prefs': _copy(_prefs), 'hours': [for (var h = 8; h < 21; h++) h], 'quiet': {'from': 21, 'until': 8}, 'push': {'devices': 0, 'enabled': false}};
+      });
+
+  Json _inboxView() => {'items': [for (final i in _inbox.reversed) _copy(i)], 'unread': _inbox.where((i) => i['read_at'] == null).length};
+
+  @override
+  Future<Json> inboxList() => _call('notify.inbox.list', _inboxView);
+
+  @override
+  Future<Json> inboxRead([List<String>? ids]) => _call('notify.inbox.read', () {
+        for (final i in _inbox) {
+          if (i['read_at'] == null && (ids == null || ids.contains(i['notification_id']))) i['read_at'] = _iso(now);
+        }
+        return _inboxView();
+      });
+
+  Json _reorderItem(String productId) =>
+      _reorder.firstWhere((i) => i['product_id'] == productId, orElse: () => throw RpcError('NOT_FOUND', '목록에 없는 상품이에요.'));
+
+  @override
+  Future<Json> reorderSnooze(String productId, {int days = 7}) => _call('reorder.snooze', () {
+        final it = _reorderItem(productId);
+        final until = _date(now.add(Duration(days: days)));
+        if (it['due_at'] == null || (it['due_at'] as String).compareTo(until) < 0) it['due_at'] = until;
+        return {'items': _reorder};
+      });
+
+  @override
+  Future<Json> reorderSkipNext(String productId) => _call('reorder.skipNext', () {
+        final it = _reorderItem(productId);
+        if (it['due_at'] == null) throw RpcError('INVALID_REQUEST', '주기가 없는 제품이에요.');
+        it['due_at'] = _date(DateTime.parse(it['due_at'] as String).add(Duration(days: it['cycle_days'] as int)));
+        return {'items': _reorder};
+      });
+
+  @override
+  Future<Json> reorderStop(String productId) => _call('reorder.stop', () {
+        _reorderItem(productId);
+        _reorder.removeWhere((i) => i['product_id'] == productId);
+        return {'items': _reorder};
+      });
+
+  @override
+  Future<String> demoRunNotifications() async {
+    final today = DateTime.parse(_date(now));
+    var n = 0;
+    for (final it in _reorder) {
+      final due = it['due_at'] as String?;
+      if (due == null) continue;
+      final left = DateTime.parse(due).difference(today).inDays;
+      final auto = it['auto_order'] == true;
+      final key = '${auto ? 'auto' : 'due'}:${it['product_id']}:$due';
+      if (_sentKeys.contains(key)) continue;
+      if (auto ? (_prefs['auto_order_heads_up'] == true && left == 1) : (_prefs['reorder_due'] == true && left <= 3)) {
+        _sentKeys.add(key);
+        n++;
+        _inbox.add({
+          'notification_id': _id('ntf'),
+          'kind': auto ? 'auto_order_heads_up' : 'reorder_due',
+          'product_id': it['product_id'],
+          'due_at': due,
+          'title': auto ? '내일 비서가 주문해요 · ${it['title']}' : '곧 떨어져요 · ${it['title']}',
+          'body': auto ? '비서가 내일 주문해요. 그만두려면 눌러 주세요.' : '다시 살까요?',
+          'created_at': _iso(now),
+          'read_at': null,
+        });
+      }
+    }
+    callLog.insert(0, 'demo.runNotifications ✓');
+    notifyListeners();
+    return n == 0 ? '새로 보낼 알림이 없어요' : '알림 $n개를 보냈어요';
+  }
 
   @override
   Future<Json> agentsList() => _call('auth.agents.list', () => {'items': [for (final a in _agents) _copy(a)]});
@@ -101,7 +193,7 @@ class MockGateway extends AipApi {
   Json _copy(Object o) => jsonDecode(jsonEncode(o)) as Json;
   int get _dailyLimit => ((policy['reward'] as Map)['daily_registration_limit'] as num).toInt();
 
-  static const _reads = {'registration.list', 'reward.ledger', 'reorder.list', 'mandate.get', 'confirmation.list', 'auth.agents.list'};
+  static const _reads = {'registration.list', 'reward.ledger', 'reorder.list', 'mandate.get', 'confirmation.list', 'auth.agents.list', 'notify.prefs.get', 'notify.inbox.list'};
 
   Future<Json> _call(String method, Json Function() fn, {String? idempotencyKey}) async {
     final key = idempotencyKey == null ? null : '$method|$idempotencyKey';

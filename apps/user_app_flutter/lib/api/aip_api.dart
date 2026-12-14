@@ -122,6 +122,19 @@ abstract class AipApi extends ChangeNotifier {
   Future<String> demoFirstOrder();
   Future<String> demoAgentAsks();
   Future<String> demoAdvanceDays(int days);
+  Future<String> demoRunNotifications();
+
+  // ---- 재구매 알림 (서버 aip_demo/notify.py) ----
+  /// {prefs{reorder_due, auto_order_heads_up, rewards, orders, marketing, marketing_agreed_at, hour}, hours, quiet{from, until}, push{devices, enabled}}
+  Future<Json> notifyPrefs();
+  Future<Json> notifyPrefsUpdate(Json changes);
+  /// {items: [{notification_id, kind(reorder_due|auto_order_heads_up), product_id, due_at, title, body, created_at, read_at}], unread}
+  Future<Json> inboxList();
+  Future<Json> inboxRead([List<String>? ids]);
+  /// 아직 남았어요(7일 미룸) · 이번엔 건너뛰기(다음 주기) · 이제 안 써요
+  Future<Json> reorderSnooze(String productId, {int days = 7});
+  Future<Json> reorderSkipNext(String productId);
+  Future<Json> reorderStop(String productId);
   bool get canEditPolicy => false;
   void setPolicyNumber(String path, num value) {}
   List<String> get callLog;

@@ -5,6 +5,7 @@ import '../api/mock_gateway.dart';
 import '../main.dart';
 import '../ui/kit.dart';
 import 'agent.dart';
+import 'notify.dart';
 
 class MeTab extends StatelessWidget {
   const MeTab({super.key});
@@ -31,6 +32,14 @@ class MeTab extends StatelessWidget {
           title: const Text('연결된 AI 비서', style: TextStyle(fontSize: 17)),
           trailing: const Icon(Icons.chevron_right),
           onTap: () => open(const AgentsPage()),
+        ),
+        ListTile(
+          key: const Key('me-notify'),
+          contentPadding: EdgeInsets.zero,
+          leading: const Icon(Icons.notifications_none),
+          title: const Text('알림', style: TextStyle(fontSize: 17)),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => open(const NotifySettingsPage()),
         ),
         const Divider(height: 32),
         ListTile(
@@ -124,6 +133,7 @@ class DemoPage extends StatelessWidget {
             btn('첫 거래', gateway.demoFirstOrder),
             btn('비서가 확인 요청', gateway.demoAgentAsks),
             btn('지급 대기 기간 지나기', () => gateway.demoAdvanceDays(gateway.pendingDays)),
+            btn('오늘 재구매 알림 보내기', gateway.demoRunNotifications),
           ]),
           if (mock != null) ...[
             const SizedBox(height: 24),

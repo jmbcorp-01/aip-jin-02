@@ -171,6 +171,66 @@ void main() {
     await settle(t);
     expect(find.byType(HomeShell), findsOneWidget);
   });
+
+  testWidgets('재구매 알림: 홈 종 → 알림함 → 곧 떨어져요(아직 남았어요) / 비서 주문 전(건너뛰기) / 설정', (t) async {
+    t.view.physicalSize = const Size(390, 844);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    final g = gateway as MockGateway;
+    for (final (i, code) in ['8804444555566', '8802222333344'].indexed) {
+      await g.registrationCreate(
+        images: [PhotoInput(kind: 'front', fingerprint: 'fp$i')],
+        barcode: code,
+        repurchaseIntent: 'yes',
+        idempotencyKey: 'n$i-0000000',
+      );
+    }
+    final items = ((await g.reorderList())['items'] as List).cast<Json>();
+    final cream = items.firstWhere((i) => (i['title'] as String).contains('핸드크림'))['product_id'] as String;
+    final humid = items.firstWhere((i) => (i['title'] as String).contains('가습기'))['product_id'] as String;
+    await g.reorderSetAuto(productId: cream, autoOrder: false, cycleDays: 2); // 2일 뒤 떨어짐
+    await g.reorderSetAuto(productId: humid, autoOrder: true, cycleDays: 1); // 내일 비서 주문
+    expect(await g.demoRunNotifications(), '알림 2개를 보냈어요');
+    expect(await g.demoRunNotifications(), '새로 보낼 알림이 없어요'); // 같은 알림은 한 번만
+
+    await t.pumpWidget(const AipApp());
+    await settle(t);
+    expect(find.descendant(of: find.byKey(const Key('inbox')), matching: find.text('2')), findsOneWidget);
+
+    await t.tap(find.byKey(const Key('inbox')));
+    await settle(t);
+    expect(find.text('곧 떨어져요 · 예시 핸드크림 50ml'), findsOneWidget);
+    expect(find.text('내일 비서가 주문해요 · 예시 미니 가습기 2L'), findsOneWidget);
+    expect(((await g.inboxList())['unread']), 0); // 열면 모두 읽음
+
+    await t.tap(find.byKey(Key('ntf-$cream')));
+    await settle(t);
+    expect(find.text('비서에게 맡기기'), findsOneWidget);
+    expect(find.textContaining('한도(1회 50,000원)'), findsOneWidget);
+    await t.tap(find.byKey(const Key('ask-snooze')));
+    await settle(t);
+    expect(find.text('7일 뒤 다시 알려 드려요'), findsOneWidget);
+    expect(g.callLog.first, 'reorder.snooze ✓');
+
+    await t.tap(find.byKey(Key('ntf-$humid')));
+    await settle(t);
+    expect(find.text('내일 비서가 주문해요'), findsOneWidget);
+    final before = (await g.reorderList())['items'].firstWhere((i) => i['product_id'] == humid)['due_at'] as String;
+    await t.tap(find.byKey(const Key('auto-skip')));
+    await settle(t);
+    final after = (await g.reorderList())['items'].firstWhere((i) => i['product_id'] == humid)['due_at'] as String;
+    expect(DateTime.parse(after).difference(DateTime.parse(before)).inDays, 1); // 한 주기 뒤로
+
+    await t.tap(find.byKey(const Key('inbox-settings')));
+    await settle(t);
+    expect(find.text('밤 9시부터 아침 8시까지는 보내지 않아요.\n휴대폰 설정에서 nod. 알림이 꺼져 있으면 아무것도 오지 않아요.'), findsOneWidget);
+    await t.tap(find.byKey(const Key('pref-marketing')));
+    await settle(t);
+    final p = (await g.notifyPrefs())['prefs'] as Json;
+    expect(p['marketing'], true);
+    expect(p['marketing_agreed_at'], isNotNull);
+    expect(find.textContaining('에 받기로 했어요'), findsOneWidget);
+  });
 }
 
 /// 로그인이 필요한 서버를 흉내 (애플·구글 가입자는 휴대폰 확인 화면부터)

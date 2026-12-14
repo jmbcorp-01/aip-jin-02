@@ -94,3 +94,10 @@ MCP 데모 서버를 만들며 찾은 빈 곳과, 사용자 앱이 쓸 메서드
 | 추가 | `GET/POST /offer/optout?t=` 수신 거부(GET은 확인 화면만, POST가 거부). 회사·주소 모두 막고 열린 제안 링크도 닫음 |
 | 추가 | 제목 (광고) 표시 `AIP_OFFER_AD_LABEL`(기본 켜짐). 메일 수수료 문구는 지금 수수료 정책 값 |
 
+
+## 재구매 알림 (v0.2 안에서)
+
+| 구분 | 내용 |
+| --- | --- |
+| 추가 | 사용자 앱 메서드 `reorder.snooze`, `reorder.skipNext`, `reorder.stop`, `notify.prefs.get`, `notify.prefs.update`, `notify.device.register`, `notify.inbox.list`, `notify.inbox.read` ([methods.md](methods.md#재구매-알림-v02-안에서)) |
+| 명확화 | `reorder.list`는 "이제 안 써요"로 뺀 제품을 보여 주지 않고, 미룬 날짜(`snooze_until`)가 있으면 `due_at`에 반영 |

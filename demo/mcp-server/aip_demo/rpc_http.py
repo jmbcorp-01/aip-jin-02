@@ -28,11 +28,13 @@ from starlette.requests import Request
 from starlette.responses import HTMLResponse, JSONResponse, RedirectResponse
 from starlette.routing import Route
 
-from . import accounts
+from . import accounts, notify
 from .admin import Admin, operator_for
 from .seller import Seller, seller_for
 from . import agent_oauth, auth, mailer, maker, maker_admin, nts, photos, seed, seller_signup, vision
 from .gateway import GW_LOCK, Gateway, GatewayError, invalid, new_id
+
+log = logging.getLogger("aip.http")
 from .limits import ProtectMiddleware, RateLimiter
 from .store import Persistence, Store, store_from_env
 
@@ -104,6 +106,15 @@ METHODS: dict[str, Callable[[Gateway, Params], dict]] = {
     "reward.ledger": lambda gw, p: gw.reward_ledger(),
     "reorder.list": lambda gw, p: gw.reorder_list(p.get("due_within_days")),
     "reorder.setAuto": lambda gw, p: gw.reorder_set_auto(p["product_id"], p["auto_order"], p.get("cycle_days")),
+    # 재구매 알림에서 고르는 것 (aip_demo/notify.py)
+    "reorder.snooze": lambda gw, p: notify.snooze(gw, p["product_id"], p.get("days", notify.SNOOZE_DAYS)),
+    "reorder.skipNext": lambda gw, p: notify.skip_next(gw, p["product_id"]),
+    "reorder.stop": lambda gw, p: notify.stop(gw, p["product_id"]),
+    "notify.prefs.get": lambda gw, p: notify.prefs_view(gw, gw.user_id),
+    "notify.prefs.update": lambda gw, p: notify.update_prefs(gw, gw.user_id, p.get("changes")),
+    "notify.device.register": lambda gw, p: notify.register_device(gw, gw.user_id, p["token"], p["platform"]),
+    "notify.inbox.list": lambda gw, p: notify.inbox_list(gw, gw.user_id),
+    "notify.inbox.read": lambda gw, p: notify.inbox_read(gw, gw.user_id, p.get("ids")),
     "mandate.get": lambda gw, p: gw.mandate_get(p.get("agent_id", gw.agent_id)),
     "mandate.update": lambda gw, p: gw.mandate_update(
         p.get("agent_id", gw.agent_id), p["idempotency_key"], p.get("per_order"), p.get("monthly"),
@@ -120,6 +131,7 @@ METHODS: dict[str, Callable[[Gateway, Params], dict]] = {
     "demo.agentAsksConfirmation": _demo_agent_asks,
     "demo.advanceTime": lambda gw, p: gw.advance_time_demo(int(p["seconds"])),
     "demo.policy": lambda gw, p: {"policy": gw.current_policy()},
+    "demo.runNotifications": lambda gw, p: notify.run_demo(gw),
 }
 
 
@@ -149,6 +161,7 @@ def _withdraw(gw: Gateway, p: Params) -> dict:
     if p.get("confirm") is not True:
         raise invalid("탈퇴하려면 confirm: true 가 필요합니다.")
     agent_oauth.revoke_user(gw, gw.user_id)  # 연결된 AI 비서도 모두 끊는다
+    notify.forget_user(gw, gw.user_id)
     links = auth.withdraw(gw, gw.user_id, "user_request")
     for provider, subject in links:
         token = auth.take_token(gw, provider, subject)
@@ -577,6 +590,21 @@ def build_app(gw: Gateway | None = None, mcp: bool = False, store: Store | None 
                              "login_required": auth_required,
                              "methods": sorted(METHODS)}, status_code=200 if ok else 503)
 
+    async def _notify_loop():
+        """재구매 알림: 5분마다 확인해서 각자 알림 시간에 하루 한 번 보낸다(aip_demo/notify.py)."""
+        while True:
+            await asyncio.sleep(float(os.environ.get("AIP_NOTIFY_INTERVAL", "300") or 300))
+            try:
+                await asyncio.to_thread(_notify_once)
+            except Exception:  # noqa: BLE001
+                log.exception("재구매 알림 실패")
+
+    def _notify_once():
+        with GW_LOCK:
+            out = notify.run_due(gw)
+        if out["notifications"]:
+            log.info("재구매 알림: 사용자 %d명, 알림 %d개, 푸시 %d", out["users"], out["notifications"], out["pushed"])
+
     @contextlib.asynccontextmanager
     async def lifespan(app):
         async with contextlib.AsyncExitStack() as stack:
@@ -586,9 +614,16 @@ def build_app(gw: Gateway | None = None, mcp: bool = False, store: Store | None 
             if persistence:
                 persistence.save_now()  # 처음 시작한 상태도 바로 남긴다
                 task = asyncio.create_task(persistence.run(float(os.environ.get("AIP_STATE_INTERVAL", "2") or 2)))
+            notifier = None
+            if os.environ.get("AIP_NOTIFY", "1") != "0":
+                notifier = asyncio.create_task(_notify_loop())
             try:
                 yield
             finally:
+                if notifier:
+                    notifier.cancel()
+                    with contextlib.suppress(asyncio.CancelledError):
+                        await notifier
                 if task:
                     task.cancel()
                     with contextlib.suppress(asyncio.CancelledError):
