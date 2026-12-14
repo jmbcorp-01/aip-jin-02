@@ -20,7 +20,8 @@ def gemini_reply(company, evidence=True, role="brand_owner"):
     out = {"company": company, "role": role, "manufacturer": company, "product": "제품", "confidence": 0.97}
     cand = {"content": {"parts": [{"text": "설명...\n" + json.dumps(out, ensure_ascii=False)}]}}
     if evidence:
-        cand["groundingMetadata"] = {"groundingChunks": [{"web": {"uri": "https://example.com/a", "title": "a"}}]}
+        cand["groundingMetadata"] = {"groundingChunks": [{"web": {"uri": "https://redirect/x", "title": "example.com"}},
+                                                          {"web": {"uri": "https://redirect/y", "title": "example.com"}}]}
     return {"candidates": [cand]}
 
 
@@ -29,6 +30,7 @@ def test_gtin_and_prefix():
     assert maker.company_prefix(NONGSHIM) == maker.company_prefix(NONGSHIM2) == "8801043"
     assert maker.company_prefix(KLOOP) == "880949507"
     assert maker.normalize_company("(주)농심") == maker.normalize_company("주식회사 농심") == "농심"
+    assert maker.normalize_company("해태제과식품(주)청주공장") == maker.normalize_company("해태제과식품(주)") == "해태제과식품"
 
 
 def test_foodsafety_first_then_gemini():
@@ -48,7 +50,7 @@ def test_foodsafety_first_then_gemini():
     assert a["company"] == "(주)농심" and a["source"] == "foodsafety:I2570" and a["status"] == "estimated"
     assert not any("googleapis" in u for u in calls)  # 식약처에서 찾으면 AI를 부르지 않는다
     b = r.resolve(KLOOP)
-    assert b["company"] == "주식회사 이그니스" and b["source"].startswith("web_ai:") and b["evidence"]
+    assert b["company"] == "주식회사 이그니스" and b["source"].startswith("web_ai:") and b["evidence"] == ["example.com"]
     assert b["confidence"] <= 0.9  # 웹 AI는 확신도를 깎아 둔다
 
 
