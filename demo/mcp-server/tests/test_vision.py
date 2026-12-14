@@ -247,3 +247,61 @@ def test_recognizer_from_env(monkeypatch):
     assert isinstance(vision.recognizer_from_env(), vision.ClaudeRecognizer)
     monkeypatch.setenv("AIP_VISION", "off")
     assert vision.recognizer_from_env() is None
+
+
+# ------------------------------------------------ 뒷면 라벨의 회사 → 제조사 후보
+
+def _co(role, name, phone=None, address=None, country=None):
+    return vision.LabelCompany(role=role, name=name, phone=phone, address=address, country=country)
+
+
+def test_label_target_follows_korean_label_roles():
+    imported = vision.normalize(_reading_model(companies=[
+        _co("제조원", "C. Hedenkamp GmbH & Co. KG", country="독일"),
+        _co("수입원", "(주)네이처스토리", "02-470-1512", "서울시 광진구 천호대로 611, 4층")]), "m")
+    assert imported["label_target"]["name"] == "(주)네이처스토리"
+    assert imported["label_target"]["maker_role"] == "importer"
+    cosmetic = vision.normalize(_reading_model(companies=[
+        _co("화장품책임판매업자", "(주)스킨푸드"), _co("화장품제조업자", "(주)아이피어리스")]), "m")
+    assert cosmetic["label_target"]["name"] == "(주)스킨푸드"  # OEM 제조업자가 아니라 판매 주체
+    only_maker = vision.normalize(_reading_model(companies=[_co("제조원", "(주)농심")]), "m")
+    assert only_maker["label_target"]["maker_role"] == "manufacturer"
+    none = vision.normalize(_reading_model(label_hidden=True), "m")
+    assert none["label_target"] is None and none["companies"] == [] and none["label_hidden"] is True
+
+
+def _label_reading():
+    return reading(companies=[
+        {"label_role": "제조원", "maker_role": "manufacturer", "name": "C. Hedenkamp GmbH & Co. KG",
+         "address": None, "phone": None, "country": "독일"},
+        {"label_role": "수입원", "maker_role": "importer", "name": "(주)네이처스토리",
+         "address": "서울시 광진구 천호대로 611, 4층", "phone": "02-470-1512", "country": None}],
+        label_target={"label_role": "수입원", "maker_role": "importer", "name": "(주)네이처스토리",
+                      "address": "서울시 광진구 천호대로 611, 4층", "phone": "02-470-1512", "country": None},
+        label_hidden=False)
+
+
+def test_label_company_becomes_maker_candidate(make):
+    from aip_demo import maker_admin
+    gw, c, _ = make(_label_reading())
+    gw.__dict__["makers"] = {NEW: {**vision_free_result(NEW), "company": "엉뚱한회사", "source": "web_ai:x",
+                                   "status": "estimated"}}
+    with c:
+        register(c, barcode=NEW)
+    m = gw.makers[NEW]
+    assert m["company"] == "(주)네이처스토리" and m["role"] == "importer" and m["source"] == "photo_label"
+    assert m["manufacturer"] == "C. Hedenkamp GmbH & Co. KG"
+    assert m["contact"] == "02-470-1512 · 서울시 광진구 천호대로 611, 4층"
+    assert "web_ai:x: 엉뚱한회사" in m["evidence"]
+    admin = Admin(gw, {"operator_id": "op", "roles": ["reviewer"]})
+    grp = next(g for g in admin.m_maker_candidates()["groups"] if g["company"] == "(주)네이처스토리")
+    assert grp["status"] == "estimated" and grp["contact"].startswith("02-470-1512")
+    # 웹 검색 결과는 라벨 값을 덮지 않는다
+    assert maker_admin.lookup_targets(gw, [NEW], force=True) == []
+    maker_admin.maker_put(gw, [{**vision_free_result(NEW), "company": "다른회사", "status": "estimated"}])
+    assert gw.makers[NEW]["company"] == "(주)네이처스토리"
+
+
+def vision_free_result(g):
+    from aip_demo import maker
+    return maker._result(g)

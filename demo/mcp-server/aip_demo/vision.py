@@ -11,6 +11,8 @@
 읽은 값의 쓰임
 - 바코드 번호: 체크 숫자가 맞을 때만 쓴다. 앱이 보낸 번호와 다르면 검수로 보낸다(barcode_mismatch).
 - 상품명·브랜드·용량·카테고리: 바코드 DB에 없는 새 상품의 검수 화면에 미리 채운다. 출처는 photo_ai, verified=false.
+- 뒷면 표시사항의 회사(제조원·판매원·수입원·화장품책임판매업자 등)와 주소·전화: 관제 "제조사 후보"에
+  사진 라벨 출처로 넣는다(gateway._label_maker). 입점 제안 대상은 label_target이 정한다.
   사진만으로 새 상품을 자동 승인하지는 않는다(정책 photo_ai_auto_approve, 기본 false).
   정확도를 tools/gtin_eval 하네스로 실제 사진 묶음에 재 본 뒤에만 켠다.
 
@@ -39,6 +41,26 @@ TOPS = tuple(seed.DEFAULT_CYCLE_DAYS)  # 카탈로그 최상위 카테고리와 
 KINDS = {"front": "앞면", "barcode": "바코드", "label": "성분·표시 라벨", "other": "기타"}
 
 
+LABEL_ROLES = ("제조원", "제조사", "화장품제조업자", "판매원", "판매사", "제조판매원", "화장품책임판매업자",
+               "수입원", "수입판매원", "수입사", "유통원", "유통판매원", "기타")
+# 표시 역할 → 제조사 후보의 역할(maker.ROLES)
+ROLE_MAP = {"제조원": "manufacturer", "제조사": "manufacturer", "화장품제조업자": "manufacturer",
+            "판매원": "brand_owner", "판매사": "brand_owner", "제조판매원": "brand_owner",
+            "화장품책임판매업자": "brand_owner", "수입원": "importer", "수입판매원": "importer", "수입사": "importer",
+            "유통원": "distributor", "유통판매원": "distributor"}
+# 입점 제안 대상 우선순위: 수입품은 수입원, 화장품은 책임판매업자, 그다음 판매원. 제조업자(OEM)는 판매 주체가
+# 따로 적혀 있으면 고르지 않는다. 유통원은 마지막.
+TARGET_ORDER = ("importer", "brand_owner", "manufacturer", "distributor")
+
+
+class LabelCompany(BaseModel):
+    role: Literal[LABEL_ROLES]  # type: ignore[valid-type]
+    name: str = Field(description="표시된 회사명 그대로 (예: '(주)스킨푸드', 'C. Hedenkamp GmbH & Co. KG')")
+    address: str | None = Field(description="그 회사 줄에 적힌 주소. 없으면 null")
+    phone: str | None = Field(description="그 회사 줄이나 고객상담 전화. 없으면 null")
+    country: str | None = Field(description="표시된 나라. 없으면 null")
+
+
 class Reading(BaseModel):
     """모델이 돌려주는 값 (구조화 출력)."""
     is_product: bool = Field(description="사진이 포장된 소비재 상품이면 true. 사람·풍경·화면 캡처·영수증 등이면 false")
@@ -52,12 +74,16 @@ class Reading(BaseModel):
     category_top: Literal[TOPS]  # type: ignore[valid-type]
     category: str = Field(description="영문 소문자 3단계 경로 top/sub/leaf (예: household/kitchen/detergent, beauty/skincare/cream)")
     confidence: float = Field(description="카테고리가 맞을 확률 0~1")
+    companies: list[LabelCompany] = Field(
+        default_factory=list, description="뒷면 표시사항에 적힌 회사 줄마다 하나. 안 보이면 빈 목록")
+    label_hidden: bool = Field(default=False, description="회사 표시 줄이 스티커·손가락 등에 가려져 일부만 보이면 true")
 
 
 PROMPT = """한국 소비자가 집에 있는 상품을 등록하려고 찍은 사진입니다. 사진에 보이는 것만 읽어 주세요.
 - 바코드 숫자는 사진에 인쇄된 숫자를 그대로 옮기고, 가려지거나 흐린 자리가 있으면 gtin은 null로 둡니다. 추측한 번호는 엉뚱한 상품에 연결되므로 쓰지 않습니다.
 - 상품명은 포장의 한국어 표기를 따르고, 용량·수량을 붙입니다.
 - 카테고리는 최상위가 {tops} 중 하나인 3단계 영문 경로입니다. 딱 맞는 최상위가 없으면 가장 가까운 것을 고르고 confidence를 낮게 둡니다.
+- 뒷면에 '제조원', '판매원', '수입원', '화장품책임판매업자', '화장품제조업자' 같은 회사 표시가 있으면 줄마다 companies에 넣습니다. 회사명·주소·전화는 보이는 글자 그대로 옮기고, 가려져 안 보이면 넣지 않고 label_hidden=true로 둡니다. 이력추적관리번호·제조번호 같은 다른 번호는 바코드로 쓰지 않습니다.
 - 사진이 상품이 아니면 is_product=false로 둡니다."""
 
 
@@ -69,6 +95,20 @@ def gtin_check_ok(code: str | None) -> bool:
     body, check = digits[:-1], digits[-1]
     total = sum(d * (3 if i % 2 == 0 else 1) for i, d in enumerate(reversed(body)))
     return (10 - total % 10) % 10 == check
+
+
+def _clean(v: str | None, limit: int) -> str | None:
+    v = " ".join((v or "").split())
+    return v[:limit] or None
+
+
+def label_target(companies: list[dict]) -> dict | None:
+    """표시된 회사들 중 입점 제안 대상 하나. 없으면 None."""
+    for role in TARGET_ORDER:
+        c = next((c for c in companies if c.get("maker_role") == role), None)
+        if c:
+            return c
+    return None
 
 
 def normalize(reading: Reading, model: str) -> dict:
@@ -85,6 +125,13 @@ def normalize(reading: Reading, model: str) -> dict:
     if reading.count_value and reading.count_unit:
         attrs["count"] = {"value": reading.count_value, "unit": reading.count_unit,
                           "source": "photo_ai", "verified": False}
+    companies = []
+    for c in reading.companies[:6]:
+        name = _clean(c.name, 100)
+        if name and not any(x["name"] == name and x["label_role"] == c.role for x in companies):
+            companies.append({"label_role": c.role, "maker_role": ROLE_MAP.get(c.role, "unknown"), "name": name,
+                              "address": _clean(c.address, 200), "phone": _clean(c.phone, 40),
+                              "country": _clean(c.country, 40)})
     path = reading.category.strip().lower().strip("/")
     if path.split("/")[0] != reading.category_top:
         path = reading.category_top + "/" + path.split("/", 1)[-1] if "/" in path else reading.category_top
@@ -96,6 +143,9 @@ def normalize(reading: Reading, model: str) -> dict:
         "brand": (reading.brand or "").strip() or None,
         "category": {"internal": path, "confidence": round(max(0.0, min(1.0, reading.confidence)), 2)},
         "attributes": attrs,
+        "companies": companies,
+        "label_target": label_target(companies),
+        "label_hidden": bool(reading.label_hidden),
         "model": model,
     }
 
