@@ -9,6 +9,7 @@ import 'package:flutter/services.dart';
 import 'api/admin_api.dart';
 import 'screens/abuse.dart';
 import 'screens/accounts.dart';
+import 'screens/maker.dart';
 import 'screens/audit.dart';
 import 'screens/blocks.dart';
 import 'screens/catalog.dart';
@@ -225,7 +226,7 @@ class Shell extends StatefulWidget {
   State<Shell> createState() => _ShellState();
 }
 
-enum Area { dashboard, catalog, review, claims, abuse, disputes, proxy, policy, blocks, accounts, audit }
+enum Area { dashboard, catalog, review, claims, abuse, disputes, proxy, makers, policy, blocks, accounts, audit }
 
 const tabMeta = {
   Area.dashboard: ('대시보드', Icons.space_dashboard_outlined),
@@ -235,6 +236,7 @@ const tabMeta = {
   Area.abuse: ('리워드 어뷰징', Icons.gpp_maybe_outlined),
   Area.disputes: ('분쟁', Icons.balance_outlined),
   Area.proxy: ('역주문', Icons.shopping_bag_outlined),
+  Area.makers: ('제조사 후보', Icons.factory_outlined),
   Area.policy: ('정책 버전', Icons.tune),
   Area.blocks: ('긴급 차단', Icons.block),
   Area.accounts: ('계정', Icons.badge_outlined),
@@ -248,6 +250,7 @@ const areaCount = {
   Area.abuse: 'abuse_cases',
   Area.disputes: 'disputes_open',
   Area.proxy: 'proxy_queue',
+  Area.makers: 'makers_ready',
   Area.policy: 'policies_pending',
   Area.blocks: 'blocks_active',
 };
@@ -299,6 +302,7 @@ class _ShellState extends State<Shell> {
       Area.abuse => AbusePage(api: api),
       Area.disputes => DisputesPage(api: api),
       Area.proxy => ProxyPage(api: api),
+      Area.makers => MakerPage(api: api),
       Area.policy => PolicyPage(api: api),
       Area.blocks => BlocksPage(api: api),
       Area.accounts => AccountsPage(api: api),

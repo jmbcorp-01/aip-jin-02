@@ -18,7 +18,7 @@
 | 메서드 | 역할 | 설명 |
 | --- | --- | --- |
 | `admin.me` | | 로그인한 운영자와 역할 |
-| `admin.dashboard` | | 처리할 일 개수(검수, Claim, 어뷰징 사건, 분쟁, 승인 대기 정책, 차단, 지급 대기 리워드, 역주문 대기·지연)와 적용 중인 정책 |
+| `admin.dashboard` | | 처리할 일 개수(검수, Claim, 어뷰징 사건, 분쟁, 승인 대기 정책, 차단, 지급 대기 리워드, 역주문 대기·지연, 확정할 제조사 후보)와 적용 중인 정책 |
 | `admin.review.list` | | 등록 검수 대기열 (`status`, 기본 `pending_review`). 어뷰징 신호, 같은 GTIN 등록 수, 카탈로그 존재 여부 |
 | `admin.review.decide` | reviewer | 승인(`title`·`brand`·`category` 수정 가능, 바코드 DB에 없는 상품은 필수) 또는 거절(`rejection_reason`) |
 | `admin.review.flag` | reviewer | 검수 중 어뷰징이 의심되는 등록을 사건으로 보냄(`operator_flag` 신호, 사유 필수). 등록은 검수 대기로 남고 같은 기기 계정과 한 사건으로 묶임. 판매자 등록 요청은 안 됨 |

@@ -290,6 +290,35 @@ void main() {
       expect(find.text('500원'), findsOneWidget);
     });
 
+    testWidgets('제조사 후보: 기준 넘은 회사, 출처, 근거를 적어야 확정', (t) async {
+      await pumpConsole(t, await previewApi());
+      await openTab(t, '제조사 후보');
+      // 기준 넘음 탭: 확정 안 한 두 회사, 가구 수 많은 순
+      expect(find.byKey(const Key('maker-row-company:예시식품')), findsOneWidget);
+      expect(find.byKey(const Key('maker-row-company:예시생활')), findsOneWidget);
+      expect(find.byKey(const Key('maker-row-company:해태제과식품')), findsNothing);
+      expect(find.text('식약처 1 · 구글 검색 AI 3'), findsOneWidget);
+      expect(find.text('확정 필요'), findsWidgets);
+      // 처음 고른 회사의 상세: 많이 등록한 제품 3개 + 더 보기
+      expect(find.text('제품 1개 더 보기'), findsOneWidget);
+      expect(find.textContaining('yesifood.co.kr 외 1'), findsOneWidget);
+      // 근거가 없으면 확정 버튼이 꺼져 있다
+      expect(t.widget<FilledButton>(find.byKey(const Key('maker-confirm'))).onPressed, isNull);
+      await t.enterText(find.byKey(const Key('maker-reason')), '라벨 판매원 표기와 일치');
+      await t.pump();
+      expect(t.widget<FilledButton>(find.byKey(const Key('maker-confirm'))).onPressed, isNotNull);
+      await t.tap(find.byKey(const Key('maker-confirm')));
+      await t.pumpAndSettle();
+      expect(find.textContaining('미리보기라 저장되지 않습니다'), findsOneWidget);
+      // 샘플 서버에는 찾기 키가 없어 찾기 버튼은 꺼져 있다
+      expect(t.widget<OutlinedButton>(find.byKey(const Key('maker-lookup-unknown'))).onPressed, isNull);
+      // 확정됨 탭
+      await t.tap(find.textContaining('확정됨'));
+      await t.pumpAndSettle();
+      expect(find.byKey(const Key('maker-row-company:해태제과식품')), findsOneWidget);
+      expect(find.textContaining('연락처: 080-000-0000'), findsOneWidget);
+    });
+
     testWidgets('조회 전용 운영자는 결정 버튼이 꺼진다', (t) async {
       final s = samples();
       s['admin.me'] = {

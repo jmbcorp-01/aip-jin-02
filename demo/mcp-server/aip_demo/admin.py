@@ -134,6 +134,7 @@ class Admin(ProxyOps, CatalogOps, MakerOps):
                 "rewards_pending": sum(e["status"] == "pending" for e in gw.rewards),
                 "proxy_queue": sum(o.status == "proxy_queued" for o in gw.orders.values()),
                 "proxy_overdue": sum(v["overdue"] for v in self.m_proxy_queue()["items"]),
+                "makers_ready": sum(g["threshold_met"] and g["status"] != "confirmed" for g in self._maker_groups()),
             },
             policy={"version": p["version"], "effective_from": p["effective_from"]},
         )
