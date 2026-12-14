@@ -78,3 +78,10 @@ MCP 데모 서버를 만들며 찾은 빈 곳과, 사용자 앱이 쓸 메서드
 | 추가 | `admin.maker.invite`, `admin.seller.approve`, `admin.seller.list`의 `status` 거르기, 대시보드 `counts.sellers_pending` |
 | 추가 | 판매자 `status: pending_review` (확인 전에는 주문 안 됨), `seller.me`의 `email`·`invited_gtins`·`invite_company` |
 
+## AI 비서 연결 (v0.2 안에서)
+
+| 구분 | 내용 |
+| --- | --- |
+| 추가 | `/mcp` OAuth 2.1: 보호 자원·인가 서버 메타데이터, Client ID Metadata Document·동적 등록, PKCE, scope `shop` ([agent-auth.md](agent-auth.md)) |
+| 추가 | 사용자 앱 메서드 `auth.agents.list`, `auth.agents.revoke` |
+| 변경 | 연결이 켜진 서버에서는 검색·상세·판매 조건 외 도구가 연결을 요구(`401` + `WWW-Authenticate`). 연결마다 따로 `agent_id`·위임 한도 |

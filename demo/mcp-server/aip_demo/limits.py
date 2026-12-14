@@ -28,7 +28,7 @@ def group_for(path: str) -> str | None:
         return "rpc"
     if path == "/upload":
         return "upload"
-    if path.startswith("/auth/"):
+    if path.startswith(("/auth/", "/oauth/")) or path in ("/authorize", "/token", "/register", "/revoke"):
         return "auth"
     if path == "/admin/rpc":
         return "admin"

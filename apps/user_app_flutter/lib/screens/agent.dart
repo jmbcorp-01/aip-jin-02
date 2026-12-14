@@ -153,3 +153,102 @@ class _MandateFormState extends State<_MandateForm> {
     ]);
   }
 }
+
+/// 내 정보 > 연결된 AI 비서. Claude·ChatGPT 같은 비서가 "nod.로 로그인"해서 연결한 목록과 연결 끊기
+class AgentsPage extends StatelessWidget {
+  const AgentsPage({super.key});
+
+  static const _cats = {'beauty': '화장품', 'health': '건강식품', 'household': '생활용품', 'appliance': '소형가전', 'food': '식품'};
+
+  static String ago(int epochSeconds, {DateTime? now}) {
+    final d = (now ?? DateTime.now()).difference(DateTime.fromMillisecondsSinceEpoch(epochSeconds * 1000));
+    if (d.inMinutes < 1) return '방금';
+    if (d.inHours < 1) return '${d.inMinutes}분 전';
+    if (d.inDays < 1) return '${d.inHours}시간 전';
+    if (d.inDays < 30) return '${d.inDays}일 전';
+    return '${d.inDays ~/ 30}달 전';
+  }
+
+  static String manwon(int v) => v % 10000 == 0 ? '${v ~/ 10000}만원' : won(v);
+
+  Future<void> _revoke(BuildContext context, Json a) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('${a['client_name']} 연결을 끊을까요?'),
+        content: const Text('이 비서는 바로 장바구니·주문을 할 수 없게 돼요. 이미 한 주문은 그대로예요. 다시 쓰려면 비서에서 다시 연결하면 돼요.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('취소')),
+          TextButton(
+            key: const Key('agent-revoke-confirm'),
+            onPressed: () => Navigator.pop(context, true),
+            child: Text('연결 끊기', style: TextStyle(color: context.nod.red)),
+          ),
+        ],
+      ),
+    );
+    if (ok == true && context.mounted) await run(context, () => gateway.agentsRevoke(a['grant_id'] as String));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final mute = TextStyle(fontSize: 14, color: context.nod.mute);
+    return Scaffold(
+      appBar: AppBar(title: const Text('연결된 AI 비서')),
+      body: Loaded(
+        load: gateway.agentsList,
+        builder: (context, d) {
+          final items = (d['items'] as List).cast<Json>();
+          return ListView(padding: const EdgeInsets.fromLTRB(20, 8, 20, 32), children: [
+            Text('비서가 nod.에서 대신 장을 볼 수 있는 연결이에요. 한도는 연결할 때 정한 만큼만 써요.', style: mute),
+            const SizedBox(height: 20),
+            if (items.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 32),
+                child: Text('연결된 비서가 없어요.\nClaude나 ChatGPT에서 nod.를 연결하면 여기에 보여요.', textAlign: TextAlign.center, style: mute),
+              ),
+            for (final a in items) ...[
+              Container(
+                key: ValueKey('agent-${a['grant_id']}'),
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+                decoration: BoxDecoration(border: Border.all(color: context.nod.line), borderRadius: BorderRadius.circular(4)),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
+                    Text(a['client_name'] as String, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
+                    const SizedBox(width: 8),
+                    Expanded(child: Text(a['client_host'] as String? ?? '', overflow: TextOverflow.ellipsis, style: mute)),
+                  ]),
+                  const SizedBox(height: 4),
+                  Text('연결 ${ago(a['connected_at'] as int)} · 마지막 사용 ${ago(a['last_used_at'] as int)}', style: mute),
+                  const SizedBox(height: 12),
+                  _line(context, '한 번에', manwon(a['limits']['per_order'] as int)),
+                  _line(context, '한 달', manwon(a['limits']['monthly'] as int)),
+                  _line(context, '살 수 있는 것', [for (final c in (a['limits']['categories'] as List)) _cats[c] ?? '$c'].join(', ')),
+                  _line(context, '이번 달 사용', '${won(a['spent_this_month'] as int)} · 주문 ${a['orders']}건'),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton(
+                      key: Key('agent-revoke-${a['grant_id']}'),
+                      onPressed: () => _revoke(context, a),
+                      child: Text('연결 끊기', style: TextStyle(color: context.nod.red)),
+                    ),
+                  ),
+                ]),
+              ),
+              const SizedBox(height: 12),
+            ],
+            if (items.isNotEmpty) Text('한도를 바꾸려면 연결을 끊고 비서에서 다시 연결하세요.', style: mute.copyWith(fontSize: 13)),
+          ]);
+        },
+      ),
+    );
+  }
+
+  Widget _line(BuildContext context, String k, String v) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 3),
+        child: Row(children: [
+          SizedBox(width: 96, child: Text(k, style: TextStyle(fontSize: 15, color: context.nod.mute))),
+          Expanded(child: Text(v, style: const TextStyle(fontSize: 15, fontFeatures: NodType.tabular))),
+        ]),
+      );
+}

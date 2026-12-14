@@ -2,6 +2,7 @@ import 'package:aip_user_app/api/aip_api.dart';
 import 'package:aip_user_app/api/mock_gateway.dart';
 import 'package:aip_user_app/main.dart';
 import 'package:aip_user_app/ui/jelly.dart';
+import 'package:aip_user_app/screens/agent.dart';
 import 'package:aip_user_app/screens/home.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -71,6 +72,38 @@ void main() {
     expect(find.text('곧 떨어져요'), findsOneWidget);
     expect(find.text('예시 핸드크림 50ml'), findsOneWidget);
     expect(find.text('45일 뒤'), findsOneWidget);
+  });
+
+  testWidgets('내 정보 > 연결된 AI 비서: 목록 → 연결 끊기 → 빈 목록', (t) async {
+    t.view.physicalSize = const Size(390, 844);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(const AipApp());
+    await settle(t);
+    await t.tap(find.text('내 정보').last);
+    await settle(t);
+    await t.tap(find.byKey(const Key('me-agents')));
+    await settle(t);
+    expect(find.text('Claude'), findsOneWidget);
+    expect(find.text('claude.ai'), findsOneWidget);
+    expect(find.text('3만원'), findsOneWidget);
+    expect(find.text('생활용품, 건강식품'), findsOneWidget);
+    await t.tap(find.byKey(const Key('agent-revoke-agr_DEMOCLAUDE1')));
+    await settle(t);
+    await t.tap(find.byKey(const Key('agent-revoke-confirm')));
+    await settle(t);
+    expect(find.text('Claude'), findsNothing);
+    expect(find.textContaining('연결된 비서가 없어요.'), findsOneWidget);
+    expect(gateway.callLog.first, 'auth.agents.revoke ✓');
+  });
+
+  test('몇 분 전 표시', () {
+    final now = DateTime(2026, 12, 14, 12);
+    int ago(Duration d) => now.subtract(d).millisecondsSinceEpoch ~/ 1000;
+    expect(AgentsPage.ago(ago(const Duration(seconds: 10)), now: now), '방금');
+    expect(AgentsPage.ago(ago(const Duration(hours: 2)), now: now), '2시간 전');
+    expect(AgentsPage.ago(ago(const Duration(days: 12)), now: now), '12일 전');
+    expect(AgentsPage.manwon(30000), '3만원');
   });
 
   testWidgets('재구매 검색·필터, 리워드 탭', (t) async {

@@ -111,6 +111,11 @@ abstract class AipApi extends ChangeNotifier {
   Future<Json> confirmationList();
   Future<Json> confirmationRespond({required String confirmationId, required bool approve, required String idempotencyKey});
 
+  // ---- 연결된 AI 비서 (Claude·ChatGPT 등이 "nod.로 로그인"해서 연결한 것) ----
+  /// {items: [{grant_id, client_name, client_host, connected_at, last_used_at, limits{per_order, monthly, categories}, spent_this_month, orders}]}
+  Future<Json> agentsList();
+  Future<Json> agentsRevoke(String grantId);
+
   // ---- 데모 도구 (운영자·판매자·에이전트 동작 흉내). 결과 문장을 돌려줌 ----
   Future<String> demoReview();
   Future<String> demoSellerClaim();

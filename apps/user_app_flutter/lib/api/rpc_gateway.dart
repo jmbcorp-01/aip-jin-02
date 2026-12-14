@@ -256,6 +256,11 @@ class RpcGateway extends AipApi {
   Future<Json> confirmationRespond({required String confirmationId, required bool approve, required String idempotencyKey}) =>
       _rpc('confirmation.respond', {'confirmation_id': confirmationId, 'approve': approve, 'idempotency_key': idempotencyKey}, write: true);
 
+  @override
+  Future<Json> agentsList() => _rpc('auth.agents.list', {});
+  @override
+  Future<Json> agentsRevoke(String grantId) => _rpc('auth.agents.revoke', {'grant_id': grantId}, write: true);
+
   // ---- 데모 도구 ----
   @override
   Future<String> demoReview() async {
