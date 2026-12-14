@@ -1,4 +1,4 @@
-// 젤리 도트: nod. 캐릭터. 로고의 빨간 점(.)에서 나온 말랑한 점.
+// 콕(젤리 도트): nod. 캐릭터. 로고의 빨간 점(.)에서 나온 말랑한 점.
 // 사용자 앱(apps/user_app_flutter/lib/ui/jelly.dart)과 같은 모양·움직임을 WebGL로 그린다. 외부 라이브러리 없음.
 // 쓰는 법: const j = NodJelly.mount(el, { size: 96 }); j.wake();  (깨어나기 전에는 눈 감은 작은 점)
 (function () {
