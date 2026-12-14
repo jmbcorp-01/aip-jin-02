@@ -487,7 +487,10 @@ def build_app(gw: Gateway | None = None, mcp: bool = False, store: Store | None 
         outbox: list[tuple[str, str, str]] = []
         try:
             body = await _body(request)
-            if accounts.production() and not mailer.configured():
+            # 실제 도메인에 올린 서버(AIP_PUBLIC_API가 https)는 로그인 켜기 전이라도 링크를 응답에 넣지 않는다:
+            # 메일을 실제로 받은 사람만 가입·로그인할 수 있어야 한다.
+            deployed = accounts.production() or os.environ.get("AIP_PUBLIC_API", "").startswith("https://")
+            if deployed and not mailer.configured():
                 raise GatewayError("MAIL_NOT_CONFIGURED", "메일 발송이 아직 준비되지 않았습니다. 운영팀에 문의해 주세요.")
             out = seller_signup.start(gw, str(body.get("email", "")), body.get("invite") or None,
                                       lambda to, subj, text: outbox.append((to, subj, text)))

@@ -69,3 +69,12 @@ MCP 데모 서버를 만들며 찾은 빈 곳과, 사용자 앱이 쓸 메서드
 | --- | --- |
 | 추가 | `admin.maker.candidates`(회사별 등록 가구 수), `admin.maker.lookup`(식약처·구글 검색 Gemini로 회사 찾기, 최대 20개), `admin.maker.confirm`(운영자 확정, 사유 필수) |
 | 추가 | 대시보드 `counts.makers_ready`(기준 가구 수를 넘었는데 아직 확정하지 않은 회사 묶음 수) |
+
+## 판매자 스스로 가입 (v0.2 안에서)
+
+| 구분 | 내용 |
+| --- | --- |
+| 추가 | `/auth/seller/{invite,start,verify,business,otp,logout}`: 메일 링크 + 인증 앱, 비밀번호 없음 ([seller.md](seller.md)) |
+| 추가 | `admin.maker.invite`, `admin.seller.approve`, `admin.seller.list`의 `status` 거르기, 대시보드 `counts.sellers_pending` |
+| 추가 | 판매자 `status: pending_review` (확인 전에는 주문 안 됨), `seller.me`의 `email`·`invited_gtins`·`invite_company` |
+

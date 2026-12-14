@@ -126,7 +126,9 @@ jobs:
           # 앱 심사용 번호(AIP_REVIEW_PHONE·AIP_REVIEW_CODE)도 같은 비밀에서. 심사 끝나면 지운다.
           # 제조사 찾기(aip_demo/maker.py): 식약처 FOODSAFETY_API_KEY, 구글 검색 Gemini GEMINI_API_KEY, 제안 기준 가구 수.
           for k in ("ANTHROPIC_API_KEY", "AIP_VISION_MODEL", "AIP_VISION", "AIP_REVIEW_PHONE", "AIP_REVIEW_CODE",
-                    "FOODSAFETY_API_KEY", "GEMINI_API_KEY", "AIP_MAKER_MODEL", "AIP_MAKER_MIN_HOUSEHOLDS", "AIP_MAKER"):
+                    "FOODSAFETY_API_KEY", "GEMINI_API_KEY", "AIP_MAKER_MODEL", "AIP_MAKER_MIN_HOUSEHOLDS", "AIP_MAKER",
+                    # 판매자 가입(aip_demo/seller_signup.py): 국세청 사업자 상태 NTS_SERVICE_KEY, 메일 발송 AIP_MAIL_FROM (deploy/ses-aws.sh)
+                    "NTS_SERVICE_KEY", "AIP_MAIL_FROM", "AIP_MAIL_REGION"):
               if login.get(k):
                   print(f"{k}={str(login[k]).strip()}")
           for k in keys:

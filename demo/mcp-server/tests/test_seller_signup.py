@@ -201,3 +201,11 @@ def test_production_without_mail_refuses(client, monkeypatch):
     monkeypatch.setenv("AIP_USER_AUTH", "required")
     r = c.post("/auth/seller/start", json={"email": "a@b.example"})
     assert r.status_code == 503 and r.json()["error"]["reason"] == "MAIL_NOT_CONFIGURED"
+
+
+def test_deployed_demo_server_never_returns_link(client, monkeypatch):
+    """로그인을 켜기 전이라도 실제 도메인 서버는 메일 없이 링크를 주지 않는다."""
+    gw, c = client
+    monkeypatch.setenv("AIP_PUBLIC_API", "https://api.example")
+    r = c.post("/auth/seller/start", json={"email": "a@b.example"})
+    assert r.status_code == 503 and "dev_link" not in r.text
