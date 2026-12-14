@@ -257,6 +257,26 @@ class RpcGateway extends AipApi {
       _rpc('confirmation.respond', {'confirmation_id': confirmationId, 'approve': approve, 'idempotency_key': idempotencyKey}, write: true);
 
   @override
+  Future<Json> notifyPrefs() => _rpc('notify.prefs.get', {});
+  @override
+  Future<Json> notifyPrefsUpdate(Json changes) => _rpc('notify.prefs.update', {'changes': changes}, write: true);
+  @override
+  Future<Json> inboxList() => _rpc('notify.inbox.list', {});
+  @override
+  Future<Json> inboxRead([List<String>? ids]) => _rpc('notify.inbox.read', {if (ids != null) 'ids': ids}, write: true);
+  @override
+  Future<Json> reorderSnooze(String productId, {int days = 7}) => _rpc('reorder.snooze', {'product_id': productId, 'days': days}, write: true);
+  @override
+  Future<Json> reorderSkipNext(String productId) => _rpc('reorder.skipNext', {'product_id': productId}, write: true);
+  @override
+  Future<Json> reorderStop(String productId) => _rpc('reorder.stop', {'product_id': productId}, write: true);
+  @override
+  Future<String> demoRunNotifications() async {
+    final r = await _rpc('demo.runNotifications', {}, write: true);
+    return r['notifications'] == 0 ? '새로 보낼 알림이 없어요' : '알림 ${r['notifications']}개를 보냈어요';
+  }
+
+  @override
   Future<Json> agentsList() => _rpc('auth.agents.list', {});
   @override
   Future<Json> agentsRevoke(String grantId) => _rpc('auth.agents.revoke', {'grant_id': grantId}, write: true);
