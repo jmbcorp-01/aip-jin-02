@@ -96,6 +96,7 @@ class SupportMenu extends StatelessWidget {
       ListGroup(children: [
         item('me-notice', '공지사항', () => open('notice', const NoticePage())),
         item('me-faq', '자주 묻는 질문', () => open('faq', const FaqPage())),
+        item('me-reward-guide', '리워드 이용 안내', () => open('reward_guide', const RewardGuidePage())),
         item('me-contact', '문의하기', mailSupport, sub: supportEmail, external: true),
       ]),
       const SectionTitle('약관 및 정보', small: true),
@@ -276,6 +277,127 @@ class PermissionNoticePage extends StatelessWidget {
       ]),
       primaryLabel: asInfo ? null : '확인',
       onPrimary: onNext,
+    );
+  }
+}
+
+/// 리워드 이용 안내: 금액·조건은 모두 서버 운영 정책(operational.reward)에서 읽는다.
+class RewardGuidePage extends StatelessWidget {
+  const RewardGuidePage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final st = gateway.reward('starter_bonus');
+    final ex = gateway.reward('extra_registration');
+    final ref = gateway.reward('referral_bonus');
+    final payout = gateway.reward('payout');
+    final first = gateway.rewardAmount('first_registration');
+    final daily = (((gateway.policy['reward'] as Map)['daily_registration_limit'] as num?) ?? 20).toInt();
+    final mute = TextStyle(fontSize: 13, color: context.nod.mute, height: 1.5);
+    Widget row(String title, String value, String sub) => GroupRow(title: title, value: value, sub: sub);
+    Widget para(String t) => Padding(padding: const EdgeInsets.fromLTRB(24, 0, 24, 10), child: Text(t, style: mute));
+    return Scaffold(
+      appBar: AppBar(title: const Text('리워드 이용 안내')),
+      body: ListView(padding: const EdgeInsets.only(bottom: 24), children: [
+        const SectionTitle('이렇게 쌓여요', small: true),
+        ListGroup(children: [
+          row('처음 ${st['count']}개 등록', won(st['amount'] as num), '${st['count']}개가 모두 확인되면 한 번에'),
+          row('아무도 안 올린 제품', '개당 ${won(first)}', '바코드 기준으로 처음 올린 사람에게'),
+          row('${ex['from']}~${ex['to']}번째 등록', '개당 ${won(ex['amount'] as num)}', '${ex['to']}개 넘게 등록하면 더 쌓이지 않아요'),
+          row('내가 올린 제품이 팔리면', '${_pct(((gateway.policy['reward'] as Map)['sale_share_bps'] as num?) ?? 0)}%', 'nod.에서 팔릴 때마다'),
+          row('가족·친구 초대', '둘 다 ${won(ref['amount'] as num)}', '초대받은 사람이 처음 ${st['count']}개를 마치면 · 최대 ${ref['max_referrals']}명'),
+        ]),
+        const SectionTitle('확인과 지급', small: true),
+        para('등록한 제품은 확인을 거쳐 보통 ${gateway.pendingDays}일 안에 적립돼요. 확인 중일 때는 "지급 대기"로 보여요.'),
+        para('하루에 $daily개까지 등록할 수 있어요. 같은 사진, 이미 올린 제품, 같은 기기나 같은 번호로 만든 다른 계정은 리워드가 쌓이지 않아요.'),
+        para(payout['bank_withdraw'] == true
+            ? '모은 리워드는 ${won(payout['min_withdraw'] as num)}부터 본인 확인 후 본인 계좌로 받을 수 있어요.'
+            : '모은 리워드를 받는 방법은 곧 열려요. 쌓인 리워드는 그대로 남아요.'),
+        const SectionTitle('사라지는 경우', small: true),
+        para('부정한 방법으로 등록한 것이 확인되면 그 리워드는 회수하고 이용을 제한할 수 있어요.'),
+        para('탈퇴하면 남은 리워드와 지급 대기 리워드는 사라져요.'),
+        para('리워드 유효기간은 지금은 따로 없어요. 정하게 되면 30일 전에 공지사항으로 먼저 알려 드려요.'),
+        para('금액과 조건은 바뀔 수 있고, 바뀌면 바뀐 날부터 등록한 것에 적용돼요. 이미 쌓인 리워드는 그대로예요.'),
+      ]),
+    );
+  }
+}
+
+String _pct(num bps) => (bps / 100).toStringAsFixed(bps % 100 == 0 ? 0 : (bps % 10 == 0 ? 1 : 2));
+
+/// 이용이 제한된 계정 (로그인 때 ACCOUNT_SUSPENDED)
+class SuspendedPage extends StatelessWidget {
+  const SuspendedPage({super.key, required this.message});
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    return StepPage(
+      showBack: false,
+      title: '이용이 제한된 계정이에요',
+      subtitle: message,
+      child: ListView(children: [
+        const Jelly(JellyPose.oops, size: 140),
+        const SizedBox(height: 16),
+        Text(
+          '여러 계정으로 리워드를 받거나 같은 사진을 반복해 올리는 등 부정 이용이 확인되면 이용이 제한돼요. '
+          '제한 중에는 로그인과 리워드 지급이 멈춰요.\n\n'
+          '잘못 제한됐다고 생각되면 이의를 신청해 주세요. 가입한 로그인 방법과 휴대폰 끝 네 자리를 적어 주시면 확인 후 7일 안에 답해 드려요.',
+          style: TextStyle(fontSize: 14, color: context.nod.mute, height: 1.6),
+        ),
+      ]),
+      primaryLabel: '이의 신청하기',
+      onPrimary: () => launchUrl(Uri(scheme: 'mailto', path: supportEmail, queryParameters: {'subject': '[nod.] 이용 제한 이의 신청'})),
+      secondaryLabel: '처음 화면으로',
+      onSecondary: () {
+        gateway.suspendedMessage = null;
+        gateway.loginError = null;
+        gateway.logout();
+      },
+    );
+  }
+}
+
+/// 서버 점검 중 (서버 환경 AIP_MAINTENANCE)
+class MaintenancePage extends StatelessWidget {
+  const MaintenancePage({super.key, required this.message});
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    return StepPage(
+      showBack: false,
+      title: '지금은 점검 중이에요',
+      subtitle: message,
+      child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+        const Jelly(JellyPose.sleep, size: 160),
+        const SizedBox(height: 16),
+        Text('등록한 제품과 리워드는 그대로 있어요. 점검이 끝나면 다시 열어 주세요.',
+            textAlign: TextAlign.center, style: TextStyle(color: context.nod.mute)),
+      ]),
+      secondaryLabel: '공지사항 보기',
+      onSecondary: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const NoticePage())),
+    );
+  }
+}
+
+/// 설치된 앱이 너무 오래됨 (서버 환경 AIP_MIN_APP_VERSION)
+class UpdateRequiredPage extends StatelessWidget {
+  const UpdateRequiredPage({super.key});
+
+  static const playUrl = 'https://play.google.com/store/apps/details?id=app.noddot.user';
+  static const appStoreUrl = 'https://apps.apple.com/kr/search?term=nod.'; // 앱 스토어 등록 후 앱 주소로 바꿀 것
+
+  @override
+  Widget build(BuildContext context) {
+    final ios = Theme.of(context).platform == TargetPlatform.iOS;
+    return StepPage(
+      showBack: false,
+      title: '새 버전으로 업데이트해 주세요',
+      subtitle: '더 안전하고 정확하게 쓰도록 바뀐 부분이 있어서, 지금 버전으로는 이어서 쓸 수 없어요.',
+      child: const Center(child: Jelly(JellyPose.hello, size: 160)),
+      primaryLabel: '업데이트하기',
+      onPrimary: () => launchUrl(Uri.parse(ios ? appStoreUrl : playUrl), mode: LaunchMode.externalApplication),
     );
   }
 }

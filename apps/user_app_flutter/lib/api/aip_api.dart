@@ -100,6 +100,23 @@ abstract class AipApi extends ChangeNotifier {
   /// 회원 탈퇴 (로그인한 실서비스만). 끝나면 기기에서도 로그인 정보를 지운다.
   Future<void> withdraw() async => throw RpcError('INVALID_REQUEST', '데모에서는 탈퇴할 수 없어요.');
 
+  // ---- 앱 상태: 서버 점검·최소 버전 (GET / 의 app), 이용 제한 ----
+  /// 점검 중이면 안내 문구 (서버 환경 AIP_MAINTENANCE)
+  String? maintenance;
+
+  /// 이보다 낮은 앱 버전은 업데이트 화면 (서버 환경 AIP_MIN_APP_VERSION, 예: 1.2.0)
+  String? minAppVersion;
+
+  /// 설치된 앱이 minAppVersion보다 낮음 (웹은 늘 최신이라 검사 안 함)
+  bool updateRequired = false;
+
+  /// 이용 정지된 계정으로 로그인하면 서버 안내 문구 (ACCOUNT_SUSPENDED)
+  String? suspendedMessage;
+  void showSuspended(String message) {
+    suspendedMessage = message;
+    notifyListeners();
+  }
+
   // ---- 1인 1계정 본인인증 (데모: 형식만 확인) ----
   bool accountVerified = false;
   void verifyAccount(String phone) {
@@ -176,6 +193,17 @@ abstract class AipApi extends ChangeNotifier {
   bool get canEditPolicy => false;
   void setPolicyNumber(String path, num value) {}
   List<String> get callLog;
+}
+
+/// 버전 비교 ("1.2.10" > "1.2.9"). 숫자가 아닌 조각은 0으로 본다.
+bool versionBelow(String current, String minimum) {
+  List<int> parts(String v) => [for (final p in v.split('+').first.split('.')) int.tryParse(p) ?? 0];
+  final a = parts(current), b = parts(minimum);
+  for (var i = 0; i < 3; i++) {
+    final x = i < a.length ? a[i] : 0, y = i < b.length ? b[i] : 0;
+    if (x != y) return x < y;
+  }
+  return false;
 }
 
 String newIdempotencyKey() => 'idem_${DateTime.now().microsecondsSinceEpoch.toRadixString(36)}';

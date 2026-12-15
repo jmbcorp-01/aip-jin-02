@@ -222,6 +222,10 @@ Future<void> _login(BuildContext context, String provider) async {
   }
   final q = Uri.parse(back).queryParameters;
   final code = q['login_code'];
+  if (code == null && q['login_reason'] == 'ACCOUNT_SUSPENDED') {
+    gateway.showSuspended(q['login_error'] ?? '이용이 제한된 계정이에요.');
+    return;
+  }
   if (code == null) {
     gateway.showLoginError(q['login_error'] ?? '로그인하지 못했어요. 다시 해 주세요.');
     return;

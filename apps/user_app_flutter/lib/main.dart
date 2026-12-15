@@ -1,4 +1,5 @@
-import 'package:flutter/foundation.dart' show PlatformDispatcher;
+import 'package:flutter/foundation.dart' show PlatformDispatcher, kIsWeb;
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:flutter/material.dart';
 
 import 'api/aip_api.dart';
@@ -7,6 +8,7 @@ import 'api/rpc_gateway.dart';
 import 'screens/home.dart';
 import 'screens/invite.dart';
 import 'screens/onboarding.dart';
+import 'screens/support.dart';
 import 'track.dart';
 import 'ui/kit.dart';
 
@@ -35,6 +37,7 @@ Future<void> main() async {
     rememberInvite(Uri.base); // 초대 링크(/i/CODE)로 열렸으면 기억
     final q = Uri.base.queryParameters;
     gateway.loginError = q['login_error'];
+    if (q['login_reason'] == 'ACCOUNT_SUSPENDED') gateway.suspendedMessage = q['login_error'];
     final code = q['login_code'];
     if (gateway.loginRequired && code != null && gateway.me == null) {
       try {
@@ -42,6 +45,10 @@ Future<void> main() async {
       } on RpcError catch (e) {
         gateway.loginError = e.message;
       }
+    }
+    final min = gateway.minAppVersion;
+    if (!kIsWeb && min != null) {
+      gateway.updateRequired = versionBelow((await PackageInfo.fromPlatform()).version, min);
     }
   } catch (_) {
     // 서버에 못 붙어도 앱은 띄우고, 화면마다 "다시 시도"를 보여 준다.
@@ -62,7 +69,13 @@ class AipApp extends StatelessWidget {
       darkTheme: buildTheme(Brightness.dark),
       home: ListenableBuilder(
         listenable: gateway,
-        builder: (context, _) => gateway.accountVerified
+        builder: (context, _) => gateway.maintenance != null
+            ? TrackScreen('maintenance', child: MaintenancePage(message: gateway.maintenance!))
+            : gateway.updateRequired
+            ? const TrackScreen('update_required', child: UpdateRequiredPage())
+            : gateway.suspendedMessage != null
+            ? TrackScreen('suspended', child: SuspendedPage(message: gateway.suspendedMessage!))
+            : gateway.accountVerified
             ? const HomeShell()
             : gateway.me != null
                 ? const TrackScreen('sms', child: SmsPage()) // 로그인했지만 휴대폰 확인 전 (애플·구글)

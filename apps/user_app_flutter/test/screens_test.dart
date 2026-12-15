@@ -289,6 +289,7 @@ void main() {
     expect(p['marketing'], true);
     expect(p['marketing_agreed_at'], isNotNull);
     expect(find.textContaining('에 받기로 했어요'), findsOneWidget);
+    expect(find.textContaining('광고성 정보 수신에 동의했어요'), findsOneWidget); // 동의 결과 알림
   });
   testWidgets('가족·친구 초대: 내 정보 → 초대 → 추천인 번호 / 엄마네 목록 → 알려 주기, 찍기 개수', (t) async {
     t.view.physicalSize = const Size(390, 844);
@@ -348,6 +349,51 @@ void main() {
     await t.tap(find.byKey(const Key('family-nudge')));
     await settle(t);
     expect(find.text('엄마 님에게 알렸어요'), findsOneWidget);
+  });
+
+  testWidgets('리워드 탭 → 이용 안내 (정책 금액)', (t) async {
+    t.view.physicalSize = const Size(390, 844);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(const AipApp());
+    await settle(t);
+    await t.tap(find.text('리워드').last);
+    await settle(t);
+    await t.scrollUntilVisible(find.byKey(const Key('reward-guide')), 200, scrollable: find.byType(Scrollable).last);
+    await t.tap(find.byKey(const Key('reward-guide')));
+    await settle(t);
+    expect(find.text('리워드 이용 안내'), findsOneWidget);
+    expect(find.text('5,000원'), findsOneWidget);
+    expect(find.text('0.5%'), findsOneWidget);
+    await t.scrollUntilVisible(find.textContaining('유효기간'), 200, scrollable: find.byType(Scrollable).last);
+    expect(find.textContaining('유효기간'), findsOneWidget);
+  });
+
+  testWidgets('점검 중 → 점검 화면, 정지 계정 → 이용 제한 화면', (t) async {
+    t.view.physicalSize = const Size(390, 844);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    gateway = MockGateway()..maintenance = '12월 20일 새벽 2시~4시';
+    await t.pumpWidget(const AipApp());
+    await settle(t);
+    expect(find.text('지금은 점검 중이에요'), findsOneWidget);
+    expect(find.text('12월 20일 새벽 2시~4시'), findsOneWidget);
+
+    gateway = MockGateway()..suspendedMessage = '이용이 정지된 계정입니다. 고객센터에 문의하세요.';
+    await t.pumpWidget(const SizedBox());
+    await t.pumpWidget(const AipApp());
+    await settle(t);
+    expect(find.text('이용이 제한된 계정이에요'), findsOneWidget);
+    await t.tap(find.text('처음 화면으로'));
+    await settle(t);
+    expect(find.text('시작하기'), findsOneWidget);
+  });
+
+  test('버전 비교', () {
+    expect(versionBelow('1.0.0', '1.2.0'), true);
+    expect(versionBelow('1.2.10', '1.2.9'), false);
+    expect(versionBelow('1.2.0+5', '1.2.0'), false);
+    expect(versionBelow('1.2', '1.2.1'), true);
   });
 }
 

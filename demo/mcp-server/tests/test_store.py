@@ -145,3 +145,14 @@ def test_health_endpoint_shows_state(tmp_path):
     with TestClient(build_app(Gateway(), store=FileStore(str(tmp_path / "s.pkl")), photo_store=False)) as c:
         r = c.get("/")
         assert r.status_code == 200 and r.json()["state"]["ok"] and r.json()["state"]["saves"] >= 1
+
+
+def test_health_tells_app_maintenance_and_min_version(monkeypatch):
+    monkeypatch.setenv("AIP_MAINTENANCE", "12월 20일 새벽 2~4시 점검")
+    monkeypatch.setenv("AIP_MIN_APP_VERSION", "1.2.0")
+    with TestClient(build_app(Gateway(), store=False, photo_store=False)) as c:
+        assert c.get("/").json()["app"] == {"maintenance": "12월 20일 새벽 2~4시 점검", "min_version": "1.2.0"}
+    monkeypatch.delenv("AIP_MAINTENANCE")
+    monkeypatch.delenv("AIP_MIN_APP_VERSION")
+    with TestClient(build_app(Gateway(), store=False, photo_store=False)) as c:
+        assert c.get("/").json()["app"] == {"maintenance": None, "min_version": None}
