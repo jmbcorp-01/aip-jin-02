@@ -47,6 +47,13 @@ class MockGateway extends AipApi {
   @override
   bool get canEditPolicy => true;
 
+  /// 데모: 로그아웃하면 처음 화면으로 (등록한 데이터는 그대로)
+  @override
+  Future<void> logout() async {
+    accountVerified = false;
+    notifyListeners();
+  }
+
   void reset() {
     policy = defaultPolicy();
     accountVerified = false;

@@ -8,6 +8,7 @@ import '../api/aip_api.dart';
 import '../main.dart';
 import '../ui/kit.dart';
 import 'invite.dart';
+import 'support.dart';
 
 class WelcomePage extends StatelessWidget {
   const WelcomePage({super.key});
@@ -31,7 +32,90 @@ class WelcomePage extends StatelessWidget {
       ]),
       primaryLabel: '시작하기',
       onPrimary: () => Navigator.of(context).push(MaterialPageRoute(
-          builder: (_) => gateway.loginRequired ? const LoginPage() : const PhonePage())),
+          builder: (c) => PermissionNoticePage(
+              onNext: () => Navigator.of(c).push(MaterialPageRoute(builder: (_) => const SignupTermsPage()))))),
+    );
+  }
+}
+
+/// 회원가입 동의: 소셜 로그인 전에 수집 항목·목적·필수/선택·보유 기간을 보여 주고 동의를 받는다.
+/// 카카오 개인정보 동의항목 심사는 이 화면(서비스의 회원가입 절차)을 기준으로 본다.
+/// 표의 내용은 개인정보처리방침(deploy/legal/privacy.html) 1-1과 같아야 한다.
+class SignupTermsPage extends StatefulWidget {
+  const SignupTermsPage({super.key});
+  @override
+  State<SignupTermsPage> createState() => _SignupTermsPageState();
+}
+
+class _SignupTermsPageState extends State<SignupTermsPage> {
+  bool _age = false, _terms = false, _privacy = false;
+  bool get _all => _age && _terms && _privacy;
+
+  static const rows = [
+    // 수집 항목, 목적, 필수/선택, 보유 기간
+    ('소셜 로그인 회원번호\n(카카오·네이버·애플·구글)', '회원 식별, 로그인', '필수', '탈퇴 시까지'),
+    ('휴대폰 번호\n카카오: 카카오계정(전화번호)\n네이버: 휴대전화번호\n애플·구글: 문자 인증', '1번호 1계정 확인, 부정 가입·리워드 부정 이용 방지', '필수', '탈퇴 시까지'),
+    ('이름 또는 닉네임', '앱 화면에 이름 표시', '선택', '탈퇴 시까지'),
+  ];
+
+  void _next() => Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => gateway.loginRequired ? const LoginPage() : const PhonePage()));
+
+  @override
+  Widget build(BuildContext context) {
+    final nod = context.nod;
+    final small = TextStyle(fontSize: 13, color: nod.ink, height: 1.4);
+    Widget check(String key, String label, bool v, ValueChanged<bool> on, {String? link}) => InkWell(
+          key: Key(key),
+          onTap: () => setState(() => on(!v)),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Row(children: [
+              Icon(v ? Icons.check_box : Icons.check_box_outline_blank, size: 22, color: v ? nod.ink : nod.mute),
+              const SizedBox(width: 10),
+              Expanded(child: Text(label, style: const TextStyle(fontSize: 15))),
+              if (link != null)
+                TextButton(
+                  style: TextButton.styleFrom(minimumSize: const Size(0, 40)),
+                  onPressed: () => launchUrl(Uri.parse(link)),
+                  child: Text('보기', style: TextStyle(color: nod.mute, decoration: TextDecoration.underline)),
+                ),
+            ]),
+          ),
+        );
+    Widget cell(String t, {bool head = false}) => Padding(
+          padding: const EdgeInsets.all(6),
+          child: Text(t, style: head ? small.copyWith(fontWeight: FontWeight.w600) : small),
+        );
+    return StepPage(
+      title: '회원가입',
+      subtitle: '처음 로그인하면 가입돼요. 가입에 필요한 동의를 받을게요.',
+      child: ListView(children: [
+        check('agree-all', '전체 동의', _all, (v) => _age = _terms = _privacy = v),
+        Divider(color: nod.line, height: 8),
+        check('agree-age', '[필수] 만 14세 이상이에요', _age, (v) => _age = v),
+        check('agree-terms', '[필수] 이용약관 동의', _terms, (v) => _terms = v, link: 'https://noddot.app/terms'),
+        check('agree-privacy', '[필수] 개인정보 수집·이용 동의', _privacy, (v) => _privacy = v, link: 'https://noddot.app/privacy'),
+        const SizedBox(height: 8),
+        Table(
+          key: const Key('privacy-table'),
+          border: TableBorder.all(color: nod.line),
+          columnWidths: const {0: FlexColumnWidth(3), 1: FlexColumnWidth(3), 2: FlexColumnWidth(1.4), 3: FlexColumnWidth(1.8)},
+          children: [
+            TableRow(children: [cell('수집 항목', head: true), cell('목적', head: true), cell('필수/선택', head: true), cell('보유 기간', head: true)]),
+            for (final r in rows) TableRow(children: [cell(r.$1), cell(r.$2), cell(r.$3), cell(r.$4)]),
+          ],
+        ),
+        const SizedBox(height: 10),
+        Text(
+          '필수 항목은 로그인할 때 각 서비스의 동의 화면에서도 한 번 더 동의를 받아요. 필수 항목에 동의하지 않으면 가입할 수 없고, '
+          '선택 항목은 동의하지 않아도 가입할 수 있어요. 휴대폰 번호는 되돌릴 수 없게 바꾼 값(해시)과 끝 네 자리만 저장하고, '
+          '부정 이용 방지를 위해 해시값은 탈퇴 후 6개월 보관해요.',
+          style: TextStyle(fontSize: 12, color: nod.mute, height: 1.5),
+        ),
+      ]),
+      primaryLabel: '동의하고 가입하기',
+      onPrimary: _all ? _next : null,
     );
   }
 }

@@ -10,6 +10,7 @@ import 'agent.dart';
 import 'invite.dart';
 import 'notify.dart';
 import 'region.dart';
+import 'support.dart';
 
 class MeTab extends StatelessWidget {
   const MeTab({super.key});
@@ -22,7 +23,9 @@ class MeTab extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(24, 20, 24, 20),
       children: [
         Text('내 정보', style: Theme.of(context).textTheme.headlineSmall),
-        const SizedBox(height: 12),
+        const SizedBox(height: 4),
+        const AccountCard(),
+        const SizedBox(height: 8),
         ListTile(
           contentPadding: EdgeInsets.zero,
           leading: const Icon(Icons.smart_toy_outlined),
@@ -64,6 +67,7 @@ class MeTab extends StatelessWidget {
           trailing: const Icon(Icons.chevron_right),
           onTap: () => open('region', const RegionPage()),
         ),
+        const SupportMenu(),
         const Divider(height: 32),
         ListTile(
           contentPadding: EdgeInsets.zero,
@@ -73,14 +77,15 @@ class MeTab extends StatelessWidget {
           trailing: const Icon(Icons.chevron_right),
           onTap: () => open('other', const DemoPage()),
         ),
+        const Divider(height: 32),
+        ListTile(
+          key: const Key('logout'),
+          contentPadding: EdgeInsets.zero,
+          leading: const Icon(Icons.logout),
+          title: const Text('로그아웃', style: TextStyle(fontSize: 17)),
+          onTap: () => _logout(context),
+        ),
         if (gateway.me != null) ...[
-          const Divider(height: 32),
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.logout),
-            title: const Text('로그아웃', style: TextStyle(fontSize: 17)),
-            onTap: gateway.logout,
-          ),
           ListTile(
             key: const Key('withdraw'),
             contentPadding: EdgeInsets.zero,
@@ -90,6 +95,20 @@ class MeTab extends StatelessWidget {
         ],
       ],
     );
+  }
+
+  Future<void> _logout(BuildContext context) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('로그아웃할까요?'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('취소')),
+          TextButton(key: const Key('logout-confirm'), onPressed: () => Navigator.pop(context, true), child: const Text('로그아웃')),
+        ],
+      ),
+    );
+    if (ok == true && context.mounted) await run(context, gateway.logout);
   }
 
   Future<void> _withdraw(BuildContext context) async {
