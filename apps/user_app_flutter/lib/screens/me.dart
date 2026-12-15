@@ -51,7 +51,7 @@ class MeTab extends StatelessWidget {
               ),
             );
         return ListView(
-          padding: const EdgeInsets.only(bottom: 120),
+          padding: const EdgeInsets.only(bottom: 140),
           children: [
             TabHeader(title: '내 정보', actions: [InboxBell(unread: (d['unread'] as int?) ?? 0)]),
             const AccountCard(),

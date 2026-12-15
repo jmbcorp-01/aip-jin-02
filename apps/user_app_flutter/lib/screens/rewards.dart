@@ -103,7 +103,7 @@ class _RewardsTabState extends State<RewardsTab> {
 
         return ListView(
           key: const Key('rewards-list'),
-          padding: const EdgeInsets.only(bottom: 120),
+          padding: const EdgeInsets.only(bottom: 140),
           children: [
             TabHeader(title: '리워드', actions: [InboxBell(unread: (d['unread'] as int?) ?? 0)]),
             // 중심 블록: 모은 금액

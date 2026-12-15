@@ -21,6 +21,9 @@ const _tabScreens = ['home', 'reorder', 'rewards', 'me'];
 /// 하단 메뉴 가운데 콕의 상태: 홈의 할 일 개수 (0이면 눈 감고 쉼)
 final kokTodo = ValueNotifier<int>(0);
 
+/// 말풍선을 눌러 넘긴 할 일 개수. 개수가 바뀌면 콕이 다시 말한다.
+final kokBubbleSeen = ValueNotifier<int>(0);
+
 class HomeShell extends StatelessWidget {
   const HomeShell({super.key});
 
@@ -53,7 +56,6 @@ class NodTabBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final nod = context.nod;
-    final cs = Theme.of(context).colorScheme;
     final bottom = MediaQuery.paddingOf(context).bottom;
     Widget item(int i) {
       final (label, glyph) = _items[i];
@@ -77,10 +79,48 @@ class NodTabBar extends StatelessWidget {
       );
     }
 
+    // 할 일이 있으면 콕이 메뉴 위 검정 말풍선으로 말한다. 누르면 홈의 할 일로 가고 접힌다.
+    return ListenableBuilder(
+      listenable: Listenable.merge([kokTodo, kokBubbleSeen]),
+      builder: (context, _) {
+        final todo = kokTodo.value;
+        final talk = todo > 0 && todo != kokBubbleSeen.value;
+        final b = talk ? 40.0 : 0.0;
+        return _bar(context, item, bottom, b, talk ? '할 일 $todo개, 같이 볼까요?' : null);
+      },
+    );
+  }
+
+  Widget _bar(BuildContext context, Widget Function(int) item, double bottom, double b, String? bubble) {
+    final nod = context.nod;
+    final cs = Theme.of(context).colorScheme;
     // 콕이 메뉴 위로 올라오는 만큼(28) 위쪽을 비워 둔다. 그 자리도 눌러진다.
     return SizedBox(
-      height: 28 + 64 + bottom,
+      height: b + 28 + 64 + bottom,
       child: Stack(clipBehavior: Clip.none, children: [
+        if (bubble != null)
+          Positioned(
+            left: 0,
+            right: 0,
+            top: 0,
+            child: Center(
+              child: GestureDetector(
+                key: const Key('kok-bubble'),
+                onTap: () {
+                  kokBubbleSeen.value = kokTodo.value;
+                  onSelect(0);
+                },
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                    decoration: BoxDecoration(color: nod.ink, borderRadius: BorderRadius.circular(NodRadius.pill)),
+                    child: Text(bubble, style: TextStyle(color: cs.surface, fontSize: 13, height: 1.3, fontWeight: FontWeight.w500)),
+                  ),
+                  CustomPaint(size: const Size(10, 5), painter: _Tail(nod.ink)),
+                ]),
+              ),
+            ),
+          ),
         Positioned(
           left: 0,
           right: 0,
@@ -89,7 +129,7 @@ class NodTabBar extends StatelessWidget {
           child: Container(decoration: BoxDecoration(color: cs.surface, border: Border(top: BorderSide(color: nod.line)))),
         ),
         Positioned.fill(
-          top: 28,
+          top: b + 28,
           bottom: bottom,
           child: Row(children: [
             item(0),
@@ -103,7 +143,7 @@ class NodTabBar extends StatelessWidget {
         Positioned(
           left: 0,
           right: 0,
-          top: 0,
+          top: b,
           bottom: bottom,
           child: Center(
             child: Semantics(
@@ -138,6 +178,23 @@ class NodTabBar extends StatelessWidget {
       ]),
     );
   }
+}
+
+class _Tail extends CustomPainter {
+  _Tail(this.color);
+  final Color color;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final path = Path()
+      ..moveTo(0, 0)
+      ..lineTo(size.width, 0)
+      ..lineTo(size.width / 2, size.height)
+      ..close();
+    canvas.drawPath(path, Paint()..color = color);
+  }
+
+  @override
+  bool shouldRepaint(_Tail old) => old.color != color;
 }
 
 Future<Json> _loadHome() async {
@@ -211,7 +268,7 @@ class HomeTab extends StatelessWidget {
             );
 
         return ListView(
-          padding: const EdgeInsets.only(bottom: 120),
+          padding: const EdgeInsets.only(bottom: 140),
           children: [
             TabHeader(leading: const NodLogo(height: 20), actions: [InboxBell(unread: d['unread'] as int)]),
             // 중심 블록: 모은 리워드
