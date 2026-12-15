@@ -224,7 +224,7 @@ void main() {
     await settle(t);
     // 회원가입 동의: 필수를 다 고르기 전엔 다음으로 못 간다
     expect(find.byKey(const Key('privacy-table')), findsOneWidget);
-    expect(find.textContaining('카카오계정(전화번호)'), findsOneWidget);
+    expect(find.textContaining('카카오·애플·구글: 직접 입력 후 문자 인증'), findsOneWidget);
     await t.tap(find.text('동의하고 가입하기'));
     await settle(t);
     expect(find.byKey(const Key('login-kakao')), findsNothing);

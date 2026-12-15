@@ -39,7 +39,6 @@ class WelcomePage extends StatelessWidget {
 }
 
 /// 회원가입 동의: 소셜 로그인 전에 수집 항목·목적·필수/선택·보유 기간을 보여 주고 동의를 받는다.
-/// 카카오 개인정보 동의항목 심사는 이 화면(서비스의 회원가입 절차)을 기준으로 본다.
 /// 표의 내용은 개인정보처리방침(deploy/legal/privacy.html) 1-1과 같아야 한다.
 class SignupTermsPage extends StatefulWidget {
   const SignupTermsPage({super.key});
@@ -54,7 +53,7 @@ class _SignupTermsPageState extends State<SignupTermsPage> {
   static const rows = [
     // 수집 항목, 목적, 필수/선택, 보유 기간
     ('소셜 로그인 회원번호\n(카카오·네이버·애플·구글)', '회원가입 및 회원 식별, 로그인', '필수', '회원 탈퇴 시까지'),
-    ('휴대폰 번호\n카카오: 카카오계정(전화번호)\n네이버: 휴대전화번호\n애플·구글: 문자 인증', '회원가입 시 본인 식별 및 중복 가입 확인 (휴대폰 번호 1개당 계정 1개)', '필수', '회원 탈퇴 시까지'),
+    ('휴대폰 번호\n네이버: 휴대전화번호\n카카오·애플·구글: 직접 입력 후 문자 인증', '회원가입 시 본인 식별 및 중복 가입 확인 (휴대폰 번호 1개당 계정 1개)', '필수', '회원 탈퇴 시까지'),
     ('이름 또는 닉네임', '앱 화면에 이용자 이름 표시', '선택', '회원 탈퇴 시까지'),
   ];
 
@@ -233,7 +232,7 @@ Future<void> _login(BuildContext context, String provider) async {
   if (context.mounted) await run(context, () => gateway.completeLogin(code));
 }
 
-/// 애플·구글로 가입한 사람: 휴대폰 문자 인증 한 번 (네이버·카카오는 번호를 받아 와서 이 화면이 없다)
+/// 카카오·애플·구글로 가입한 사람: 휴대폰 문자 인증 한 번 (네이버는 번호를 받아 와서 이 화면이 없다)
 class SmsPage extends StatefulWidget {
   const SmsPage({super.key});
   @override
