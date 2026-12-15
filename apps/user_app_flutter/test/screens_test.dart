@@ -2,6 +2,7 @@ import 'package:aip_user_app/api/aip_api.dart';
 import 'package:aip_user_app/api/mock_gateway.dart';
 import 'package:aip_user_app/main.dart';
 import 'package:aip_user_app/ui/jelly.dart';
+import 'package:aip_user_app/ui/parts.dart';
 import 'package:aip_user_app/screens/agent.dart';
 import 'package:aip_user_app/screens/home.dart';
 import 'package:aip_user_app/track.dart';
@@ -68,7 +69,8 @@ void main() {
 
     await t.tap(find.byKey(const Key('batch-ok')));
     await settle(t);
-    expect(find.text('할 일 1'), findsOneWidget);
+    expect(find.text('할 일'), findsOneWidget);
+    expect(find.byType(CountBadge), findsNothing); // 확인 중은 할 일 개수에 안 셈
     expect(find.text('확인 중인 등록 1건'), findsOneWidget);
     expect(find.text('곧 떨어져요'), findsOneWidget);
     expect(find.text('예시 핸드크림 50ml'), findsOneWidget);
@@ -161,7 +163,8 @@ void main() {
 
     await t.tap(find.text('재구매'));
     await settle(t);
-    expect(find.text('전체 2'), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('seg-0')), matching: find.text('2')), findsOneWidget);
+    expect(find.text('전체 제품'), findsOneWidget);
     expect(find.text('이번 주'), findsNothing);
     await t.enterText(find.byKey(const Key('reorder-search')), '가습기');
     await settle(t);
@@ -177,10 +180,10 @@ void main() {
     expect(find.byKey(const Key('starter-card')), findsOneWidget);
     expect(find.text('아무도 안 올린 제품'), findsOneWidget);
     expect(find.text('+500원'), findsOneWidget);
-    expect(find.text('모은 리워드를 받는 방법은 곧 열려요. 쌓인 리워드는 그대로 남아요.'), findsOneWidget);
     expect(find.byKey(const Key('reward-withdraw')), findsNothing);
-    await t.drag(find.byType(Scrollable).last, const Offset(0, -600));
+    await t.drag(find.byKey(const Key('rewards-list')), const Offset(0, -600));
     await settle(t);
+    expect(find.text('모은 리워드를 받는 방법은 곧 열려요. 쌓인 리워드는 그대로 남아요.'), findsOneWidget);
     expect(find.textContaining('아무도 안 올린 제품 · '), findsOneWidget);
     await t.tap(find.byKey(const Key('seg-2')));
     await settle(t);

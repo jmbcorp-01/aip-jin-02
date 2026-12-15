@@ -81,7 +81,8 @@ class _InvitePageState extends State<InvitePage> {
                         child: Container(
                           padding: const EdgeInsets.fromLTRB(4, 10, 14, 12),
                           decoration: BoxDecoration(
-                            border: Border.all(color: _mode == id ? context.nod.ink : context.nod.line),
+                            color: Theme.of(context).colorScheme.surface,
+                            border: Border.all(color: _mode == id ? context.nod.ink : Colors.transparent, width: 1.5),
                             borderRadius: BorderRadius.circular(NodRadius.inner),
                           ),
                           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -128,17 +129,19 @@ class _InvitePageState extends State<InvitePage> {
                   textAlign: TextAlign.center, style: mute.copyWith(fontSize: 12)),
               if (invited.isNotEmpty) ...[
                 const SizedBox(height: 20),
-                const SectionHead('초대한 분'),
-                for (final i in invited)
-                  Row2(
-                    title: i['name'] as String,
-                    sub: i['blocked'] != null
-                        ? '같은 휴대폰·번호라 보상 없음'
-                        : i['rewarded'] == true
-                        ? '둘 다 $amount 적립'
-                        : '첫 ${d['starter_count']}개 중 ${i['approved']}개',
-                    strong: false,
-                  ),
+                const Text('초대한 분', style: TextStyle(fontSize: 14, fontWeight: NodType.strong)),
+                const SizedBox(height: 8),
+                ListGroup(margin: EdgeInsets.zero, children: [
+                  for (final i in invited)
+                    GroupRow(
+                      title: i['name'] as String,
+                      sub: i['blocked'] != null
+                          ? '같은 휴대폰·번호라 보상 없음'
+                          : i['rewarded'] == true
+                          ? '둘 다 $amount 적립'
+                          : '첫 ${d['starter_count']}개 중 ${i['approved']}개',
+                    ),
+                ]),
               ],
               if (d['entry_open'] == true) ...[
                 const SizedBox(height: 16),

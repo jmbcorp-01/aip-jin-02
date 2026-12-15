@@ -7,6 +7,7 @@ import '../main.dart';
 import 'jelly.dart';
 
 export 'jelly.dart';
+export 'parts.dart';
 
 /// 색은 nod. 디자인 시스템(packages/nod_ui)에서 온다. 여기서는 화면에서 쓰는 이름만 붙인다.
 ThemeData buildTheme(Brightness b) => buildNodTheme(density: NodDensity.app, brightness: b);
@@ -258,7 +259,7 @@ class Row2 extends StatelessWidget {
   }
 }
 
-/// 짧은 가로 선택 (전체 · 비서 주문 · 주기 없음)
+/// 짧은 가로 선택 (우리 집 · 엄마네, 전체 · 지급 대기). 알약 칩, 선택은 검정.
 class Segments extends StatelessWidget {
   const Segments({super.key, required this.labels, required this.selected, required this.onSelect, this.keyPrefix = 'seg'});
   final String keyPrefix;
@@ -269,32 +270,34 @@ class Segments extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ink = context.nod.ink;
-    return Container(
-      height: 44,
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface, borderRadius: BorderRadius.circular(NodRadius.pill)),
+    final surface = Theme.of(context).colorScheme.surface;
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
       child: Row(children: [
-        for (final (i, l) in labels.indexed)
-          Expanded(
-            child: Material(
-              color: i == selected ? ink : Colors.transparent,
-              shape: const StadiumBorder(),
-              clipBehavior: Clip.antiAlias,
-              child: InkWell(
-                key: Key('$keyPrefix-$i'),
-                onTap: () => onSelect(i),
-                child: Center(
-                  child: Text(l,
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: i == selected ? NodType.strong : FontWeight.w400,
-                        color: i == selected ? Theme.of(context).colorScheme.surface : context.nod.mute,
-                        fontFeatures: NodType.tabular,
-                      )),
-                ),
+        for (final (i, l) in labels.indexed) ...[
+          if (i > 0) const SizedBox(width: 6),
+          Material(
+            color: i == selected ? ink : surface,
+            shape: const StadiumBorder(),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              key: Key('$keyPrefix-$i'),
+              onTap: () => onSelect(i),
+              child: Container(
+                height: 36,
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                alignment: Alignment.center,
+                child: Text(l,
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: i == selected ? NodType.strong : FontWeight.w400,
+                      color: i == selected ? surface : ink,
+                      fontFeatures: NodType.tabular,
+                    )),
               ),
             ),
           ),
+        ],
       ]),
     );
   }

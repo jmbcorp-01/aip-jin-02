@@ -5,6 +5,7 @@ import 'package:aip_user_app/api/aip_api.dart';
 import 'package:aip_user_app/api/mock_gateway.dart';
 import 'package:aip_user_app/api/rpc_gateway.dart';
 import 'package:aip_user_app/main.dart';
+import 'package:aip_user_app/screens/home.dart';
 import 'package:aip_user_app/ui/jelly.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -253,6 +254,6 @@ void main() {
     await tester.tap(find.text('인증하기'));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('shoot')), findsOneWidget);
-    expect(find.byType(NavigationBar), findsOneWidget);
+    expect(find.byType(NodTabBar), findsOneWidget);
   });
 }
