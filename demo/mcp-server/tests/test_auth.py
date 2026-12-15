@@ -252,3 +252,15 @@ def test_review_phone_skips_sms_and_allows_many_accounts(env, monkeypatch):
     tok = login(c, fake, "google", "r3", {"id": "review-r3"})["token"]
     assert "result" in rpc(c, tok, "auth.phone.start", {"phone": "01000001234"}).json()
     assert len(auth.DEV_OUTBOX) == before + 1
+
+
+def test_suspended_login_goes_back_with_reason(env):
+    gw, c, fake = env
+    s = login(c, fake, "kakao", "c1", {"id": 111, "phone": "+82 10-1234-5678"})
+    gw.users[s["user"]["user_id"]]["status"] = "suspended"
+    r = c.get("/auth/kakao/start", params={"redirect": APP})
+    state = urllib.parse.parse_qs(urllib.parse.urlparse(r.headers["location"]).query)["state"][0]
+    fake.users["c2"] = {"id": 111, "phone": "+82 10-1234-5678"}
+    loc = c.get("/auth/kakao/callback", params={"code": "c2", "state": state}).headers["location"]
+    q = urllib.parse.parse_qs(urllib.parse.urlparse(loc).query)
+    assert q["login_reason"] == ["ACCOUNT_SUSPENDED"] and "login_code" not in q

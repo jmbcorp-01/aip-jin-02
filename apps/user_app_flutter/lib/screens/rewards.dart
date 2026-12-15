@@ -7,6 +7,7 @@ import '../track.dart';
 import '../ui/kit.dart';
 import 'invite.dart';
 import 'notify.dart';
+import 'support.dart';
 
 const _type = {
   'first_registration': '아무도 안 올린 제품',
@@ -169,7 +170,9 @@ class _RewardsTabState extends State<RewardsTab> {
                 Text('확인이 끝난 등록만 세요.${reviewing > 0 ? ' 확인 중 $reviewing개' : ''}', style: TextStyle(fontSize: 12, color: onDarkMute(context))),
               ]),
             ),
-            const SectionTitle('이렇게 쌓여요'),
+            SectionTitle('이렇게 쌓여요', action: '이용 안내', actionKey: const Key('reward-guide'),
+                onAction: () => Navigator.of(context).push(MaterialPageRoute(
+                    builder: (_) => const TrackScreen('reward_guide', child: RewardGuidePage())))),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Column(children: [

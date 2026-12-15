@@ -48,6 +48,9 @@ class RpcGateway extends AipApi {
       final h = jsonDecode(utf8.decode((await _client.get(endpoint.replace(path: '/'))).bodyBytes)) as Json;
       photosEnabled = h['photos'] == true;
       _loginRequired = h['login_required'] == true;
+      final app = (h['app'] as Json?) ?? const {};
+      maintenance = app['maintenance'] as String?;
+      minAppVersion = app['min_version'] as String?;
     } catch (_) {
       photosEnabled = false;
     }

@@ -470,7 +470,7 @@ def build_app(gw: Gateway | None = None, mcp: bool = False, store: Store | None 
             ident = await asyncio.to_thread(auth.fetch_identity, provider, q["code"], q.get("state", ""))
             uid = auth.sign_in(gw, ident)
         except GatewayError as e:
-            return back(login_error=e.message)
+            return back(login_error=e.message, login_reason=e.reason)  # 앱은 ACCOUNT_SUSPENDED면 이용 제한 안내 화면
         except Exception:  # noqa: BLE001 - 제공자 응답 이상
             logging.getLogger("aip.auth").exception("%s 로그인 실패", provider)
             return back(login_error="로그인 중 문제가 생겼어요. 다시 해 주세요.")
@@ -644,6 +644,9 @@ def build_app(gw: Gateway | None = None, mcp: bool = False, store: Store | None 
                              "photos": photo_store is not None, "photo_ai": recognizer is not None,
                              "maker_lookup": maker_resolver is not None,
                              "login_required": auth_required,
+                             # 앱 점검·강제 업데이트 (환경 AIP_MAINTENANCE=안내 문구, AIP_MIN_APP_VERSION=1.2.0)
+                             "app": {"maintenance": os.environ.get("AIP_MAINTENANCE", "").strip() or None,
+                                     "min_version": os.environ.get("AIP_MIN_APP_VERSION", "").strip() or None},
                              "methods": sorted(METHODS)}, status_code=200 if ok else 503)
 
     async def events_in(request: Request) -> JSONResponse:

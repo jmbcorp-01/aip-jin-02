@@ -456,8 +456,19 @@ class NotifySettingsPage extends StatelessWidget {
         builder: (context, d) {
           final p = d['prefs'] as Json;
           final hours = (d['hours'] as List).cast<int>();
-          Future<void> set(String k, Object v) =>
-              run(context, () => gateway.notifyPrefsUpdate({k: v}));
+          Future<void> set(String k, Object v) async {
+            await run(context, () => gateway.notifyPrefsUpdate({k: v}));
+            // 광고성 정보 수신 동의·철회는 보낸 곳·날짜·결과를 알린다 (정보통신망법 제50조 제7항)
+            if (k == 'marketing' && context.mounted) {
+              final n = DateTime.now();
+              ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                key: const Key('marketing-receipt'),
+                behavior: SnackBarBehavior.floating,
+                content: Text('${n.year}년 ${n.month}월 ${n.day}일, nod.(주식회사 제이엠비코퍼레이션)의 '
+                    '광고성 정보 수신에 ${v == true ? '동의' : '동의를 철회'}했어요.'),
+              ));
+            }
+          }
           Widget sw(String k, String title, String sub) => SwitchListTile(
             key: Key('pref-$k'),
             contentPadding: const EdgeInsets.symmetric(horizontal: 16),
