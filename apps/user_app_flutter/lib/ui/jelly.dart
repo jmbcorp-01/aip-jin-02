@@ -22,9 +22,12 @@ enum JellyPose {
 /// 사용자 앱에서만 쓴다(등록 결과, 리워드, 빈 화면). 소개 사이트·콘솔에는 쓰지 않는다.
 /// 움직임 줄이기를 켠 사람에게는 가만히 있다.
 class Jelly extends StatefulWidget {
-  const Jelly(this.pose, {super.key, this.size = 140});
+  const Jelly(this.pose, {super.key, this.size = 140, this.onTap});
   final JellyPose pose;
   final double size;
+
+  /// 누르면 출렁인 뒤 부를 일 (하단 메뉴 가운데 콕: 카메라 열기)
+  final VoidCallback? onTap;
 
   /// 테스트처럼 화면이 멈춰야 할 때 false (계속 움직이면 pumpAndSettle이 끝나지 않는다)
   static bool motion = true;
@@ -63,7 +66,10 @@ class _JellyState extends State<Jelly> with SingleTickerProviderStateMixin {
     return ExcludeSemantics(
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTap: () => setState(_anim.poke),
+        onTap: () {
+          setState(_anim.poke);
+          widget.onTap?.call();
+        },
         onPanUpdate: (d) => setState(() => _anim.drag(d.delta.dx / widget.size)),
         onPanEnd: (_) => _anim.dragging = false,
         child: RepaintBoundary(

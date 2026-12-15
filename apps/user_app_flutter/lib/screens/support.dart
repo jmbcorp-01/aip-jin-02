@@ -55,18 +55,25 @@ class AccountCard extends StatelessWidget {
         if (last4 != null) '휴대폰 ••••$last4',
       ].join(' · ');
     }
-    return Container(
+    return NodCard(
       key: const Key('account-card'),
-      padding: const EdgeInsets.symmetric(vertical: 14),
-      decoration: BoxDecoration(border: Border(bottom: BorderSide(color: nod.line))),
+      radius: NodRadius.panel,
+      margin: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+      padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
       child: Row(children: [
-        Icon(Icons.account_circle_outlined, size: 40, color: nod.mute),
-        const SizedBox(width: 12),
+        Container(
+          width: 52,
+          height: 52,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(color: nod.ink, shape: BoxShape.circle),
+          child: Text(name.characters.first, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: Theme.of(context).colorScheme.surface)),
+        ),
+        const SizedBox(width: 14),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(name, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
-            const SizedBox(height: 2),
-            Text(detail, style: TextStyle(color: nod.mute)),
+            Text(name, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
+            const SizedBox(height: 3),
+            Text(detail, style: TextStyle(fontSize: 13, color: nod.mute)),
           ]),
         ),
       ]),
@@ -82,30 +89,24 @@ class SupportMenu extends StatelessWidget {
   Widget build(BuildContext context) {
     void open(String name, Widget page) =>
         Navigator.of(context).push(MaterialPageRoute(builder: (_) => TrackScreen(name, child: page)));
-    Widget head(String t) => Padding(
-          padding: const EdgeInsets.only(top: 20, bottom: 4),
-          child: Text(t, style: TextStyle(fontSize: 13, color: context.nod.mute)),
-        );
-    Widget item(String key, String title, VoidCallback onTap, {String? sub, bool external = false}) => ListTile(
-          key: Key(key),
-          contentPadding: EdgeInsets.zero,
-          title: Text(title, style: const TextStyle(fontSize: 16)),
-          subtitle: sub == null ? null : Text(sub, style: TextStyle(color: context.nod.mute)),
-          trailing: Icon(external ? Icons.open_in_new : Icons.chevron_right, size: 20),
-          onTap: onTap,
-        );
+    Widget item(String key, String title, VoidCallback onTap, {String? sub, bool external = false}) =>
+        GroupRow(key: Key(key), title: title, sub: sub, onTap: onTap, external: external);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      head('고객센터'),
-      item('me-notice', '공지사항', () => open('notice', const NoticePage())),
-      item('me-faq', '자주 묻는 질문', () => open('faq', const FaqPage())),
-      item('me-contact', '문의하기', mailSupport, sub: supportEmail, external: true),
-      head('약관 및 정보'),
-      item('me-terms', '이용약관', () => openWeb('/terms'), external: true),
-      item('me-privacy', '개인정보처리방침', () => openWeb('/privacy'), external: true),
-      item('me-permissions', '앱 접근 권한 안내', () => open('permissions', const PermissionNoticePage(asInfo: true))),
-      item('me-company', '사업자 정보', () => open('company', const CompanyInfoPage())),
-      item('me-licenses', '오픈소스 라이선스', () => _licenses(context)),
-      const AppVersionTile(),
+      const SectionTitle('고객센터', small: true),
+      ListGroup(children: [
+        item('me-notice', '공지사항', () => open('notice', const NoticePage())),
+        item('me-faq', '자주 묻는 질문', () => open('faq', const FaqPage())),
+        item('me-contact', '문의하기', mailSupport, sub: supportEmail, external: true),
+      ]),
+      const SectionTitle('약관 및 정보', small: true),
+      ListGroup(children: [
+        item('me-terms', '이용약관', () => openWeb('/terms'), external: true),
+        item('me-privacy', '개인정보처리방침', () => openWeb('/privacy'), external: true),
+        item('me-permissions', '앱 접근 권한 안내', () => open('permissions', const PermissionNoticePage(asInfo: true))),
+        item('me-company', '사업자 정보', () => open('company', const CompanyInfoPage())),
+        item('me-licenses', '오픈소스 라이선스', () => _licenses(context)),
+        const AppVersionTile(),
+      ]),
     ]);
   }
 
@@ -128,11 +129,10 @@ class AppVersionTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return FutureBuilder<PackageInfo>(
       future: PackageInfo.fromPlatform(),
-      builder: (context, s) => ListTile(
+      builder: (context, s) => GroupRow(
         key: const Key('me-version'),
-        contentPadding: EdgeInsets.zero,
-        title: const Text('앱 버전', style: TextStyle(fontSize: 16)),
-        trailing: Text(s.hasData ? '${s.data!.version} (${s.data!.buildNumber})' : '', style: TextStyle(color: context.nod.mute)),
+        title: '앱 버전',
+        value: s.hasData ? '${s.data!.version} (${s.data!.buildNumber})' : '',
       ),
     );
   }
@@ -159,16 +159,20 @@ class NoticePage extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('공지사항')),
-      body: ListView(padding: const EdgeInsets.symmetric(horizontal: 24), children: [
-        for (final (date, title, body) in notices)
-          ExpansionTile(
-            tilePadding: EdgeInsets.zero,
-            childrenPadding: const EdgeInsets.only(bottom: 16),
-            expandedAlignment: Alignment.topLeft,
-            title: Text(title, style: const TextStyle(fontSize: 16)),
-            subtitle: Text(date, style: TextStyle(color: context.nod.mute)),
-            children: [Text(body, style: const TextStyle(height: 1.6))],
-          ),
+      body: ListView(padding: const EdgeInsets.only(top: 8, bottom: 24), children: [
+        ListGroup(children: [
+          for (final (date, title, body) in notices)
+            ExpansionTile(
+              shape: const Border(),
+              collapsedShape: const Border(),
+              tilePadding: const EdgeInsets.symmetric(horizontal: 16),
+              childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+              expandedAlignment: Alignment.topLeft,
+              title: Text(title, style: const TextStyle(fontSize: 16, fontWeight: NodType.medium)),
+              subtitle: Text(date, style: TextStyle(fontSize: 13, color: context.nod.mute)),
+              children: [Text(body, style: const TextStyle(height: 1.6))],
+            ),
+        ]),
       ]),
     );
   }
@@ -196,17 +200,23 @@ class FaqPage extends StatelessWidget {
     ];
     return Scaffold(
       appBar: AppBar(title: const Text('자주 묻는 질문')),
-      body: ListView(padding: const EdgeInsets.symmetric(horizontal: 24), children: [
-        for (final (q, a) in faqs)
-          ExpansionTile(
-            tilePadding: EdgeInsets.zero,
-            childrenPadding: const EdgeInsets.only(bottom: 16),
-            expandedAlignment: Alignment.topLeft,
-            title: Text(q, style: const TextStyle(fontSize: 16)),
-            children: [Text(a, style: const TextStyle(height: 1.6))],
-          ),
-        const SizedBox(height: 16),
-        OutlinedButton(onPressed: mailSupport, child: const Text('다른 문의는 메일로')),
+      body: ListView(padding: const EdgeInsets.only(top: 8, bottom: 24), children: [
+        ListGroup(children: [
+          for (final (q, a) in faqs)
+            ExpansionTile(
+              shape: const Border(),
+              collapsedShape: const Border(),
+              tilePadding: const EdgeInsets.symmetric(horizontal: 16),
+              childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+              expandedAlignment: Alignment.topLeft,
+              title: Text(q, style: const TextStyle(fontSize: 16, fontWeight: NodType.medium)),
+              children: [Text(a, style: const TextStyle(height: 1.6))],
+            ),
+        ]),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+          child: OutlinedButton(onPressed: mailSupport, child: const Text('다른 문의는 메일로')),
+        ),
       ]),
     );
   }
@@ -219,15 +229,17 @@ class CompanyInfoPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('사업자 정보')),
-      body: ListView(padding: const EdgeInsets.fromLTRB(24, 8, 24, 24), children: [
-        for (final (k, v) in companyInfo)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 10),
-            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              SizedBox(width: 120, child: Text(k, style: TextStyle(color: context.nod.mute))),
-              Expanded(child: SelectableText(v)),
-            ]),
-          ),
+      body: ListView(padding: const EdgeInsets.only(top: 8, bottom: 24), children: [
+        ListGroup(children: [
+          for (final (k, v) in companyInfo)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                SizedBox(width: 110, child: Text(k, style: TextStyle(color: context.nod.mute))),
+                Expanded(child: SelectableText(v)),
+              ]),
+            ),
+        ]),
       ]),
     );
   }

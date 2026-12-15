@@ -199,7 +199,7 @@ class AgentsPage extends StatelessWidget {
         load: gateway.agentsList,
         builder: (context, d) {
           final items = (d['items'] as List).cast<Json>();
-          return ListView(padding: const EdgeInsets.fromLTRB(20, 8, 20, 32), children: [
+          return ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 32), children: [
             Text('비서가 nod.에서 대신 장을 볼 수 있는 연결이에요. 한도는 연결할 때 정한 만큼만 써요.', style: mute),
             const SizedBox(height: 20),
             if (items.isEmpty)
@@ -208,10 +208,10 @@ class AgentsPage extends StatelessWidget {
                 child: Text('연결된 비서가 없어요.\nClaude나 ChatGPT에서 nod.를 연결하면 여기에 보여요.', textAlign: TextAlign.center, style: mute),
               ),
             for (final a in items) ...[
-              Container(
+              NodCard(
                 key: ValueKey('agent-${a['grant_id']}'),
-                padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
-                decoration: BoxDecoration(border: Border.all(color: context.nod.line), borderRadius: BorderRadius.circular(4)),
+                margin: EdgeInsets.zero,
+                padding: const EdgeInsets.fromLTRB(18, 16, 18, 8),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
                     Text(a['client_name'] as String, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
