@@ -168,7 +168,10 @@ class _ScanPageState extends State<ScanPage> {
       final back = cams.firstWhere((c) => c.lensDirection == CameraLensDirection.back, orElse: () => cams.first);
       final c = CameraController(back, ResolutionPreset.high, enableAudio: false);
       await c.initialize();
-      if (!mounted) return c.dispose();
+      if (!mounted) {
+        await c.dispose();
+        return;
+      }
       setState(() {
         _cam1 = c;
         _barcodeStep = false;
