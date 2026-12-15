@@ -126,3 +126,61 @@ def test_app_redirect_allowed(env):  # noqa: F811
     assert not auth.allowed_redirect("other://auth")
     gw, c, fake = env
     assert c.get("/auth/kakao/start", params={"redirect": "noddot://auth"}).status_code == 302
+
+
+def _sms_verify(c, tok, phone):
+    start = rpc(c, tok, "auth.phone.start", {"phone": phone}).json()
+    if "error" in start:
+        return start
+    code = auth.DEV_OUTBOX[-1][1].split("인증번호 ")[1][:6]
+    return rpc(c, tok, "auth.phone.verify", {"code": code}).json()
+
+
+def test_rejoin_after_withdraw_with_sms(env, monkeypatch):  # noqa: F811
+    """카카오(번호 안 줌)로 탈퇴 후 다시 가입: 문자 인증에서 막히지 않고 예전 계정에 다시 붙는다(첫 보너스 두 번 안 됨)."""
+    gw, c, fake = env
+    monkeypatch.setattr(auth, "kakao_unlink_remote", lambda sid: None)
+    s = login(c, fake, "kakao", "rj1", {"id": 601})
+    tok, uid = s["token"], s["user"]["user_id"]
+    assert _sms_verify(c, tok, "01055550601")["result"]["user"]["phone_verified"]
+    assert "result" in register(c, tok, "rejoin-reg-01", barcode="8804444555566")
+    assert rpc(c, tok, "auth.withdraw", {"confirm": True}).json()["result"] == {"ok": True}
+
+    s2 = login(c, fake, "kakao", "rj2", {"id": 601})
+    tok2 = s2["token"]
+    assert s2["user"]["user_id"] != uid and not s2["user"]["phone_verified"]  # 새 빈 계정으로 들어옴
+    r = _sms_verify(c, tok2, "01055550601")
+    assert r["result"]["user"]["user_id"] == uid and r["result"]["user"]["phone_verified"]
+    assert gw.users[uid]["status"] == "active"
+    me = rpc(c, tok2, "auth.me").json()["result"]["user"]
+    assert me["user_id"] == uid and me["phone_last4"] == "0601"
+    assert all(e["status"] == "revoked" for e in gw.rewards if e["user_id"] == uid)  # 예전 리워드는 회수된 채
+    # 다른 사람(탈퇴 안 한 계정)의 번호는 여전히 막힌다
+    other = login(c, fake, "kakao", "rj3", {"id": 602})
+    assert _sms_verify(c, other["token"], "01055550601")["error"]["data"]["reason"] == "ALREADY_REGISTERED"
+
+
+def test_withdraw_closes_pending_registrations(env, monkeypatch):  # noqa: F811
+    gw, c, fake = env
+    monkeypatch.setattr(auth, "kakao_unlink_remote", lambda sid: None)
+    s = login(c, fake, "kakao", "wp1", {"id": 611, "phone": "+82 10-5555-0611"})
+    tok, uid = s["token"], s["user"]["user_id"]
+    r = register(c, tok, "withdraw-pend-01", barcode="8806666777788")["result"]["registration"]
+    assert r["status"] == "pending_review"
+    rpc(c, tok, "auth.withdraw", {"confirm": True})
+    reg = gw.registrations[r["registration_id"]]
+    assert reg["status"] == "rejected" and reg["rejection_reason"] == "account_withdrawn"
+    assert gw._grant(uid, "claim_bonus", 1000) is None  # 탈퇴한 사람에게는 새로 쌓지 않는다
+
+
+def test_withdrawn_phone_hash_purged_after_six_months(env, monkeypatch):  # noqa: F811
+    from datetime import timedelta
+    gw, c, fake = env
+    monkeypatch.setattr(auth, "kakao_unlink_remote", lambda sid: None)
+    s = login(c, fake, "kakao", "pp1", {"id": 621, "phone": "+82 10-5555-0621"})
+    uid = s["user"]["user_id"]
+    rpc(c, s["token"], "auth.withdraw", {"confirm": True})
+    assert auth.purge_withdrawn_phones(gw) == 0  # 아직 6개월 안 됨
+    gw.users[uid]["withdrawn_at"] -= timedelta(days=auth.PHONE_KEEP_DAYS + 1)
+    assert auth.purge_withdrawn_phones(gw) == 1
+    assert gw.users[uid]["phone_hash"] is None and uid not in gw.phone_index.values()

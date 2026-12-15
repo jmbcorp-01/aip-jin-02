@@ -18,6 +18,7 @@
 | 새 상품, 신뢰도 미달 또는 속성 충돌 | `pending_review` (운영 검수) | 승인되면 `first_registration` 대기 |
 | 바코드·앞면을 읽지 못함 | `needs_photo` + `requested_photos` | 없음 |
 | 상품이 아님, 금지 카테고리, 중복 사진, 어뷰징 의심 | `rejected` + `rejection_reason` | 없음 |
+| 처리 전에 회원 탈퇴 | `rejected` + `rejection_reason: account_withdrawn` | 없음 |
 
 5. 승인되면 해당 상품의 `demand.verified_owners`가 1 늘고, 등록 시 받은 `repurchase_intent`가 재구매 의향 비율에 반영됩니다.
 6. 상품이 사용자 재구매 목록에 `source: user_registered`로 들어갑니다. 주기는 카테고리 기본값에서 시작하고 `reorder.setAuto`로 바꿉니다.

@@ -193,7 +193,7 @@ def tools_json(tools: list[dict]) -> str:
         "mcp_url": MCP_URL,
         "transport": "streamable-http",
         "spec_version": "0.2",
-        "auth": {"status": "planned", "method": "OAuth 2.1 (MCP authorization)", "note": "지금은 데모 데이터로 동작하는 샌드박스이며 인증 없이 연결됩니다."},
+        "auth": {"status": "live", "method": "OAuth 2.1 (MCP authorization)", "note": "상품 검색·상세·판매 조건은 인증 없이 쓰고, 재구매 목록·홀드·주문처럼 사용자 대신 하는 일은 사용자가 nod. 계정으로 연결(OAuth)한 뒤에 씁니다. 실제 결제는 준비 중입니다."},
         "instructions": INSTRUCTIONS,
         "tools": tools,
     }
@@ -206,7 +206,7 @@ def llms_txt(tools: list[dict]) -> str:
         "",
         "> nod.(noddot.app)는 사람들이 산 생활용품을 사진으로 등록해 만든 카탈로그와 재구매 목록을 AI 비서에게 열어 주는 커머스 게이트웨이입니다. AI 비서는 MCP로 연결해 상품을 찾고, 판매 조건을 비교하고, 재고를 잡고(홀드), 사용자가 허락한 범위 안에서 주문합니다.",
         "",
-        "지금은 데모 데이터로 동작하는 샌드박스입니다. 실제 결제와 배송은 일어나지 않고, 인증 없이 연결됩니다. 사용자 인증(OAuth)과 실제 결제는 준비 중입니다.",
+        "지금은 실제 결제와 배송이 일어나지 않는 샌드박스입니다. 상품 검색·상세·판매 조건은 인증 없이 쓰고, 재구매 목록·홀드·주문처럼 사용자 대신 하는 일은 사용자가 nod. 계정으로 연결(OAuth 2.1)한 뒤에 씁니다. 실제 결제는 준비 중입니다.",
         "",
         "## 연결",
         "",
@@ -546,7 +546,7 @@ def build_pages(tools: list[dict]) -> dict[str, tuple[str, str, str, str]]:
     states = (SPEC / "state-machines.md").read_text(encoding="utf-8")
     security = (SPEC / "security.md").read_text(encoding="utf-8")
     changes = (SPEC / "changes.md").read_text(encoding="utf-8").split("\n## ")[0]
-    sandbox_note = callout("warn", "샌드박스", "지금은 데모 데이터로 동작합니다. 실제 결제와 배송은 일어나지 않고, 인증 없이 연결됩니다. 사용자 인증(OAuth)과 실제 결제는 준비 중입니다.")
+    sandbox_note = callout("warn", "샌드박스", "실제 결제와 배송은 일어나지 않습니다. 검색·상세·판매 조건은 인증 없이, 재구매 목록·홀드·주문은 사용자가 nod. 계정으로 연결(OAuth 2.1)한 뒤에 씁니다. 실제 결제는 준비 중입니다.")
     flow_pos = {n: i for i, (n, _) in enumerate(FLOW)}
     P: dict[str, tuple[str, str, str, str]] = {}
 
@@ -615,7 +615,7 @@ console.log(result.structuredContent);''')])}</li>
   <tr><td><code>pm_DECLINED01</code></td><td>결제 거절을 시험하는 결제 수단</td></tr>
 </tbody></table></div>
 <h2>데모 데이터</h2>
-<p>재구매 목록에는 예시 사용자의 제품이 들어 있습니다. <code>reorder_list</code>로 시작해 <code>offers_list</code>, <code>hold_create</code>, <code>order_create</code> 순서로 불러 보세요.</p>
+<p>사용자 계정을 연결하면 그 사용자의 재구매 목록이 나옵니다. <code>reorder_list</code>로 시작해 <code>offers_list</code>, <code>hold_create</code>, <code>order_create</code> 순서로 불러 보세요.</p>
 """, "시험 데모 테스트 결제 거절 배송지")
 
     steps = "".join(
@@ -643,8 +643,8 @@ if not check.structured_content["mandate"]["allowed_without_confirmation"]:
         "message": "비타민D 90정을 18,800원에 주문할까요?",
         "idempotency_key": key,
     })''')])}
-<h2>OAuth 연결 (곧 켜짐)</h2>
-<p>정식 연결은 MCP 인증 규격(OAuth 2.1)을 따릅니다. 사용자 로그인이 켜지면 함께 켜집니다.</p>
+<h2>OAuth 연결</h2>
+<p>연결은 MCP 인증 규격(OAuth 2.1)을 따르며 켜져 있습니다. 사용자 대신 하는 도구는 사용자가 nod. 계정으로 연결해야 씁니다.</p>
 <ul>
 <li><b>로그인 없이</b>: <code>catalog_search</code>, <code>catalog_get</code>, <code>offers_list</code>는 연결 없이 씁니다.</li>
 <li><b>연결 필요</b>: 위임 확인·홀드·장바구니·주문 도구를 토큰 없이 부르면 <code>401</code>과 <code>WWW-Authenticate: Bearer resource_metadata="…/.well-known/oauth-protected-resource/mcp", scope="shop"</code>을 돌려줍니다.</li>

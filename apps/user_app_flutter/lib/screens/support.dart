@@ -254,7 +254,7 @@ class PermissionNoticePage extends StatelessWidget {
 
   static const items = [
     (Icons.photo_camera_outlined, '카메라', '선택', '제품 사진과 바코드를 찍을 때'),
-    (Icons.photo_library_outlined, '사진', '선택', '앨범에 있는 제품 사진을 올릴 때'),
+    (Icons.photo_library_outlined, '사진', '선택', '카메라를 쓸 수 없는 기기에서만, 앨범 사진을 올릴 때'),
     (Icons.notifications_none, '알림', '선택', '곧 떨어질 제품, 리워드 적립을 알려 줄 때'),
   ];
 

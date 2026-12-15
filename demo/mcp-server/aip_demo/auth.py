@@ -346,7 +346,7 @@ def phone_start(gw: Gateway, uid: str, phone_raw: str, send: Callable[[str, str]
         raise invalid("이미 휴대폰 확인을 마쳤습니다.")
     pk = _h(gw, "phone", phone)
     review = _review_code(phone)
-    if not review and gw.phone_index.get(pk) not in (None, uid):
+    if not review and gw.phone_index.get(pk) not in (None, uid) and not _withdrawn(gw, gw.phone_index[pk]):
         raise GatewayError("ALREADY_REGISTERED", "이미 다른 계정에서 쓰는 번호예요. 처음 가입한 방법(네이버·카카오 등)으로 로그인해 주세요.")
     now = _now(gw)
     recent = max(len([t for t in gw.otps.get(k, []) if t > now - 3600]) for k in (f"sent:{uid}", f"sent:{pk}"))
@@ -375,8 +375,14 @@ def phone_verify(gw: Gateway, uid: str, code: str) -> dict:
     if not hmac.compare_digest(o["code_hash"], _h(gw, "otp", str(code).strip())):
         raise invalid("인증번호가 맞지 않아요.")
     review = o.get("review")
-    if not review and gw.phone_index.get(o["phone_hash"]) not in (None, uid):
-        raise GatewayError("ALREADY_REGISTERED", "이미 다른 계정에서 쓰는 번호예요.")
+    prev = gw.phone_index.get(o["phone_hash"])
+    if not review and prev not in (None, uid):
+        if not _withdrawn(gw, prev):
+            raise GatewayError("ALREADY_REGISTERED", "이미 다른 계정에서 쓰는 번호예요.")
+        # 탈퇴했던 사람이 번호 없는 제공자(카카오·애플·구글)로 다시 가입: 이전 계정에 다시 붙인다.
+        # (네이버처럼 번호를 주는 제공자는 sign_in에서 같은 일을 한다. 첫 10개 보너스 등을 두 번 받지 못하게)
+        gw.otps.pop(uid, None)
+        return {"user": me(gw, _rejoin(gw, uid, prev, o["last4"]))}
     gw.otps.pop(uid, None)
     u = gw.users[uid]
     u["phone_hash"], u["phone_last4"] = o["phone_hash"], o["last4"]
@@ -385,6 +391,27 @@ def phone_verify(gw: Gateway, uid: str, code: str) -> dict:
     else:
         gw.phone_index[o["phone_hash"]] = uid
     return {"user": me(gw, uid)}
+
+
+def _withdrawn(gw: Gateway, uid: str) -> bool:
+    return gw.users.get(uid, {}).get("status") == "withdrawn"
+
+
+def _rejoin(gw: Gateway, new_uid: str, old_uid: str, last4: str) -> str:
+    """방금 만든 빈 계정(new_uid, 휴대폰 확인 전이라 등록·리워드 없음)의 로그인 수단·세션을 탈퇴한 이전 계정으로 옮긴다."""
+    new, old = gw.users[new_uid], gw.users[old_uid]
+    for k, v in list(gw.identities.items()):
+        if v == new_uid:
+            gw.identities[k] = old_uid
+    for s in gw.sessions.values():
+        if s["user_id"] == new_uid:
+            s["user_id"] = old_uid
+    old.update(status="active", display=new.get("display") or "사용자", withdrawn_at=None, withdraw_reason=None,
+               providers=list(new.get("providers") or []), device_id=new.get("device_id"),
+               phone_last4=last4)
+    new.update(status="withdrawn", withdrawn_at=gw.clock.now(), withdraw_reason="merged_into:" + old_uid,
+               display=None, providers=[], device_id=None)
+    return old_uid
 
 
 # ---------------------------------------------------------------- 문자 보내기
@@ -478,6 +505,9 @@ def withdraw(gw: Gateway, uid: str, reason: str) -> list[tuple[str, str]]:
         if e["user_id"] == uid and e["status"] in ("pending", "granted"):
             e["status"] = "revoked"
             e["revoked_reason"] = "withdrawn"
+    for r in gw.registrations.values():  # 검수 대기 등은 닫는다: 관제 검수 목록에서 빠지고, 나중에 승인돼 리워드가 쌓이지 않게
+        if r["user_id"] == uid and r["status"] in ("pending_review", "needs_photo", "processing"):
+            r.update(status="rejected", rejection_reason="account_withdrawn", updated_at=gw.clock.now())
     gw.reorders.pop(uid, None)
     m = gw.mandates.get(uid)
     if m:
@@ -491,6 +521,23 @@ def withdraw(gw: Gateway, uid: str, reason: str) -> list[tuple[str, str]]:
     u.update(status="withdrawn", withdrawn_at=gw.clock.now(), withdraw_reason=reason, display=None,
              providers=[], phone_last4=None, device_id=None)
     return links
+
+
+PHONE_KEEP_DAYS = 183  # 개인정보처리방침: 부정 재가입 방지용 휴대폰 해시는 탈퇴 후 6개월 보관
+
+
+def purge_withdrawn_phones(gw: Gateway, days: int = PHONE_KEEP_DAYS) -> int:
+    """탈퇴 후 보관 기간이 지난 휴대폰 해시를 지운다 (서버의 보관 기간 정리가 한 시간마다 부름). 지운 수를 돌려준다."""
+    _auth_state(gw)
+    cut = gw.clock.now() - timedelta(days=days)
+    n = 0
+    for uid, u in gw.users.items():
+        if u.get("status") == "withdrawn" and u.get("phone_hash") and u.get("withdrawn_at") and u["withdrawn_at"] < cut:
+            if gw.phone_index.get(u["phone_hash"]) == uid:
+                gw.phone_index.pop(u["phone_hash"], None)
+            u["phone_hash"] = None
+            n += 1
+    return n
 
 
 def take_token(gw: Gateway, provider: str, subject: str) -> str | None:

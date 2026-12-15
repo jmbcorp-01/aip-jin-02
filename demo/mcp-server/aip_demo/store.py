@@ -207,7 +207,8 @@ class Persistence:
         """감시용: 저장이 60초 넘게 계속 실패하면 ok False."""
         now = time.time()
         failing = self.failing_since is not None and now - self.failing_since > 60
-        return {"ok": not failing, "store": self.store.describe(), "saves": self.saves,
+        # 공개 상태(GET /)에 나가므로 DB 주소·파일 경로는 빼고 종류만 (자세한 값은 서버 로그에)
+        return {"ok": not failing, "store": self.store.describe().split(":", 1)[0], "saves": self.saves,
                 "last_saved_ago_s": None if self.last_saved_at is None else round(now - self.last_saved_at),
                 "failing_for_s": None if self.failing_since is None else round(now - self.failing_since)}
 

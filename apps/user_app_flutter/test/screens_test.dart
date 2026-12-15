@@ -67,7 +67,8 @@ void main() {
     addTearDown(t.view.reset);
     await t.pumpWidget(const AipApp());
     await settle(t);
-    expect(find.text('할 일 없음'), findsOneWidget);
+    expect(find.byKey(const Key('home-first-scan')), findsOneWidget); // 처음 온 사람: 할 일 = 첫 제품 찍기
+    expect(find.text('할 일 없음'), findsNothing);
 
     await t.tap(find.byKey(const Key('shoot')));
     await settle(t);
