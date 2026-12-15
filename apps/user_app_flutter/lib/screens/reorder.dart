@@ -228,7 +228,7 @@ class _ReorderTabState extends State<ReorderTab> {
           );
         }
         return ListView(
-          padding: const EdgeInsets.only(bottom: 120),
+          padding: const EdgeInsets.only(bottom: 140),
           children: [
             header,
             _houses(context, all.length, family),

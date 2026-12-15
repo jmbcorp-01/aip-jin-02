@@ -27,6 +27,26 @@ void main() {
   setUp(() {
     gateway = MockGateway()..verifyAccount('01012345678');
     homeTab.value = 0;
+    kokTodo.value = 0;
+    kokBubbleSeen.value = 0;
+  });
+
+  testWidgets('할 일이 있으면 콕이 말풍선으로 말하고, 누르면 홈으로 가며 접힌다', (t) async {
+    t.view.physicalSize = const Size(390, 844);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await (gateway as MockGateway).demoAgentAsks();
+    await t.pumpWidget(const AipApp());
+    await settle(t);
+    expect(find.text('할 일 1개, 같이 볼까요?'), findsOneWidget);
+
+    homeTab.value = 2; // 다른 탭에서도 보인다
+    await settle(t);
+    expect(find.byKey(const Key('kok-bubble')), findsOneWidget);
+    await t.tap(find.byKey(const Key('kok-bubble')));
+    await settle(t);
+    expect(homeTab.value, 0);
+    expect(find.byKey(const Key('kok-bubble')), findsNothing);
   });
 
   testWidgets('이어서 찍기 → 정리 → 바코드 더하기 → 홈 할 일·곧 떨어져요', (t) async {
