@@ -264,3 +264,30 @@ def test_suspended_login_goes_back_with_reason(env):
     loc = c.get("/auth/kakao/callback", params={"code": "c2", "state": state}).headers["location"]
     q = urllib.parse.parse_qs(urllib.parse.urlparse(loc).query)
     assert q["login_reason"] == ["ACCOUNT_SUSPENDED"] and "login_code" not in q
+
+
+def test_solapi_sender_signs_and_sends(monkeypatch):
+    import hashlib, hmac, io, re as _re
+    monkeypatch.setenv("SOLAPI_API_KEY", "KEY1")
+    monkeypatch.setenv("SOLAPI_API_SECRET", "SEC1")
+    monkeypatch.setenv("SOLAPI_SEND_NO", "010-1234-5678")
+    seen = {}
+
+    class R(io.BytesIO):
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+
+    def fake(req, timeout=0):
+        seen["url"], seen["auth"], seen["body"] = req.full_url, req.headers["Authorization"], json.loads(req.data)
+        return R(json.dumps(seen.get("res", {"groupInfo": {}, "failedMessageList": []})).encode())
+
+    monkeypatch.setattr(auth.urllib.request, "urlopen", fake)
+    send = auth.sms_sender_from_env()
+    send("01099998888", "[nod.] 인증번호 123456")
+    assert seen["url"] == "https://api.solapi.com/messages/v4/send-many/detail"
+    assert seen["body"] == {"messages": [{"to": "01099998888", "from": "01012345678", "text": "[nod.] 인증번호 123456"}]}
+    m = _re.fullmatch(r"HMAC-SHA256 ApiKey=KEY1, Date=(\S+), salt=(\w+), signature=(\w+)", seen["auth"])
+    assert m and m[3] == hmac.new(b"SEC1", (m[1] + m[2]).encode(), hashlib.sha256).hexdigest()
+    seen["res"] = {"failedMessageList": [{"statusCode": "1062"}]}
+    with pytest.raises(auth.GatewayError):
+        send("01099998888", "x")

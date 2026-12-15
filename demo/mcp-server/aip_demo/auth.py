@@ -389,8 +389,39 @@ def phone_verify(gw: Gateway, uid: str, code: str) -> dict:
 
 # ---------------------------------------------------------------- 문자 보내기
 
+def _solapi_auth(api_key: str, api_secret: str) -> str:
+    """솔라피 HMAC-SHA256 인증 머리글. 서명 = HMAC(시크릿, 날짜+salt) 16진수."""
+    from datetime import datetime as _dt, timezone as _tz
+
+    date = _dt.now(_tz.utc).isoformat()
+    salt = secrets.token_hex(16)
+    sig = hmac.new(api_secret.encode(), (date + salt).encode(), hashlib.sha256).hexdigest()
+    return f"HMAC-SHA256 ApiKey={api_key}, Date={date}, salt={salt}, signature={sig}"
+
+
 def sms_sender_from_env() -> Callable[[str, str], None]:
-    """NHN Cloud SMS (NHN_SMS_APP_KEY, NHN_SMS_SECRET_KEY, NHN_SMS_SEND_NO). 없으면 서버 로그에만 남김(개발용)."""
+    """인증 문자 보내기. 솔라피(SOLAPI_API_KEY, SOLAPI_API_SECRET, SOLAPI_SEND_NO)를 먼저 쓰고,
+    없으면 NHN Cloud(NHN_SMS_APP_KEY, NHN_SMS_SECRET_KEY, NHN_SMS_SEND_NO). 둘 다 없으면 서버 로그에만 남김(개발용)."""
+    fail = GatewayError("INVALID_REQUEST", "인증 문자를 보내지 못했어요. 잠시 뒤 다시 해 주세요.", retryable=True)
+
+    s_key, s_secret, s_from = _env("SOLAPI_API_KEY"), _env("SOLAPI_API_SECRET"), _env("SOLAPI_SEND_NO")
+    if s_key and s_secret and s_from:
+        s_from = re.sub(r"\D", "", s_from)
+
+        def solapi_send(phone: str, text: str) -> None:
+            body = json.dumps({"messages": [{"to": phone, "from": s_from, "text": text}]}).encode()
+            req = urllib.request.Request(
+                "https://api.solapi.com/messages/v4/send-many/detail", data=body, method="POST",
+                headers={"content-type": "application/json", "Authorization": _solapi_auth(s_key, s_secret)})
+            try:
+                with urllib.request.urlopen(req, timeout=10) as r:  # noqa: S310
+                    res = json.loads(r.read().decode())
+            except Exception as e:  # 4xx·5xx·네트워크
+                raise fail from e
+            if res.get("failedMessageList"):
+                raise fail
+        return solapi_send
+
     app_key, secret_key, send_no = _env("NHN_SMS_APP_KEY"), _env("NHN_SMS_SECRET_KEY"), _env("NHN_SMS_SEND_NO")
     if not (app_key and secret_key and send_no):
         import logging
@@ -410,7 +441,7 @@ def sms_sender_from_env() -> Callable[[str, str], None]:
         with urllib.request.urlopen(req, timeout=10) as r:  # noqa: S310
             res = json.loads(r.read().decode())
         if not (res.get("header") or {}).get("isSuccessful"):
-            raise GatewayError("INVALID_REQUEST", "인증 문자를 보내지 못했어요. 잠시 뒤 다시 해 주세요.", retryable=True)
+            raise fail
     return nhn_send
 
 
