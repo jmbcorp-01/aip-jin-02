@@ -467,7 +467,7 @@ button.primary{background:var(--ink);color:var(--page);border:0;font-weight:600;
 select{height:36px;border:1px solid var(--line3);border-radius:2px;background:var(--page);color:var(--ink);font:inherit;padding:0 8px}
 .lim{border:1px solid var(--line);padding:12px 14px;display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;font-size:14px}
 .cats{display:flex;flex-wrap:wrap;gap:12px;font-size:14px}.err{color:var(--red);font-size:13px}.grow{flex:1}
-.share{display:flex;flex-direction:column}.share label.it{align-items:flex-start;cursor:pointer}
+.share{display:flex;flex-direction:column;gap:10px}.share label.it{align-items:flex-start;cursor:pointer}
 .share input{width:18px;height:18px;margin:2px 0 0;accent-color:var(--red)}
 .foot{font-size:12px;color:var(--mute);text-align:center}
 """
@@ -532,9 +532,10 @@ def consent_page(rid: str, p: dict, client: OAuthClientInformationFull, who: str
 <div class="it"><b>✓</b><div>이 비서로 한 주문의 상태·배송 <small>필수 · 주문을 처리하는 데 필요해요</small></div></div>
 {shares}
 <div class="it no"><b>✕</b><div>주지 않아요 <small>{html.escape(NEVER_SHARED)}</small></div></div>
-<div class="note">받는 곳 {html.escape(name)} ({html.escape(host)}) · 목적 {html.escape(SHARE_PURPOSE)} ·
-보관 연결을 끊을 때까지 주고, 받은 정보는 그 회사의 개인정보처리방침에 따라 보관돼요.
-선택 항목은 켜지 않아도 연결할 수 있어요. 대신 비서가 떨어질 때를 미리 알 수 없어요. 앱 '연결된 AI 비서'에서 언제든 바꿀 수 있어요.</div>
+<div class="box"><span>받는 곳</span><span>{html.escape(name)} ({html.escape(host)})</span>
+<span>목적</span><span>{html.escape(SHARE_PURPOSE)}</span>
+<span>보관</span><span>연결을 끊을 때까지 주고, 받은 정보는 그 회사의 개인정보처리방침에 따라 보관돼요</span>
+<span>거부</span><span>선택 항목은 켜지 않아도 연결돼요. 대신 비서가 떨어질 때를 미리 알 수 없어요. 앱 '연결된 AI 비서'에서 언제든 바꿀 수 있어요</span></div>
 </div>
 {f'<div class="err">{html.escape(error)}</div>' if error else ''}
 <div class="grow"></div>
