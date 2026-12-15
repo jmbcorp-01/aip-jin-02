@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:nod_ui/nod_ui.dart';
 
+import '../api/aip_api.dart';
 import '../api/mock_gateway.dart';
 import '../main.dart';
 import '../track.dart';
 import '../ui/kit.dart';
 import 'agent.dart';
+import 'invite.dart';
 import 'notify.dart';
 import 'region.dart';
 
@@ -35,6 +37,15 @@ class MeTab extends StatelessWidget {
           title: const Text('연결된 AI 비서', style: TextStyle(fontSize: 17)),
           trailing: const Icon(Icons.chevron_right),
           onTap: () => open('agents', const AgentsPage()),
+        ),
+        ListTile(
+          key: const Key('me-invite'),
+          contentPadding: EdgeInsets.zero,
+          leading: const Icon(Icons.group_add_outlined),
+          title: const Text('가족·친구 초대', style: TextStyle(fontSize: 17)),
+          subtitle: Text('둘 다 ${won(gateway.reward('referral_bonus')['amount'] as num)} · 추천인 번호', style: TextStyle(color: context.nod.mute)),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => open('invite', const InvitePage()),
         ),
         ListTile(
           key: const Key('me-notify'),
@@ -109,8 +120,10 @@ class DemoPage extends StatelessWidget {
   const DemoPage({super.key});
 
   static const _fields = [
-    ('reward.first_registration', '최초 등록 리워드 (원)'),
-    ('reward.claim_bonus', '판매자 연결 보너스 (원)'),
+    ('reward.starter_bonus', '첫 10개 등록 보너스 (원)'),
+    ('reward.first_registration', '아무도 안 올린 제품 (원)'),
+    ('reward.extra_registration', '11~20번째 개당 (원)'),
+    ('reward.referral_bonus', '초대 보상, 두 사람 각각 (원)'),
     ('reward.first_order_bonus', '첫 거래 보너스 (원)'),
     ('reward.daily_registration_limit', '하루 등록 한도 (개)'),
     ('reward.pending_days', '지급 대기 (일)'),
@@ -146,6 +159,7 @@ class DemoPage extends StatelessWidget {
             btn('비서가 확인 요청', gateway.demoAgentAsks),
             btn('지급 대기 기간 지나기', () => gateway.demoAdvanceDays(gateway.pendingDays)),
             btn('오늘 재구매 알림 보내기', gateway.demoRunNotifications),
+            btn('엄마가 초대로 가입', gateway.demoInviteFamily),
           ]),
           if (mock != null) ...[
             const SizedBox(height: 24),

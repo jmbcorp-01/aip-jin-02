@@ -24,3 +24,4 @@
 - 홀드를 만들 때의 정책 버전이 주문에 기록되고, 정산은 그 버전으로 계산합니다. 나중에 정책이 바뀌어도 지난 주문의 정산은 바뀌지 않습니다.
 - v0.2 추가 설정값: `reward.claim_bonus`(판매자가 내 등록 상품에 판매 조건을 걸면 최초 등록자에게), `reward.pending_days`(지급 확정 대기), `category_auto_approve_confidence`(자동 분류 승인 기준), `idempotency_ttl_hours`.
 - 리워드 금액·일일 한도·홀드 유지 시간·자동 확정 기간도 같은 방식의 설정값입니다 (`operational` 블록).
+- 리워드 금액은 기간별로 다르게 둘 수 있습니다: `operational.reward.periods` = `[{name, from, until, amounts}]`. `amounts`에 넣을 수 있는 키는 `starter_bonus`, `first_registration`, `extra_registration`, `referral_bonus`(원), `sale_share_bps`(bps), `daily_registration_limit`(개). 기간 밖에는 버전의 기본값을 씁니다. 기간이 겹치거나 끝이 시작보다 앞서면 정책 등록이 거절됩니다(`INVALID_REQUEST`). 관제 콘솔 정책 버전 화면에서 기간을 넣고 미리 볼 수 있습니다.

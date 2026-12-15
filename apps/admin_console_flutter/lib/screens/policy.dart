@@ -46,10 +46,83 @@ class PolicyPage extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 16),
+            _RewardSchedule(items: items),
             for (final p in items) ...[_VersionCard(api: api, p: p), const SizedBox(height: 12)],
           ],
         );
       },
+    );
+  }
+}
+
+/// 리워드 금액 기간: 지금 적용 중·예정인 버전(승인 대기 포함)의 기간을 날짜순으로.
+const rewardAmountLabels = {
+  'starter_bonus': '첫 등록 묶음',
+  'first_registration': '아무도 안 올린 제품',
+  'extra_registration': '11~20번째 개당',
+  'referral_bonus': '초대 (둘 다)',
+  'sale_share_bps': '판매 적립 bps',
+  'daily_registration_limit': '하루 등록 한도',
+};
+
+String rewardAmounts(Json amounts) => [
+  for (final e in amounts.entries)
+    '${rewardAmountLabels[e.key] ?? e.key} ${e.key == 'sale_share_bps' || e.key == 'daily_registration_limit' ? '${e.value}' : won(e.value as num)}',
+].join(' · ');
+
+String _day(Object? t) => t is String && t.length >= 16 ? '${t.substring(0, 10)} ${t.substring(11, 16)}' : '-';
+
+class _RewardSchedule extends StatelessWidget {
+  const _RewardSchedule({required this.items});
+  final List<Json> items;
+
+  @override
+  Widget build(BuildContext context) {
+    final rows = <(Json, Json)>[
+      for (final p in items)
+        if (const {'active', 'scheduled', 'pending_approval'}.contains(p['status']))
+          for (final r in (p['reward_periods'] as List? ?? const [])) (p, r as Json),
+    ]..sort((a, b) => (a.$2['from'] as String).compareTo(b.$2['from'] as String));
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Section(
+        title: '기간별 리워드 금액',
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (rows.isEmpty)
+              Text('정해 둔 기간이 없습니다. 기간 밖에는 정책 버전의 기본 금액을 씁니다.', style: TextStyle(color: context.nod.mute)),
+            for (final (p, r) in rows)
+              Padding(
+                key: Key('period-${r['name']}'),
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SizedBox(width: 92, child: Align(alignment: Alignment.topLeft, child: switch (r['state']) {
+                      'active' => Pill.ok('진행 중'),
+                      'past' => Pill.mute('지남'),
+                      _ => p['status'] == 'pending_approval' ? const Pill('승인 대기') : Pill.ok('예정'),
+                    })),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('${r['name']} · ${_day(r['from'])} ~ ${_day(r['until'])}', style: const TextStyle(fontWeight: FontWeight.w600)),
+                          Text(rewardAmounts(r['amounts'] as Json), style: const TextStyle(fontSize: 13)),
+                          Text('버전 ${p['version']}', style: TextStyle(fontSize: 12, color: context.nod.mute)),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            const SizedBox(height: 4),
+            Text('기간 안에 생긴 적립에는 그 기간 금액과 정책 버전이 기록됩니다. 기간끼리는 겹칠 수 없습니다.',
+                style: TextStyle(fontSize: 12, color: context.nod.mute)),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -153,11 +226,28 @@ class ProposePolicyPage extends StatefulWidget {
 }
 
 class _Field {
-  _Field(this.label, this.path, this.help);
+  _Field(this.label, this.path, this.help, {this.fallback});
   final String label;
   final List<Object> path; // operational.reward.first_registration.amount 또는 rules[type] 등
   final String help;
+  final num? fallback; // 지금 정책에 없는 값이면 이 값으로 시작 (새 리워드 구성)
   final c = TextEditingController();
+}
+
+/// 기간별 리워드 금액 한 줄. 빈 칸은 기본 금액 그대로.
+class _Period {
+  _Period({String name = '', String from = '', String until = '', Json amounts = const {}}) {
+    this.name.text = name;
+    this.from.text = from;
+    this.until.text = until;
+    for (final k in rewardAmountLabels.keys) {
+      c[k] = TextEditingController(text: amounts[k] == null ? '' : '${amounts[k]}');
+    }
+  }
+  final name = TextEditingController();
+  final from = TextEditingController();
+  final until = TextEditingController();
+  final c = <String, TextEditingController>{};
 }
 
 class _ProposePolicyPageState extends State<ProposePolicyPage> {
@@ -167,15 +257,25 @@ class _ProposePolicyPageState extends State<ProposePolicyPage> {
   final effective = TextEditingController();
   final note = TextEditingController();
   final categories = TextEditingController();
+  final periods = <_Period>[];
+  // 리워드 금액 (기간 밖 기본값). 지금 정책에 없으면 새 구성 기본값으로 시작한다.
+  final rewardFields = [
+    _Field('첫 등록 묶음 보너스 (원)', ['operational', 'reward', 'starter_bonus', 'amount'], '확인된 등록이 개수를 채우면 한 번', fallback: 5000),
+    _Field('첫 등록 묶음 개수', ['operational', 'reward', 'starter_bonus', 'count'], '', fallback: 10),
+    _Field('아무도 안 올린 제품 (원)', ['operational', 'reward', 'first_registration', 'amount'], '바코드를 처음 올린 사람', fallback: 500),
+    _Field('11~20번째 개당 (원)', ['operational', 'reward', 'extra_registration', 'amount'], '20개 넘으면 없음', fallback: 50),
+    _Field('초대 보상, 둘 다 (원)', ['operational', 'reward', 'referral_bonus', 'amount'], '한 단계만', fallback: 2000),
+    _Field('판매 적립 (bps)', ['operational', 'reward', 'sale_share_bps'], '50 = 0.5%', fallback: 50),
+    _Field('하루 등록 한도', ['operational', 'reward', 'daily_registration_limit'], '', fallback: 20),
+    _Field('판매자 연결 보너스 (원)', ['operational', 'reward', 'claim_bonus', 'amount'], '옛 구성, 0 권장'),
+    _Field('첫 거래 보너스 (원)', ['operational', 'reward', 'first_order_bonus', 'amount'], '옛 구성, 0 권장'),
+  ];
+  List<_Field> get _all => [...fields, ...rewardFields];
   final fields = [
     _Field('플랫폼 수수료 (bps)', ['rule', 'platform_fee', 10, 'rate_bps'], '100 = 1%'),
     _Field('리워드 적립 (bps)', ['rule', 'reward_fund', 10, 'rate_bps'], '거래액 중 리워드 재원'),
     _Field('역주문 손실 한도 (원)', ['rule', 'proxy_cost_cap', 10, 'fixed', 'amount'], '1건당 게이트웨이가 부담할 최대 손실'),
-    _Field('최초 등록 리워드 (원)', ['operational', 'reward', 'first_registration', 'amount'], ''),
-    _Field('Claim 보너스 (원)', ['operational', 'reward', 'claim_bonus', 'amount'], ''),
-    _Field('첫 거래 보너스 (원)', ['operational', 'reward', 'first_order_bonus', 'amount'], ''),
     _Field('지급 대기 (일)', ['operational', 'reward', 'pending_days'], '어뷰징 회수 여지'),
-    _Field('하루 등록 한도', ['operational', 'reward', 'daily_registration_limit'], ''),
     _Field('자동 승인 신뢰도', ['operational', 'category_auto_approve_confidence'], '0~1'),
     _Field('다계정 기준 (계정 수)', ['operational', 'abuse', 'gtin_burst_users'], '같은 GTIN을 이 수 이상 계정이 등록하면 검수'),
     _Field('홀드 유지 (초)', ['operational', 'hold_ttl_seconds'], ''),
@@ -194,14 +294,23 @@ class _ProposePolicyPageState extends State<ProposePolicyPage> {
         version.text = '${p['version']}-next';
         effective.text = '${d}T00:00:00+09:00';
         categories.text = ((p['operational'] as Json)['claim_review_categories'] as List? ?? const []).join(', ');
-        for (final f in fields) {
-          f.c.text = '${_get(p, f.path) ?? ''}';
+        for (final f in _all) {
+          f.c.text = '${_get(p, f.path) ?? f.fallback ?? ''}';
+        }
+        for (final r in ((p['operational'] as Json)['reward'] as Json? ?? const {})['periods'] as List? ?? const []) {
+          periods.add(_Period(name: r['name'] as String, from: r['from'] as String, until: r['until'] as String, amounts: r['amounts'] as Json));
         }
       });
     }, onError: (Object e) => setState(() => error = '$e'));
   }
 
   static String _pad(int n) => n.toString().padLeft(2, '0');
+
+  /// "2026-12-15T00:00:00+09:00" + 14일 → 같은 시간대로 (날짜만 바꾼다)
+  static String _plusDays(String rfc, int days) {
+    final d = DateTime.parse(rfc.substring(0, 10)).add(Duration(days: days));
+    return '${d.year}-${_pad(d.month)}-${_pad(d.day)}${rfc.substring(10)}';
+  }
 
   static Json? _rule(Json p, String type, int priority) {
     for (final r in p['rules'] as List) {
@@ -221,9 +330,8 @@ class _ProposePolicyPageState extends State<ProposePolicyPage> {
   static void _set(Json p, List<Object> path, num v) {
     Map cur = path.first == 'rule' ? _rule(p, path[1] as String, path[2] as int)! : p['operational'] as Map;
     final keys = path.skip(path.first == 'rule' ? 3 : 1).toList();
-    // 빈 값은 건너뛰므로(_build) 경로는 늘 이미 있다.
     for (final k in keys.take(keys.length - 1)) {
-      cur = cur[k] as Map;
+      cur = cur.putIfAbsent(k, () => <String, dynamic>{}) as Map;
     }
     cur[keys.last] = v;
   }
@@ -233,12 +341,36 @@ class _ProposePolicyPageState extends State<ProposePolicyPage> {
     p['version'] = version.text.trim();
     p['effective_from'] = effective.text.trim();
     p.remove('approved_by');
-    for (final f in fields) {
+    for (final f in _all) {
       final t = f.c.text.trim();
-      if (t.isEmpty || _get(base!, f.path) == null) continue;
+      if (t.isEmpty || (_get(base!, f.path) == null && f.fallback == null)) continue;
       final v = num.tryParse(t);
       if (v == null) throw RpcError('INVALID_REQUEST', '${f.label}: 숫자를 넣어 주세요.');
       _set(p, f.path, v);
+    }
+    final reward = (p['operational'] as Json).putIfAbsent('reward', () => <String, dynamic>{}) as Json;
+    if ((reward['first_registration'] as Map?)?['currency'] == null && reward['first_registration'] is Map) {
+      (reward['first_registration'] as Map)['currency'] = 'KRW';
+    }
+    final out = <Json>[];
+    for (final r in periods) {
+      final name = r.name.text.trim();
+      final amounts = <String, dynamic>{};
+      for (final e in r.c.entries) {
+        final t = e.value.text.trim();
+        if (t.isEmpty) continue;
+        final v = int.tryParse(t.replaceAll(',', ''));
+        if (v == null) throw RpcError('INVALID_REQUEST', '$name ${rewardAmountLabels[e.key]}: 숫자를 넣어 주세요.');
+        amounts[e.key] = v;
+      }
+      if (name.isEmpty) throw RpcError('INVALID_REQUEST', '기간 이름을 넣어 주세요.');
+      if (amounts.isEmpty) throw RpcError('INVALID_REQUEST', '$name: 바꿀 금액을 하나 이상 넣어 주세요.');
+      out.add({'name': name, 'from': r.from.text.trim(), 'until': r.until.text.trim(), 'amounts': amounts});
+    }
+    if (out.isEmpty) {
+      reward.remove('periods');
+    } else {
+      reward['periods'] = out;
     }
     (p['operational'] as Json)['claim_review_categories'] = [
       for (final c in categories.text.split(','))
@@ -306,6 +438,77 @@ class _ProposePolicyPageState extends State<ProposePolicyPage> {
                           decoration: const InputDecoration(labelText: 'Claim 심사 카테고리 (쉼표로 구분)', helperText: '이 카테고리에 판매 조건을 걸면 심사'),
                         ),
                       ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Section(
+                  title: '리워드 금액 (기간 밖 기본값)',
+                  child: Wrap(
+                    spacing: 12,
+                    runSpacing: 12,
+                    children: [
+                      for (final f in rewardFields)
+                        if (_get(base!, f.path) != null || f.fallback != null)
+                          SizedBox(
+                            width: 260,
+                            child: TextField(
+                              key: Key('reward-${f.path.skip(2).join('.')}'),
+                              controller: f.c,
+                              decoration: InputDecoration(labelText: f.label, helperText: f.help.isEmpty ? null : f.help),
+                            ),
+                          ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Section(
+                  title: '기간별 금액',
+                  trailing: OutlinedButton.icon(
+                    key: const Key('period-add'),
+                    style: OutlinedButton.styleFrom(minimumSize: const Size(0, 40)),
+                    onPressed: () => setState(() {
+                      final start = effective.text.trim();
+                      final d = DateTime.tryParse(start);
+                      final end = d == null ? '' : _plusDays(start, 14);
+                      periods.add(_Period(name: '출시 첫 2주', from: start, until: end));
+                    }),
+                    icon: const Icon(Icons.add),
+                    label: const Text('기간 추가'),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('기간 안에 생긴 적립만 이 금액을 씁니다. 빈 칸은 기본값 그대로. 끝 시각은 포함하지 않고, 기간끼리 겹치면 제안이 거절됩니다.',
+                          style: TextStyle(fontSize: 13, color: context.nod.mute)),
+                      for (final (i, r) in periods.indexed) ...[
+                        const SizedBox(height: 14),
+                        Row(children: [
+                          SizedBox(width: 200, child: TextField(key: Key('period-$i-name'), controller: r.name, decoration: const InputDecoration(labelText: '이름'))),
+                          const SizedBox(width: 12),
+                          SizedBox(width: 260, child: TextField(key: Key('period-$i-from'), controller: r.from, decoration: const InputDecoration(labelText: '시작 (RFC 3339)'))),
+                          const SizedBox(width: 12),
+                          SizedBox(width: 260, child: TextField(key: Key('period-$i-until'), controller: r.until, decoration: const InputDecoration(labelText: '끝 (이 시각 전까지)'))),
+                          IconButton(
+                            key: Key('period-$i-remove'),
+                            tooltip: '이 기간 빼기',
+                            onPressed: () => setState(() => periods.removeAt(i)),
+                            icon: const Icon(Icons.close),
+                          ),
+                        ]),
+                        const SizedBox(height: 8),
+                        Wrap(spacing: 12, runSpacing: 8, children: [
+                          for (final e in r.c.entries)
+                            SizedBox(
+                              width: 170,
+                              child: TextField(
+                                key: Key('period-$i-${e.key}'),
+                                controller: e.value,
+                                decoration: InputDecoration(labelText: rewardAmountLabels[e.key], hintText: '기본값'),
+                              ),
+                            ),
+                        ]),
+                      ],
                     ],
                   ),
                 ),

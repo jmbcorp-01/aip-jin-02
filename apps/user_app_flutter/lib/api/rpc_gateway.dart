@@ -299,6 +299,35 @@ class RpcGateway extends AipApi {
   @override
   Future<Json> reorderStop(String productId) => _rpc('reorder.stop', {'product_id': productId}, write: true);
   @override
+  Future<Json> inviteGet() => _rpc('invite.get', {});
+  @override
+  Future<Json> inviteApply(String code, {String mode = 'reward_only', bool share = true}) =>
+      _rpc('invite.apply', {'code': code, 'mode': mode, 'share': share}, write: true);
+  @override
+  Future<Json> invitePeek(String code) async {
+    final res = await _client.get(endpoint.replace(path: '/invite/${Uri.encodeComponent(code)}'));
+    final body = jsonDecode(utf8.decode(res.bodyBytes)) as Json;
+    if (res.statusCode != 200) throw RpcError('NOT_FOUND', (body['error'] as String?) ?? '초대 번호를 찾을 수 없어요.');
+    return body;
+  }
+  @override
+  Future<Json> familyList() => _rpc('family.list', {});
+  @override
+  Future<Json> familyItems(String linkId) => _rpc('family.items', {'link_id': linkId});
+  @override
+  Future<Json> familySetShare(String linkId, bool share) => _rpc('family.setShare', {'link_id': linkId, 'share': share}, write: true);
+  @override
+  Future<Json> familyRemove(String linkId) => _rpc('family.remove', {'link_id': linkId}, write: true);
+  @override
+  Future<Json> familyNudge(String linkId, String productId) =>
+      _rpc('family.nudge', {'link_id': linkId, 'product_id': productId}, write: true);
+  @override
+  Future<String> demoInviteFamily() async {
+    await _rpc('demo.inviteFamily', {}, write: true);
+    return '엄마가 초대로 가입했어요';
+  }
+
+  @override
   Future<String> demoRunNotifications() async {
     final r = await _rpc('demo.runNotifications', {}, write: true);
     return r['notifications'] == 0 ? '새로 보낼 알림이 없어요' : '알림 ${r['notifications']}개를 보냈어요';

@@ -38,11 +38,17 @@ class PhotoInput {
 /// fee-policy 의 operational 블록 기본값 (examples/v0.2/fee-policy--launch.json)
 Json defaultPolicy() => {
       'reward': {
-        'first_registration': {'amount': 150, 'currency': 'KRW'},
-        'claim_bonus': {'amount': 300, 'currency': 'KRW'},
-        'first_order_bonus': {'amount': 500, 'currency': 'KRW'},
+        'first_registration': {'amount': 500, 'currency': 'KRW'},
+        'claim_bonus': {'amount': 0, 'currency': 'KRW'},
+        'first_order_bonus': {'amount': 0, 'currency': 'KRW'},
         'daily_registration_limit': 20,
         'pending_days': 7,
+        // 새 리워드 구성 (서버 aip_demo/referral.py, 모두 설정값)
+        'starter_bonus': {'count': 10, 'amount': 5000, 'currency': 'KRW'},
+        'extra_registration': {'from': 11, 'to': 20, 'amount': 50, 'currency': 'KRW'},
+        'referral_bonus': {'amount': 2000, 'max_referrals': 5, 'entry_days': 7, 'currency': 'KRW'},
+        'sale_share_bps': 50,
+        'payout': {'bank_withdraw': false, 'in_app_spend': false, 'min_withdraw': 5000},
       },
       'category_auto_approve_confidence': 0.85,
     };
@@ -55,7 +61,15 @@ abstract class AipApi extends ChangeNotifier {
   Json policy = defaultPolicy();
   Future<void> init() async {}
 
-  int rewardAmount(String type) => ((policy['reward'] as Map)[type]['amount'] as num).toInt();
+  int rewardAmount(String type) => (((policy['reward'] as Map)[type] as Map?)?['amount'] as num? ?? 0).toInt();
+
+  /// 리워드 구성의 한 항목 (예: reward('starter_bonus')['count']). 서버 정책에 없으면 기본값
+  Map reward(String key) => ((policy['reward'] as Map)[key] as Map?) ?? (defaultPolicy()['reward'] as Map)[key] as Map;
+
+  /// 초대 링크로 들어왔을 때 (https://app.noddot.app/i/CODE?m=parents) 가입 뒤 자동으로 넣을 추천인
+  String? pendingInvite;
+  String pendingInviteMode = 'reward_only';
+  bool pendingInviteShare = true;
   int get pendingDays => ((policy['reward'] as Map)['pending_days'] as num).toInt();
 
   // ---- 로그인: 서버가 login_required면 네이버·카카오·애플·구글 + 휴대폰 확인 (RpcGateway) ----
@@ -142,6 +156,23 @@ abstract class AipApi extends ChangeNotifier {
   Future<Json> reorderSnooze(String productId, {int days = 7});
   Future<Json> reorderSkipNext(String productId);
   Future<Json> reorderStop(String productId);
+
+  // ---- 가족·친구 초대 (서버 aip_demo/referral.py) ----
+  /// {code, link, amount, starter_count, remaining, invited[{name, joined_at, approved, rewarded, blocked}], referred_by, entry_open, entry_until}
+  Future<Json> inviteGet();
+  /// 추천인 연결. mode: parents·household·reward_only, share: 초대한 사람에게 내 목록 보여주기
+  Future<Json> inviteApply(String code, {String mode = 'reward_only', bool share = true});
+  /// 로그인 전 초대 링크: {name, amount, starter_count}
+  Future<Json> invitePeek(String code);
+  /// {items: [{link_id, name, mode, i_invited, they_share, i_share, count}]}
+  Future<Json> familyList();
+  /// {link_id, name, items: [{product_id, title, cycle_days, due_at}]}
+  Future<Json> familyItems(String linkId);
+  Future<Json> familySetShare(String linkId, bool share);
+  Future<Json> familyRemove(String linkId);
+  Future<Json> familyNudge(String linkId, String productId);
+  Future<String> demoInviteFamily();
+
   bool get canEditPolicy => false;
   void setPolicyNumber(String path, num value) {}
   List<String> get callLog;

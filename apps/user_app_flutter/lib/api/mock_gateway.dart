@@ -73,6 +73,10 @@ class MockGateway extends AipApi {
     _inbox.clear();
     _sentKeys.clear();
     _region = null;
+    _approved = 0;
+    _referredBy = null;
+    _family.clear();
+    _familyItems.clear();
     final t = DateTime.now().millisecondsSinceEpoch ~/ 1000;
     _agents = [
       {
@@ -88,6 +92,113 @@ class MockGateway extends AipApi {
 
   List<Json> _agents = [];
   Json? _region;
+
+  // ---------- 새 리워드 구성 · 가족·친구 초대 (서버 aip_demo/referral.py와 같은 규칙) ----------
+  int _approved = 0; // 승인된 내 등록 수
+  String? _referredBy;
+  final List<Json> _family = [];
+  final Map<String, List<Json>> _familyItems = {};
+  static const _myCode = 'NOD7K2';
+
+  Json _program() {
+    final r = policy['reward'] as Map;
+    return {
+      'starter_bonus': reward('starter_bonus'),
+      'first_registration': rewardAmount('first_registration'),
+      'extra_registration': reward('extra_registration'),
+      'referral_bonus': {'amount': reward('referral_bonus')['amount']},
+      'sale_share_bps': r['sale_share_bps'] ?? 50,
+      'payout': reward('payout'),
+    };
+  }
+
+  void _countApproved(Json reg, String pid) {
+    _approved++;
+    final st = reward('starter_bonus'), ex = reward('extra_registration');
+    final id = reg['registration_id'] as String;
+    if (_approved == (st['count'] as num).toInt()) {
+      _addReward('starter_bonus', pid, id, amount: (st['amount'] as num).toInt());
+    } else if (_approved >= (ex['from'] as num) && _approved <= (ex['to'] as num)) {
+      _addReward('extra_registration', pid, id, amount: (ex['amount'] as num).toInt());
+    }
+  }
+
+  @override
+  Future<Json> inviteGet() => _call('invite.get', () => {
+        'code': _myCode,
+        'link': 'https://app.noddot.app/i/$_myCode',
+        'amount': reward('referral_bonus')['amount'],
+        'starter_count': reward('starter_bonus')['count'],
+        'remaining': reward('referral_bonus')['max_referrals'],
+        'invited': [for (final f in _family.where((f) => f['i_invited'] == true)) {'name': f['name'], 'approved': 3, 'rewarded': false, 'blocked': null}],
+        'referred_by': _referredBy,
+        'entry_open': _referredBy == null,
+        'entry_until': _iso(now.add(const Duration(days: 7))),
+      });
+
+  @override
+  Future<Json> inviteApply(String code, {String mode = 'reward_only', bool share = true}) => _call('invite.apply', () {
+        final c = code.trim().toUpperCase().replaceAll('-', '');
+        if (_referredBy != null) throw RpcError('ALREADY_REGISTERED', '이미 추천인이 있어요.');
+        if (c == _myCode) throw RpcError('INVALID_REQUEST', '내 번호는 넣을 수 없어요.');
+        if (!RegExp(r'^[A-Z2-9]{6}$').hasMatch(c)) throw RpcError('NOT_FOUND', '초대 번호를 찾을 수 없어요.');
+        _referredBy = '진호';
+        return {'referred_by': _referredBy, 'entry_open': false};
+      });
+
+  @override
+  Future<Json> invitePeek(String code) async {
+    if (!RegExp(r'^[A-Za-z2-9]{6}$').hasMatch(code)) throw RpcError('NOT_FOUND', '초대 번호를 찾을 수 없어요.');
+    return {'name': '진호', 'amount': reward('referral_bonus')['amount'], 'starter_count': reward('starter_bonus')['count']};
+  }
+
+  @override
+  Future<Json> familyList() => _call('family.list', () => {
+        'items': [
+          for (final f in _family) {...f, 'count': f['they_share'] == true ? _familyItems[f['link_id']]!.length : null},
+        ],
+      });
+
+  Json _link(String id) => _family.firstWhere((f) => f['link_id'] == id, orElse: () => throw RpcError('NOT_FOUND', '연결된 가족이 아니에요.'));
+
+  @override
+  Future<Json> familyItems(String linkId) => _call('family.items', () {
+        final f = _link(linkId);
+        if (f['they_share'] != true) throw RpcError('PERMISSION_DENIED', '${f['name']} 님이 목록을 보여주지 않았어요.');
+        return {'link_id': linkId, 'name': f['name'], 'items': _familyItems[linkId]};
+      });
+
+  @override
+  Future<Json> familySetShare(String linkId, bool share) => _call('family.setShare', () {
+        _link(linkId)['i_share'] = share;
+        return {'items': _family};
+      });
+
+  @override
+  Future<Json> familyRemove(String linkId) => _call('family.remove', () {
+        _link(linkId);
+        _family.removeWhere((f) => f['link_id'] == linkId);
+        return {'items': _family};
+      });
+
+  @override
+  Future<Json> familyNudge(String linkId, String productId) => _call('family.nudge', () => {'sent': true, 'to': _link(linkId)['name']});
+
+  @override
+  Future<String> demoInviteFamily() async {
+    if (_family.isEmpty) {
+      const id = 'fam_DEMOMOM0001';
+      _family.add({'link_id': id, 'name': '엄마', 'mode': 'parents', 'i_invited': true, 'they_share': true, 'i_share': false});
+      _familyItems[id] = [
+        {'product_id': 'prd_MOMBLEACH01', 'title': '유한락스 레귤러 2L', 'cycle_days': 30, 'due_at': _date(now.add(const Duration(days: 2)))},
+        {'product_id': 'prd_MOMGINSENG1', 'title': '정관장 홍삼정 에브리타임', 'cycle_days': 30, 'due_at': _date(now.add(const Duration(days: 4)))},
+        {'product_id': 'prd_MOMDETERG01', 'title': 'LG 테크 세탁세제 3L', 'cycle_days': 90, 'due_at': _date(now.add(const Duration(days: 13)))},
+      ];
+    }
+    callLog.insert(0, 'demo.inviteFamily ✓');
+    notifyListeners();
+    return '엄마가 초대로 가입했어요';
+  }
   final Json _prefs = {'reorder_due': true, 'auto_order_heads_up': true, 'rewards': true, 'orders': true, 'marketing': false, 'marketing_agreed_at': null, 'hour': 9};
   final List<Json> _inbox = [];
   final Set<String> _sentKeys = {};
@@ -222,7 +333,7 @@ class MockGateway extends AipApi {
   Json _copy(Object o) => jsonDecode(jsonEncode(o)) as Json;
   int get _dailyLimit => ((policy['reward'] as Map)['daily_registration_limit'] as num).toInt();
 
-  static const _reads = {'registration.list', 'reward.ledger', 'reorder.list', 'mandate.get', 'confirmation.list', 'auth.agents.list', 'notify.prefs.get', 'notify.inbox.list', 'profile.region.get'};
+  static const _reads = {'registration.list', 'reward.ledger', 'reorder.list', 'mandate.get', 'confirmation.list', 'auth.agents.list', 'notify.prefs.get', 'notify.inbox.list', 'invite.get', 'family.list', 'family.items', 'profile.region.get'};
 
   Future<Json> _call(String method, Json Function() fn, {String? idempotencyKey}) async {
     final key = idempotencyKey == null ? null : '$method|$idempotencyKey';
@@ -349,6 +460,7 @@ class MockGateway extends AipApi {
       final e = _addReward('first_registration', pid, reg['registration_id'] as String);
       reg['reward'] = {'status': 'pending', 'amount': e['amount']};
     }
+    _countApproved(reg, pid);
     if (!_reorder.any((i) => i['product_id'] == pid)) {
       final cat = (reg['extracted']['category']?['internal'] as String?) ?? '';
       final cycle = reg['repurchase_intent'] == 'yes' ? _defaultCycle[cat.split('/').first] : null;
@@ -361,12 +473,12 @@ class MockGateway extends AipApi {
     }
   }
 
-  Json _addReward(String type, String productId, String registrationId) {
+  Json _addReward(String type, String productId, String registrationId, {int? amount}) {
     final t = now;
     final e = <String, dynamic>{
       'entry_id': _id('rwd'),
       'type': type,
-      'amount': {'amount': rewardAmount(type), 'currency': 'KRW'},
+      'amount': {'amount': amount ?? rewardAmount(type), 'currency': 'KRW'},
       'status': 'pending',
       'registration_id': registrationId,
       'product_id': productId,
@@ -392,6 +504,13 @@ class MockGateway extends AipApi {
           'pending': {'amount': sum('pending'), 'currency': 'KRW'},
           'entries': _ledger,
           'next_cursor': null,
+          'program': _program(),
+          'progress': {
+            'approved': _approved,
+            'pending_review': _regs.values.where((r) => r['status'] == 'pending_review').length,
+            'starter_count': reward('starter_bonus')['count'],
+            'extra_until': reward('extra_registration')['to'],
+          },
         };
       });
 

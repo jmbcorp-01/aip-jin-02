@@ -112,3 +112,14 @@ MCP 데모 서버를 만들며 찾은 빈 곳과, 사용자 앱이 쓸 메서드
 | 추가 | 관제 `admin.stats.usage`, `admin.stats.data`, `admin.stats.regional`, `admin.stats.export` ([admin.md](admin.md)) |
 | 변경 | 에이전트 `reorder_list`: 연결한 사용자가 `reorder` 제공을 켠 경우에만 (새 연결은 기본 꺼짐) |
 | 추가 | 원본 사진 자동 삭제: 등록 승인·반려 뒤 `AIP_PHOTO_KEEP_DAYS`일(기본 1), 등록에 안 쓴 사진은 24시간. 지문·인식 결과는 남김 |
+
+
+## 새 리워드 구성·가족 초대·기간별 금액 (v0.2 안에서)
+
+| 구분 | 내용 |
+| --- | --- |
+| 추가 | 정책 설정값 `reward.starter_bonus`, `reward.extra_registration`, `reward.referral_bonus`, `reward.sale_share_bps`, `reward.payout`, `reward.periods`(기간별 금액) |
+| 추가 | 리워드 종류 `starter_bonus`, `extra_registration`, `referral_bonus`, `sale_share` |
+| 추가 | 사용자 앱 메서드 `invite.get`, `invite.apply`, `family.list`, `family.items`, `family.setShare`, `family.remove`, `family.nudge`, 공개 `GET /invite/{code}` ([methods.md](methods.md#가족친구-초대-v02-안에서)) |
+| 추가 | 관제 `admin.policy.list`·`admin.policy.get` 버전마다 `reward_periods`(지남·진행 중·예정), 리워드 내역에 `policy_version`·`period` |
+| 변경 | 데모 기본 금액: 최초 등록 150 → 500원, `claim_bonus`·`first_order_bonus` 0. 운영 서버는 운영자가 새 버전을 승인하기 전까지 지금 값을 씁니다 |

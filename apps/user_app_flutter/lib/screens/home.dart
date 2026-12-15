@@ -6,6 +6,7 @@ import '../main.dart';
 import '../track.dart';
 import '../ui/kit.dart';
 import 'agent.dart';
+import 'invite.dart';
 import 'me.dart';
 import 'notify.dart';
 import 'register.dart';
@@ -45,6 +46,7 @@ class HomeShell extends StatelessWidget {
 }
 
 Future<Json> _loadHome() async {
+  await applyPendingInvite(); // 초대 링크로 가입했으면 추천인 연결 (한 번)
   final r = await Future.wait([gateway.rewardLedger(), gateway.confirmationList(), gateway.registrationList(), gateway.reorderList(), gateway.inboxList()]);
   return {'unread': r[4]['unread'], 'ledger': r[0], 'confirmations': r[1]['confirmations'], 'registrations': r[2]['registrations'], 'reorder': r[3]['items']};
 }

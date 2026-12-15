@@ -19,7 +19,11 @@
         "first_registration",
         "claim_bonus",
         "first_order_bonus",
-        "adjustment"
+        "adjustment",
+        "starter_bonus",
+        "extra_registration",
+        "referral_bonus",
+        "sale_share"
       ]
     },
     "amount": {

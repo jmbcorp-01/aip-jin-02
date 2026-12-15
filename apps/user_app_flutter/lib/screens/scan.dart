@@ -23,7 +23,7 @@ class ShotItem {
   if (e != null) return (e.reason == 'ALREADY_REGISTERED' ? '이미 등록한 제품' : e.message, true);
   final r = it.reg!;
   return switch (r['status']) {
-    'approved' when r['is_first_registrant'] == true => ('적립 ${won(gateway.rewardAmount('first_registration'))} · 처음 등록', false),
+    'approved' when r['is_first_registrant'] == true => ('처음 등록 +${won(gateway.rewardAmount('first_registration'))} · 아무도 안 올린 제품', false),
     'approved' => ('등록됨 · 다른 분이 먼저 등록', false),
     'pending_review' => ('확인 중 · 승인되면 알려 드려요', false),
     'needs_photo' => ('바코드 필요 · 바코드가 보이게 한 장 더', true),
@@ -118,10 +118,47 @@ class _ScanPageState extends State<ScanPage> {
   final _opened = DateTime.now();
   bool _finished = false;
 
+  int _base = 0; // 찍기 전 승인된 내 등록 수 (첫 10개 진행 표시)
+
   @override
   void initState() {
     super.initState();
     track.event('scan_start', {'entry': 'home'});
+    gateway.rewardLedger().then((l) {
+      final n = (l['progress'] as Map?)?['approved'] as int?;
+      if (n != null && mounted) setState(() => _base = n);
+    }, onError: (_) {});
+  }
+
+  /// 지금까지 확인된 등록 수 (이번에 찍어 승인된 것 포함)
+  int get _done => _base + _items.where((i) => i.status == 'approved').length;
+
+  Widget _progress() {
+    final st = gateway.reward('starter_bonus'), ex = gateway.reward('extra_registration');
+    final count = (st['count'] as num).toInt(), done = _done;
+    const dim = TextStyle(color: Color(0xFFBDBDBD), fontSize: 13);
+    final String line;
+    if (done < count) {
+      line = '${count - done}개 더 하면 ';
+    } else if (done < (ex['to'] as num)) {
+      line = '${ex['to']}번째까지 개당 ';
+    } else {
+      line = '';
+    }
+    final amount = done < count ? won(st['amount'] as num) : (done < (ex['to'] as num) ? won(ex['amount'] as num) : '');
+    return Padding(
+      key: const Key('scan-progress'),
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 6),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        if (done < count) StepBar(done: done, total: count, height: 4, on: Colors.white, off: const Color(0xFF3A3A3A)),
+        const SizedBox(height: 8),
+        Text.rich(TextSpan(style: dim, children: [
+          TextSpan(text: line),
+          TextSpan(text: amount, style: const TextStyle(color: Colors.white, fontWeight: NodType.strong)),
+          if (line.isEmpty) const TextSpan(text: '제품 하나씩, 바코드가 보이게'),
+        ])),
+      ]),
+    );
   }
 
   @override
@@ -221,26 +258,21 @@ class _ScanPageState extends State<ScanPage> {
                     onPressed: _finish,
                     icon: const Icon(Icons.close, color: Colors.white),
                   ),
-                  Expanded(
-                    child: Text.rich(
-                      TextSpan(
-                        style: const TextStyle(color: Color(0xFFBDBDBD), fontSize: 14),
-                        children: [
-                          const TextSpan(text: '이어서 찍기 · '),
-                          TextSpan(
-                            text: '${_items.length + 1}',
-                            style: const TextStyle(color: Colors.white, fontWeight: NodType.strong, fontFeatures: NodType.tabular),
-                          ),
-                          const TextSpan(text: '개째'),
-                        ],
-                      ),
-                      textAlign: TextAlign.center,
-                    ),
+                  const Expanded(
+                    child: Text('제품 하나씩, 바코드가 보이게', style: TextStyle(color: Color(0xFFE6E6E6), fontSize: 14)),
                   ),
-                  const SizedBox(width: 48),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(border: Border.all(color: const Color(0xFF444444))),
+                    child: Text('${_done.clamp(0, 999)} / ${gateway.reward('starter_bonus')['count']}',
+                        key: const Key('scan-count'),
+                        style: const TextStyle(color: Colors.white, fontSize: 13, fontFeatures: NodType.tabular)),
+                  ),
+                  const SizedBox(width: 16),
                 ],
               ),
             ),
+            _progress(),
             Expanded(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(32, 8, 32, 0),
@@ -397,7 +429,11 @@ class _TrayRow extends StatelessWidget {
               text.split(' · ').first,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 13, fontWeight: NodType.strong, color: red ? context.nod.red : context.nod.ink),
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: NodType.strong,
+                color: red || text.startsWith('처음 등록') ? context.nod.red : context.nod.ink,
+              ),
             ),
           ),
         ],

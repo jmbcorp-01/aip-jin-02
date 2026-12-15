@@ -33,9 +33,12 @@ pol = copy.deepcopy(gw.current_policy())
 pol.pop("approved_by", None)
 pol["version"] = "2026.12.r2"
 pol["effective_from"] = "2026-12-15T00:00:00+09:00"
-pol["operational"]["reward"]["first_registration"]["amount"] = 200
-pol["rules"][0]["rate_bps"] = 120
-bob.call("admin.policy.propose", {"policy": pol, "note": "모두의 AI 확산 대비 등록 리워드 상향 시험",
+pol["operational"]["reward"]["first_registration"]["amount"] = 600
+pol["operational"]["reward"]["periods"] = [
+    {"name": "출시 첫 2주", "from": "2026-12-15T00:00:00+09:00", "until": "2026-12-29T00:00:00+09:00",
+     "amounts": {"starter_bonus": 7000, "first_registration": 700}},
+]
+bob.call("admin.policy.propose", {"policy": pol, "note": "출시 첫 2주 첫 10개 7,000원, 그 뒤 5,000원",
                                   "idempotency_key": "sample-0004"})
 
 alice.call("admin.catalog.bulk", {"action": "set_category", "category": "household/kitchen/cleaner",

@@ -40,7 +40,7 @@ void main() {
     await settle(t);
     await sample(t, '핸드크림');
     expect(find.text('이번에 찍은 1개'), findsOneWidget);
-    expect(find.text('적립 150원'), findsOneWidget);
+    expect(find.text('처음 등록 +500원'), findsOneWidget);
 
     await t.tap(find.byKey(const Key('scan-again'))); // 다음 것은 다시 안 삼
     await settle(t);
@@ -51,13 +51,13 @@ void main() {
     await t.tap(find.byKey(const Key('scan-done')));
     await settle(t);
     expect(find.text('3개 찍었어요'), findsOneWidget);
-    expect(find.text('지금 150원 적립 · 확인 중 1 · 바코드 필요 1'), findsOneWidget);
+    expect(find.text('지금 500원 적립 · 확인 중 1 · 바코드 필요 1'), findsOneWidget);
     expect(find.text('예'), findsOneWidget);
     expect(find.text('아니요'), findsOneWidget);
 
     await t.tap(find.byKey(const Key('batch-barcode-1')));
     await settle(t);
-    expect(find.text('지금 300원 적립 · 확인 중 1'), findsOneWidget);
+    expect(find.text('지금 1,000원 적립 · 확인 중 1'), findsOneWidget);
 
     // 정리 화면에서 "다시 살 것"을 바꾼다 (유산균: 아니요 → 예)
     final label = find.descendant(of: find.byKey(const Key('batch-intent-2')), matching: find.byType(Text));
@@ -174,8 +174,14 @@ void main() {
 
     await t.tap(find.text('리워드').last);
     await settle(t);
-    expect(find.text('처음 등록 150원 → 판매자 연결 300원 → 첫 거래 500원, 세 번 나눠 들어와요.'), findsOneWidget);
-    expect(find.textContaining('처음 등록 · '), findsOneWidget);
+    expect(find.byKey(const Key('starter-card')), findsOneWidget);
+    expect(find.text('아무도 안 올린 제품'), findsOneWidget);
+    expect(find.text('+500원'), findsOneWidget);
+    expect(find.text('모은 리워드를 받는 방법은 곧 열려요. 쌓인 리워드는 그대로 남아요.'), findsOneWidget);
+    expect(find.byKey(const Key('reward-withdraw')), findsNothing);
+    await t.drag(find.byType(Scrollable).last, const Offset(0, -600));
+    await settle(t);
+    expect(find.textContaining('아무도 안 올린 제품 · '), findsOneWidget);
     await t.tap(find.byKey(const Key('seg-2')));
     await settle(t);
     expect(find.text('해당하는 내역이 없어요.'), findsOneWidget);
@@ -267,6 +273,65 @@ void main() {
     expect(p['marketing'], true);
     expect(p['marketing_agreed_at'], isNotNull);
     expect(find.textContaining('에 받기로 했어요'), findsOneWidget);
+  });
+  testWidgets('가족·친구 초대: 내 정보 → 초대 → 추천인 번호 / 엄마네 목록 → 알려 주기, 찍기 개수', (t) async {
+    t.view.physicalSize = const Size(390, 844);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(const AipApp());
+    await settle(t);
+
+    // 찍기 화면: 첫 10개 진행
+    await t.tap(find.byKey(const Key('shoot')));
+    await settle(t);
+    expect(find.byKey(const Key('scan-count')), findsOneWidget);
+    expect(find.text('0 / 10'), findsOneWidget);
+    await sample(t, '핸드크림');
+    expect(find.text('1 / 10'), findsOneWidget);
+    expect(find.text('9개 더 하면 5,000원'), findsOneWidget);
+    await t.tap(find.byKey(const Key('scan-done')));
+    await settle(t);
+    await t.pageBack();
+    await settle(t);
+
+    await t.tap(find.text('내 정보'));
+    await settle(t);
+    expect(find.text('둘 다 2,000원 · 추천인 번호'), findsOneWidget);
+    await t.tap(find.byKey(const Key('me-invite')));
+    await settle(t);
+    expect(find.text('추천인 번호 NOD7K2 · 같은 휴대폰·같은 번호로 만든 계정은 초대로 세지 않아요 · 남은 초대 5명'), findsOneWidget);
+    await t.tap(find.byKey(const Key('invite-mode-parents')));
+    await settle(t);
+    await t.scrollUntilVisible(find.byKey(const Key('invite-enter-code')), 200);
+    await t.tap(find.byKey(const Key('invite-enter-code')));
+    await settle(t);
+    await t.enterText(find.byKey(const Key('invite-code')), 'NOD7K2');
+    await t.tap(find.text('넣기'));
+    await settle(t);
+    expect(find.text('내 번호는 넣을 수 없어요.'), findsOneWidget);
+    ScaffoldMessenger.of(t.element(find.byKey(const Key('invite-code')))).removeCurrentSnackBar();
+    await settle(t);
+    await t.enterText(find.byKey(const Key('invite-code')), 'ABC234');
+    await t.tap(find.text('넣기'));
+    await settle(t);
+    expect(find.text('진호 님과 연결했어요'), findsOneWidget);
+    expect(find.byKey(const Key('invite-enter-code')), findsNothing); // 한 번 넣으면 끝
+    await t.pageBack();
+    await settle(t);
+
+    // 엄마가 초대로 가입했다고 치고 → 재구매 탭에 엄마네 목록
+    await gateway.demoInviteFamily();
+    await t.tap(find.text('재구매'));
+    await settle(t);
+    expect(find.byKey(const Key('house-1')), findsOneWidget);
+    await t.tap(find.byKey(const Key('house-1')));
+    await settle(t);
+    expect(find.text('유한락스 레귤러 2L'), findsOneWidget);
+    await t.tap(find.byKey(const Key('family-item-prd_MOMBLEACH01')));
+    await settle(t);
+    await t.tap(find.byKey(const Key('family-nudge')));
+    await settle(t);
+    expect(find.text('엄마 님에게 알렸어요'), findsOneWidget);
   });
 }
 

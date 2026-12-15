@@ -46,19 +46,42 @@
     "max_active_holds_per_agent": 5,
     "reward": {
       "first_registration": {
-        "amount": 150,
+        "amount": 500,
         "currency": "KRW"
       },
       "first_order_bonus": {
-        "amount": 500,
+        "amount": 0,
         "currency": "KRW"
       },
       "daily_registration_limit": 20,
       "claim_bonus": {
-        "amount": 300,
+        "amount": 0,
         "currency": "KRW"
       },
-      "pending_days": 7
+      "pending_days": 7,
+      "starter_bonus": {
+        "count": 10,
+        "amount": 5000,
+        "currency": "KRW"
+      },
+      "extra_registration": {
+        "from": 11,
+        "to": 20,
+        "amount": 50,
+        "currency": "KRW"
+      },
+      "referral_bonus": {
+        "amount": 2000,
+        "max_referrals": 5,
+        "entry_days": 7,
+        "currency": "KRW"
+      },
+      "sale_share_bps": 50,
+      "payout": {
+        "bank_withdraw": false,
+        "in_app_spend": false,
+        "min_withdraw": 5000
+      }
     },
     "category_auto_approve_confidence": 0.85,
     "idempotency_ttl_hours": 24,

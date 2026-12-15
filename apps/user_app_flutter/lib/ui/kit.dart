@@ -260,7 +260,8 @@ class Row2 extends StatelessWidget {
 
 /// 짧은 가로 선택 (전체 · 비서 주문 · 주기 없음)
 class Segments extends StatelessWidget {
-  const Segments({super.key, required this.labels, required this.selected, required this.onSelect});
+  const Segments({super.key, required this.labels, required this.selected, required this.onSelect, this.keyPrefix = 'seg'});
+  final String keyPrefix;
   final List<String> labels;
   final int selected;
   final ValueChanged<int> onSelect;
@@ -280,7 +281,7 @@ class Segments extends StatelessWidget {
               shape: const StadiumBorder(),
               clipBehavior: Clip.antiAlias,
               child: InkWell(
-                key: Key('seg-$i'),
+                key: Key('$keyPrefix-$i'),
                 onTap: () => onSelect(i),
                 child: Center(
                   child: Text(l,
@@ -332,4 +333,22 @@ class BigAmount extends StatelessWidget {
       Text.rich(TextSpan(children: [TextSpan(text: text), TextSpan(text: '.', style: TextStyle(color: context.nod.red))]), style: t.displaySmall),
     ]);
   }
+}
+
+/// 칸 나눈 진행 막대 (첫 10개 등록: 7/10)
+class StepBar extends StatelessWidget {
+  const StepBar({super.key, required this.done, required this.total, this.on, this.off, this.height = 6});
+  final int done;
+  final int total;
+  final Color? on;
+  final Color? off;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) => Row(children: [
+    for (var i = 0; i < total; i++) ...[
+      if (i > 0) const SizedBox(width: 3),
+      Expanded(child: Container(height: height, color: i < done ? (on ?? context.nod.ink) : (off ?? context.nod.line))),
+    ],
+  ]);
 }
