@@ -243,6 +243,12 @@ void main() {
     expect(find.text('시작하기'), findsOneWidget);
     await tester.tap(find.text('시작하기'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('확인'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('agree-all')));
+    await tester.pump();
+    await tester.tap(find.text('동의하고 가입하기'));
+    await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), '01012345678');
     await tester.tap(find.text('인증하기'));
     await tester.pumpAndSettle();
