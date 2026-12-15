@@ -64,7 +64,7 @@ class MeTab extends StatelessWidget {
                     key: const Key('me-mandate'),
                     label: '결제 한도 · 1회',
                     value: per == null || per == 0 ? '없음' : AgentsPage.manwon(per),
-                    sub: monthly == null ? '정하기' : '한 달 ${AgentsPage.manwon(monthly)}까지',
+                    sub: monthly == null || monthly == 0 ? '정하기' : '한 달 ${AgentsPage.manwon(monthly)}까지',
                     onTap: () => open('agent', const MandatePage()),
                   ),
                   const SizedBox(width: 8),
@@ -105,6 +105,7 @@ class MeTab extends StatelessWidget {
             const SupportMenu(),
             const SectionTitle('계정', small: true),
             ListGroup(children: [
+              if (!gateway.loginRequired) // 실서비스(로그인 켜짐)에서는 서버가 데모 조작을 막으므로 메뉴도 숨긴다
               GroupRow(
                 icon: const Icon(Icons.science_outlined),
                 title: '데모 도구',

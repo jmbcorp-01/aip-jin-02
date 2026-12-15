@@ -238,8 +238,9 @@ class HomeTab extends StatelessWidget {
         final count = (st['count'] as num).toInt();
         final done = ((prog['approved'] as num?) ?? 0).toInt().clamp(0, count);
 
-        Widget task({required Widget icon, required String title, required String sub, required String action, required VoidCallback onTap, bool primary = false}) =>
+        Widget task({Key? key, required Widget icon, required String title, required String sub, required String action, required VoidCallback onTap, bool primary = false}) =>
             Padding(
+              key: key,
               padding: const EdgeInsets.only(bottom: 8),
               child: NodCard(
                 onTap: onTap,
@@ -307,8 +308,18 @@ class HomeTab extends StatelessWidget {
                 ],
               ]),
             ),
-            SectionTitle(todo == 0 && reviewing == 0 ? '할 일 없음' : '할 일', count: todo),
-            if (todo == 0 && reviewing == 0)
+            SectionTitle(todo == 0 && reviewing == 0 && regs.isNotEmpty ? '할 일 없음' : '할 일', count: regs.isEmpty ? 1 : todo),
+            if (regs.isEmpty) // 처음 들어온 사람: 할 일 = 첫 제품 찍기
+              task(
+                key: const Key('home-first-scan'),
+                icon: const Icon(Icons.photo_camera_outlined),
+                title: '첫 제품을 찍어 볼까요?',
+                sub: '$count개 찍으면 ${won(st['amount'] as num)}',
+                action: '찍기',
+                primary: true,
+                onTap: () => startRegistration(context),
+              )
+            else if (todo == 0 && reviewing == 0)
               Padding(
                 padding: const EdgeInsets.fromLTRB(24, 0, 24, 4),
                 child: Text('새로 할 일이 생기면 콕이 알려 드려요.', style: TextStyle(color: nod.mute)),

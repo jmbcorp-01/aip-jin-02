@@ -1179,6 +1179,8 @@ class Gateway:
         """리워드 한 건을 대기 상태로 적립한다 (pending_days 뒤 granted). once면 사람마다 그 종류 한 번만."""
         if amount <= 0 or (once and any(e["user_id"] == user and e["type"] == kind for e in self.rewards)):
             return None
+        if self.users.get(user, {}).get("status") == "withdrawn":
+            return None  # 탈퇴한 사람에게는 새로 쌓지 않는다 (판매자 연결·첫 판매 보너스 등)
         if referee and any(e["user_id"] == user and e.get("referee") == referee for e in self.rewards):
             return None
         now = self.clock.now()

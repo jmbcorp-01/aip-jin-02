@@ -121,7 +121,8 @@
         "duplicate_photo",
         "prohibited_category",
         "fraud_suspected",
-        "unreadable"
+        "unreadable",
+        "account_withdrawn"
       ]
     },
     "repurchase_intent": {

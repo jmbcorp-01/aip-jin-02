@@ -121,6 +121,21 @@ def test_family_parents_mode_share_and_nudge(gw):
     assert referral.family_list(gw, ME)["items"] == []
 
 
+def test_household_code_alone_does_not_open_inviters_list(gw):
+    """추천인 번호만 아는 사람이 household로 연결해도 초대한 사람 목록은 안 보인다. 초대한 사람이 직접 켜야 보임."""
+    add_user(gw, "usr_STRANGER001", "모르는 사람")
+    gw.reorders[ME] = [{"product_id": "prd_SHAMPOO00001", "source": "user_registered",
+                        "last_purchased_at": gw.clock.now(), "cycle_days": 30, "auto_order": False}]
+    lid = referral.invite_apply(gw, "usr_STRANGER001", referral.code_of(gw, ME), "household", True)["family_link_id"]
+    assert referral.family_list(gw, ME)["items"][0]["i_share"] is False
+    with pytest.raises(GatewayError):
+        referral.family_items(gw, "usr_STRANGER001", lid)
+    referral.family_set_share(gw, ME, lid, True)  # 초대한 사람이 직접 켜면 보임
+    assert referral.family_items(gw, "usr_STRANGER001", lid)["items"][0]["product_id"] == "prd_SHAMPOO00001"
+    referral.family_remove(gw, ME, lid)  # 연결 끊기
+    assert referral.family_list(gw, "usr_STRANGER001")["items"] == []
+
+
 def test_rpc_invite_and_demo_family(gw):
     c = TestClient(build_app(gw))
 

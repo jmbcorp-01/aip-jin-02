@@ -691,9 +691,11 @@ def build_app(gw: Gateway | None = None, mcp: bool = False, store: Store | None 
             with GW_LOCK:
                 gw.__dict__.setdefault("photo_trash", []).extend(failed)  # 다음 요청 때 다시 지운다
         purged = analytics.purge_old(gw, events)
-        if keys or purged:
-            log.info("보관 기간 정리: 사진 %d장, 사용 로그 %d건 삭제", len(keys) - len(failed), purged)
-        return {"photos_deleted": len(keys) - len(failed), "events_purged": purged}
+        with GW_LOCK:
+            phones = auth.purge_withdrawn_phones(gw)
+        if keys or purged or phones:
+            log.info("보관 기간 정리: 사진 %d장, 사용 로그 %d건, 탈퇴 휴대폰 해시 %d건 삭제", len(keys) - len(failed), purged, phones)
+        return {"photos_deleted": len(keys) - len(failed), "events_purged": purged, "phones_purged": phones}
 
 
     async def _notify_loop():

@@ -67,7 +67,8 @@ void main() {
     addTearDown(t.view.reset);
     await t.pumpWidget(const AipApp());
     await settle(t);
-    expect(find.text('할 일 없음'), findsOneWidget);
+    expect(find.byKey(const Key('home-first-scan')), findsOneWidget); // 처음 온 사람: 할 일 = 첫 제품 찍기
+    expect(find.text('할 일 없음'), findsNothing);
 
     await t.tap(find.byKey(const Key('shoot')));
     await settle(t);
@@ -384,6 +385,25 @@ void main() {
     await t.tap(find.byKey(const Key('family-nudge')));
     await settle(t);
     expect(find.text('엄마 님에게 알렸어요'), findsOneWidget);
+
+    // 내 정보 → 초대: 연결된 가족에서 내 목록 보여주기(처음엔 꺼짐) 켜고, 연결 끊기
+    Navigator.of(t.element(find.byType(Scaffold).last)).popUntil((r) => r.isFirst);
+    await settle(t);
+    homeTab.value = 3;
+    await settle(t);
+    await t.tap(find.byKey(const Key('me-invite')));
+    await settle(t);
+    final share = find.text('엄마 님에게 내 목록 보여주기');
+    await t.scrollUntilVisible(share, 200);
+    expect(t.widget<SwitchListTile>(find.ancestor(of: share, matching: find.byType(SwitchListTile))).value, isFalse);
+    await t.tap(share);
+    await settle(t);
+    expect(t.widget<SwitchListTile>(find.ancestor(of: share, matching: find.byType(SwitchListTile))).value, isTrue);
+    await t.tap(find.text('연결 끊기'));
+    await settle(t);
+    await t.tap(find.byKey(const Key('family-remove-confirm')));
+    await settle(t);
+    expect(share, findsNothing);
   });
 
   testWidgets('리워드 탭 → 이용 안내 (정책 금액)', (t) async {
