@@ -125,20 +125,22 @@ class _ScanPageState extends State<ScanPage> {
   bool _finished = false;
   int _base = 0; // 찍기 전 승인된 내 등록 수 (첫 10개 진행 표시)
 
+  // 1/2 앞면: camera 패키지로 화면 안에서 바로 찍는다. 2/2 바코드: mobile_scanner로 비추면 저절로 읽는다.
+  // 두 컨트롤러가 같은 카메라를 쓰므로 한 번에 하나만 켠다.
+  CameraController? _cam1;
   MobileScannerController? _scanner;
   bool _camOk = ScanPage.liveCamera;
-  String? _gtin; // 지금 화면에서 읽힌 바코드
-  Uint8List? _frame; // 그 바코드를 읽은 장면 (안드로이드·iOS)
-  DateTime _gtinAt = DateTime(2000);
+  bool _barcodeStep = false;
+  Uint8List? _front; // 찍어 둔 앞면 (바코드 단계에서 기다리는 중)
+  String? _gtin; // 바코드 단계에서 읽힌 번호
   bool _shooting = false;
+  bool _torch = false;
 
   @override
   void initState() {
     super.initState();
     track.event('scan_start', {'entry': 'home'});
-    if (_camOk) {
-      _scanner = MobileScannerController(formats: productFormats, detectionSpeed: DetectionSpeed.normal, returnImage: !kIsWeb);
-    }
+    if (_camOk) _openFront();
     gateway.rewardLedger().then((l) {
       final n = (l['progress'] as Map?)?['approved'] as int?;
       if (n != null && mounted) setState(() => _base = n);
@@ -151,27 +153,47 @@ class _ScanPageState extends State<ScanPage> {
     if (!_finished && _items.isEmpty) {
       track.event('scan_abandon', {'step': 'camera', 'seconds': DateTime.now().difference(_opened).inSeconds.clamp(0, 86400)});
     }
+    _cam1?.dispose();
     _scanner?.dispose();
     super.dispose();
   }
 
-  /// 지금까지 확인된 등록 수 (이번에 찍어 승인된 것 포함)
-  int get _done => _base + _items.where((i) => i.status == 'approved').length;
-
-  bool get _fresh => _gtin != null && DateTime.now().difference(_gtinAt) < const Duration(seconds: 4);
-
-  void _onDetect(BarcodeCapture c) {
-    final g = firstGtin(c.barcodes);
-    if (g == null || !mounted) return;
-    final changed = g != _gtin;
-    _gtin = g;
-    _gtinAt = DateTime.now();
-    if (c.image != null) _frame = c.image;
-    if (changed) {
-      track.event('barcode_read', {'ok': true, 'method': 'camera_live'});
-      setState(() {});
+  Future<void> _openFront() async {
+    final old = _scanner;
+    _scanner = null;
+    await old?.dispose();
+    try {
+      final cams = await availableCameras();
+      if (cams.isEmpty) throw CameraException('none', '카메라 없음');
+      final back = cams.firstWhere((c) => c.lensDirection == CameraLensDirection.back, orElse: () => cams.first);
+      final c = CameraController(back, ResolutionPreset.high, enableAudio: false);
+      await c.initialize();
+      if (!mounted) return c.dispose();
+      setState(() {
+        _cam1 = c;
+        _barcodeStep = false;
+        _torch = false;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _camOk = false);
     }
   }
+
+  Future<void> _openBarcode() async {
+    final old = _cam1;
+    setState(() {
+      _cam1 = null;
+      _barcodeStep = true;
+      _gtin = null;
+      _torch = false;
+    });
+    await old?.dispose();
+    if (!mounted) return;
+    setState(() => _scanner = MobileScannerController(formats: productFormats, detectionSpeed: DetectionSpeed.noDuplicates));
+  }
+
+  /// 지금까지 확인된 등록 수 (이번에 찍어 승인된 것 포함)
+  int get _done => _base + _items.where((i) => i.status == 'approved').length;
 
   void _camFailed() {
     if (!_camOk) return;
@@ -190,29 +212,88 @@ class _ScanPageState extends State<ScanPage> {
     return it;
   }
 
+  /// 앞면 한 장을 받았다: 사진에서 바코드가 읽히면 바로 등록, 아니면 바코드 단계로
+  Future<void> _gotFront(Uint8List bytes, String? barcode, String source) async {
+    track.event('photo_taken', {'kind': 'front', 'source': source});
+    track.event('barcode_read', {'ok': barcode != null, 'method': 'photo'});
+    if (barcode != null || !_camOk) {
+      await _complete(Shot(fingerprint: sha256.convert(bytes).toString(), bytes: bytes, barcode: barcode));
+      return;
+    }
+    _front = bytes;
+    await _openBarcode();
+  }
+
+  /// 앞면(+바코드)로 등록하고 결과 시트를 띄운 뒤 다시 앞면 단계로
+  Future<void> _complete(Shot shot) async {
+    _front = null;
+    _gtin = null;
+    if (_camOk && _barcodeStep) {
+      final old = _scanner;
+      setState(() => _scanner = null);
+      await old?.dispose();
+    }
+    if (!mounted) return;
+    final it = _add(shot);
+    final again = await _showResult(it);
+    if (again && mounted && _camOk) await _openFront();
+  }
+
   Future<void> _shoot() async {
     if (_shooting) return;
     _shooting = true;
     try {
-      Shot? shot;
-      if (_fresh && _frame != null) {
-        // 바코드를 읽은 그 장면을 앞면 사진으로 쓴다: 폰 카메라를 다시 열 필요가 없다
-        final bytes = _frame!;
-        shot = Shot(fingerprint: sha256.convert(bytes).toString(), bytes: bytes, barcode: _gtin);
-        track.event('photo_taken', {'kind': 'front', 'source': 'camera_live'});
-      } else {
-        final seen = _fresh ? _gtin : null;
-        await _scanner?.stop(); // 폰 카메라와 겹치지 않게
-        final s = await takePhoto();
-        if (s != null) shot = Shot(fingerprint: s.fingerprint, bytes: s.bytes, barcode: s.barcode ?? seen);
-        if (mounted && _camOk) unawaited(_scanner?.start());
+      final c = _cam1;
+      if (_camOk && c != null && c.value.isInitialized) {
+        final f = await c.takePicture();
+        final bytes = await f.readAsBytes();
+        final barcode = kIsWeb ? null : await readGtinFromImage(f.path);
+        if (mounted) await _gotFront(bytes, barcode, 'camera_live');
+      } else if (!_camOk) {
+        final s = await takePhoto(); // 카메라를 못 띄울 때: 폰 카메라 앱
+        if (s != null && mounted) await _complete(s);
       }
-      _gtin = null;
-      _frame = null;
-      if (shot != null && mounted) await _showResult(_add(shot));
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('사진을 찍지 못했어요. 다시 눌러 주세요.')));
     } finally {
       _shooting = false;
     }
+  }
+
+  void _onDetect(BarcodeCapture c) {
+    final g = firstGtin(c.barcodes);
+    final front = _front;
+    if (g == null || front == null || _gtin != null || !mounted) return;
+    setState(() => _gtin = g);
+    track.event('barcode_read', {'ok': true, 'method': 'camera_live'});
+    // 읽었다는 표시를 잠깐 보여 주고 등록
+    Future.delayed(const Duration(milliseconds: 450), () {
+      if (mounted && _front == front) _complete(Shot(fingerprint: sha256.convert(front).toString(), bytes: front, barcode: g));
+    });
+  }
+
+  /// 바코드가 없는 제품: 앞면만으로 등록 (서버가 필요하면 나중에 바코드를 다시 물음)
+  Future<void> _noBarcode() async {
+    final front = _front;
+    if (front == null) return;
+    track.event('barcode_read', {'ok': false, 'method': 'skipped'});
+    await _complete(Shot(fingerprint: sha256.convert(front).toString(), bytes: front));
+  }
+
+  Future<void> _retake() async {
+    _front = null;
+    await _openFront();
+  }
+
+  Future<void> _toggleTorch() async {
+    try {
+      if (_cam1 != null) {
+        await _cam1!.setFlashMode(_torch ? FlashMode.off : FlashMode.torch);
+      } else {
+        await _scanner?.toggleTorch();
+      }
+      if (mounted) setState(() => _torch = !_torch);
+    } catch (_) {}
   }
 
   Future<void> _album() async {
@@ -250,7 +331,7 @@ class _ScanPageState extends State<ScanPage> {
     if (s is! Sample || !mounted) return;
     track.event('photo_taken', {'kind': 'front', 'source': 'gallery'});
     // 샘플은 매번 새로 찍은 사진으로 친다 (같은 사진 재사용 검사는 내 사진으로 시험)
-    await _showResult(_add(Shot(fingerprint: 'sample-${s.id}-${DateTime.now().microsecondsSinceEpoch}', sample: s)));
+    await _complete(Shot(fingerprint: 'sample-${s.id}-${DateTime.now().microsecondsSinceEpoch}', sample: s));
   }
 
   Future<void> _gallery() async {
@@ -258,22 +339,19 @@ class _ScanPageState extends State<ScanPage> {
     if (f == null || !mounted) return;
     final bytes = await f.readAsBytes();
     final barcode = await readGtinFromImage(f.path);
-    track.event('photo_taken', {'kind': 'front', 'source': 'gallery'});
-    if (mounted) await _showResult(_add(Shot(fingerprint: sha256.convert(bytes).toString(), bytes: bytes, barcode: barcode)));
+    if (mounted) await _gotFront(bytes, barcode, 'gallery');
   }
 
   Future<void> _number() async {
+    final front = _front;
     final v = await Navigator.of(context).push<String>(MaterialPageRoute(builder: (_) => const BarcodeNumberPage()));
-    if (v == null || !mounted) return;
-    setState(() {
-      _gtin = v;
-      _gtinAt = DateTime.now().add(const Duration(minutes: 5)); // 번호는 다음 한 장에 붙인다
-      _frame = null;
-    });
+    if (v == null || !mounted || front == null) return;
     track.event('barcode_read', {'ok': true, 'method': 'manual'});
+    await _complete(Shot(fingerprint: sha256.convert(front).toString(), bytes: front, barcode: v));
   }
 
-  Future<void> _showResult(ShotItem it) async {
+  /// 결과 시트. true = 다음 제품 찍기
+  Future<bool> _showResult(ShotItem it) async {
     final next = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
@@ -281,8 +359,12 @@ class _ScanPageState extends State<ScanPage> {
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
       builder: (_) => _ResultSheet(item: it, done: () => _done),
     );
-    if (!mounted) return;
-    if (next == false) _finish();
+    if (!mounted) return false;
+    if (next == false) {
+      _finish();
+      return false;
+    }
+    return true;
   }
 
   void _finish() {
@@ -299,15 +381,17 @@ class _ScanPageState extends State<ScanPage> {
   }
 
   String get _kokSays {
+    if (_barcodeStep) {
+      if (_gtin != null) return '바코드 읽었어요! 등록할게요.';
+      return '이제 바코드를 네모 안에 비춰 주세요. 읽히면 바로 등록돼요.';
+    }
     if (_items.isNotEmpty) {
       final last = _items.last;
-      if (!last.busy && last.reg?['is_first_registrant'] == true && last.status == 'approved' && !_fresh) {
-        return '처음 보는 제품이었어요! 다음 것도 비춰 주세요.';
+      if (!last.busy && last.reg?['is_first_registrant'] == true && last.status == 'approved') {
+        return '처음 보는 제품이었어요! 다음 제품도 앞면부터 찍어 주세요.';
       }
     }
-    if (_gtin != null && _gtinAt.isAfter(DateTime.now())) return '번호 받았어요. 이제 앞면을 찍어 주세요.';
-    if (_fresh) return '바코드 읽었어요! 이대로 찍으면 돼요.';
-    return '바코드가 네모 안에 들어오게 해 주세요. 제가 바로 읽을게요.';
+    return '제품 이름이 보이게 앞면을 찍어 주세요.';
   }
 
   Widget _progress({required bool dark}) {
@@ -438,11 +522,11 @@ class _ScanPageState extends State<ScanPage> {
               style: TextStyle(color: c, fontSize: 15, fontWeight: NodType.strong),
             ),
           ),
-          if (dark && _scanner != null)
+          if (dark && !kIsWeb)
             IconButton(
               tooltip: '플래시',
-              onPressed: () => _scanner?.toggleTorch(),
-              icon: Icon(Icons.flash_on_outlined, color: c, size: 22),
+              onPressed: _toggleTorch,
+              icon: Icon(_torch ? Icons.flash_on : Icons.flash_off_outlined, color: c, size: 22),
             )
           else
             const SizedBox(width: 48),
@@ -475,65 +559,179 @@ class _ScanPageState extends State<ScanPage> {
     ],
   );
 
-  Widget _controls() => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 40),
-    child: Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        _RoundIcon(
-          key: const Key('scan-sample'),
-          label: '앨범에서 고르기',
-          onTap: _album,
-          child: const Icon(Icons.photo_library_outlined, color: Colors.white, size: 22),
+  Widget _shutter() => Semantics(
+    button: true,
+    label: '앞면 찍기',
+    child: InkResponse(
+      key: const Key('scan-shutter'),
+      onTap: _shoot,
+      radius: 44,
+      child: Container(
+        width: 78,
+        height: 78,
+        padding: const EdgeInsets.all(5),
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          border: Border.all(color: Colors.white, width: 4),
         ),
-        Semantics(
-          button: true,
-          label: '찍기',
-          child: InkResponse(
-            key: const Key('scan-shutter'),
-            onTap: _shoot,
-            radius: 44,
-            child: Container(
-              width: 78,
-              height: 78,
-              padding: const EdgeInsets.all(5),
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(color: Colors.white, width: 4),
-              ),
-              child: DecoratedBox(
-                decoration: BoxDecoration(shape: BoxShape.circle, color: _fresh ? Colors.white : const Color(0xFFE6E6E6)),
+        child: const DecoratedBox(
+          decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white),
+        ),
+      ),
+    ),
+  );
+
+  Widget _controls() {
+    if (!_barcodeStep) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 40),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            _RoundIcon(
+              key: const Key('scan-sample'),
+              label: '앨범에서 고르기',
+              onTap: _album,
+              child: const Icon(Icons.photo_library_outlined, color: Colors.white, size: 22),
+            ),
+            _shutter(),
+            const SizedBox(width: 48),
+          ],
+        ),
+      );
+    }
+    // 바코드 단계: 셔터 없음(비추면 저절로 읽힘). 다시 찍기 · 바코드 없어요 · 번호 입력
+    final front = _front;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 24),
+      child: Row(
+        children: [
+          Semantics(
+            button: true,
+            label: '앞면 다시 찍기',
+            child: InkWell(
+              key: const Key('scan-retake'),
+              onTap: _retake,
+              borderRadius: BorderRadius.circular(12),
+              child: Container(
+                width: 56,
+                height: 56,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: Colors.white, width: 2),
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    if (front != null) Image.memory(front, fit: BoxFit.cover),
+                    const ColoredBox(color: Color(0x66000000)),
+                    const Center(child: Icon(Icons.refresh, color: Colors.white, size: 20)),
+                  ],
+                ),
               ),
             ),
           ),
-        ),
-        _RoundIcon(
-          key: const Key('scan-number'),
-          label: '바코드 번호 직접 입력',
-          onTap: _number,
-          child: const Text(
-            '123',
-            style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: NodType.strong),
+          const SizedBox(width: 12),
+          Expanded(
+            child: SizedBox(
+              height: 52,
+              child: OutlinedButton(
+                key: const Key('scan-nobarcode'),
+                onPressed: _noBarcode,
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: Colors.white,
+                  side: const BorderSide(color: Color(0x66FFFFFF)),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26)),
+                  textStyle: const TextStyle(fontSize: 15, fontWeight: NodType.strong),
+                ),
+                child: const Text('바코드가 없어요'),
+              ),
+            ),
           ),
+          const SizedBox(width: 12),
+          _RoundIcon(
+            key: const Key('scan-number'),
+            label: '바코드 번호 직접 입력',
+            onTap: _number,
+            child: const Text(
+              '123',
+              style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: NodType.strong),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// 카메라 미리보기를 화면에 꽉 채운다 (비율 유지, 넘치는 쪽은 잘라냄)
+  Widget _preview(CameraController c) {
+    final v = c.value;
+    final size = v.previewSize;
+    double w = 1000, h = 1000;
+    if (size != null) {
+      final portrait = MediaQuery.of(context).orientation == Orientation.portrait;
+      final long = size.longestSide, short = size.shortestSide;
+      if (kIsWeb) {
+        w = size.width;
+        h = size.height;
+      } else {
+        w = portrait ? short : long;
+        h = portrait ? long : short;
+      }
+    }
+    return ClipRect(
+      child: FittedBox(
+        fit: BoxFit.cover,
+        child: SizedBox(width: w, height: h, child: CameraPreview(c)),
+      ),
+    );
+  }
+
+  Widget _stepPill() => Container(
+    key: const Key('scan-step'),
+    height: 28,
+    padding: const EdgeInsets.symmetric(horizontal: 12),
+    decoration: BoxDecoration(color: const Color(0x33FFFFFF), borderRadius: BorderRadius.circular(14)),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          _barcodeStep ? '2/2' : '1/2',
+          style: const TextStyle(color: _camMute, fontSize: 12, fontFeatures: NodType.tabular),
+        ),
+        const SizedBox(width: 6),
+        Text(
+          _barcodeStep ? '바코드' : '앞면',
+          style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: NodType.strong),
         ),
       ],
     ),
   );
 
   Widget _live() {
-    final read = _fresh;
+    final read = _barcodeStep && _gtin != null;
+    final c = _cam1;
+    final Widget camera;
+    if (_barcodeStep) {
+      camera = _scanner == null
+          ? const ColoredBox(color: _cam)
+          : MobileScanner(
+              controller: _scanner,
+              onDetect: _onDetect,
+              fit: BoxFit.cover,
+              errorBuilder: (context, error) {
+                _camFailed();
+                return const ColoredBox(color: _cam);
+              },
+            );
+    } else {
+      camera = c == null || !c.value.isInitialized ? const ColoredBox(color: _cam) : _preview(c);
+    }
     return Stack(
       fit: StackFit.expand,
       children: [
-        MobileScanner(
-          controller: _scanner,
-          onDetect: _onDetect,
-          fit: BoxFit.cover,
-          errorBuilder: (context, error) {
-            _camFailed();
-            return const ColoredBox(color: _cam);
-          },
-        ),
+        camera,
         // 위·아래를 어둡게 해서 글자가 잘 보이게
         const IgnorePointer(
           child: Column(
@@ -569,10 +767,10 @@ class _ScanPageState extends State<ScanPage> {
             ],
           ),
         ),
-        // 바코드 네모: 읽히면 흰 선으로 꽉 차고 "읽었어요" 표시
+        // 앞면: 세로로 긴 네모. 바코드: 가로 네모 + 빨간 선, 읽히면 흰 선으로 꽉 차고 "읽었어요"
         IgnorePointer(
           child: Align(
-            alignment: const Alignment(0, -.18),
+            alignment: const Alignment(0, -.22),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -599,10 +797,10 @@ class _ScanPageState extends State<ScanPage> {
                 ),
                 const SizedBox(height: 10),
                 SizedBox(
-                  width: 250,
-                  height: 150,
+                  width: _barcodeStep ? 260 : 230,
+                  height: _barcodeStep ? 150 : 300,
                   child: CustomPaint(
-                    painter: _FramePainter(read: read, red: context.nod.red),
+                    painter: _FramePainter(read: read, red: context.nod.red, line: _barcodeStep),
                   ),
                 ),
               ],
@@ -614,6 +812,8 @@ class _ScanPageState extends State<ScanPage> {
             children: [
               _header(dark: true),
               Padding(padding: const EdgeInsets.fromLTRB(24, 4, 24, 0), child: _progress(dark: true)),
+              const SizedBox(height: 14),
+              _stepPill(),
               const Spacer(),
               Padding(padding: const EdgeInsets.symmetric(horizontal: 20), child: _kokBubble(dark: true)),
               const SizedBox(height: 14),
@@ -673,7 +873,9 @@ class _ScanPageState extends State<ScanPage> {
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 8),
                   child: Text(
-                    ScanPage.liveCamera ? '카메라를 화면에 띄울 수 없어요. 아래 버튼을 누르면 폰 카메라가 열려요.' : '아래 버튼을 누르면 폰 카메라가 열려요.',
+                    ScanPage.liveCamera
+                        ? '카메라를 화면에 띄울 수 없어요. 아래 버튼을 누르면 폰 카메라가 열려요. 앞면이 보이게, 바코드도 같이 보이면 더 빨라요.'
+                        : '아래 버튼을 누르면 폰 카메라가 열려요.',
                     style: TextStyle(fontSize: 15, color: nod.mute, height: 1.5),
                   ),
                 ),
@@ -829,7 +1031,10 @@ class _ResultSheetState extends State<_ResultSheet> {
                     children: [
                       Text(title, style: const TextStyle(fontSize: 21, fontWeight: NodType.strong, letterSpacing: -0.4)),
                       const SizedBox(height: 3),
-                      Text(it.busy ? '잠깐이면 돼요' : status.split(' · ').last, style: TextStyle(fontSize: 14, color: red ? nod.red : nod.mute)),
+                      Text(
+                        it.busy ? '잠깐이면 돼요' : (it.status == 'needs_photo' ? '홈의 할 일에서 나중에 바코드를 더할 수 있어요' : status.split(' · ').last),
+                        style: TextStyle(fontSize: 14, color: red ? nod.red : nod.mute),
+                      ),
                     ],
                   ),
                 ),
@@ -1090,9 +1295,10 @@ class _TrayThumb extends StatelessWidget {
 
 /// 바코드 네모: 모서리 4개, 읽기 전엔 빨간 선이 가운데에
 class _FramePainter extends CustomPainter {
-  _FramePainter({required this.read, required this.red});
+  _FramePainter({required this.read, required this.red, this.line = true});
   final bool read;
   final Color red;
+  final bool line; // 바코드 단계: 가운데 빨간 선
   @override
   void paint(Canvas canvas, Size s) {
     final p = Paint()
@@ -1123,6 +1329,7 @@ class _FramePainter extends CustomPainter {
       ..arcToPoint(Offset(0, s.height - r), radius: const Radius.circular(r))
       ..lineTo(0, s.height - l);
     canvas.drawPath(path, p);
+    if (!line) return;
     canvas.drawLine(
       Offset(20, s.height / 2),
       Offset(s.width - 20, s.height / 2),
@@ -1133,7 +1340,7 @@ class _FramePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_FramePainter old) => old.read != read || old.red != red;
+  bool shouldRepaint(_FramePainter old) => old.read != read || old.red != red || old.line != line;
 }
 
 /// 찍는 법 그림 1: 세워 둔 상자 제품
