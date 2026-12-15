@@ -19,7 +19,7 @@ def test_new_product_first_registrant_gets_pending_reward(gw):
     r = reg(gw, "reg-new-0001", barcode="8804444555566", intent="yes")
     assert r["status"] == "approved" and r["is_first_registrant"]
     assert r["extracted"]["category"]["internal"] == "beauty/body/handcream"   # 사용자가 고르지 않음
-    assert r["reward"] == {"status": "pending", "amount": {"amount": 150, "currency": "KRW"}}
+    assert r["reward"] == {"status": "pending", "amount": {"amount": 500, "currency": "KRW"}}
     p = gw.catalog_get(r["product_id"])["product"]
     assert schemas.errors("product", p) == []
     assert p["demand"]["verified_owners"] == 1 and p["demand"]["repurchase_intent_ratio"] == 1.0
@@ -27,9 +27,9 @@ def test_new_product_first_registrant_gets_pending_reward(gw):
     assert r["product_id"] in [i["product_id"] for i in gw.reorder_list()["items"]]
 
     ledger = gw.reward_ledger()
-    assert ledger["pending"]["amount"] == 150 and ledger["balance"]["amount"] == 0
+    assert ledger["pending"]["amount"] == 500 and ledger["balance"]["amount"] == 0
     gw.advance_time_demo(7 * 86400 + 1)  # pending_days 경과
-    assert gw.reward_ledger()["balance"]["amount"] == 150
+    assert gw.reward_ledger()["balance"]["amount"] == 500
 
 
 def test_existing_product_counts_demand_without_reward(gw):
@@ -87,7 +87,7 @@ def test_split_reward_registration_claim_first_order(gw):
     hold = gw.hold_create(offer["offer_id"], 1, "split-hold-1")["hold"]
     gw.order_create(hold["hold_id"], ADDR, CARD, "split-order-1")
     kinds = [(e["type"], e["amount"]["amount"]) for e in gw.reward_ledger()["entries"]]
-    assert sorted(kinds) == [("claim_bonus", 300), ("first_order_bonus", 500), ("first_registration", 150)]
+    assert sorted(kinds) == [("first_registration", 500)]  # 판매자 연결·첫 거래 보너스는 새 구성에서 0원
     for e in gw.reward_ledger()["entries"]:
         assert schemas.errors("reward-entry", e) == []
 

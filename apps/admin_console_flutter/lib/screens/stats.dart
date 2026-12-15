@@ -264,7 +264,16 @@ class _Usage extends StatelessWidget {
 }
 
 const _catNames = {'beauty': '화장품', 'health': '건강식품', 'household': '생활용품', 'appliance': '소형가전', 'electronics': '전자기기', 'food': '식품', 'unknown': '분류 대기'};
-const _rewardNames = {'first_registration': '처음 등록', 'claim_bonus': '판매자 연결', 'first_order_bonus': '첫 거래', 'adjustment': '조정'};
+const _rewardNames = {
+  'first_registration': '아무도 안 올린 제품',
+  'starter_bonus': '첫 등록 묶음',
+  'extra_registration': '11~20번째',
+  'referral_bonus': '초대',
+  'sale_share': '판매 적립',
+  'claim_bonus': '판매자 연결 (옛 구성)',
+  'first_order_bonus': '첫 거래 (옛 구성)',
+  'adjustment': '조정',
+};
 const _rewardStatus = {'pending': '지급 대기', 'granted': '지급', 'revoked': '회수'};
 const _intentNames = {'yes': '다시 산다', 'no': '안 산다', 'unknown': '모름'};
 

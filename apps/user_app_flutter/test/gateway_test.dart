@@ -44,10 +44,10 @@ void main() {
       final r = await create('8804444555566');
       expect(r['status'], 'approved');
       expect(r['is_first_registrant'], true);
-      expect(r['reward'], {'status': 'pending', 'amount': {'amount': 150, 'currency': 'KRW'}});
+      expect(r['reward'], {'status': 'pending', 'amount': {'amount': 500, 'currency': 'KRW'}});
       final l = await g.rewardLedger();
       expect(l['spec_version'], '0.2');
-      expect(l['pending']['amount'], 150);
+      expect(l['pending']['amount'], 500);
       expect(((await g.reorderList())['items'] as List).first['cycle_days'], 45);
     });
 
@@ -95,7 +95,7 @@ void main() {
       await g.demoFirstOrder();
       await g.demoAdvanceDays(7);
       final l = await g.rewardLedger();
-      expect(l['balance']['amount'], 950);
+      expect(l['balance']['amount'], 500);
       expect(l['pending']['amount'], 0);
     });
 
@@ -132,7 +132,7 @@ void main() {
       });
       final g = RpcGateway(Uri.parse('http://test/rpc'), client: client);
       await g.init();
-      expect(g.rewardAmount('first_registration'), 150);
+      expect(g.rewardAmount('first_registration'), 500);
       final r = await g.registrationCreate(images: [photo('abc')], barcode: '8804444555566', repurchaseIntent: 'yes', idempotencyKey: 'key-0001');
       expect(r['registration']['status'], 'approved');
       final sent = seen.last;

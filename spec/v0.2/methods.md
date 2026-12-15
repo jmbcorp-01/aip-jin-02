@@ -113,6 +113,20 @@
 - 할인·이벤트(광고)는 기본 꺼짐이고 따로 동의를 받습니다. 재구매·주문·리워드 알림은 서비스 안내라 기본 켜짐입니다.
 - 탈퇴하면 알림 설정·기기·알림함을 지웁니다.
 
+## 가족·친구 초대 (v0.2 안에서)
+
+| 메서드 | 설명 |
+| --- | --- |
+| `invite.get` | 내 추천인 번호(6자리)·초대 링크(`https://app.noddot.app/i/{code}`)·초대한 사람 목록·남은 초대 수·추천인 번호를 넣을 수 있는지(`entry_open`, 가입 7일 안) |
+| `invite.apply` | `{code, mode, share}`: 나를 초대한 사람과 연결. `mode`는 `parents`(부모님 집 같이 챙기기), `household`(같이 사는 가족 같은 목록), `reward_only`. 한 번만, 내 번호·서로 초대는 안 됨 |
+| `family.list` | 연결된 가족과 서로 목록을 보여 주는지 (`they_share`, `i_share`) |
+| `family.items` | `{link_id}`: 상대가 보여 주기로 한 재구매 목록. 제품 이름·주기·떨어질 날짜만 (주문·결제·리워드 없음) |
+| `family.setShare` · `family.remove` | 내 목록 보여 주기 켜고 끄기, 연결 끊기 |
+| `family.nudge` | `{link_id, product_id}`: "다시 살까요?"를 상대 알림함·푸시로 (제품마다 하루 한 번) |
+
+`GET /invite/{code}`(로그인 없음): 초대 링크로 들어온 사람에게 보여 줄 초대한 사람 이름과 보상 금액. 없는 번호는 404.
+`reward.ledger` 응답에 `program`(지금 적용되는 리워드 구성)과 `progress`(확인된 등록 수, 확인 중 수)가 더해졌습니다.
+
 ## 앱 사용 기록 (v0.2 안에서)
 
 `POST /events` 본문 `{context, events: [{name, props}]}` (한 번에 50개까지). 응답 `{accepted, dropped}`.

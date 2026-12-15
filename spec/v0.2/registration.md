@@ -25,7 +25,15 @@
 ## 리워드 규칙 (금액·한도는 모두 정책 설정값)
 
 - **최초 등록자 한정.** 같은 GTIN을 처음 승인받은 사용자만 `first_registration`을 받습니다. 검수 대기 중인 같은 GTIN 등록이 여럿이면 먼저 제출한 등록이 우선합니다.
-- **분할 지급.** `first_registration`(등록) → `claim_bonus`(판매자가 그 상품에 판매 조건을 걸었을 때) → `first_order_bonus`(그 상품이 이 규약으로 처음 팔렸을 때).
+- **새 리워드 구성 (2026-12).** 기본값은 아래와 같고 모두 `operational.reward` 설정값입니다.
+  - `starter_bonus`: 확인(승인)된 내 등록이 첫 10개를 채우면 한 번 5,000원.
+  - `first_registration`: 아무도 안 올린 바코드를 처음 올린 사람에게 500원.
+  - `extra_registration`: 11~20번째 등록 개당 50원. 20개 넘으면 등록만 됩니다.
+  - `referral_bonus`: 초대받은 사람이 첫 10개를 마치면 두 사람 모두 2,000원. 한 단계만, 같은 기기·같은 휴대폰 번호는 제외, 한 사람당 5명까지, 추천인 번호는 가입 7일 안에만.
+  - `sale_share_bps`: 내가 처음 올린 제품이 nod.에서 팔리면(구매 확정) 판매액의 0.5%.
+  - `payout.bank_withdraw`(본인 확인 후 계좌 출금)와 `payout.in_app_spend`(앱 결제 차감)는 따로 켜는 스위치이고 기본 꺼짐입니다.
+- **기간별 금액.** `reward.periods`에 `{name, from, until, amounts}`를 두면 그 기간에 생긴 적립은 `amounts` 값을 씁니다 (예: 출시 첫 2주 첫 10개 7,000원). 기간은 겹칠 수 없고, 정책 버전과 같이 제안 → 다른 운영자 승인 뒤에만 적용됩니다. 적립 한 건마다 그때의 `policy_version`과 `period`를 기록합니다.
+- **옛 분할 지급.** `claim_bonus`(판매자가 그 상품에 판매 조건을 걸었을 때)와 `first_order_bonus`(그 상품이 처음 팔렸을 때)는 남아 있지만 새 구성에서는 0입니다.
 - **지급 대기.** 모든 항목은 `pending`으로 생기고 `pending_days` 뒤 `granted`가 됩니다. 그 사이 어뷰징이 확인되면 `revoked`.
 - **일일 한도.** 사용자별 하루 등록 수는 `daily_registration_limit`. 넘으면 `REGISTRATION_LIMIT_EXCEEDED`.
 - 같은 사용자가 같은 상품을 다시 등록하면 `ALREADY_REGISTERED`.

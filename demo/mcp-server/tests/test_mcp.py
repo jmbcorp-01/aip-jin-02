@@ -57,7 +57,7 @@ async def test_registration_over_mcp(gw):
         assert not err and not schemas.response_errors("registration", body)
         assert body["registration"]["is_first_registrant"]
         ledger, _ = await call(c, "app_reward_ledger")
-        assert ledger["pending"]["amount"] == 150
+        assert ledger["pending"]["amount"] == 500
 
 
 async def test_errors_are_machine_readable(gw):

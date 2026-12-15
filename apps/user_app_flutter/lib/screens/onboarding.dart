@@ -7,18 +7,20 @@ import 'package:url_launcher/url_launcher.dart';
 import '../api/aip_api.dart';
 import '../main.dart';
 import '../ui/kit.dart';
+import 'invite.dart';
 
 class WelcomePage extends StatelessWidget {
   const WelcomePage({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final r = gateway.rewardAmount('first_registration');
+    final st = gateway.reward('starter_bonus');
     return StepPage(
       showBack: false,
-      title: '집에 있는 제품을 찍으면\n${won(r)}을 드려요',
+      title: '집에 있는 제품 ${st['count']}개를 찍으면\n${won(st['amount'] as num)}을 드려요',
       subtitle: '등록한 제품은 내 AI 비서가 떨어질 때쯤 챙겨 줘요.',
       child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+        const InviteWelcome(), // 초대 링크로 들어왔을 때만
         const Jelly(JellyPose.hello, size: 180),
         const SizedBox(height: 20),
         const NodLogo(height: 32),

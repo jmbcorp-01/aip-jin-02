@@ -19,6 +19,7 @@ import os
 import threading
 import urllib.parse
 import uuid
+from datetime import timedelta
 from typing import Any, Callable
 
 from starlette.applications import Starlette
@@ -28,7 +29,7 @@ from starlette.requests import Request
 from starlette.responses import HTMLResponse, JSONResponse, RedirectResponse
 from starlette.routing import Route
 
-from . import accounts, analytics, notify
+from . import accounts, analytics, notify, referral
 from .admin import Admin, operator_for
 from .seller import Seller, seller_for
 from . import agent_oauth, auth, mailer, maker, maker_admin, nts, photos, seed, seller_signup, vision
@@ -137,6 +138,41 @@ METHODS: dict[str, Callable[[Gateway, Params], dict]] = {
     "demo.runNotifications": lambda gw, p: notify.run_demo(gw),
 }
 
+# 가족·친구 초대와 함께 챙기는 목록 (aip_demo/referral.py)
+METHODS.update({
+    "invite.get": lambda gw, p: referral.invite_get(gw, gw.user_id),
+    "invite.apply": lambda gw, p: referral.invite_apply(gw, gw.user_id, p["code"], p.get("mode", "reward_only"),
+                                                        p.get("share", True)),
+    "family.list": lambda gw, p: referral.family_list(gw, gw.user_id),
+    "family.items": lambda gw, p: referral.family_items(gw, gw.user_id, p["link_id"]),
+    "family.setShare": lambda gw, p: referral.family_set_share(gw, gw.user_id, p["link_id"], p["share"]),
+    "family.remove": lambda gw, p: referral.family_remove(gw, gw.user_id, p["link_id"]),
+    "family.nudge": lambda gw, p: referral.family_nudge(gw, gw.user_id, p["link_id"], p["product_id"]),
+    "demo.inviteFamily": lambda gw, p: _demo_invite_family(gw, p),
+})
+
+
+def _demo_invite_family(gw: Gateway, p: Params) -> dict:
+    """데모: 엄마가 내 초대 링크로 가입해 목록을 보여주고, 제품 몇 개를 올린 상태를 만든다."""
+    me = gw.user_id
+    code = referral.code_of(gw, me)
+    uid = "usr_DEMOMOM0001"
+    if uid not in gw.users:
+        gw.users[uid] = {"user_id": uid, "status": "active", "display": "엄마", "device_id": "dev_DEMOMOM0001",
+                         "joined_at": gw.clock.now()}
+        gw.use_user(uid)
+        try:
+            referral.invite_apply(gw, uid, code, p.get("mode", "parents"), True)
+            now = gw.clock.now()
+            for pid, ago, cycle in (("prd_SHAMPOO00001", 27, 30), ("prd_VITAMIND0001", 85, 90), ("prd_CREAM0000001", 10, 45)):
+                if pid in gw.products:
+                    gw.reorder.append({"product_id": pid, "source": "user_registered",
+                                       "last_purchased_at": now - timedelta(days=ago), "cycle_days": cycle,
+                                       "auto_order": False})
+        finally:
+            gw.use_user(me)
+    return referral.family_list(gw, me)
+
 
 def _error(id_: Any, code: int, message: str, data: dict | None = None) -> dict:
     err: dict[str, Any] = {"code": code, "message": message}
@@ -167,6 +203,7 @@ def _withdraw(gw: Gateway, p: Params) -> dict:
         raise invalid("탈퇴하려면 confirm: true 가 필요합니다.")
     agent_oauth.revoke_user(gw, gw.user_id)  # 연결된 AI 비서도 모두 끊는다
     notify.forget_user(gw, gw.user_id)
+    referral.forget_user(gw, gw.user_id)
     analytics.forget_user(gw, gw.user_id)  # 가명 키 연결을 끊어 옛 사용 로그를 누구 것인지 모르게
     links = auth.withdraw(gw, gw.user_id, "user_request")
     for provider, subject in links:
@@ -361,6 +398,15 @@ def build_app(gw: Gateway | None = None, mcp: bool = False, store: Store | None 
     async def policy(_: Request) -> JSONResponse:
         """앱 문구용 운영 정책(리워드 금액 등). 로그인 전에도 읽는다."""
         return JSONResponse({"operational": gw.current_policy()["operational"]})
+
+    async def invite_peek(request: Request) -> JSONResponse:
+        """초대 링크를 연 사람에게(로그인 전) 초대한 사람 이름과 리워드만."""
+        try:
+            with GW_LOCK:
+                return JSONResponse(referral.invite_peek(gw, request.path_params["code"]),
+                                    headers={"cache-control": "no-store"})
+        except GatewayError as e:
+            return JSONResponse({"error": e.message}, 404)
 
     async def kakao_unlink(request: Request) -> JSONResponse:
         """카카오에서 사용자가 연결을 끊었을 때 (카카오 디벨로퍼스 콘솔에 https://api.noddot.app/auth/kakao/unlink 등록).
@@ -736,6 +782,7 @@ def build_app(gw: Gateway | None = None, mcp: bool = False, store: Store | None 
               Route("/auth/seller/otp", seller_otp, methods=["POST"]),
               Route("/auth/seller/logout", seller_logout, methods=["POST"]),
               Route("/offer/optout", offer_optout, methods=["GET", "POST"]),
+              Route("/invite/{code}", invite_peek, methods=["GET"]),
               Route("/admin/rpc", _scoped(handle_admin, lambda t: operator_for(t, gw)), methods=["POST"]),
               Route("/seller/rpc", _scoped(handle_seller, lambda k: seller_for(k, gw)), methods=["POST"]),
               Route("/", health, methods=["GET"])]

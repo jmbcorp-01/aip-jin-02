@@ -309,7 +309,11 @@
           "enum": [
             "first_registration",
             "claim_bonus",
-            "first_order_bonus"
+            "first_order_bonus",
+            "starter_bonus",
+            "extra_registration",
+            "referral_bonus",
+            "sale_share"
           ]
         },
         "amount": {
@@ -323,10 +327,28 @@
           ]
         },
         "product_id": {
-          "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/id"
+          "oneOf": [
+            {
+              "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/id"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "available_at": {
           "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/timestamp"
+        },
+        "policy_version": {
+          "type": "string",
+          "description": "적립할 때 적용된 정책 버전"
+        },
+        "period": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "적립할 때 적용된 기간별 금액 이름 (없으면 기본값)"
         }
       },
       "additionalProperties": false
@@ -568,6 +590,45 @@
           "type": "array",
           "items": {
             "$ref": "#/$defs/policy_change"
+          }
+        },
+        "reward_periods": {
+          "type": "array",
+          "description": "이 버전의 기간별 리워드 금액과 지금 상태",
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "from",
+              "until",
+              "amounts",
+              "state"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "from": {
+                "type": "string"
+              },
+              "until": {
+                "type": "string"
+              },
+              "amounts": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "integer"
+                }
+              },
+              "state": {
+                "enum": [
+                  "past",
+                  "active",
+                  "scheduled"
+                ]
+              }
+            }
           }
         }
       },

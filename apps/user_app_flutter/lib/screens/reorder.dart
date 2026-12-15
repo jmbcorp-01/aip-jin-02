@@ -4,6 +4,7 @@ import 'package:nod_ui/nod_ui.dart';
 import '../api/aip_api.dart';
 import '../main.dart';
 import '../ui/kit.dart';
+import 'invite.dart';
 import 'register.dart';
 
 const _cycles = {14: '2주', 30: '한 달', 45: '한 달 반', 60: '두 달', 90: '석 달'};
@@ -29,13 +30,59 @@ class ReorderTab extends StatefulWidget {
 class _ReorderTabState extends State<ReorderTab> {
   String _q = '';
   int _filter = 0; // 0 전체, 1 비서 주문, 2 주기 없음
+  String? _house; // 가족 목록 (link_id). null이면 우리 집
+
+  static Future<Json> _load() async {
+    final r = await Future.wait([gateway.reorderList(), gateway.familyList()]);
+    return {'items': r[0]['items'], 'family': r[1]['items']};
+  }
+
+  /// 우리 집 · 엄마네 · + 초대 (가족과 연결했을 때만)
+  Widget _houses(BuildContext context, int mine, List<Json> family) {
+    final shown = family.where((f) => f['they_share'] == true).toList();
+    if (shown.isEmpty) return const SizedBox.shrink();
+    final labels = ['우리 집 $mine', for (final f in shown) '${f['name']}네 ${f['count']}', '+ 초대'];
+    final sel = _house == null ? 0 : 1 + shown.indexWhere((f) => f['link_id'] == _house);
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Segments(
+        keyPrefix: 'house',
+        labels: labels,
+        selected: sel < 0 ? 0 : sel,
+        onSelect: (i) {
+          if (i == labels.length - 1) {
+            Navigator.of(context).push(MaterialPageRoute(builder: (_) => const InvitePage()));
+          } else {
+            setState(() => _house = i == 0 ? null : shown[i - 1]['link_id'] as String);
+          }
+        },
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     return Loaded(
-      load: gateway.reorderList,
+      load: _load,
       builder: (context, d) {
         final all = (d['items'] as List).cast<Json>();
+        final family = (d['family'] as List).cast<Json>();
+        if (_house != null && family.any((f) => f['link_id'] == _house && f['they_share'] == true)) {
+          final f = family.firstWhere((f) => f['link_id'] == _house);
+          return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 20, 24, 8),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Text('재구매 목록', style: Theme.of(context).textTheme.headlineSmall),
+                _houses(context, all.length, family),
+                const SizedBox(height: 10),
+                Text('${f['name']} 님이 등록한 제품 · ${f['name']} 님이 보여주기로 했어요',
+                    style: TextStyle(fontSize: 12, color: context.nod.mute)),
+              ]),
+            ),
+            Expanded(child: FamilyItemsView(key: ValueKey(_house), link: f)),
+          ]);
+        }
         final auto = all.where((i) => i['auto_order'] == true).length;
         final noCycle = all.where((i) => i['cycle_days'] == null).length;
         final q = _q.trim().toLowerCase();
@@ -69,6 +116,7 @@ class _ReorderTabState extends State<ReorderTab> {
                       ),
                     ],
                   ),
+                  _houses(context, all.length, family),
                   if (all.isNotEmpty) ...[
                     const SizedBox(height: 12),
                     TextField(
@@ -189,6 +237,81 @@ class ReorderDetailPage extends StatelessWidget {
           );
         },
       ),
+    );
+  }
+}
+
+/// 가족 목록 (시안 UserFamilyList). 제품 이름·주기·떨어질 날짜만 보이고, 사는 건 그분이 정한 대로.
+class FamilyItemsView extends StatelessWidget {
+  const FamilyItemsView({super.key, required this.link});
+  final Json link;
+
+  @override
+  Widget build(BuildContext context) {
+    final id = link['link_id'] as String, name = link['name'] as String;
+    return Loaded(
+      load: () => gateway.familyItems(id),
+      builder: (context, d) {
+        final items = (d['items'] as List).cast<Json>();
+        final today = DateTime.now();
+        final byGroup = <String, List<Json>>{};
+        for (final it in items) {
+          byGroup.putIfAbsent(dueGroup(it['due_at'] as String?, today), () => []).add(it);
+        }
+        void ask(Json it) => showModalBottomSheet<void>(
+          context: context,
+          showDragHandle: true,
+          builder: (c) => SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
+              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Text(it['title'] as String, style: const TextStyle(fontSize: 18, fontWeight: NodType.strong)),
+                const SizedBox(height: 6),
+                Text('곧 떨어지면 $name 님과 나에게 같이 알려요. 사는 건 $name 님이 정한 대로, $name 님의 비서 한도 안에서만 주문돼요.',
+                    style: TextStyle(fontSize: 13, color: context.nod.mute, height: 1.5)),
+                const SizedBox(height: 16),
+                FilledButton(
+                  key: const Key('family-nudge'),
+                  onPressed: () async {
+                    final m = ScaffoldMessenger.of(context);
+                    Navigator.of(c).pop();
+                    final r = await run(context, () => gateway.familyNudge(id, it['product_id'] as String));
+                    if (r != null) m.showSnackBar(SnackBar(content: Text('$name 님에게 알렸어요'), behavior: SnackBarBehavior.floating));
+                  },
+                  child: Text('$name 님에게 알려 주기'),
+                ),
+                const SizedBox(height: 8),
+                OutlinedButton(
+                  style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48)),
+                  onPressed: null, // 결제(PG) 연결 뒤에 열림
+                  child: const Text('내가 대신 사기 · 결제 연결 뒤에 열려요'),
+                ),
+              ]),
+            ),
+          ),
+        );
+        if (items.isEmpty) {
+          return Center(child: Text('$name 님이 아직 등록한 제품이 없어요.', style: TextStyle(color: context.nod.mute)));
+        }
+        return ListView(children: [
+          for (final g in _groups)
+            if (byGroup[g] != null) ...[
+              SectionHead(g),
+              for (final it in byGroup[g]!)
+                Row2(
+                  key: Key('family-item-${it['product_id']}'),
+                  dot: g == '이번 주' ? context.nod.red : null,
+                  title: it['title'] as String,
+                  sub: cycleText(it['cycle_days'] as int?),
+                  trailing: Text(
+                    it['due_at'] == null ? '—' : (it['due_at'] as String).substring(5).replaceAll('-', '.'),
+                    style: const TextStyle(fontSize: 14, fontFeatures: NodType.tabular),
+                  ),
+                  onTap: () => ask(it),
+                ),
+            ],
+        ]);
+      },
     );
   }
 }

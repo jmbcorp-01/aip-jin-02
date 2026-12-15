@@ -5,6 +5,7 @@ import 'api/aip_api.dart';
 import 'api/mock_gateway.dart';
 import 'api/rpc_gateway.dart';
 import 'screens/home.dart';
+import 'screens/invite.dart';
 import 'screens/onboarding.dart';
 import 'track.dart';
 import 'ui/kit.dart';
@@ -31,6 +32,7 @@ Future<void> main() async {
   try {
     await gateway.init();
     // 로그인에서 돌아옴: ?login_code=... 또는 ?login_error=...
+    rememberInvite(Uri.base); // 초대 링크(/i/CODE)로 열렸으면 기억
     final q = Uri.base.queryParameters;
     gateway.loginError = q['login_error'];
     final code = q['login_code'];

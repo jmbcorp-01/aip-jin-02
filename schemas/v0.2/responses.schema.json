@@ -240,6 +240,28 @@
             "string",
             "null"
           ]
+        },
+        "program": {
+          "type": "object",
+          "description": "리워드 구성 (정책 설정값). 앱 리워드 탭이 그린다"
+        },
+        "progress": {
+          "type": "object",
+          "description": "승인된 내 등록 수와 확인 중 수",
+          "properties": {
+            "approved": {
+              "type": "integer"
+            },
+            "pending_review": {
+              "type": "integer"
+            },
+            "starter_count": {
+              "type": "integer"
+            },
+            "extra_until": {
+              "type": "integer"
+            }
+          }
         }
       },
       "additionalProperties": false

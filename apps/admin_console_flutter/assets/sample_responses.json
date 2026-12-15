@@ -22,7 +22,7 @@
    "disputes_open": 1,
    "policies_pending": 1,
    "blocks_active": 1,
-   "rewards_pending": 1,
+   "rewards_pending": 3,
    "proxy_queue": 1,
    "proxy_overdue": 0,
    "sellers_pending": 1,
@@ -37,7 +37,7 @@
   "spec_version": "0.2",
   "items": [
    {
-    "registration_id": "reg_KF7C24KFM053CC4Z",
+    "registration_id": "reg_7GS2W1816XQK5882",
     "status": "pending_review",
     "user": {
      "user_id": "usr_FARMACCT003",
@@ -57,7 +57,7 @@
      "shared_device"
     ],
     "same_gtin_registrations": 2,
-    "existing_product_id": "prd_W6543MVF77Y2RNZD",
+    "existing_product_id": "prd_DMZPQME9D9CJZNEE",
     "created_at": "2026-12-09T08:20:00+09:00",
     "gtin": "8807777888899",
     "extracted": {
@@ -71,7 +71,7 @@
     }
    },
    {
-    "registration_id": "reg_A20ZB81VMP5Z1SF4",
+    "registration_id": "reg_827GFN9EA661M7AH",
     "status": "pending_review",
     "user": {
      "user_id": "usr_KIMREGIST01",
@@ -240,7 +240,7 @@
     ],
     "registrations": [
      {
-      "registration_id": "reg_26WJMKEXH15TWZPS",
+      "registration_id": "reg_ND4TVARXC6HTQT1Q",
       "status": "approved",
       "user": {
        "user_id": "usr_FARMACCT001",
@@ -259,7 +259,7 @@
        "shared_device"
       ],
       "same_gtin_registrations": 2,
-      "existing_product_id": "prd_W6543MVF77Y2RNZD",
+      "existing_product_id": "prd_DMZPQME9D9CJZNEE",
       "created_at": "2026-12-09T08:00:00+09:00",
       "gtin": "8807777888899",
       "extracted": {
@@ -279,10 +279,10 @@
         }
        }
       },
-      "product_id": "prd_W6543MVF77Y2RNZD"
+      "product_id": "prd_DMZPQME9D9CJZNEE"
      },
      {
-      "registration_id": "reg_4R9A3A086NH3A002",
+      "registration_id": "reg_WYA3C6768S5D88YD",
       "status": "rejected",
       "user": {
        "user_id": "usr_FARMACCT002",
@@ -302,13 +302,13 @@
        "shared_device"
       ],
       "same_gtin_registrations": 2,
-      "existing_product_id": "prd_W6543MVF77Y2RNZD",
+      "existing_product_id": "prd_DMZPQME9D9CJZNEE",
       "created_at": "2026-12-09T08:10:00+09:00",
       "gtin": "8807777888899",
       "rejection_reason": "duplicate_photo"
      },
      {
-      "registration_id": "reg_KF7C24KFM053CC4Z",
+      "registration_id": "reg_7GS2W1816XQK5882",
       "status": "pending_review",
       "user": {
        "user_id": "usr_FARMACCT003",
@@ -328,7 +328,7 @@
        "shared_device"
       ],
       "same_gtin_registrations": 2,
-      "existing_product_id": "prd_W6543MVF77Y2RNZD",
+      "existing_product_id": "prd_DMZPQME9D9CJZNEE",
       "created_at": "2026-12-09T08:20:00+09:00",
       "gtin": "8807777888899",
       "extracted": {
@@ -344,20 +344,22 @@
     ],
     "rewards": [
      {
-      "entry_id": "rwd_Q4X0R6AEMHNJP19Y",
+      "entry_id": "rwd_70VY76ZSR12QNB1Q",
       "user_id": "usr_FARMACCT001",
       "type": "first_registration",
       "amount": {
-       "amount": 150,
+       "amount": 500,
        "currency": "KRW"
       },
       "status": "pending",
-      "product_id": "prd_W6543MVF77Y2RNZD",
-      "available_at": "2026-12-16T11:00:00+09:00"
+      "product_id": "prd_DMZPQME9D9CJZNEE",
+      "available_at": "2026-12-16T11:00:00+09:00",
+      "policy_version": "2026.12.demo",
+      "period": null
      }
     ],
     "pending_reward": {
-     "amount": 150,
+     "amount": 500,
      "currency": "KRW"
     },
     "resolved": false
@@ -433,17 +435,39 @@
     "proposed_at": "2026-12-09T11:00:00+09:00",
     "decided_by": null,
     "decided_at": null,
-    "note": "모두의 AI 확산 대비 등록 리워드 상향 시험",
+    "note": "출시 첫 2주 첫 10개 7,000원, 그 뒤 5,000원",
     "changes": [
      {
       "path": "operational.reward.first_registration.amount",
-      "before": 150,
-      "after": 200
+      "before": 500,
+      "after": 600
      },
      {
-      "path": "rules[platform_fee#10].rate_bps",
-      "before": 100,
-      "after": 120
+      "path": "operational.reward.periods",
+      "before": null,
+      "after": [
+       {
+        "name": "출시 첫 2주",
+        "from": "2026-12-15T00:00:00+09:00",
+        "until": "2026-12-29T00:00:00+09:00",
+        "amounts": {
+         "starter_bonus": 7000,
+         "first_registration": 700
+        }
+       }
+      ]
+     }
+    ],
+    "reward_periods": [
+     {
+      "name": "출시 첫 2주",
+      "from": "2026-12-15T00:00:00+09:00",
+      "until": "2026-12-29T00:00:00+09:00",
+      "amounts": {
+       "starter_bonus": 7000,
+       "first_registration": 700
+      },
+      "state": "scheduled"
      }
     ]
    },
@@ -464,7 +488,7 @@
   "spec_version": "0.2",
   "items": [
    {
-    "block_id": "blk_Q4ZQ5QQ4SK5FPNQX",
+    "block_id": "blk_P8EC2N0ZA1C4SFPH",
     "target_type": "agent",
     "target_id": "agt_SPAMAGENT01",
     "reason": "홀드 대비 주문 비율 0.2% (홀드 남용)",
@@ -476,7 +500,7 @@
     "lift_reason": "에이전트 운영사 소명 확인"
    },
    {
-    "block_id": "blk_SQ9CSGNEZX90P2KK",
+    "block_id": "blk_EQE5S1ZGR5CCCZ76",
     "target_type": "offer",
     "target_id": "off_HUMIDGADGET1",
     "reason": "가품 신고 2건, 판매자 소명 대기",
@@ -496,7 +520,7 @@
   "spec_version": "0.2",
   "items": [
    {
-    "audit_id": "aud_5CC30GXPPW0QT53E",
+    "audit_id": "aud_TCFYV579Z8ZZ3R6N",
     "at": "2026-12-09T11:00:00+09:00",
     "operator_id": "opr_ALICE00001",
     "operator_name": "운영자 A",
@@ -508,11 +532,11 @@
      "company": "예시생활(주)",
      "channel": "email",
      "to": "partner@yesilife.example",
-     "offer_id": "ofr_CE50V2GXRPTJK95J"
+     "offer_id": "ofr_9VZT0ZYK1PDHVZQ7"
     }
    },
    {
-    "audit_id": "aud_MPPDQNGRYD0J7V7X",
+    "audit_id": "aud_XF1CMMEFW2SY40TN",
     "at": "2026-12-09T11:00:00+09:00",
     "operator_id": "opr_ALICE00001",
     "operator_name": "운영자 A",
@@ -530,7 +554,7 @@
     }
    },
    {
-    "audit_id": "aud_3H97AHJ2B83KZ9CK",
+    "audit_id": "aud_84ZJ05FMF9Y15AEZ",
     "at": "2026-12-09T11:00:00+09:00",
     "operator_id": "opr_ALICE00001",
     "operator_name": "운영자 A",
@@ -542,11 +566,11 @@
      "company": "해태제과식품(주)",
      "channel": "email",
      "to": "partner@haitai.example",
-     "offer_id": "ofr_TK98GMSMR05YVJY7"
+     "offer_id": "ofr_228S8A55RG0W149S"
     }
    },
    {
-    "audit_id": "aud_HW9GNPN9X4V7JYMT",
+    "audit_id": "aud_FEC30SM7ZERCCTKT",
     "at": "2026-12-09T11:00:00+09:00",
     "operator_id": "opr_ALICE00001",
     "operator_name": "운영자 A",
@@ -563,7 +587,7 @@
     }
    },
    {
-    "audit_id": "aud_SSMT0ZCWKEC1FDRX",
+    "audit_id": "aud_AQYW7N7EFPZ7WN9D",
     "at": "2026-12-09T11:00:00+09:00",
     "operator_id": "opr_ALICE00001",
     "operator_name": "운영자 A",
@@ -572,18 +596,18 @@
     "target_id": "slr_NEWSHOP0001",
     "reason": null,
     "detail": {
-     "key_id": "key_D4WZ6ABD4N8TMPTQ",
+     "key_id": "key_6BYFY78XG8R3BVHV",
      "label": "사무실 PC"
     }
    },
    {
-    "audit_id": "aud_RS5M8WXQ2J5R76Q1",
+    "audit_id": "aud_N26DTZBJG8171XY6",
     "at": "2026-12-09T11:00:00+09:00",
     "operator_id": "opr_ALICE00001",
     "operator_name": "운영자 A",
     "action": "operator.create",
     "target_type": "operator",
-    "target_id": "opr_QFC3WWEE9PT1GEDH",
+    "target_id": "opr_WGQK834X092PB9H2",
     "reason": null,
     "detail": {
      "roles": [
@@ -592,13 +616,13 @@
     }
    },
    {
-    "audit_id": "aud_A3NBY96VH07P9R1C",
+    "audit_id": "aud_30RZGS3PPN417G9N",
     "at": "2026-12-09T11:00:00+09:00",
     "operator_id": "opr_ALICE00001",
     "operator_name": "운영자 A",
     "action": "catalog.bulk",
     "target_type": "job",
-    "target_id": "job_76C58F364EBXRPXW",
+    "target_id": "job_V2B6RF1XWFQ5GWH4",
     "reason": "주방 세제가 세탁 세제로 잘못 분류됨",
     "detail": {
      "bulk_action": "set_category",
@@ -607,7 +631,7 @@
     }
    },
    {
-    "audit_id": "aud_MQ36G1TZ8QTJDG9Y",
+    "audit_id": "aud_RXHZYBY7553KYPES",
     "at": "2026-12-09T11:00:00+09:00",
     "operator_id": "opr_ALICE00001",
     "operator_name": "운영자 A",
@@ -621,7 +645,7 @@
     }
    },
    {
-    "audit_id": "aud_82WJ92M7ZBYECJQR",
+    "audit_id": "aud_PRV0M8M0HZKTHWS3",
     "at": "2026-12-09T11:00:00+09:00",
     "operator_id": "opr_ALICE00001",
     "operator_name": "운영자 A",
@@ -635,20 +659,20 @@
     }
    },
    {
-    "audit_id": "aud_367FRKKV5MYECRTC",
+    "audit_id": "aud_4G9DBC2F3WVZHR25",
     "at": "2026-12-09T11:00:00+09:00",
     "operator_id": "opr_BOB0000001",
     "operator_name": "운영자 B",
     "action": "policy.propose",
     "target_type": "policy",
     "target_id": "2026.12.r2",
-    "reason": "모두의 AI 확산 대비 등록 리워드 상향 시험",
+    "reason": "출시 첫 2주 첫 10개 7,000원, 그 뒤 5,000원",
     "detail": {
      "effective_from": "2026-12-15T00:00:00+09:00"
     }
    },
    {
-    "audit_id": "aud_F2P27YQ515MKC5WG",
+    "audit_id": "aud_GQ9J24G4D3HCP4HC",
     "at": "2026-12-09T11:00:00+09:00",
     "operator_id": "opr_ALICE00001",
     "operator_name": "운영자 A",
@@ -659,7 +683,7 @@
     "detail": {}
    },
    {
-    "audit_id": "aud_Y5W8K67FNJ326BJW",
+    "audit_id": "aud_QMM2P270EWS9RY10",
     "at": "2026-12-09T11:00:00+09:00",
     "operator_id": "opr_ALICE00001",
     "operator_name": "운영자 A",
@@ -670,7 +694,7 @@
     "detail": {}
    },
    {
-    "audit_id": "aud_6RF5S6S5Y616RRWH",
+    "audit_id": "aud_EH7QEBNB5XY0F42X",
     "at": "2026-12-09T11:00:00+09:00",
     "operator_id": "opr_ALICE00001",
     "operator_name": "운영자 A",
@@ -942,7 +966,7 @@
   "spec_version": "0.2",
   "items": [
    {
-    "job_id": "job_76C58F364EBXRPXW",
+    "job_id": "job_V2B6RF1XWFQ5GWH4",
     "action": "set_category",
     "requested": 2,
     "done": 2,
@@ -964,13 +988,13 @@
   "spec_version": "0.2",
   "items": [
    {
-    "operator_id": "opr_QFC3WWEE9PT1GEDH",
+    "operator_id": "opr_WGQK834X092PB9H2",
     "name": "검수 담당 C",
     "roles": [
      "reviewer"
     ],
     "status": "active",
-    "created_at": 1797296227,
+    "created_at": 1797313565,
     "created_by": "opr_ALICE00001",
     "last_login_at": null,
     "otp_ready": false
@@ -981,7 +1005,7 @@
   "spec_version": "0.2",
   "items": [
    {
-    "seller_id": "slr_A3BKEPMWRCX6A651",
+    "seller_id": "slr_D55E94V4TRT6RHX0",
     "name": "해태제과식품(주)",
     "status": "pending_review",
     "active_keys": 0,
@@ -1029,11 +1053,11 @@
   "spec_version": "0.2",
   "items": [
    {
-    "key_id": "key_D4WZ6ABD4N8TMPTQ",
+    "key_id": "key_6BYFY78XG8R3BVHV",
     "seller_id": "slr_NEWSHOP0001",
     "label": "사무실 PC",
-    "prefix": "nod_sk_iN9ev",
-    "created_at": 1797296227,
+    "prefix": "nod_sk_3ke2m",
+    "created_at": 1797313565,
     "created_by": "opr_ALICE00001",
     "last_used_at": null,
     "revoked_at": null,
@@ -1340,7 +1364,7 @@
   "spec_version": "0.2",
   "items": [
    {
-    "offer_id": "ofr_TK98GMSMR05YVJY7",
+    "offer_id": "ofr_228S8A55RG0W149S",
     "group_key": "company:해태제과식품",
     "company": "해태제과식품(주)",
     "channel": "email",
@@ -1354,7 +1378,7 @@
     "subject": "(광고) [nod.] 해태제과식품(주) 제품을 다시 사려는 6가구가 기다리고 있습니다",
     "opened_at": 1796781600,
     "joining_at": 1796781600,
-    "seller_id": "slr_A3BKEPMWRCX6A651",
+    "seller_id": "slr_D55E94V4TRT6RHX0",
     "selling": false,
     "seller_status": "pending_review",
     "offers": 0,
@@ -1363,7 +1387,7 @@
     "can_resend": false
    },
    {
-    "offer_id": "ofr_CE50V2GXRPTJK95J",
+    "offer_id": "ofr_9VZT0ZYK1PDHVZQ7",
     "group_key": "company:예시생활",
     "company": "예시생활(주)",
     "channel": "email",
@@ -1615,13 +1639,17 @@
     "by_type": {
      "first_registration": {
       "count": 1,
-      "amount": 150
+      "amount": 500
+     },
+     "sale_share": {
+      "count": 2,
+      "amount": 223
      }
     },
     "amount_by_status": {
-     "pending": 150
+     "pending": 723
     },
-    "per_registration": 1
+    "per_registration": 3
    },
    "reorder": {
     "items": 4,
@@ -1666,7 +1694,7 @@
   "ad_label": true,
   "history": [
    {
-    "offer_id": "ofr_TK98GMSMR05YVJY7",
+    "offer_id": "ofr_228S8A55RG0W149S",
     "group_key": "company:해태제과식품",
     "company": "해태제과식품(주)",
     "channel": "email",
@@ -1680,7 +1708,7 @@
     "subject": "(광고) [nod.] 해태제과식품(주) 제품을 다시 사려는 6가구가 기다리고 있습니다",
     "opened_at": 1796781600,
     "joining_at": 1796781600,
-    "seller_id": "slr_A3BKEPMWRCX6A651",
+    "seller_id": "slr_D55E94V4TRT6RHX0",
     "selling": false,
     "seller_status": "pending_review",
     "offers": 0,
@@ -1708,7 +1736,7 @@
   "ad_label": true,
   "history": [
    {
-    "offer_id": "ofr_CE50V2GXRPTJK95J",
+    "offer_id": "ofr_9VZT0ZYK1PDHVZQ7",
     "group_key": "company:예시생활",
     "company": "예시생활(주)",
     "channel": "email",
@@ -1905,7 +1933,7 @@
   "spec_version": "0.2",
   "items": [
    {
-    "seller_id": "slr_A3BKEPMWRCX6A651",
+    "seller_id": "slr_D55E94V4TRT6RHX0",
     "name": "해태제과식품(주)",
     "status": "pending_review",
     "active_keys": 0,
@@ -6218,7 +6246,7 @@
     "updated_at": null
    },
    {
-    "product_id": "prd_W6543MVF77Y2RNZD",
+    "product_id": "prd_DMZPQME9D9CJZNEE",
     "gtin": "8807777888899",
     "title": "예시 마스크팩 10매",
     "brand": "예시 브랜드",
@@ -6327,19 +6355,42 @@
     "max_active_holds_per_agent": 5,
     "reward": {
      "first_registration": {
-      "amount": 150,
+      "amount": 500,
       "currency": "KRW"
      },
      "first_order_bonus": {
-      "amount": 500,
+      "amount": 0,
       "currency": "KRW"
      },
      "daily_registration_limit": 20,
      "claim_bonus": {
-      "amount": 300,
+      "amount": 0,
       "currency": "KRW"
      },
-     "pending_days": 7
+     "pending_days": 7,
+     "starter_bonus": {
+      "count": 10,
+      "amount": 5000,
+      "currency": "KRW"
+     },
+     "extra_registration": {
+      "from": 11,
+      "to": 20,
+      "amount": 50,
+      "currency": "KRW"
+     },
+     "referral_bonus": {
+      "amount": 2000,
+      "max_referrals": 5,
+      "entry_days": 7,
+      "currency": "KRW"
+     },
+     "sale_share_bps": 50,
+     "payout": {
+      "bank_withdraw": false,
+      "in_app_spend": false,
+      "min_withdraw": 5000
+     }
     },
     "category_auto_approve_confidence": 0.85,
     "idempotency_ttl_hours": 24,
@@ -6368,17 +6419,39 @@
    "proposed_at": "2026-12-09T11:00:00+09:00",
    "decided_by": null,
    "decided_at": null,
-   "note": "모두의 AI 확산 대비 등록 리워드 상향 시험",
+   "note": "출시 첫 2주 첫 10개 7,000원, 그 뒤 5,000원",
    "changes": [
     {
      "path": "operational.reward.first_registration.amount",
-     "before": 150,
-     "after": 200
+     "before": 500,
+     "after": 600
     },
     {
-     "path": "rules[platform_fee#10].rate_bps",
-     "before": 100,
-     "after": 120
+     "path": "operational.reward.periods",
+     "before": null,
+     "after": [
+      {
+       "name": "출시 첫 2주",
+       "from": "2026-12-15T00:00:00+09:00",
+       "until": "2026-12-29T00:00:00+09:00",
+       "amounts": {
+        "starter_bonus": 7000,
+        "first_registration": 700
+       }
+      }
+     ]
+    }
+   ],
+   "reward_periods": [
+    {
+     "name": "출시 첫 2주",
+     "from": "2026-12-15T00:00:00+09:00",
+     "until": "2026-12-29T00:00:00+09:00",
+     "amounts": {
+      "starter_bonus": 7000,
+      "first_registration": 700
+     },
+     "state": "scheduled"
     }
    ]
   },
@@ -6390,7 +6463,7 @@
      "type": "platform_fee",
      "enabled": true,
      "priority": 10,
-     "rate_bps": 120
+     "rate_bps": 100
     },
     {
      "type": "platform_fee",
@@ -6429,19 +6502,53 @@
     "max_active_holds_per_agent": 5,
     "reward": {
      "first_registration": {
-      "amount": 200,
+      "amount": 600,
       "currency": "KRW"
      },
      "first_order_bonus": {
-      "amount": 500,
+      "amount": 0,
       "currency": "KRW"
      },
      "daily_registration_limit": 20,
      "claim_bonus": {
-      "amount": 300,
+      "amount": 0,
       "currency": "KRW"
      },
-     "pending_days": 7
+     "pending_days": 7,
+     "starter_bonus": {
+      "count": 10,
+      "amount": 5000,
+      "currency": "KRW"
+     },
+     "extra_registration": {
+      "from": 11,
+      "to": 20,
+      "amount": 50,
+      "currency": "KRW"
+     },
+     "referral_bonus": {
+      "amount": 2000,
+      "max_referrals": 5,
+      "entry_days": 7,
+      "currency": "KRW"
+     },
+     "sale_share_bps": 50,
+     "payout": {
+      "bank_withdraw": false,
+      "in_app_spend": false,
+      "min_withdraw": 5000
+     },
+     "periods": [
+      {
+       "name": "출시 첫 2주",
+       "from": "2026-12-15T00:00:00+09:00",
+       "until": "2026-12-29T00:00:00+09:00",
+       "amounts": {
+        "starter_bonus": 7000,
+        "first_registration": 700
+       }
+      }
+     ]
     },
     "category_auto_approve_confidence": 0.85,
     "idempotency_ttl_hours": 24,

@@ -42,7 +42,7 @@ def test_new_product_first_registrant_and_reward(rpc):
     assert r["status"] == "approved" and r["is_first_registrant"] is True
     assert r["reward"]["status"] == "pending"
     ledger = rpc("reward.ledger")["result"]
-    assert ledger["pending"]["amount"] == 150
+    assert ledger["pending"]["amount"] == 500
 
 
 def test_needs_photo_then_add_barcode(rpc):
@@ -60,7 +60,7 @@ def test_review_claim_first_order_bonuses(rpc):
     assert "result" in rpc("demo.sellerClaim")
     assert "result" in rpc("demo.firstOrder")
     types = {e["type"] for e in rpc("reward.ledger")["result"]["entries"]}
-    assert types == {"first_registration", "claim_bonus", "first_order_bonus"}
+    assert types == {"first_registration", "sale_share"}  # 구매 확정되면 판매 적립
 
 
 def test_errors_are_jsonrpc_with_reason(rpc):

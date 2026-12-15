@@ -10,7 +10,7 @@ import copy
 from datetime import datetime
 from typing import Any, Callable
 
-from . import accounts, analytics, schemas, seed
+from . import accounts, analytics, referral, schemas, seed
 from .catalog_admin import CatalogOps
 from .maker_admin import MakerOps
 from .proxy import ProxyOps
@@ -354,7 +354,8 @@ class Admin(ProxyOps, CatalogOps, MakerOps):
     @staticmethod
     def _reward_view(e: dict) -> dict:
         return {"entry_id": e["entry_id"], "user_id": e["user_id"], "type": e["type"], "amount": money(e["amount"]),
-                "status": e["status"], "product_id": e["product_id"], "available_at": ts(e["available_at"])}
+                "status": e["status"], "product_id": e.get("product_id"), "available_at": ts(e["available_at"]),
+                **({"policy_version": e["policy_version"], "period": e.get("period")} if e.get("policy_version") else {})}
 
     def m_abuse_list(self) -> dict:
         return self._env(items=self._abuse_cases())
@@ -445,6 +446,9 @@ class Admin(ProxyOps, CatalogOps, MakerOps):
              "note": m["note"]}
         if with_diff:
             v["changes"] = diff(self.gw.current_policy(), p)
+        periods = referral.period_states(p, self.gw.clock.now())
+        if periods:
+            v["reward_periods"] = periods
         return v
 
     def m_policy_list(self) -> dict:

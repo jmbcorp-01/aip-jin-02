@@ -28,8 +28,8 @@
 | `admin.reward.revoke` | trust_safety | 계정들의 `pending` 리워드를 `revoked`로. 기본으로 그 계정들의 승인 등록을 실수요 신호(`verified_owners`)에서 뺌. 확정(`granted`)된 리워드는 대상 아님 |
 | `admin.dispute.list` | | 분쟁 중 주문 |
 | `admin.dispute.resolve` | reviewer | `refund`(PG 에스크로 환불 지시) 또는 `reject`(반품 거절, 정산 진행) |
-| `admin.policy.list`, `admin.policy.get` | | 정책 버전과 상태, 지금 적용 중인 정책과의 차이(`changes`) |
-| `admin.policy.propose` | policy_admin | 새 버전 제안. 스키마 검증, 지난 시각 적용 금지. 상태 `pending_approval` |
+| `admin.policy.list`, `admin.policy.get` | | 정책 버전과 상태, 지금 적용 중인 정책과의 차이(`changes`), 기간별 리워드 금액과 상태(`reward_periods`: past·active·scheduled) |
+| `admin.policy.propose` | policy_admin | 새 버전 제안. 스키마 검증, 지난 시각 적용 금지, 리워드 기간 겹침 금지. 상태 `pending_approval` |
 | `admin.policy.decide` | policy_admin | **제안자와 다른 운영자**만 승인·반려. 승인되면 `effective_from`부터 새 홀드에 적용 |
 | `admin.block.list` | | 차단 기록 |
 | `admin.block.create` | trust_safety | 긴급 차단 (아래 표). 즉시 효력 |

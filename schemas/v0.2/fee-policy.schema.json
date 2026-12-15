@@ -140,6 +140,155 @@
               "type": "integer",
               "minimum": 0,
               "description": "검수 승인 후 지급 확정까지 대기 일수 (어뷰징 회수 여지)"
+            },
+            "starter_bonus": {
+              "type": "object",
+              "description": "첫 count개 등록이 확인되면 한 번 (원)",
+              "properties": {
+                "count": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "amount": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "currency": {
+                  "const": "KRW"
+                }
+              },
+              "additionalProperties": false
+            },
+            "extra_registration": {
+              "type": "object",
+              "description": "from~to번째 등록 개당 (원)",
+              "properties": {
+                "from": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "to": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "amount": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "currency": {
+                  "const": "KRW"
+                }
+              },
+              "additionalProperties": false
+            },
+            "referral_bonus": {
+              "type": "object",
+              "description": "초대받은 사람이 첫 등록 묶음을 마치면 두 사람 모두 (원). 한 단계만",
+              "properties": {
+                "amount": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "max_referrals": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "entry_days": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "currency": {
+                  "const": "KRW"
+                }
+              },
+              "additionalProperties": false
+            },
+            "sale_share_bps": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000,
+              "description": "내가 처음 올린 제품이 팔리면(구매 확정) 판매액의 이만큼 (bp)"
+            },
+            "payout": {
+              "type": "object",
+              "description": "지급 방식 스위치",
+              "properties": {
+                "bank_withdraw": {
+                  "type": "boolean",
+                  "description": "본인 확인 후 계좌 출금"
+                },
+                "in_app_spend": {
+                  "type": "boolean",
+                  "description": "nod. 결제 차감 (선불전자지급수단 검토 뒤 켜기)"
+                },
+                "min_withdraw": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "additionalProperties": false
+            },
+            "periods": {
+              "type": "array",
+              "description": "기간별 리워드 금액. 기간 안에 생긴 적립은 amounts 값을 쓰고, 기간 밖은 위 기본값. 기간은 겹치면 안 된다 (예: 출시 첫 2주 첫 10개 7,000원)",
+              "items": {
+                "type": "object",
+                "required": [
+                  "name",
+                  "from",
+                  "until",
+                  "amounts"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 40
+                  },
+                  "from": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "until": {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "이 시각 직전까지 (포함 안 함)"
+                  },
+                  "amounts": {
+                    "type": "object",
+                    "minProperties": 1,
+                    "additionalProperties": false,
+                    "description": "원(sale_share_bps는 bps, daily_registration_limit는 개수)",
+                    "properties": {
+                      "starter_bonus": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "first_registration": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "extra_registration": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "referral_bonus": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "sale_share_bps": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "daily_registration_limit": {
+                        "type": "integer",
+                        "minimum": 1
+                      }
+                    }
+                  }
+                }
+              }
             }
           },
           "additionalProperties": false

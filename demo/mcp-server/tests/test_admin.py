@@ -105,7 +105,8 @@ def test_claim_review_approve_creates_offer_and_bonus(admin, gw):
     assert res["status"] == "approved" and res["offer_id"]
     offers = gw.offers_list("prd_VITAMIND0001")["offers"]
     assert offers[0]["offer_id"] == res["offer_id"]          # 14,900원 무료배송이 제일 싸다
-    assert any(e["type"] == "claim_bonus" and e["product_id"] == "prd_VITAMIND0001" for e in gw.rewards)
+    # 새 리워드 구성에서 판매자 연결 보너스는 0원(설정값)이라 적립 없음
+    assert not any(e["type"] == "claim_bonus" for e in gw.rewards)
 
 
 def test_claim_outside_review_categories_goes_live(gw):
@@ -117,7 +118,7 @@ def test_abuse_case_revoke_and_suspend(admin, gw):
     case = admin("admin.abuse.list")["result"]["items"][0]
     assert case["device_id"] == "dev_SHAREDDEV01"
     assert {s["code"] for s in case["signals"]} == {"duplicate_photo", "gtin_burst", "shared_device"}
-    assert case["pending_reward"]["amount"] == 150
+    assert case["pending_reward"]["amount"] == 500
     uids = [u["user_id"] for u in case["users"]]
     pid = next(r["product_id"] for r in case["registrations"] if r["status"] == "approved")
     owners = gw.products[pid]["demand"]["verified_owners"]
@@ -241,3 +242,38 @@ def test_other_users_registrations_stay_out_of_demo_reorder_list(gw):
     """시나리오의 다른 사용자 등록(마스크팩)이 데모 사용자의 재구매 목록에 섞이지 않는다."""
     titles = {i["title"] for i in gw.reorder_list()["items"]}
     assert titles == {"예시 약산성 샴푸 1L", "예시 브랜드 수분 크림 50ml", "예시 비타민D 1000IU 90정"}
+
+
+def test_reward_periods_by_date(admin, gw):
+    """기간별 리워드 금액: 겹치면 거절, 다른 운영자 승인, 기간 안 적립은 기간 금액과 정책 버전을 적는다."""
+    pol = new_policy("2026.12.launch", "2026-12-10T00:00:00+09:00", rate_bps=100)
+    pol["operational"]["reward"]["first_registration"]["amount"] = 500
+    launch = {"name": "출시 첫 2주", "from": "2026-12-10T00:00:00+09:00", "until": "2026-12-24T00:00:00+09:00",
+              "amounts": {"starter_bonus": 7000, "first_registration": 700}}
+    pol["operational"]["reward"]["periods"] = [launch, {**launch, "name": "겹침", "from": "2026-12-20T00:00:00+09:00",
+                                                         "until": "2027-01-01T00:00:00+09:00"}]
+    res = admin("admin.policy.propose", policy=pol)
+    assert reason(res) == "INVALID_REQUEST" and "겹칩니다" in res["error"]["data"]["message"]
+    bad = copy.deepcopy(pol)
+    bad["operational"]["reward"]["periods"] = [{**launch, "until": launch["from"]}]
+    assert reason(admin("admin.policy.propose", policy=bad)) == "INVALID_REQUEST"
+
+    pol["operational"]["reward"]["periods"] = [launch]
+    item = admin("admin.policy.propose", policy=pol, note="출시 2주 첫 10개 7,000원")["result"]["item"]
+    assert item["reward_periods"] == [{**launch, "state": "scheduled"}]
+    assert reason(admin("admin.policy.decide", version="2026.12.launch", approve=True)) == "PERMISSION_DENIED"
+    admin("admin.policy.decide", token=BOB, version="2026.12.launch", approve=True)
+    gw.advance_time_demo(86400)  # 12-10 11:00 KST: 기간 안
+
+    got = admin("admin.policy.get", version="2026.12.launch")["result"]["item"]
+    assert got["reward_periods"][0]["state"] == "active"
+    gw.registration_create([{"upload_ref": "upl_a00001", "kind": "front"}], "key-per-0001", barcode="8804444555566")
+    e = [e for e in gw.rewards if e["type"] == "first_registration"][-1]
+    assert (e["amount"], e["policy_version"], e["period"]) == (700, "2026.12.launch", "출시 첫 2주")
+    assert gw.reward_ledger()["program"]["starter_bonus"]["amount"] == 7000
+
+    gw.advance_time_demo(14 * 86400)  # 12-24 지나면 기본값
+    assert gw.reward_ledger()["program"]["starter_bonus"]["amount"] == 5000
+    now = gw.reward_policy()
+    assert (now["first_registration"]["amount"], now["_period"]) == (500, None)
+    assert admin("admin.policy.get", version="2026.12.launch")["result"]["item"]["reward_periods"][0]["state"] == "past"

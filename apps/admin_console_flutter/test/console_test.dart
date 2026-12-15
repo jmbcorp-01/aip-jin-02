@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:aip_admin_console/api/admin_api.dart';
 import 'package:aip_admin_console/main.dart';
+import 'package:aip_admin_console/screens/policy.dart';
 import 'package:aip_admin_console/ui/kit.dart' show themeMode;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -16,6 +17,20 @@ Future<AdminApi> previewApi() async {
   final api = AdminApi(SampleBackend(samples()));
   await api.login();
   return api;
+}
+
+/// 미리보기 샘플에 쓰기 요청만 받아 적어 두는 백엔드 (정책 제안 화면 시험)
+class _Recording extends SampleBackend {
+  _Recording(super.responses);
+  final writes = <(String, Json)>[];
+  @override
+  Future<Json> call(String method, Json params) async {
+    if (params.containsKey('idempotency_key')) {
+      writes.add((method, params));
+      return {'spec_version': '0.2'};
+    }
+    return super.call(method, params);
+  }
 }
 
 Future<void> pumpConsole(WidgetTester t, AdminApi api) async {
@@ -237,7 +252,7 @@ void main() {
       await pumpConsole(t, await previewApi());
       await openTab(t, '리워드 어뷰징');
       expect(find.textContaining('dev_SHAREDDEV01'), findsOneWidget);
-      expect(find.text('대기 리워드 150원'), findsOneWidget);
+      expect(find.text('대기 리워드 500원'), findsOneWidget);
       expect(find.text('한 기기에서 여러 계정'), findsOneWidget);
     });
 
@@ -266,7 +281,9 @@ void main() {
       expect(find.textContaining('용기가 깨져서'), findsWidgets);
       await openTab(t, '정책 버전');
       expect(find.text('2026.12.r2'), findsOneWidget);
-      expect(find.textContaining('operational.reward.first_registration.amount: 150 → 200'), findsOneWidget);
+      expect(find.textContaining('operational.reward.first_registration.amount: 500 → 600'), findsOneWidget);
+      expect(find.byKey(const Key('period-출시 첫 2주')), findsOneWidget);
+      expect(find.text('첫 등록 묶음 7,000원 · 아무도 안 올린 제품 700원'), findsOneWidget);
       await openTab(t, '긴급 차단');
       expect(find.text('차단 중'), findsOneWidget);
       expect(find.text('해제됨'), findsOneWidget);
@@ -409,5 +426,33 @@ void main() {
       await t.pumpAndSettle();
       expect(find.text('대시보드'), findsWidgets);
     });
+  });
+
+  testWidgets('정책 제안: 리워드 기본 금액과 기간별 금액을 넣어 제안한다', (t) async {
+    t.view.physicalSize = const Size(1600, 1400);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    final b = _Recording(samples());
+    final api = AdminApi(b);
+    await api.login();
+    await t.pumpWidget(MaterialApp(home: ProposePolicyPage(api: api, baseVersion: '2026.12.demo')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('reward-starter_bonus.amount')), findsOneWidget);
+    await t.enterText(find.byKey(const Key('reward-starter_bonus.amount')), '5000');
+    await t.ensureVisible(find.byKey(const Key('period-add')));
+    await t.tap(find.byKey(const Key('period-add')));
+    await t.pumpAndSettle();
+    await t.enterText(find.byKey(const Key('period-0-starter_bonus')), '7000');
+    await t.enterText(find.byKey(const Key('period-0-from')), '2027-01-01T00:00:00+09:00');
+    await t.enterText(find.byKey(const Key('period-0-until')), '2027-01-15T00:00:00+09:00');
+    await t.ensureVisible(find.text('제안하기'));
+    await t.tap(find.text('제안하기'));
+    await t.pumpAndSettle();
+    expect(b.writes.single.$1, 'admin.policy.propose');
+    final reward = ((b.writes.single.$2['policy'] as Json)['operational'] as Json)['reward'] as Json;
+    expect(reward['starter_bonus'], containsPair('amount', 5000));
+    expect(reward['periods'], [
+      {'name': '출시 첫 2주', 'from': '2027-01-01T00:00:00+09:00', 'until': '2027-01-15T00:00:00+09:00', 'amounts': {'starter_bonus': 7000}},
+    ]);
   });
 }

@@ -274,6 +274,7 @@ class Gateway:
         """정책 버전을 추가한다. 데모 도구는 바로 승인, 관제 콘솔은 제안(pending_approval) 후 다른 운영자가 승인.
         승인된 버전만 적용되고, 새 홀드부터 새 버전이 쓰인다."""
         schemas.check("fee-policy", policy)
+        referral.check_periods(policy)
         if any(p["version"] == policy["version"] for p in self.policies):
             raise invalid(f"이미 있는 정책 버전입니다: {policy['version']}")
         self.policies.append(copy.deepcopy(policy))
@@ -296,6 +297,11 @@ class Gateway:
 
     def policy(self, version: str) -> dict:
         return next(p for p in self.policies if p["version"] == version)
+
+    def reward_policy(self, at: datetime | None = None) -> dict:
+        """지금(또는 at) 적용되는 리워드 설정값: 정책 버전의 기본값 위에 그 시각의 기간별 금액을 얹는다.
+        "_version"·"_period"에 어디서 온 값인지 적는다."""
+        return referral.effective_reward(self.current_policy(), at or self.clock.now())
 
     # ------------------------------------------------------------ 공통 처리
 
@@ -855,7 +861,7 @@ class Gateway:
         today = now.astimezone(KST).date()
         todays = [r for r in self.registrations.values()
                   if r["user_id"] == user_id and r["created_at"].astimezone(KST).date() == today]
-        limit = policy.get("reward", {}).get("daily_registration_limit", 20)
+        limit = self.reward_policy(now).get("daily_registration_limit", 20)
         if len(todays) >= limit:
             raise GatewayError("REGISTRATION_LIMIT_EXCEEDED", f"오늘 등록 한도({limit}개)를 채웠습니다.",
                                next_actions=[{"type": "retry_after", "seconds": 3600}])
@@ -1140,12 +1146,12 @@ class Gateway:
             entry = self._grant_reward(pid, "first_registration", registration_id=r["registration_id"])
             if entry:
                 r["reward"] = {"status": "pending", "amount": money(entry["amount"])}
+        referral.on_approved(self, r, pid)  # 첫 10개·11~20번째·초대 보상
 
     def _grant_reward(self, product_id: str, kind: str, registration_id: str | None = None) -> dict | None:
         """최초 등록자에게 분할 리워드 한 단계를 대기 상태로 적립한다. 금액은 정책 설정값."""
         user = self.first_registrant.get(product_id)
-        policy = self.current_policy()["operational"].get("reward", {})
-        amount = policy.get(kind, {}).get("amount", 0)
+        amount = (self.reward_policy().get(kind) or {}).get("amount", 0)
         if not user or not amount:
             return None
         if any(e["product_id"] == product_id and e["type"] == kind for e in self.rewards):
@@ -1154,10 +1160,26 @@ class Gateway:
             registration_id = next((r["registration_id"] for r in self.registrations.values()
                                     if r.get("product_id") == product_id and r["user_id"] == user
                                     and r.get("is_first_registrant")), None)
+        return self._grant(user, kind, amount, product_id=product_id, registration_id=registration_id)
+
+    def _grant(self, user: str, kind: str, amount: int, product_id: str | None = None,
+               registration_id: str | None = None, order_id: str | None = None, referee: str | None = None,
+               once: bool = False) -> dict | None:
+        """리워드 한 건을 대기 상태로 적립한다 (pending_days 뒤 granted). once면 사람마다 그 종류 한 번만."""
+        if amount <= 0 or (once and any(e["user_id"] == user and e["type"] == kind for e in self.rewards)):
+            return None
+        if referee and any(e["user_id"] == user and e.get("referee") == referee for e in self.rewards):
+            return None
         now = self.clock.now()
+        policy = self.reward_policy(now)
         entry = {"entry_id": new_id("rwd"), "user_id": user, "type": kind, "amount": amount,
                  "status": "pending", "product_id": product_id, "registration_id": registration_id,
-                 "available_at": now + timedelta(days=policy.get("pending_days", 7)), "created_at": now}
+                 "available_at": now + timedelta(days=policy.get("pending_days", 7)), "created_at": now,
+                 "policy_version": policy["_version"], "period": policy["_period"]}
+        if order_id:
+            entry["order_id"] = order_id
+        if referee:
+            entry["referee"] = referee
         self.rewards.append(entry)
         return entry
 
@@ -1167,15 +1189,17 @@ class Gateway:
         entries = []
         for e in sorted(mine, key=lambda e: e["created_at"], reverse=True):
             v = {"entry_id": e["entry_id"], "type": e["type"], "amount": money(e["amount"]),
-                 "status": e["status"], "product_id": e["product_id"],
-                 "available_at": ts(e["available_at"]), "created_at": ts(e["created_at"])}
+                 "status": e["status"], "available_at": ts(e["available_at"]), "created_at": ts(e["created_at"])}
+            if e.get("product_id"):
+                v["product_id"] = e["product_id"]
             if e.get("registration_id"):
                 v["registration_id"] = e["registration_id"]
             entries.append(v)
         return self._envelope(
             balance=money(sum(e["amount"] for e in mine if e["status"] == "granted")),
             pending=money(sum(e["amount"] for e in mine if e["status"] == "pending")),
-            entries=entries, next_cursor=None)
+            entries=entries, next_cursor=None,
+            program=referral.view(self), progress=referral.progress(self, self.user_id))
 
     def reorder_set_auto(self, product_id: str, auto_order: bool, cycle_days: int | None = None) -> dict:
         self._sweep()
@@ -1537,6 +1561,7 @@ class Gateway:
 
     def _settle(self, o: OrderState, note: str = "PG에 정산 지시") -> None:
         policy = self.policy(o.fee_policy_version)
+        referral.on_settled(self, o)  # 내가 처음 올린 제품이 팔리면 일부 적립
         fees = {t: self._rule_amount(policy, t, o, o.total)
                 for t in ("platform_fee", "payment_fee", "reward_fund")}
         if o.fulfillment_type == "proxy":
@@ -1558,3 +1583,6 @@ class Gateway:
         if not o:
             raise not_found("주문을 찾을 수 없습니다.")
         return o.settlement or {"order_id": order_id, "status": o.status, "settled": False}
+
+
+from . import referral  # noqa: E402  (referral이 이 모듈을 가져다 쓴다)
