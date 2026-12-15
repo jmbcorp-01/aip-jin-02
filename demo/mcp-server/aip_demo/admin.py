@@ -10,7 +10,7 @@ import copy
 from datetime import datetime
 from typing import Any, Callable
 
-from . import accounts, schemas, seed
+from . import accounts, analytics, schemas, seed
 from .catalog_admin import CatalogOps
 from .maker_admin import MakerOps
 from .proxy import ProxyOps
@@ -66,6 +66,11 @@ ROLES: dict[str, str | None] = {
     "admin.maker.offer.preview": None,
     "admin.maker.offer.send": "reviewer",
     "admin.maker.offer.list": None,
+    # 사용 통계 (aip_demo/analytics.py). 외부 제공용 내보내기는 정책 관리자만, 감사 로그에 남는다.
+    "admin.stats.usage": None,
+    "admin.stats.data": None,
+    "admin.stats.regional": None,
+    "admin.stats.export": "policy_admin",
 }
 
 REJECTION_REASONS = {"not_a_product", "duplicate_photo", "prohibited_category", "fraud_suspected", "unreadable"}
@@ -144,6 +149,28 @@ class Admin(ProxyOps, CatalogOps, MakerOps):
             },
             policy={"version": p["version"], "effective_from": p["effective_from"]},
         )
+
+    # ------------------------------------------------------------ 사용 통계
+
+    def m_stats_usage(self, days: int = 7) -> dict:
+        """앱 사용 로그: 사용자 수, 등록 단계 전환, 화면, 오류·속도, 기기. 보관 기간 설정도 같이."""
+        store = analytics.store_for(self.gw)
+        return self._env(usage=analytics.summary(self.gw, store, days),
+                         retention=analytics.retention_info(store, self.gw))
+
+    def m_stats_data(self, days: int = 30) -> dict:
+        """서버 데이터 통계: 등록·제품·리워드·재구매·주문·AI 비서·판매자."""
+        return self._env(data=analytics.business(self.gw, days))
+
+    def m_stats_regional(self, days: int = 90, level: str = "sido") -> dict:
+        return self._env(regional=analytics.regional(self.gw, days, level))
+
+    def m_stats_export(self, reason: str, days: int = 90, level: str = "sido", idempotency_key: str | None = None) -> dict:
+        """외부 제공용 CSV (지역·제품 단위, 기준 미만 칸 제외). 누가 왜 내보냈는지 감사 로그에 남긴다."""
+        why = self._need_reason(reason)
+        csv = analytics.export_csv(self.gw, days, level)
+        self._log("stats.export", "stats", f"regional:{level}:{days}d", why)
+        return self._env(filename=f"nod-stats-{level}-{days}d.csv", csv=csv)
 
     # ------------------------------------------------------------ 등록 검수
 

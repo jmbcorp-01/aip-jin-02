@@ -162,7 +162,12 @@ def build_server(gw: Gateway | None = None, demo_controls: bool = True) -> MCPSe
 
     @mcp.tool(annotations=READ, description="사용자가 등록했거나 산 적 있는 상품의 재구매 목록. auto_order=true면 사용자가 '떨어지면 비서가 주문'을 켠 상품입니다.")
     def reorder_list(due_within_days: Annotated[int | None, Field(ge=0, description="며칠 안에 떨어질 것만. 비우면 전체")] = None) -> CallToolResult:
-        return _result(lambda: gw.reorder_list(due_within_days))
+        g = agent_oauth.CURRENT.get()
+
+        def run():
+            agent_oauth.require_share(g, "reorder")  # 사용자가 '내 집 제품과 재구매 주기' 제공을 켰을 때만
+            return gw.reorder_list(due_within_days)
+        return _result(run)
 
     if not demo_controls:
         return mcp

@@ -225,6 +225,8 @@ class AgentsPage extends StatelessWidget {
                   _line(context, '한 달', manwon(a['limits']['monthly'] as int)),
                   _line(context, '살 수 있는 것', [for (final c in (a['limits']['categories'] as List)) _cats[c] ?? '$c'].join(', ')),
                   _line(context, '이번 달 사용', '${won(a['spent_this_month'] as int)} · 주문 ${a['orders']}건'),
+                  const SizedBox(height: 8),
+                  _ShareToggle(agent: a),
                   Align(
                     alignment: Alignment.centerRight,
                     child: TextButton(
@@ -237,6 +239,13 @@ class AgentsPage extends StatelessWidget {
               ),
               const SizedBox(height: 12),
             ],
+            if (items.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Text('비서는 nod.와 다른 회사예요. 켠 항목만 그 회사에 주고, 끄면 바로 멈춰요. '
+                    '이미 준 정보는 그 회사의 개인정보처리방침에 따라 보관돼요. 앱 사용 기록·사진·내 동네·휴대폰 번호는 주지 않아요.',
+                    style: mute.copyWith(fontSize: 13)),
+              ),
             if (items.isNotEmpty) Text('한도를 바꾸려면 연결을 끊고 비서에서 다시 연결하세요.', style: mute.copyWith(fontSize: 13)),
           ]);
         },
@@ -251,4 +260,39 @@ class AgentsPage extends StatelessWidget {
           Expanded(child: Text(v, style: const TextStyle(fontSize: 15, fontFeatures: NodType.tabular))),
         ]),
       );
+}
+
+
+/// 비서에게 주는 정보: 켜고 끄기 (서버가 바꾼 시각을 동의·철회 기록으로 남김)
+class _ShareToggle extends StatefulWidget {
+  const _ShareToggle({required this.agent});
+  final Json agent;
+  @override
+  State<_ShareToggle> createState() => _ShareToggleState();
+}
+
+class _ShareToggleState extends State<_ShareToggle> {
+  late bool _on = (widget.agent['share']?['reorder'] as bool?) ?? false;
+
+  Future<void> _set(bool v) async {
+    final r = await run(context, () => gateway.agentsShare(widget.agent['grant_id'] as String, {'reorder': v}));
+    if (r != null && mounted) setState(() => _on = (r['share'] as Json)['reorder'] as bool);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.only(top: 8),
+      decoration: BoxDecoration(border: Border(top: BorderSide(color: context.nod.line))),
+      child: SwitchListTile(
+        key: Key('agent-share-${widget.agent['grant_id']}'),
+        contentPadding: EdgeInsets.zero,
+        value: _on,
+        onChanged: _set,
+        title: const Text('내 집 제품과 재구매 주기 주기', style: TextStyle(fontSize: 15)),
+        subtitle: Text('제품 이름, 마지막 구매일, 떨어질 날, 자동 주문 여부 · 떨어질 때 맞춰 주문을 제안하는 데 써요',
+            style: TextStyle(fontSize: 13, color: context.nod.mute)),
+      ),
+    );
+  }
 }

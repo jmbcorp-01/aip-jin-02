@@ -115,6 +115,13 @@ abstract class AipApi extends ChangeNotifier {
   /// {items: [{grant_id, client_name, client_host, connected_at, last_used_at, limits{per_order, monthly, categories}, spent_this_month, orders}]}
   Future<Json> agentsList();
   Future<Json> agentsRevoke(String grantId);
+  /// 비서에게 주는 정보 항목별 켜고 끄기. changes 예: {'reorder': true}
+  Future<Json> agentsShare(String grantId, Json changes);
+
+  // ---- 내 동네 (시·구, 선택). GPS는 쓰지 않고 사용자가 고른다 ----
+  /// {region: {sido, sigungu} | null, sido_list: [...]}
+  Future<Json> regionGet();
+  Future<Json> regionSet({String? sido, String? sigungu});
 
   // ---- 데모 도구 (운영자·판매자·에이전트 동작 흉내). 결과 문장을 돌려줌 ----
   Future<String> demoReview();

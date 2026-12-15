@@ -3,16 +3,19 @@ import 'package:nod_ui/nod_ui.dart';
 
 import '../api/mock_gateway.dart';
 import '../main.dart';
+import '../track.dart';
 import '../ui/kit.dart';
 import 'agent.dart';
 import 'notify.dart';
+import 'region.dart';
 
 class MeTab extends StatelessWidget {
   const MeTab({super.key});
 
   @override
   Widget build(BuildContext context) {
-    void open(Widget page) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
+    void open(String name, Widget page) =>
+        Navigator.of(context).push(MaterialPageRoute(builder: (_) => TrackScreen(name, child: page)));
     return ListView(
       padding: const EdgeInsets.fromLTRB(24, 20, 24, 20),
       children: [
@@ -23,7 +26,7 @@ class MeTab extends StatelessWidget {
           leading: const Icon(Icons.smart_toy_outlined),
           title: const Text('비서 결제 한도', style: TextStyle(fontSize: 17)),
           trailing: const Icon(Icons.chevron_right),
-          onTap: () => open(const MandatePage()),
+          onTap: () => open('agent', const MandatePage()),
         ),
         ListTile(
           key: const Key('me-agents'),
@@ -31,7 +34,7 @@ class MeTab extends StatelessWidget {
           leading: const Icon(Icons.link),
           title: const Text('연결된 AI 비서', style: TextStyle(fontSize: 17)),
           trailing: const Icon(Icons.chevron_right),
-          onTap: () => open(const AgentsPage()),
+          onTap: () => open('agents', const AgentsPage()),
         ),
         ListTile(
           key: const Key('me-notify'),
@@ -39,7 +42,16 @@ class MeTab extends StatelessWidget {
           leading: const Icon(Icons.notifications_none),
           title: const Text('알림', style: TextStyle(fontSize: 17)),
           trailing: const Icon(Icons.chevron_right),
-          onTap: () => open(const NotifySettingsPage()),
+          onTap: () => open('notify', const NotifySettingsPage()),
+        ),
+        ListTile(
+          key: const Key('me-region'),
+          contentPadding: EdgeInsets.zero,
+          leading: const Icon(Icons.place_outlined),
+          title: const Text('내 동네', style: TextStyle(fontSize: 17)),
+          subtitle: const Text('선택 · 시·구까지만'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => open('region', const RegionPage()),
         ),
         const Divider(height: 32),
         ListTile(
@@ -48,7 +60,7 @@ class MeTab extends StatelessWidget {
           title: Text('데모 도구', style: TextStyle(color: context.nod.mute)),
           subtitle: Text(gateway.modeLabel),
           trailing: const Icon(Icons.chevron_right),
-          onTap: () => open(const DemoPage()),
+          onTap: () => open('other', const DemoPage()),
         ),
         if (gateway.me != null) ...[
           const Divider(height: 32),
@@ -155,6 +167,10 @@ class DemoPage extends StatelessWidget {
               ),
             TextButton(onPressed: mock.reset, child: const Text('처음부터 다시')),
           ],
+          const SizedBox(height: 16),
+          const Text('사용 기록 (서버로 보내는 것)', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
+          Text('가명 키만 붙고 이름·번호·위치·사진은 없어요', style: TextStyle(color: context.nod.mute)),
+          for (final c in track.recent.take(15)) Text(c, style: const TextStyle(fontFamily: 'monospace', fontSize: 13)),
           const SizedBox(height: 16),
           const Text('API 호출 기록 (쓰기)', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
           for (final c in gateway.callLog.take(20)) Text(c, style: const TextStyle(fontFamily: 'monospace', fontSize: 13)),

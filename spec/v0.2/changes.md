@@ -101,3 +101,14 @@ MCP 데모 서버를 만들며 찾은 빈 곳과, 사용자 앱이 쓸 메서드
 | --- | --- |
 | 추가 | 사용자 앱 메서드 `reorder.snooze`, `reorder.skipNext`, `reorder.stop`, `notify.prefs.get`, `notify.prefs.update`, `notify.device.register`, `notify.inbox.list`, `notify.inbox.read` ([methods.md](methods.md#재구매-알림-v02-안에서)) |
 | 명확화 | `reorder.list`는 "이제 안 써요"로 뺀 제품을 보여 주지 않고, 미룬 날짜(`snooze_until`)가 있으면 `due_at`에 반영 |
+
+
+## 앱 사용 기록·통계·비서 제공 항목 (v0.2 안에서)
+
+| 구분 | 내용 |
+| --- | --- |
+| 추가 | `POST /events` 앱 사용 기록 (허용 목록, 가명 키, 180일 보관) ([methods.md](methods.md#앱-사용-기록-v02-안에서)) |
+| 추가 | 사용자 앱 메서드 `profile.region.get`, `profile.region.set`, `auth.agents.share` |
+| 추가 | 관제 `admin.stats.usage`, `admin.stats.data`, `admin.stats.regional`, `admin.stats.export` ([admin.md](admin.md)) |
+| 변경 | 에이전트 `reorder_list`: 연결한 사용자가 `reorder` 제공을 켠 경우에만 (새 연결은 기본 꺼짐) |
+| 추가 | 원본 사진 자동 삭제: 등록 승인·반려 뒤 `AIP_PHOTO_KEEP_DAYS`일(기본 1), 등록에 안 쓴 사진은 24시간. 지문·인식 결과는 남김 |

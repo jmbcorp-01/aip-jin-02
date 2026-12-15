@@ -28,7 +28,7 @@ from starlette.requests import Request
 from starlette.responses import HTMLResponse, JSONResponse, RedirectResponse
 from starlette.routing import Route
 
-from . import accounts, notify
+from . import accounts, analytics, notify
 from .admin import Admin, operator_for
 from .seller import Seller, seller_for
 from . import agent_oauth, auth, mailer, maker, maker_admin, nts, photos, seed, seller_signup, vision
@@ -115,6 +115,9 @@ METHODS: dict[str, Callable[[Gateway, Params], dict]] = {
     "notify.device.register": lambda gw, p: notify.register_device(gw, gw.user_id, p["token"], p["platform"]),
     "notify.inbox.list": lambda gw, p: notify.inbox_list(gw, gw.user_id),
     "notify.inbox.read": lambda gw, p: notify.inbox_read(gw, gw.user_id, p.get("ids")),
+    # 내 동네 (시·구, 사용자가 직접 고름. aip_demo/analytics.py)
+    "profile.region.get": lambda gw, p: analytics.region_get(gw, gw.user_id),
+    "profile.region.set": lambda gw, p: analytics.region_set(gw, gw.user_id, p.get("sido"), p.get("sigungu")),
     "mandate.get": lambda gw, p: gw.mandate_get(p.get("agent_id", gw.agent_id)),
     "mandate.update": lambda gw, p: gw.mandate_update(
         p.get("agent_id", gw.agent_id), p["idempotency_key"], p.get("per_order"), p.get("monthly"),
@@ -153,6 +156,8 @@ def _auth_methods(token: str | None, sms: Callable[[str, str], None]) -> dict[st
         # 앱 "내 정보 > 연결된 AI 비서" (aip_demo/agent_oauth.py)
         "auth.agents.list": lambda gw, p: {"items": agent_oauth.grants_for(gw, gw.user_id)},
         "auth.agents.revoke": lambda gw, p: agent_oauth.revoke_grant(gw, gw.user_id, p["grant_id"]),
+        # 비서에게 주는 정보 항목별 켜고 끄기 (동의·철회 시각을 남김)
+        "auth.agents.share": lambda gw, p: agent_oauth.set_share(gw, gw.user_id, p["grant_id"], p.get("changes")),
     }
 
 
@@ -162,6 +167,7 @@ def _withdraw(gw: Gateway, p: Params) -> dict:
         raise invalid("탈퇴하려면 confirm: true 가 필요합니다.")
     agent_oauth.revoke_user(gw, gw.user_id)  # 연결된 AI 비서도 모두 끊는다
     notify.forget_user(gw, gw.user_id)
+    analytics.forget_user(gw, gw.user_id)  # 가명 키 연결을 끊어 옛 사용 로그를 누구 것인지 모르게
     links = auth.withdraw(gw, gw.user_id, "user_request")
     for provider, subject in links:
         token = auth.take_token(gw, provider, subject)
@@ -250,7 +256,8 @@ def handle_seller(gw: Gateway, msg: Any, key: str | None) -> dict:
 def build_app(gw: Gateway | None = None, mcp: bool = False, store: Store | None | bool = None,
               photo_store: photos.PhotoStore | None | bool = None, limiter: RateLimiter | None = None,
               recognizer: vision.Recognizer | None | bool = None,
-              maker_resolver: maker.Resolver | None | bool = None) -> Starlette:
+              maker_resolver: maker.Resolver | None | bool = None,
+              event_store: analytics.EventStore | None = None) -> Starlette:
     """store: None이면 환경 변수(AIP_DATABASE_URL, AIP_STATE_FILE)로 고르고, False면 저장하지 않는다.
     photo_store: None이면 환경 변수(AIP_PHOTO_BUCKET, AIP_PHOTO_DIR), False면 사진을 받지 않는다(데모).
     recognizer: None이면 환경 변수(ANTHROPIC_API_KEY), False면 사진 인식을 하지 않는다. 사진 저장소가 있어야 쓴다.
@@ -268,6 +275,9 @@ def build_app(gw: Gateway | None = None, mcp: bool = False, store: Store | None 
     recognizer = (vision.recognizer_from_env() if recognizer is None else (recognizer or None)) if photo_store else None
     maker_resolver = maker.resolver_from_env() if maker_resolver is None else (maker_resolver or None)
     gw.__dict__["maker_lookup_enabled"] = maker_resolver is not None
+    # 앱 사용 로그 (aip_demo/analytics.py). 관제 통계가 같은 저장소를 읽는다.
+    events = event_store or analytics.event_store_from_env()
+    analytics.attach(gw, events)  # 저장되는 게이트웨이 상태 밖에 둔다
 
     async def read_photos(msg: Any, uid: str) -> None:
         """등록 요청이면 처리 전에 사진을 읽어 둔다: 무료 바코드 해독 먼저, 처음 보는 제품일 때만 AI.
@@ -590,6 +600,53 @@ def build_app(gw: Gateway | None = None, mcp: bool = False, store: Store | None 
                              "login_required": auth_required,
                              "methods": sorted(METHODS)}, status_code=200 if ok else 503)
 
+    async def events_in(request: Request) -> JSONResponse:
+        """앱 사용 로그 묶음 받기 (aip_demo/analytics.py). 로그인했으면 가명 키, 아니면 앱 실행마다 바뀌는 임시 번호만.
+        IP·기기 정보 헤더는 저장하지 않는다."""
+        token = _bearer(request)
+        uid = auth.user_for_token(gw, token) if token else None
+        if uid is None and not auth_required and not token:
+            uid = seed.USER_ID  # 로그인 없는 데모 서버
+        try:
+            body = json.loads(await request.body())
+        except (ValueError, UnicodeDecodeError):
+            return JSONResponse({"error": {"reason": "INVALID_REQUEST", "message": "JSON이 아닙니다."}}, status_code=400)
+        try:
+            with GW_LOCK:
+                rows, dropped = analytics.prepare(gw, body, uid)
+        except GatewayError as e:
+            return JSONResponse({"error": {"reason": e.reason, "message": e.message}}, status_code=400)
+        if rows:
+            await asyncio.to_thread(events.add, rows)
+        return JSONResponse({"accepted": len(rows), "dropped": dropped})
+
+    async def _cleanup_loop():
+        """보관 기간 정리: 한 시간마다 오래된 사용 로그와 결정이 끝난 원본 사진을 지운다."""
+        while True:
+            await asyncio.sleep(float(os.environ.get("AIP_CLEANUP_INTERVAL", "3600") or 3600))
+            try:
+                await asyncio.to_thread(cleanup_once)
+            except Exception:  # noqa: BLE001
+                log.exception("보관 기간 정리 실패")
+
+    def cleanup_once() -> dict:
+        with GW_LOCK:
+            keys = analytics.photos_due(gw) if photo_store is not None else []
+        failed = []
+        for k in keys:
+            try:
+                photo_store.delete(k)
+            except Exception:  # noqa: BLE001
+                failed.append(k)
+        if failed:
+            with GW_LOCK:
+                gw.__dict__.setdefault("photo_trash", []).extend(failed)  # 다음 요청 때 다시 지운다
+        purged = analytics.purge_old(gw, events)
+        if keys or purged:
+            log.info("보관 기간 정리: 사진 %d장, 사용 로그 %d건 삭제", len(keys) - len(failed), purged)
+        return {"photos_deleted": len(keys) - len(failed), "events_purged": purged}
+
+
     async def _notify_loop():
         """재구매 알림: 5분마다 확인해서 각자 알림 시간에 하루 한 번 보낸다(aip_demo/notify.py)."""
         while True:
@@ -617,9 +674,13 @@ def build_app(gw: Gateway | None = None, mcp: bool = False, store: Store | None 
             notifier = None
             if os.environ.get("AIP_NOTIFY", "1") != "0":
                 notifier = asyncio.create_task(_notify_loop())
+            cleaner = asyncio.create_task(_cleanup_loop())
             try:
                 yield
             finally:
+                cleaner.cancel()
+                with contextlib.suppress(asyncio.CancelledError):
+                    await cleaner
                 if notifier:
                     notifier.cancel()
                     with contextlib.suppress(asyncio.CancelledError):
@@ -659,6 +720,7 @@ def build_app(gw: Gateway | None = None, mcp: bool = False, store: Store | None 
             "<button type=\"submit\">수신 거부</button></form>")))
 
     routes = [Route("/rpc", rpc, methods=["POST"]), Route("/upload", upload, methods=["POST"]),
+              Route("/events", events_in, methods=["POST"]),
               Route("/policy", policy, methods=["GET"]),
               Route("/auth/providers", auth_providers, methods=["GET"]),
               Route("/auth/exchange", auth_exchange, methods=["POST"]),
@@ -697,7 +759,7 @@ def build_app(gw: Gateway | None = None, mcp: bool = False, store: Store | None 
 
     # 앱(웹 빌드 포함)이 다른 주소에서 부른다. AIP_CORS_ORIGINS(쉼표 구분)가 없으면 데모처럼 모든 출처 허용.
     origins = [o.strip() for o in os.environ.get("AIP_CORS_ORIGINS", "").split(",") if o.strip()] or ["*"]
-    return Starlette(
+    app = Starlette(
         routes=routes,
         lifespan=lifespan,
         middleware=[Middleware(CORSMiddleware, allow_origins=origins, allow_methods=["POST", "GET", "DELETE"],
@@ -706,6 +768,8 @@ def build_app(gw: Gateway | None = None, mcp: bool = False, store: Store | None 
                     Middleware(ProtectMiddleware, limiter=limiter),
                     Middleware(AgentAuthMiddleware, gw=gw, on=mcp and agent_oauth.enabled())],
     )
+    app.state.cleanup = cleanup_once  # 테스트·운영 도구에서 바로 돌릴 수 있게
+    return app
 
 
 # ---------------------------------------------------------------- AI 비서 연결 (/mcp OAuth, aip_demo/agent_oauth.py)
@@ -773,7 +837,8 @@ def _agent_oauth_routes(gw: Gateway) -> list[Route]:
             if client is None:
                 raise invalid("알 수 없는 AI 비서입니다.")
             data = {"per_order": form.get("per_order", ""), "monthly": form.get("monthly", ""),
-                    "categories": [str(x) for x in form.getlist("categories")]}
+                    "categories": [str(x) for x in form.getlist("categories")],
+                    "share": [str(x) for x in form.getlist("share")]}
             try:
                 limits = agent_oauth.parse_limits(data)
             except GatewayError as e:

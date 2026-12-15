@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../track.dart';
 import 'aip_api.dart';
 
 /// 실제 서버의 JSON-RPC `POST /rpc` 를 부르는 구현.
@@ -35,8 +36,14 @@ class RpcGateway extends AipApi {
 
   Map<String, String> get _auth => {if (_token != null) 'authorization': 'Bearer $_token'};
 
+  /// 사용 기록 묶음 보내기 (`POST /events`). 로그인했으면 토큰을 붙여 서버가 가명 키로 바꾼다.
+  Future<void> sendEvents(Map<String, dynamic> body) async {
+    await _client.post(endpoint.replace(path: '/events'), headers: {'content-type': 'application/json', ..._auth}, body: jsonEncode(body));
+  }
+
   @override
   Future<void> init() async {
+    track.sink = sendEvents;
     try {
       final h = jsonDecode(utf8.decode((await _client.get(endpoint.replace(path: '/'))).bodyBytes)) as Json;
       photosEnabled = h['photos'] == true;
@@ -164,7 +171,28 @@ class RpcGateway extends AipApi {
     ];
   }
 
+  final _rnd = Random();
+
+  /// 서버 응답 시간·오류 기록: 실패와 느린 호출(1.5초 넘음)은 모두, 나머지는 10개 중 하나만
+  void _timed(String method, Stopwatch sw, {String? reason}) {
+    final ms = sw.elapsedMilliseconds;
+    if (reason == null && ms < 1500 && _rnd.nextInt(10) != 0) return;
+    track.event('api_call', {'method': method, 'ms': ms, 'ok': reason == null, 'reason': ?reason});
+  }
+
   Future<Json> _rpc(String method, Json params, {bool write = false}) async {
+    final sw = Stopwatch()..start();
+    try {
+      final r = await _rpcRaw(method, params, write: write);
+      _timed(method, sw);
+      return r;
+    } on RpcError catch (e) {
+      _timed(method, sw, reason: e.reason);
+      rethrow;
+    }
+  }
+
+  Future<Json> _rpcRaw(String method, Json params, {bool write = false}) async {
     final http.Response res;
     try {
       res = await _client.post(
@@ -280,6 +308,13 @@ class RpcGateway extends AipApi {
   Future<Json> agentsList() => _rpc('auth.agents.list', {});
   @override
   Future<Json> agentsRevoke(String grantId) => _rpc('auth.agents.revoke', {'grant_id': grantId}, write: true);
+  @override
+  Future<Json> agentsShare(String grantId, Json changes) => _rpc('auth.agents.share', {'grant_id': grantId, 'changes': changes}, write: true);
+
+  @override
+  Future<Json> regionGet() => _rpc('profile.region.get', {});
+  @override
+  Future<Json> regionSet({String? sido, String? sigungu}) => _rpc('profile.region.set', {'sido': ?sido, 'sigungu': ?sigungu}, write: true);
 
   // ---- 데모 도구 ----
   @override

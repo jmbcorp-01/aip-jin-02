@@ -52,6 +52,45 @@ BUTTON_NAMES = {"kakao": "카카오", "naver": "네이버", "apple": "Apple", "g
 CATEGORY_NAMES = {"household": "생활용품", "health": "건강", "beauty": "뷰티", "appliance": "가전"}
 DEFAULT_LIMITS = {"per_order": 30000, "monthly": 100000, "categories": ["household", "health"]}
 
+# 비서(제3자)에게 주는 정보 중 사용자가 고르는 항목. 기본은 꺼짐(동의는 사용자가 직접 켠다).
+# 주문을 처리하는 데 꼭 필요한 정보(이 비서가 한 주문의 상태·배송)는 연결 자체에 포함된다.
+SHARE_ITEMS = {
+    "reorder": ("내 집 제품과 재구매 주기", "등록한 제품 이름, 마지막 구매일, 주기, 떨어질 날, 자동 주문 여부"),
+}
+SHARE_PURPOSE = "떨어질 때에 맞춰 주문을 제안하거나, 내가 정한 한도 안에서 대신 주문"
+NEVER_SHARED = "앱 사용 기록, 사진, 내 동네, 휴대폰 번호, 리워드 내역"
+
+
+def share_of(g: dict) -> dict:
+    """연결의 제공 항목. 이 기능 전에 맺은 연결은 그때 동의 화면에 '재구매 목록 보기'가 있었으므로 켜진 것으로 본다."""
+    sh = g.get("share")
+    if sh is None:
+        return {k: True for k in SHARE_ITEMS} | {"changed_at": None}
+    return {k: bool(sh.get(k)) for k in SHARE_ITEMS} | {"changed_at": sh.get("changed_at")}
+
+
+def require_share(g: dict | None, item: str) -> None:
+    """비서 요청이면 그 항목을 사용자가 켰는지 확인한다. 연결 없는 데모 요청은 통과."""
+    if g is not None and not share_of(g).get(item):
+        name = SHARE_ITEMS[item][0]
+        raise GatewayError("PERMISSION_DENIED",
+                           f"사용자가 '{name}'을(를) 이 비서에게 주는 데 동의하지 않았습니다. "
+                           "사용자가 nod. 앱 '연결된 AI 비서'에서 켤 수 있습니다.")
+
+
+def set_share(gw: Gateway, uid: str, grant_id: str, changes: dict) -> dict:
+    """앱 '연결된 AI 비서'에서 항목별로 켜고 끈다. 바꾼 시각을 남긴다(동의·철회 기록)."""
+    _state(gw)
+    g = gw.agent_grants.get(grant_id)
+    if not g or g["user_id"] != uid or g.get("revoked_at"):
+        raise GatewayError("NOT_FOUND", "그런 연결이 없습니다.")
+    if not isinstance(changes, dict) or not changes or any(k not in SHARE_ITEMS or not isinstance(v, bool)
+                                                         for k, v in changes.items()):
+        raise invalid(f"바꿀 항목({', '.join(SHARE_ITEMS)})을 true/false로 보내 주세요.")
+    cur = share_of(g)
+    g["share"] = {k: changes.get(k, cur[k]) for k in SHARE_ITEMS} | {"changed_at": int(NOW())}
+    return {"grant_id": grant_id, "share": share_of(g)}
+
 # 이번 /mcp 요청의 연결 (rpc_http 미들웨어가 넣고, server._result 가 읽는다). MCP SDK는 요청을 보낸 쪽의
 # contextvars로 도구를 실행하므로 요청마다 따로 보인다.
 CURRENT: contextvars.ContextVar[dict | None] = contextvars.ContextVar("nod_agent_grant", default=None)
@@ -153,19 +192,20 @@ def _mandate(gw: Gateway, limits: dict) -> dict:
 
 
 def make_grant(gw: Gateway, uid: str, client: OAuthClientInformationFull, limits: dict) -> dict:
-    """같은 사용자·같은 비서면 다시 연결할 때 한도만 바꾸고 이어 쓴다."""
+    """같은 사용자·같은 비서면 다시 연결할 때 한도·제공 항목만 바꾸고 이어 쓴다."""
     _state(gw)
     name, host = client_label(client)
+    share = {k: bool((limits.get("share") or {}).get(k)) for k in SHARE_ITEMS} | {"changed_at": int(NOW())}
     for g in gw.agent_grants.values():
         if g["user_id"] == uid and g["client_id"] == client.client_id and not g.get("revoked_at"):
             g["mandate"].update(per_order=int(limits["per_order"]), monthly=int(limits["monthly"]),
                                 allowed_categories=list(limits["categories"]))
-            g.update(client_name=name, client_host=host)
+            g.update(client_name=name, client_host=host, share=share)
             return g
     gid = new_id("agc")
     g = {"grant_id": gid, "user_id": uid, "client_id": client.client_id, "client_name": name, "client_host": host,
          "agent_id": "agt_" + gid[4:], "created_at": NOW(), "last_used_at": NOW(), "last_action": None,
-         "revoked_at": None, "mandate": _mandate(gw, limits)}
+         "revoked_at": None, "mandate": _mandate(gw, limits), "share": share}
     gw.agent_grants[gid] = g
     return g
 
@@ -188,7 +228,8 @@ def grants_for(gw: Gateway, uid: str) -> list[dict]:
                     "last_action": g.get("last_action"),
                     "limits": {"per_order": m["per_order"], "monthly": m["monthly"],
                                "categories": list(m["allowed_categories"])},
-                    "spent_this_month": m["spent_this_month"], "orders": len(orders)})
+                    "spent_this_month": m["spent_this_month"], "orders": len(orders),
+                    "share": share_of(g)})
     out.sort(key=lambda x: -x["last_used_at"])
     return out
 
@@ -373,7 +414,8 @@ def parse_limits(form: dict) -> dict:
         raise invalid("한도와 살 수 있는 것을 골라 주세요.")
     if per_order > monthly:
         raise invalid("한 번에 쓸 금액이 한 달 한도보다 클 수 없습니다.")
-    return {"per_order": per_order, "monthly": monthly, "categories": cats}
+    share = {k: k in form.get("share", []) for k in SHARE_ITEMS}
+    return {"per_order": per_order, "monthly": monthly, "categories": cats, "share": share}
 
 
 def approve(gw: Gateway, rid: str, csrf: str, limits: dict, client: OAuthClientInformationFull) -> str:
@@ -425,6 +467,8 @@ button.primary{background:var(--ink);color:var(--page);border:0;font-weight:600;
 select{height:36px;border:1px solid var(--line3);border-radius:2px;background:var(--page);color:var(--ink);font:inherit;padding:0 8px}
 .lim{border:1px solid var(--line);padding:12px 14px;display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;font-size:14px}
 .cats{display:flex;flex-wrap:wrap;gap:12px;font-size:14px}.err{color:var(--red);font-size:13px}.grow{flex:1}
+.share{display:flex;flex-direction:column;gap:10px}.share label.it{align-items:flex-start;cursor:pointer}
+.share input{width:18px;height:18px;margin:2px 0 0;accent-color:var(--red)}
 .foot{font-size:12px;color:var(--mute);text-align:center}
 """
 
@@ -463,13 +507,16 @@ def consent_page(rid: str, p: dict, client: OAuthClientInformationFull, who: str
     cats = "".join(f'<label><input type="checkbox" name="categories" value="{k}"'
                    f'{" checked" if k in DEFAULT_LIMITS["categories"] else ""}> {v}</label>'
                    for k, v in CATEGORY_NAMES.items())
+    shares = "".join(f'<label class="it"><input type="checkbox" name="share" value="{k}"> '
+                     f'<div>{html.escape(t)} <small>선택 · {html.escape(d)}</small></div></label>'
+                     for k, (t, d) in SHARE_ITEMS.items())
     it = lambda t, s="", no=False: (f'<div class="it{" no" if no else ""}"><b>{"✕" if no else "✓"}</b>'  # noqa: E731
                                     f'<div>{t}{f"<small>{s}</small>" if s else ""}</div></div>')
     return _page("AI 비서 연결", f"""
 <h1>{html.escape(name)}에게 맡길 일</h1>
 <div class="note">{html.escape(who)} · 요청한 곳 <span class="mono">{html.escape(host)}</span></div>
 <div><div class="lbl">할 수 있어요</div>
-{it("재구매 목록 보기", "곧 떨어지는 제품, 지난번 산 가격")}
+{it("재구매 목록 보기", "아래에서 '내 집 제품과 재구매 주기'를 켰을 때만")}
 {it("한도 안에서 주문하기", "한도를 넘으면 앱에서 내가 확인할 때까지 멈춰요")}
 {it("주문 조회 · 출고 전 취소 · 반품 요청")}</div>
 <div><div class="lbl">할 수 없어요</div>
@@ -480,6 +527,16 @@ def consent_page(rid: str, p: dict, client: OAuthClientInformationFull, who: str
 <div class="lim"><span>한 번에</span><select name="per_order">{opt(PER_ORDER_CHOICES, DEFAULT_LIMITS['per_order'])}</select>
 <span>한 달에</span><select name="monthly">{opt(MONTHLY_CHOICES, DEFAULT_LIMITS['monthly'])}</select></div>
 <div class="lbl">살 수 있는 것</div><div class="cats">{cats}</div>
+<div class="lbl">{html.escape(name)}에게 주는 정보</div>
+<div class="share">
+<div class="it"><b>✓</b><div>이 비서로 한 주문의 상태·배송 <small>필수 · 주문을 처리하는 데 필요해요</small></div></div>
+{shares}
+<div class="it no"><b>✕</b><div>주지 않아요 <small>{html.escape(NEVER_SHARED)}</small></div></div>
+<div class="box"><span>받는 곳</span><span>{html.escape(name)} ({html.escape(host)})</span>
+<span>목적</span><span>{html.escape(SHARE_PURPOSE)}</span>
+<span>보관</span><span>연결을 끊을 때까지 주고, 받은 정보는 그 회사의 개인정보처리방침에 따라 보관돼요</span>
+<span>거부</span><span>선택 항목은 켜지 않아도 연결돼요. 대신 비서가 떨어질 때를 미리 알 수 없어요. 앱 '연결된 AI 비서'에서 언제든 바꿀 수 있어요</span></div>
+</div>
 {f'<div class="err">{html.escape(error)}</div>' if error else ''}
 <div class="grow"></div>
 <button class="primary" name="action" value="allow">연결</button>

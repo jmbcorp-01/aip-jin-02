@@ -9,13 +9,14 @@ import '../api/aip_api.dart';
 import '../barcode.dart';
 import '../main.dart';
 import '../samples.dart';
+import '../track.dart';
 import '../ui/kit.dart';
 
 part 'scan.dart';
 
 /// 등록 흐름: 이어서 찍기(찍을 때마다 바로 등록) → 찍은 제품 정리
 void startRegistration(BuildContext context) {
-  Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ScanPage()));
+  Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TrackScreen('scan', child: ScanPage())));
 }
 
 /// 찍었거나 고른 사진
@@ -34,6 +35,8 @@ Future<Shot?> takePhoto() async {
   if (f == null) return null;
   final bytes = await f.readAsBytes();
   final barcode = await readGtinFromImage(f.path);
+  track.event('photo_taken', {'kind': 'front', 'source': 'camera'});
+  track.event('barcode_read', {'ok': barcode != null, 'method': 'photo'});
   return Shot(fingerprint: sha256.convert(bytes).toString(), bytes: bytes, barcode: barcode);
 }
 
@@ -71,7 +74,7 @@ class _ResultPageState extends State<ResultPage> {
   void _again() {
     final nav = Navigator.of(context);
     nav.popUntil((r) => r.isFirst);
-    nav.push(MaterialPageRoute(builder: (_) => const ScanPage()));
+    nav.push(MaterialPageRoute(builder: (_) => const TrackScreen('scan', child: ScanPage())));
   }
 
   Future<void> _addBarcode({String? barcode, Shot? shot}) async {

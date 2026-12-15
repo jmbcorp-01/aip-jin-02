@@ -3,6 +3,7 @@ import 'package:nod_ui/nod_ui.dart';
 
 import '../api/aip_api.dart';
 import '../main.dart';
+import '../track.dart';
 import '../ui/kit.dart';
 import 'agent.dart';
 import 'me.dart';
@@ -14,6 +15,8 @@ import 'rewards.dart';
 /// 아래 탭. 다른 화면에서 탭을 바꿀 때도 씀 (홈의 "전체 14개 ›" 등)
 final homeTab = ValueNotifier<int>(0);
 
+const _tabScreens = ['home', 'reorder', 'rewards', 'me'];
+
 class HomeShell extends StatelessWidget {
   const HomeShell({super.key});
 
@@ -21,7 +24,9 @@ class HomeShell extends StatelessWidget {
   Widget build(BuildContext context) {
     return ValueListenableBuilder<int>(
       valueListenable: homeTab,
-      builder: (context, tab, _) => Scaffold(
+      builder: (context, tab, _) {
+        track.setBase(_tabScreens[tab]);
+        return Scaffold(
         body: SafeArea(child: const [HomeTab(), ReorderTab(), RewardsTab(), MeTab()][tab]),
         bottomNavigationBar: NavigationBar(
           selectedIndex: tab,
@@ -33,7 +38,8 @@ class HomeShell extends StatelessWidget {
             NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: '내 정보'),
           ],
         ),
-      ),
+      );
+      },
     );
   }
 }

@@ -37,7 +37,7 @@
   "spec_version": "0.2",
   "items": [
    {
-    "registration_id": "reg_82RBWD24ZNHJQNT5",
+    "registration_id": "reg_KF7C24KFM053CC4Z",
     "status": "pending_review",
     "user": {
      "user_id": "usr_FARMACCT003",
@@ -57,7 +57,7 @@
      "shared_device"
     ],
     "same_gtin_registrations": 2,
-    "existing_product_id": "prd_TNKTJQPVJ9T6R26Z",
+    "existing_product_id": "prd_W6543MVF77Y2RNZD",
     "created_at": "2026-12-09T08:20:00+09:00",
     "gtin": "8807777888899",
     "extracted": {
@@ -71,7 +71,7 @@
     }
    },
    {
-    "registration_id": "reg_WYSF40CB5944BPWZ",
+    "registration_id": "reg_A20ZB81VMP5Z1SF4",
     "status": "pending_review",
     "user": {
      "user_id": "usr_KIMREGIST01",
@@ -240,7 +240,7 @@
     ],
     "registrations": [
      {
-      "registration_id": "reg_PPDAAJD0VBF1XQBV",
+      "registration_id": "reg_26WJMKEXH15TWZPS",
       "status": "approved",
       "user": {
        "user_id": "usr_FARMACCT001",
@@ -259,7 +259,7 @@
        "shared_device"
       ],
       "same_gtin_registrations": 2,
-      "existing_product_id": "prd_TNKTJQPVJ9T6R26Z",
+      "existing_product_id": "prd_W6543MVF77Y2RNZD",
       "created_at": "2026-12-09T08:00:00+09:00",
       "gtin": "8807777888899",
       "extracted": {
@@ -279,10 +279,10 @@
         }
        }
       },
-      "product_id": "prd_TNKTJQPVJ9T6R26Z"
+      "product_id": "prd_W6543MVF77Y2RNZD"
      },
      {
-      "registration_id": "reg_5NKR0WTR4GS6ET77",
+      "registration_id": "reg_4R9A3A086NH3A002",
       "status": "rejected",
       "user": {
        "user_id": "usr_FARMACCT002",
@@ -302,13 +302,13 @@
        "shared_device"
       ],
       "same_gtin_registrations": 2,
-      "existing_product_id": "prd_TNKTJQPVJ9T6R26Z",
+      "existing_product_id": "prd_W6543MVF77Y2RNZD",
       "created_at": "2026-12-09T08:10:00+09:00",
       "gtin": "8807777888899",
       "rejection_reason": "duplicate_photo"
      },
      {
-      "registration_id": "reg_82RBWD24ZNHJQNT5",
+      "registration_id": "reg_KF7C24KFM053CC4Z",
       "status": "pending_review",
       "user": {
        "user_id": "usr_FARMACCT003",
@@ -328,7 +328,7 @@
        "shared_device"
       ],
       "same_gtin_registrations": 2,
-      "existing_product_id": "prd_TNKTJQPVJ9T6R26Z",
+      "existing_product_id": "prd_W6543MVF77Y2RNZD",
       "created_at": "2026-12-09T08:20:00+09:00",
       "gtin": "8807777888899",
       "extracted": {
@@ -344,7 +344,7 @@
     ],
     "rewards": [
      {
-      "entry_id": "rwd_5H0S6BEPQ4Y696NZ",
+      "entry_id": "rwd_Q4X0R6AEMHNJP19Y",
       "user_id": "usr_FARMACCT001",
       "type": "first_registration",
       "amount": {
@@ -352,7 +352,7 @@
        "currency": "KRW"
       },
       "status": "pending",
-      "product_id": "prd_TNKTJQPVJ9T6R26Z",
+      "product_id": "prd_W6543MVF77Y2RNZD",
       "available_at": "2026-12-16T11:00:00+09:00"
      }
     ],
@@ -464,7 +464,7 @@
   "spec_version": "0.2",
   "items": [
    {
-    "block_id": "blk_6T9RDBVM7J1WJBB1",
+    "block_id": "blk_Q4ZQ5QQ4SK5FPNQX",
     "target_type": "agent",
     "target_id": "agt_SPAMAGENT01",
     "reason": "홀드 대비 주문 비율 0.2% (홀드 남용)",
@@ -476,7 +476,7 @@
     "lift_reason": "에이전트 운영사 소명 확인"
    },
    {
-    "block_id": "blk_PVYNV008J6A0E4XD",
+    "block_id": "blk_SQ9CSGNEZX90P2KK",
     "target_type": "offer",
     "target_id": "off_HUMIDGADGET1",
     "reason": "가품 신고 2건, 판매자 소명 대기",
@@ -496,7 +496,7 @@
   "spec_version": "0.2",
   "items": [
    {
-    "audit_id": "aud_EJFH9B86AZTQW3H2",
+    "audit_id": "aud_5CC30GXPPW0QT53E",
     "at": "2026-12-09T11:00:00+09:00",
     "operator_id": "opr_ALICE00001",
     "operator_name": "운영자 A",
@@ -508,11 +508,11 @@
      "company": "예시생활(주)",
      "channel": "email",
      "to": "partner@yesilife.example",
-     "offer_id": "ofr_MDSY1VFPXWQ8A72W"
+     "offer_id": "ofr_CE50V2GXRPTJK95J"
     }
    },
    {
-    "audit_id": "aud_TY8FWTDC72JW8KGC",
+    "audit_id": "aud_MPPDQNGRYD0J7V7X",
     "at": "2026-12-09T11:00:00+09:00",
     "operator_id": "opr_ALICE00001",
     "operator_name": "운영자 A",
@@ -530,7 +530,7 @@
     }
    },
    {
-    "audit_id": "aud_5DFM25W0RGYN8QM0",
+    "audit_id": "aud_3H97AHJ2B83KZ9CK",
     "at": "2026-12-09T11:00:00+09:00",
     "operator_id": "opr_ALICE00001",
     "operator_name": "운영자 A",
@@ -542,11 +542,11 @@
      "company": "해태제과식품(주)",
      "channel": "email",
      "to": "partner@haitai.example",
-     "offer_id": "ofr_C8Q9QFYS57RJSJA6"
+     "offer_id": "ofr_TK98GMSMR05YVJY7"
     }
    },
    {
-    "audit_id": "aud_DQV35PK5ZH4NP9T3",
+    "audit_id": "aud_HW9GNPN9X4V7JYMT",
     "at": "2026-12-09T11:00:00+09:00",
     "operator_id": "opr_ALICE00001",
     "operator_name": "운영자 A",
@@ -563,7 +563,7 @@
     }
    },
    {
-    "audit_id": "aud_HME9BSPEKKT3DHDS",
+    "audit_id": "aud_SSMT0ZCWKEC1FDRX",
     "at": "2026-12-09T11:00:00+09:00",
     "operator_id": "opr_ALICE00001",
     "operator_name": "운영자 A",
@@ -572,18 +572,18 @@
     "target_id": "slr_NEWSHOP0001",
     "reason": null,
     "detail": {
-     "key_id": "key_HFKNQK68GJ9138CG",
+     "key_id": "key_D4WZ6ABD4N8TMPTQ",
      "label": "사무실 PC"
     }
    },
    {
-    "audit_id": "aud_QYY51CWN0MV4B026",
+    "audit_id": "aud_RS5M8WXQ2J5R76Q1",
     "at": "2026-12-09T11:00:00+09:00",
     "operator_id": "opr_ALICE00001",
     "operator_name": "운영자 A",
     "action": "operator.create",
     "target_type": "operator",
-    "target_id": "opr_HGC1DW0TXM09NE0N",
+    "target_id": "opr_QFC3WWEE9PT1GEDH",
     "reason": null,
     "detail": {
      "roles": [
@@ -592,13 +592,13 @@
     }
    },
    {
-    "audit_id": "aud_1HQGWH4Q6NRXBT4N",
+    "audit_id": "aud_A3NBY96VH07P9R1C",
     "at": "2026-12-09T11:00:00+09:00",
     "operator_id": "opr_ALICE00001",
     "operator_name": "운영자 A",
     "action": "catalog.bulk",
     "target_type": "job",
-    "target_id": "job_X4BB9PG4V9M64ZAS",
+    "target_id": "job_76C58F364EBXRPXW",
     "reason": "주방 세제가 세탁 세제로 잘못 분류됨",
     "detail": {
      "bulk_action": "set_category",
@@ -607,7 +607,7 @@
     }
    },
    {
-    "audit_id": "aud_8GMPAMB3ET3R923X",
+    "audit_id": "aud_MQ36G1TZ8QTJDG9Y",
     "at": "2026-12-09T11:00:00+09:00",
     "operator_id": "opr_ALICE00001",
     "operator_name": "운영자 A",
@@ -621,7 +621,7 @@
     }
    },
    {
-    "audit_id": "aud_TRK80FVQG8S5VD0P",
+    "audit_id": "aud_82WJ92M7ZBYECJQR",
     "at": "2026-12-09T11:00:00+09:00",
     "operator_id": "opr_ALICE00001",
     "operator_name": "운영자 A",
@@ -635,7 +635,7 @@
     }
    },
    {
-    "audit_id": "aud_MMA9RKVEDPJNTANX",
+    "audit_id": "aud_367FRKKV5MYECRTC",
     "at": "2026-12-09T11:00:00+09:00",
     "operator_id": "opr_BOB0000001",
     "operator_name": "운영자 B",
@@ -648,7 +648,7 @@
     }
    },
    {
-    "audit_id": "aud_7DMC0K8VNFY5Z7S1",
+    "audit_id": "aud_F2P27YQ515MKC5WG",
     "at": "2026-12-09T11:00:00+09:00",
     "operator_id": "opr_ALICE00001",
     "operator_name": "운영자 A",
@@ -659,7 +659,7 @@
     "detail": {}
    },
    {
-    "audit_id": "aud_3ZEN5BNDJ6HFWVQC",
+    "audit_id": "aud_Y5W8K67FNJ326BJW",
     "at": "2026-12-09T11:00:00+09:00",
     "operator_id": "opr_ALICE00001",
     "operator_name": "운영자 A",
@@ -670,7 +670,7 @@
     "detail": {}
    },
    {
-    "audit_id": "aud_A4GDKKE0NS973A9A",
+    "audit_id": "aud_6RF5S6S5Y616RRWH",
     "at": "2026-12-09T11:00:00+09:00",
     "operator_id": "opr_ALICE00001",
     "operator_name": "운영자 A",
@@ -942,7 +942,7 @@
   "spec_version": "0.2",
   "items": [
    {
-    "job_id": "job_X4BB9PG4V9M64ZAS",
+    "job_id": "job_76C58F364EBXRPXW",
     "action": "set_category",
     "requested": 2,
     "done": 2,
@@ -964,13 +964,13 @@
   "spec_version": "0.2",
   "items": [
    {
-    "operator_id": "opr_HGC1DW0TXM09NE0N",
+    "operator_id": "opr_QFC3WWEE9PT1GEDH",
     "name": "검수 담당 C",
     "roles": [
      "reviewer"
     ],
     "status": "active",
-    "created_at": 1797244025,
+    "created_at": 1797296227,
     "created_by": "opr_ALICE00001",
     "last_login_at": null,
     "otp_ready": false
@@ -981,7 +981,7 @@
   "spec_version": "0.2",
   "items": [
    {
-    "seller_id": "slr_WY2W45RDHBHM2T1S",
+    "seller_id": "slr_A3BKEPMWRCX6A651",
     "name": "해태제과식품(주)",
     "status": "pending_review",
     "active_keys": 0,
@@ -1029,11 +1029,11 @@
   "spec_version": "0.2",
   "items": [
    {
-    "key_id": "key_HFKNQK68GJ9138CG",
+    "key_id": "key_D4WZ6ABD4N8TMPTQ",
     "seller_id": "slr_NEWSHOP0001",
     "label": "사무실 PC",
-    "prefix": "nod_sk_JuTms",
-    "created_at": 1797244025,
+    "prefix": "nod_sk_iN9ev",
+    "created_at": 1797296227,
     "created_by": "opr_ALICE00001",
     "last_used_at": null,
     "revoked_at": null,
@@ -1340,7 +1340,7 @@
   "spec_version": "0.2",
   "items": [
    {
-    "offer_id": "ofr_C8Q9QFYS57RJSJA6",
+    "offer_id": "ofr_TK98GMSMR05YVJY7",
     "group_key": "company:해태제과식품",
     "company": "해태제과식품(주)",
     "channel": "email",
@@ -1354,7 +1354,7 @@
     "subject": "(광고) [nod.] 해태제과식품(주) 제품을 다시 사려는 6가구가 기다리고 있습니다",
     "opened_at": 1796781600,
     "joining_at": 1796781600,
-    "seller_id": "slr_WY2W45RDHBHM2T1S",
+    "seller_id": "slr_A3BKEPMWRCX6A651",
     "selling": false,
     "seller_status": "pending_review",
     "offers": 0,
@@ -1363,7 +1363,7 @@
     "can_resend": false
    },
    {
-    "offer_id": "ofr_MDSY1VFPXWQ8A72W",
+    "offer_id": "ofr_CE50V2GXRPTJK95J",
     "group_key": "company:예시생활",
     "company": "예시생활(주)",
     "channel": "email",
@@ -1391,6 +1391,263 @@
    "selling": 0
   }
  },
+ "admin.stats.usage": {
+  "spec_version": "0.2",
+  "usage": {
+   "days": 7,
+   "from": "2026-12-03",
+   "to": "2026-12-09",
+   "events": 1543,
+   "active": [
+    {
+     "day": "2026-12-03",
+     "users": 17
+    },
+    {
+     "day": "2026-12-04",
+     "users": 17
+    },
+    {
+     "day": "2026-12-05",
+     "users": 22
+    },
+    {
+     "day": "2026-12-06",
+     "users": 21
+    },
+    {
+     "day": "2026-12-07",
+     "users": 24
+    },
+    {
+     "day": "2026-12-08",
+     "users": 24
+    },
+    {
+     "day": "2026-12-09",
+     "users": 24
+    }
+   ],
+   "active_total": 78,
+   "funnel": [
+    {
+     "step": "scan_start",
+     "label": "촬영 시작",
+     "sessions": 118,
+     "of_start": 1.0,
+     "of_prev": 1.0
+    },
+    {
+     "step": "photo_taken",
+     "label": "사진 찍음",
+     "sessions": 98,
+     "of_start": 0.831,
+     "of_prev": 0.831
+    },
+    {
+     "step": "registration_submit",
+     "label": "등록 보냄",
+     "sessions": 84,
+     "of_start": 0.712,
+     "of_prev": 0.857
+    },
+    {
+     "step": "registration_done",
+     "label": "등록 완료",
+     "sessions": 74,
+     "of_start": 0.627,
+     "of_prev": 0.881
+    }
+   ],
+   "abandon": [
+    {
+     "step": "camera",
+     "count": 20
+    },
+    {
+     "step": "photos",
+     "count": 14
+    },
+    {
+     "step": "intent",
+     "count": 0
+    },
+    {
+     "step": "submit",
+     "count": 0
+    }
+   ],
+   "registration_results": {
+    "approved": 62,
+    "needs_photo": 10,
+    "pending_review": 12
+   },
+   "barcode": {
+    "ok": 73,
+    "fail": 25,
+    "fail_ratio": 0.255
+   },
+   "screens": [
+    {
+     "screen": "home",
+     "views": 168,
+     "median_seconds": 22
+    },
+    {
+     "screen": "scan",
+     "views": 118,
+     "median_seconds": null
+    },
+    {
+     "screen": "rewards",
+     "views": 54,
+     "median_seconds": null
+    }
+   ],
+   "api": {
+    "calls": 519,
+    "p50_ms": 483,
+    "p95_ms": 886,
+    "errors": [
+     {
+      "key": "registration.create NETWORK",
+      "count": 15
+     }
+    ]
+   },
+   "app_errors": [],
+   "os": [
+    {
+     "key": "android",
+     "count": 31,
+     "ratio": 0.397
+    },
+    {
+     "key": "ios",
+     "count": 28,
+     "ratio": 0.359
+    },
+    {
+     "key": "web",
+     "count": 19,
+     "ratio": 0.244
+    }
+   ],
+   "app_versions": [
+    {
+     "key": "1.0.0",
+     "count": 51,
+     "ratio": 0.654
+    },
+    {
+     "key": "1.0.1",
+     "count": 27,
+     "ratio": 0.346
+    }
+   ]
+  },
+  "retention": {
+   "events_keep_days": 180,
+   "events_store": "memory",
+   "min_users": 5,
+   "photos": {
+    "kept": 0,
+    "deleted": 0,
+    "keep_days_after_decision": 1.0,
+    "orphan_hours": 24
+   }
+  }
+ },
+ "admin.stats.data": {
+  "spec_version": "0.2",
+  "data": {
+   "days": 30,
+   "registrations": {
+    "total": 268,
+    "by_status": {
+     "approved": 265,
+     "rejected": 1,
+     "pending_review": 2
+    },
+    "users": 97,
+    "per_user_avg": 2.76,
+    "first_registrations": 11,
+    "approval_ratio": 0.989,
+    "by_category": {
+     "beauty": 162,
+     "household": 92,
+     "health": 11
+    },
+    "repurchase_intent": {
+     "unknown": 1,
+     "yes": 177,
+     "no": 90
+    },
+    "households_by_count": [
+     {
+      "bucket": "1",
+      "users": 52
+     },
+     {
+      "bucket": "2-4",
+      "users": 22
+     },
+     {
+      "bucket": "5-9",
+      "users": 16
+     },
+     {
+      "bucket": "10-19",
+      "users": 4
+     },
+     {
+      "bucket": "20+",
+      "users": 0
+     }
+    ]
+   },
+   "products": {
+    "total": 306,
+    "with_offer": 4,
+    "maker_verified": 2
+   },
+   "rewards": {
+    "by_type": {
+     "first_registration": {
+      "count": 1,
+      "amount": 150
+     }
+    },
+    "amount_by_status": {
+     "pending": 150
+    },
+    "per_registration": 1
+   },
+   "reorder": {
+    "items": 4,
+    "auto_order": 2,
+    "users": 2
+   },
+   "orders": {
+    "total": 5,
+    "by_status": {
+     "disputed": 1,
+     "paid": 1,
+     "settled": 2,
+     "proxy_queued": 1
+    },
+    "amount": 103400,
+    "proxy": 2
+   },
+   "agents": {
+    "connected": 0
+   },
+   "sellers": {
+    "active": 3,
+    "pending_review": 1
+   }
+  }
+ },
  "admin.maker.offer.preview:company:해태제과식품": {
   "spec_version": "0.2",
   "group_key": "company:해태제과식품",
@@ -1409,7 +1666,7 @@
   "ad_label": true,
   "history": [
    {
-    "offer_id": "ofr_C8Q9QFYS57RJSJA6",
+    "offer_id": "ofr_TK98GMSMR05YVJY7",
     "group_key": "company:해태제과식품",
     "company": "해태제과식품(주)",
     "channel": "email",
@@ -1423,7 +1680,7 @@
     "subject": "(광고) [nod.] 해태제과식품(주) 제품을 다시 사려는 6가구가 기다리고 있습니다",
     "opened_at": 1796781600,
     "joining_at": 1796781600,
-    "seller_id": "slr_WY2W45RDHBHM2T1S",
+    "seller_id": "slr_A3BKEPMWRCX6A651",
     "selling": false,
     "seller_status": "pending_review",
     "offers": 0,
@@ -1451,7 +1708,7 @@
   "ad_label": true,
   "history": [
    {
-    "offer_id": "ofr_MDSY1VFPXWQ8A72W",
+    "offer_id": "ofr_CE50V2GXRPTJK95J",
     "group_key": "company:예시생활",
     "company": "예시생활(주)",
     "channel": "email",
@@ -1473,11 +1730,182 @@
    }
   ]
  },
+ "admin.stats.regional": {
+  "spec_version": "0.2",
+  "regional": {
+   "days": 365,
+   "level": "sido",
+   "min_users": 5,
+   "cells": [
+    {
+     "region": "서울특별시",
+     "category": "beauty",
+     "registrations": 44,
+     "users": 25
+    },
+    {
+     "region": "경기도",
+     "category": "beauty",
+     "registrations": 43,
+     "users": 24
+    },
+    {
+     "region": "미지정",
+     "category": "beauty",
+     "registrations": 36,
+     "users": 21
+    },
+    {
+     "region": "서울특별시",
+     "category": "household",
+     "registrations": 27,
+     "users": 9
+    },
+    {
+     "region": "경기도",
+     "category": "household",
+     "registrations": 26,
+     "users": 9
+    },
+    {
+     "region": "미지정",
+     "category": "household",
+     "registrations": 21,
+     "users": 8
+    },
+    {
+     "region": "부산광역시",
+     "category": "beauty",
+     "registrations": 20,
+     "users": 12
+    },
+    {
+     "region": "인천광역시",
+     "category": "beauty",
+     "registrations": 19,
+     "users": 12
+    }
+   ],
+   "hidden_cells": 6,
+   "products": [
+    {
+     "product_id": "prd_SYN000000000",
+     "gtin": "8800050000003",
+     "title": "예시 브랜드 수분 크림 50ml",
+     "brand": "예시 브랜드",
+     "category": "beauty",
+     "owners": 92,
+     "registrations": 92
+    },
+    {
+     "product_id": "prd_SYN000000001",
+     "gtin": "8800050000010",
+     "title": "예시 그린 마스크팩 5매",
+     "brand": "예시 그린",
+     "category": "beauty",
+     "owners": 41,
+     "registrations": 41
+    },
+    {
+     "product_id": "prd_SYN000000004",
+     "gtin": "8800050000041",
+     "title": "예시 키친 바디워시 500ml",
+     "brand": "예시 키친",
+     "category": "household",
+     "owners": 33,
+     "registrations": 33
+    },
+    {
+     "product_id": "prd_SYN000000002",
+     "gtin": "8800050000027",
+     "title": "예시 데일리 선크림 50ml",
+     "brand": "예시 데일리",
+     "category": "beauty",
+     "owners": 27,
+     "registrations": 27
+    },
+    {
+     "product_id": "prd_SYN000000005",
+     "gtin": "8800050000058",
+     "title": "예시 생활 주방세제 500ml",
+     "brand": "예시 생활",
+     "category": "household",
+     "owners": 20,
+     "registrations": 20
+    },
+    {
+     "product_id": "prd_SYN000000007",
+     "gtin": "8800050000072",
+     "title": "예시 헤어 물티슈 70매",
+     "brand": "예시 헤어",
+     "category": "household",
+     "owners": 18,
+     "registrations": 18
+    },
+    {
+     "product_id": "prd_SYN000000003",
+     "gtin": "8800050000034",
+     "title": "예시 랩 샴푸 500ml",
+     "brand": "예시 랩",
+     "category": "household",
+     "owners": 12,
+     "registrations": 12
+    },
+    {
+     "product_id": "prd_SYN000000006",
+     "gtin": "8800050000065",
+     "title": "예시 헬스 섬유유연제 2L",
+     "brand": "예시 헬스",
+     "category": "household",
+     "owners": 9,
+     "registrations": 9
+    },
+    {
+     "product_id": "prd_SYN000000008",
+     "gtin": "8800050000089",
+     "title": "예시 브랜드 비타민D 60정",
+     "brand": "예시 브랜드",
+     "category": "health",
+     "owners": 7,
+     "registrations": 7
+    }
+   ],
+   "weekday_hour": [
+    {
+     "weekday": 1,
+     "hour": 11,
+     "registrations": 1
+    },
+    {
+     "weekday": 2,
+     "hour": 8,
+     "registrations": 1
+    },
+    {
+     "weekday": 2,
+     "hour": 11,
+     "registrations": 263
+    },
+    {
+     "weekday": 3,
+     "hour": 11,
+     "registrations": 1
+    },
+    {
+     "weekday": 6,
+     "hour": 11,
+     "registrations": 1
+    }
+   ],
+   "users_with_registrations": 94,
+   "users_with_region": 73
+  }
+ },
  "admin.seller.list:pending_review": {
   "spec_version": "0.2",
   "items": [
    {
-    "seller_id": "slr_WY2W45RDHBHM2T1S",
+    "seller_id": "slr_A3BKEPMWRCX6A651",
     "name": "해태제과식품(주)",
     "status": "pending_review",
     "active_keys": 0,
@@ -5790,7 +6218,7 @@
     "updated_at": null
    },
    {
-    "product_id": "prd_TNKTJQPVJ9T6R26Z",
+    "product_id": "prd_W6543MVF77Y2RNZD",
     "gtin": "8807777888899",
     "title": "예시 마스크팩 10매",
     "brand": "예시 브랜드",
