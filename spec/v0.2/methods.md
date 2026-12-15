@@ -66,6 +66,9 @@
 | `notify.device.register` | 예 | 푸시 토큰 등록 (한 토큰은 한 계정, 계정당 5대) | `token`, `platform`(`ios`·`android`·`web`) → `registered`, `devices` |
 | `notify.inbox.list` | 아니요 | 앱 알림함 (최근 100개, 새것 먼저) | → `items`, `unread` |
 | `notify.inbox.read` | 예 | 읽음 표시. `ids`가 없으면 모두 | `ids`(선택) → `notify.inbox.list`와 같음 |
+| `profile.region.get` | 아니요 | 내 동네(시·도, 시·군·구). 선택 항목, GPS 없음 | → `region`(없으면 null), `sido_list` |
+| `profile.region.set` | 예 | 내 동네 고르기. `sido`가 없으면 지움. `sigungu`는 "강남구", "고양시 일산동구" 꼴만 | `sido`, `sigungu`(선택) → `profile.region.get`과 같음 |
+| `auth.agents.share` | 예 | 연결한 AI 비서에게 주는 정보 항목별 켜고 끄기. 바꾼 시각(`changed_at`)을 동의·철회 기록으로 남김. 지금 항목: `reorder`(내 집 제품과 재구매 주기) | `grant_id`, `changes` → `grant_id`, `share` |
 | `mandate.get` | 아니요 | 에이전트에게 준 위임 | `agent_id` → `mandate` |
 | `mandate.update` | 예 | 건당·월 한도, 허용 카테고리, 만료일 변경 | `agent_id`, `per_order`, `monthly`, `allowed_categories`, `expires_at`, `idempotency_key` → `mandate` |
 | `mandate.revoke` | 예 | 위임 철회. 이후 에이전트 호출은 `MANDATE_INVALID` | `agent_id` → `mandate` |
@@ -109,3 +112,14 @@
 - 보내는 길: 앱 알림함(항상) + 푸시(서버에 `FIREBASE_SERVICE_ACCOUNT`가 있고 기기가 등록돼 있을 때). 푸시가 실패해도 알림함에는 남습니다.
 - 할인·이벤트(광고)는 기본 꺼짐이고 따로 동의를 받습니다. 재구매·주문·리워드 알림은 서비스 안내라 기본 켜짐입니다.
 - 탈퇴하면 알림 설정·기기·알림함을 지웁니다.
+
+## 앱 사용 기록 (v0.2 안에서)
+
+`POST /events` 본문 `{context, events: [{name, props}]}` (한 번에 50개까지). 응답 `{accepted, dropped}`.
+
+- 허용 목록(`aip_demo/analytics.py`의 `EVENTS`, `CONTEXT`)에 있는 이벤트·속성만 저장하고 나머지는 버린다. 속성은 정해진 값·숫자·짧은 코드뿐이라 자유 입력 글자·사진·좌표를 넣을 자리가 없다.
+- 시각은 서버 시계. 로그인 토큰이 있으면 서버가 만든 가명 키(`p_…`)를 붙이고, 없으면 앱을 켤 때마다 바뀌는 `context.session`만 남는다. 회원 번호·전화번호·기기 고유번호·광고 ID·IP·User-Agent는 저장하지 않는다.
+- 탈퇴하면 가명 키와 회원의 연결을 지운다. 원본 기록은 `AIP_EVENTS_KEEP_DAYS`일(기본 180) 뒤 지운다.
+- 이벤트: `app_open`, `app_background`, `screen_view`, `scan_start`, `photo_taken`, `barcode_read`, `registration_submit`, `registration_result`, `scan_abandon`, `reward_view`, `reorder_action`, `notify_open`, `region_set`, `api_call`, `app_error`.
+
+에이전트(MCP) 쪽: 연결(OAuth)한 비서의 `reorder_list`는 사용자가 `reorder` 제공을 켠 경우에만 답하고, 꺼져 있으면 `PERMISSION_DENIED`. 이 기능 전에 맺은 연결은 그때 동의 화면에 "재구매 목록 보기"가 있었으므로 켜진 것으로 본다.

@@ -61,7 +61,7 @@ def register(c) -> str:
     return r.json()["client_id"]
 
 
-def connect(c, client_id, per_order="30000", monthly="100000", cats=("household", "health")):
+def connect(c, client_id, per_order="30000", monthly="100000", cats=("household", "health"), share=("reorder",)):
     verifier, challenge = pkce()
     r = c.get("/authorize", params={"response_type": "code", "client_id": client_id, "redirect_uri": REDIRECT,
                                     "code_challenge": challenge, "code_challenge_method": "S256", "state": "st1",
@@ -74,9 +74,12 @@ def connect(c, client_id, per_order="30000", monthly="100000", cats=("household"
     assert "연결하려고 해요" in page.text and "agent.example" in page.text
     page = c.get(f"/oauth/consent?req={rid}&demo=1")
     assert "맡길 일" in page.text
+    # 제3자 제공 고지: 받는 곳·항목·목적·보관·거부, 선택 항목은 처음에 꺼져 있다
+    assert "에게 주는 정보" in page.text and "목적" in page.text and "보관" in page.text and "켜지 않아도" in page.text
+    assert 'name="share" value="reorder">' in page.text
     csrf = re.search(r'name="csrf" value="([^"]+)"', page.text).group(1)
     r = c.post("/oauth/consent", data={"req": rid, "csrf": csrf, "action": "allow", "per_order": per_order,
-                                       "monthly": monthly, "categories": list(cats)})
+                                       "monthly": monthly, "categories": list(cats), "share": list(share)})
     assert r.status_code == 303, r.text
     back = urllib.parse.urlparse(r.headers["location"])
     q = urllib.parse.parse_qs(back.query)
@@ -211,3 +214,33 @@ def test_off_by_default(monkeypatch):
         h = mcp_session(c)
         st, res = call(c, h, "reorder_list")
         assert st == 200  # 데모 서버는 지금처럼 데모 사용자
+
+
+def test_reorder_list_needs_share_consent_and_app_can_toggle(client):
+    gw, c = client
+    connect(c, register(c), share=())
+    grants = c.post("/rpc", json={"jsonrpc": "2.0", "id": 1, "method": "auth.agents.list", "params": {}}).json()
+    g = grants["result"]["items"][0]
+    assert g["share"]["reorder"] is False
+    # 다시 연결해서 토큰 받기 (같은 비서면 같은 연결)
+    cid = gw.agent_grants[g["grant_id"]]["client_id"]
+    tok = connect(c, cid, share=())
+    h = mcp_session(c, tok["access_token"])
+    st, res = call(c, h, "reorder_list")
+    assert res.get("isError") and "동의하지 않았습니다" in res["content"][0]["text"]
+    # 주문에 필요한 도구는 그대로 된다
+    st, res = call(c, h, "mandate_check", {"amount": 5000, "category": "household/laundry"})
+    assert not res.get("isError")
+    # 앱에서 켜면 바로 된다. 바꾼 시각이 남는다
+    r = c.post("/rpc", json={"jsonrpc": "2.0", "id": 2, "method": "auth.agents.share",
+                             "params": {"grant_id": g["grant_id"], "changes": {"reorder": True}}}).json()
+    assert r["result"]["share"]["reorder"] is True and r["result"]["share"]["changed_at"]
+    st, res = call(c, h, "reorder_list")
+    assert not res.get("isError"), res
+    bad = c.post("/rpc", json={"jsonrpc": "2.0", "id": 3, "method": "auth.agents.share",
+                               "params": {"grant_id": g["grant_id"], "changes": {"photos": True}}}).json()
+    assert bad["error"]["data"]["reason"] == "INVALID_REQUEST"
+
+
+def test_old_grants_without_share_keep_reorder():
+    assert agent_oauth.share_of({})["reorder"] is True

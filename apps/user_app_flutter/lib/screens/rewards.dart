@@ -3,6 +3,7 @@ import 'package:nod_ui/nod_ui.dart';
 
 import '../api/aip_api.dart';
 import '../main.dart';
+import '../track.dart';
 import '../ui/kit.dart';
 
 const _type = {'first_registration': '처음 등록', 'claim_bonus': '판매자 연결', 'first_order_bonus': '첫 거래', 'adjustment': '조정'};
@@ -20,6 +21,7 @@ class _RewardsTabState extends State<RewardsTab> {
   int _filter = 0; // 0 전체, 1 지급 대기, 2 지급 완료
 
   static Future<Json> _load() async {
+    track.event('reward_view');
     final r = await Future.wait([gateway.rewardLedger(), gateway.registrationList()]);
     final titles = <String, String>{
       for (final reg in (r[1]['registrations'] as List).cast<Json>())

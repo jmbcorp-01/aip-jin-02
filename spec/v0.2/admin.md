@@ -54,6 +54,10 @@
 | `admin.maker.invite` | reviewer | 확정한 묶음의 입점 제안 링크(30일)만 만들기(따라가기 없음). 관제 화면은 아래 `offer.*`를 씀 |
 | `admin.maker.offer.preview` | — | 확정한 묶음의 제안 메일 자동 작성(제목·본문·통화 안내문·문자 문구, 가구 수·제품만), 연락처에서 뽑은 메일·전화, 보낼 수 있는지(`can_send`, `blocked_reason`), 지난 제안 |
 | `admin.maker.offer.send` | reviewer | 운영자가 확인하고 누른 보내기. `channel: email`은 SES로 보냄, `manual`은 링크·안내문을 한 번만 돌려주고 "보냄"으로 기록(전화·업무폰 문자). 감사 로그 `maker.offer.send`. 수신 거부한 회사·주소는 `CONFLICT`, 링크가 살아 있는 동안 안 열렸고 7일 지났을 때만 한 번 더(최대 2번) |
+| `admin.stats.usage` | — | 앱 사용 기록 통계 (`days` 1~90): 하루 사용자(가명 키), 등록 단계 전환(촬영 시작→사진→보냄→완료), 그만둔 곳, 바코드 인식 성공·실패, 화면별 본 횟수·머문 시간, 서버 응답 p50·p95와 실패 이유, 앱 오류 종류, OS·앱 버전. `retention`에 보관 기간·사진 현황 |
+| `admin.stats.data` | — | 서버 데이터 통계 (`days` 1~365): 등록(상태·카테고리·가구별 등록 수·다시 살지), 상품, 리워드(종류·상태별 금액), 재구매, 주문, 연결된 비서, 판매자 |
+| `admin.stats.regional` | — | 지역(`level` sido·sigungu)×카테고리 등록 수, 보유 가구 많은 제품, 요일·시간대. 사용자 `AIP_STATS_MIN_USERS`명(기본 5) 미만인 칸은 빼고 `hidden_cells`로 개수만 |
+| `admin.stats.export` | policy_admin | 외부 제공용 CSV (지역·제품 단위, `admin.stats.regional`과 같은 기준). `reason` 필수, 감사 로그 `stats.export` |
 | `admin.maker.offer.list` | — | 보낸 제안과 단계: `sent`(안 열림) → `opened`(링크 연 것만, 열람 픽셀 없음) → `joining` → `joined` → `selling`, 또는 `expired`·`opted_out`. 이번 달 보냄·열림·가입·판매 수 |
 | `admin.seller.approve` | trust_safety | 스스로 가입한 판매자(`pending_review`) 확인 → `active`. 사유 필수, 감사 로그 `seller.approve` |
 | `admin.proxy.*` | proxy_ops | 역주문 대기열, 맡기, 구매 기록, 취소, 송장, 판매처와 가입 권유 ([proxy.md](proxy.md)) |

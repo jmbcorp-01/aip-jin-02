@@ -32,6 +32,9 @@ class ShotItem {
 }
 
 Future<void> _register(ShotItem it) async {
+  final sw = Stopwatch()..start();
+  final hasBarcode = (it.shot.barcode ?? it.shot.sample?.frontBarcode) != null;
+  track.event('registration_submit', {'photos': 1, 'has_barcode': hasBarcode, 'intent': it.intent});
   try {
     it.reg =
         (await gateway.registrationCreate(
@@ -44,6 +47,14 @@ Future<void> _register(ShotItem it) async {
   } on RpcError catch (e) {
     it.error = e;
   }
+  final st = it.reg?['status'] as String?;
+  track.event('registration_result', {
+    'status': it.error != null ? 'error' : (st ?? 'processing'),
+    if (it.error != null) 'reason': it.error!.reason,
+    if (it.reg?['rejection_reason'] != null) 'reason': it.reg!['rejection_reason'],
+    'ms': sw.elapsedMilliseconds,
+    'first': it.reg?['is_first_registrant'] == true,
+  });
   it.busy = false;
   it.onChange?.call();
 }
@@ -56,6 +67,7 @@ Future<void> _addBarcode(BuildContext context, ShotItem it, VoidCallback changed
       context,
     ).push<String>(MaterialPageRoute(builder: (_) => BarcodeScanPage(manualEntry: () => const BarcodeNumberPage())));
     if (gtin == null || !context.mounted) return;
+    track.event('barcode_read', {'ok': true, 'method': 'camera_live'});
   }
   final r = await run(
     context,
@@ -103,6 +115,23 @@ class ScanPage extends StatefulWidget {
 class _ScanPageState extends State<ScanPage> {
   final _items = <ShotItem>[];
   bool _again = true; // 다 쓰면 다시 살 건가요?
+  final _opened = DateTime.now();
+  bool _finished = false;
+
+  @override
+  void initState() {
+    super.initState();
+    track.event('scan_start', {'entry': 'home'});
+  }
+
+  @override
+  void dispose() {
+    // 한 장도 찍지 않고 나가면 "촬영 단계에서 그만둠"
+    if (!_finished && _items.isEmpty) {
+      track.event('scan_abandon', {'step': 'camera', 'seconds': DateTime.now().difference(_opened).inSeconds.clamp(0, 86400)});
+    }
+    super.dispose();
+  }
 
   void _add(Shot shot) {
     final it = ShotItem(shot, _again ? 'yes' : 'no')
@@ -143,14 +172,16 @@ class _ScanPageState extends State<ScanPage> {
       ),
     );
     // 샘플은 매번 새로 찍은 사진으로 친다 (같은 사진 재사용 검사는 내 사진으로 시험)
+    if (s != null) track.event('photo_taken', {'kind': 'front', 'source': 'gallery'});
     if (s != null && mounted) _add(Shot(fingerprint: 'sample-${s.id}-${DateTime.now().microsecondsSinceEpoch}', sample: s));
   }
 
   void _finish() {
+    _finished = _items.isNotEmpty;
     if (_items.isEmpty) {
       Navigator.of(context).pop();
     } else {
-      Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => BatchPage(items: _items)));
+      Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => TrackScreen('scan_result', child: BatchPage(items: _items))));
     }
   }
 

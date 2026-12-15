@@ -72,6 +72,7 @@ class MockGateway extends AipApi {
     _confirmations = [];
     _inbox.clear();
     _sentKeys.clear();
+    _region = null;
     final t = DateTime.now().millisecondsSinceEpoch ~/ 1000;
     _agents = [
       {
@@ -79,12 +80,14 @@ class MockGateway extends AipApi {
         'connected_at': t - 86400 * 12, 'last_used_at': t - 3600 * 2,
         'limits': {'per_order': 30000, 'monthly': 100000, 'categories': ['household', 'health']},
         'spent_this_month': 12900, 'orders': 1,
+        'share': {'reorder': false, 'changed_at': t - 86400 * 12},
       },
     ];
     notifyListeners();
   }
 
   List<Json> _agents = [];
+  Json? _region;
   final Json _prefs = {'reorder_due': true, 'auto_order_heads_up': true, 'rewards': true, 'orders': true, 'marketing': false, 'marketing_agreed_at': null, 'hour': 9};
   final List<Json> _inbox = [];
   final Set<String> _sentKeys = {};
@@ -185,6 +188,32 @@ class MockGateway extends AipApi {
         return {'grant_id': grantId, 'revoked': true};
       });
 
+  @override
+  Future<Json> agentsShare(String grantId, Json changes) => _call('auth.agents.share', () {
+        final a = _agents.firstWhere((a) => a['grant_id'] == grantId, orElse: () => throw RpcError('NOT_FOUND', '그런 연결이 없습니다.'));
+        a['share'] = {...(a['share'] as Json), ...changes, 'changed_at': DateTime.now().millisecondsSinceEpoch ~/ 1000};
+        return {'grant_id': grantId, 'share': _copy(a['share'] as Json)};
+      });
+
+  static const sidoList = ['서울특별시', '부산광역시', '대구광역시', '인천광역시', '광주광역시', '대전광역시', '울산광역시', '세종특별자치시', '경기도', '강원특별자치도', '충청북도', '충청남도', '전북특별자치도', '전라남도', '경상북도', '경상남도', '제주특별자치도'];
+
+  @override
+  Future<Json> regionGet() => _call('profile.region.get', () => {'region': _region, 'sido_list': sidoList});
+
+  @override
+  Future<Json> regionSet({String? sido, String? sigungu}) => _call('profile.region.set', () {
+        if (sido == null || sido.isEmpty) {
+          _region = null;
+        } else {
+          if (!sidoList.contains(sido)) throw RpcError('INVALID_REQUEST', '시·도를 목록에서 골라 주세요.');
+          if (sigungu != null && sigungu.isNotEmpty && !RegExp(r'^[가-힣]{1,8}(시|군|구)( [가-힣]{1,8}구)?$').hasMatch(sigungu)) {
+            throw RpcError('INVALID_REQUEST', '시·군·구 이름만 적어 주세요 (예: 강남구, 고양시 일산동구).');
+          }
+          _region = {'sido': sido, 'sigungu': (sigungu == null || sigungu.isEmpty) ? null : sigungu};
+        }
+        return {'region': _region, 'sido_list': sidoList};
+      });
+
   // ---------- 공통 ----------
   DateTime get now => DateTime.now().toUtc().add(Duration(days: _dayOffset));
   String _iso(DateTime d) => '${d.toIso8601String().split('.').first}Z';
@@ -193,7 +222,7 @@ class MockGateway extends AipApi {
   Json _copy(Object o) => jsonDecode(jsonEncode(o)) as Json;
   int get _dailyLimit => ((policy['reward'] as Map)['daily_registration_limit'] as num).toInt();
 
-  static const _reads = {'registration.list', 'reward.ledger', 'reorder.list', 'mandate.get', 'confirmation.list', 'auth.agents.list', 'notify.prefs.get', 'notify.inbox.list'};
+  static const _reads = {'registration.list', 'reward.ledger', 'reorder.list', 'mandate.get', 'confirmation.list', 'auth.agents.list', 'notify.prefs.get', 'notify.inbox.list', 'profile.region.get'};
 
   Future<Json> _call(String method, Json Function() fn, {String? idempotencyKey}) async {
     final key = idempotencyKey == null ? null : '$method|$idempotencyKey';

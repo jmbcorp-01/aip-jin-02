@@ -6,7 +6,7 @@
 import copy
 import json
 import sys
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -104,14 +104,62 @@ alice.call("admin.maker.confirm", {"group_key": "company:예시생활", "company
 alice.call("admin.maker.offer.send", {"group_key": "company:예시생활", "channel": "email",
                                       "to": "partner@yesilife.example", "idempotency_key": "sample-0011"})
 
+# 통계 화면: 샘플 등록자에게 동네를 고르게 하고, 앱 사용 기록을 합성한다 (가명 키만, 실제 사람 없음).
+import random  # noqa: E402
+
+from aip_demo import analytics  # noqa: E402
+
+rnd = random.Random(7)
+places = [("서울특별시", "강남구"), ("서울특별시", "마포구"), ("경기도", "고양시 일산동구"), ("경기도", "성남시 분당구"),
+          ("부산광역시", "해운대구"), ("인천광역시", None)]
+for h in range(92):
+    if h % 5:  # 다섯 명 중 넷만 동네를 골랐다
+        sido, gu = places[h % len(places)]
+        analytics.region_set(gw, f"usr_SAMPLE{h:06d}", sido, gu)
+store = analytics.store_for(gw)
+for day in range(7):
+    for s in range(30 - day * 2):
+        uid = f"usr_SAMPLE{rnd.randrange(92):06d}"
+        ctx = {"os": rnd.choice(["ios", "android", "android", "web"]), "app_version": rnd.choice(["1.0.0", "1.0.0", "1.0.1"]),
+               "session": f"s_sample{day:02d}{s:04d}"}
+        ev = [{"name": "app_open", "props": {"cold": True}},
+              {"name": "screen_view", "props": {"screen": "home"}}]
+        if rnd.random() < 0.7:
+            ev += [{"name": "scan_start", "props": {"entry": "home"}},
+                   {"name": "screen_view", "props": {"screen": "scan", "prev_screen": "home", "prev_seconds": rnd.randrange(3, 40)}}]
+            if rnd.random() < 0.8:
+                ev.append({"name": "photo_taken", "props": {"kind": "front", "source": "camera"}})
+                ok = rnd.random() < 0.75
+                ev.append({"name": "barcode_read", "props": {"ok": ok, "method": "photo"}})
+                if rnd.random() < 0.85:
+                    st = rnd.choice(["approved"] * 6 + ["pending_review", "needs_photo"])
+                    ev += [{"name": "registration_submit", "props": {"photos": 1, "has_barcode": ok, "intent": "yes"}},
+                           {"name": "registration_result", "props": {"status": st, "ms": rnd.randrange(400, 4000)}}]
+                else:
+                    ev.append({"name": "scan_abandon", "props": {"step": "photos", "seconds": rnd.randrange(5, 90)}})
+            else:
+                ev.append({"name": "scan_abandon", "props": {"step": "camera", "seconds": rnd.randrange(2, 30)}})
+        if rnd.random() < 0.3:
+            ev.append({"name": "screen_view", "props": {"screen": "rewards", "prev_screen": "home", "prev_seconds": rnd.randrange(5, 60)}})
+        if rnd.random() < 0.1:
+            ev.append({"name": "api_call", "props": {"method": "registration.create", "ms": rnd.randrange(2000, 9000),
+                                                     "ok": False, "reason": "NETWORK"}})
+        for _ in range(3):
+            ev.append({"name": "api_call", "props": {"method": "reward.ledger", "ms": rnd.randrange(60, 900), "ok": True}})
+        gw.clock.offset = timedelta(days=-day, hours=rnd.randrange(0, 12))
+        analytics.accept(gw, store, {"context": ctx, "events": ev}, uid)
+gw.clock.offset = timedelta(0)
+
 out = {}
 for m in ["admin.me", "admin.dashboard", "admin.review.list", "admin.claim.list", "admin.abuse.list",
           "admin.dispute.list", "admin.policy.list", "admin.block.list", "admin.audit.list",
           "admin.proxy.queue", "admin.proxy.stores", "admin.job.list", "admin.operator.list", "admin.seller.list",
-          "admin.seller.key.list", "admin.maker.candidates", "admin.maker.offer.list"]:
+          "admin.seller.key.list", "admin.maker.candidates", "admin.maker.offer.list",
+          "admin.stats.usage", "admin.stats.data"]:
     out[m] = alice.call(m, {})
 for gk in ("company:해태제과식품", "company:예시생활"):
     out["admin.maker.offer.preview:" + gk] = alice.call("admin.maker.offer.preview", {"group_key": gk})
+out["admin.stats.regional"] = alice.call("admin.stats.regional", {"days": 365})
 out["admin.seller.list:pending_review"] = alice.call("admin.seller.list", {"status": "pending_review"})
 out["admin.proxy.queue:proxy_purchased"] = alice.call("admin.proxy.queue", {"status": "proxy_purchased"})
 # 상품 조회는 앱이 샘플 행 전체를 받아 서버와 같은 규칙으로 거른다 (api/admin_api.dart sampleCatalogSearch).

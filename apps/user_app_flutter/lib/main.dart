@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show PlatformDispatcher;
 import 'package:flutter/material.dart';
 
 import 'api/aip_api.dart';
@@ -5,6 +6,7 @@ import 'api/mock_gateway.dart';
 import 'api/rpc_gateway.dart';
 import 'screens/home.dart';
 import 'screens/onboarding.dart';
+import 'track.dart';
 import 'ui/kit.dart';
 
 /// 서버 주소를 주면 실제 서버, 없으면 앱 안 데모로 돕니다.
@@ -15,6 +17,17 @@ AipApi gateway = gatewayUrl.isEmpty ? MockGateway() : RpcGateway(Uri.parse(gatew
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // 오류는 종류만 기록 (track.dart). 원래 처리(콘솔 출력 등)는 그대로.
+  final onFlutterError = FlutterError.onError;
+  FlutterError.onError = (d) {
+    track.error('flutter', d.exception);
+    onFlutterError?.call(d);
+  };
+  PlatformDispatcher.instance.onError = (e, st) {
+    track.error('async', e);
+    return false;
+  };
+  AppLifecycleListener(onPause: track.appBackground, onHide: track.flush);
   try {
     await gateway.init();
     // 로그인에서 돌아옴: ?login_code=... 또는 ?login_error=...
@@ -31,6 +44,7 @@ Future<void> main() async {
   } catch (_) {
     // 서버에 못 붙어도 앱은 띄우고, 화면마다 "다시 시도"를 보여 준다.
   }
+  track.appOpened();
   runApp(const AipApp());
 }
 
@@ -49,8 +63,8 @@ class AipApp extends StatelessWidget {
         builder: (context, _) => gateway.accountVerified
             ? const HomeShell()
             : gateway.me != null
-                ? const SmsPage() // 로그인했지만 휴대폰 확인 전 (애플·구글)
-                : const WelcomePage(),
+                ? const TrackScreen('sms', child: SmsPage()) // 로그인했지만 휴대폰 확인 전 (애플·구글)
+                : const TrackScreen('welcome', child: WelcomePage()),
       ),
     );
   }

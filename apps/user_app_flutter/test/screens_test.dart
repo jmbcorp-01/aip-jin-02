@@ -4,6 +4,7 @@ import 'package:aip_user_app/main.dart';
 import 'package:aip_user_app/ui/jelly.dart';
 import 'package:aip_user_app/screens/agent.dart';
 import 'package:aip_user_app/screens/home.dart';
+import 'package:aip_user_app/track.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -95,6 +96,42 @@ void main() {
     expect(find.text('Claude'), findsNothing);
     expect(find.textContaining('연결된 비서가 없어요.'), findsOneWidget);
     expect(gateway.callLog.first, 'auth.agents.revoke ✓');
+  });
+
+  testWidgets('비서에게 주는 정보 켜기, 내 동네 고르기, 사용 기록에 개인 정보 없음', (t) async {
+    t.view.physicalSize = const Size(390, 1200);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    track.recent.clear();
+    await t.pumpWidget(const AipApp());
+    await settle(t);
+    await t.tap(find.text('내 정보').last);
+    await settle(t);
+    await t.tap(find.byKey(const Key('me-agents')));
+    await settle(t);
+    expect(find.text('내 집 제품과 재구매 주기 주기'), findsOneWidget);
+    await t.tap(find.byKey(const Key('agent-share-agr_DEMOCLAUDE1')));
+    await settle(t);
+    expect(gateway.callLog.first, 'auth.agents.share ✓');
+    expect(((await gateway.agentsList())['items'] as List).first['share']['reorder'], true);
+    await t.pageBack();
+    await settle(t);
+
+    await t.tap(find.byKey(const Key('me-region')));
+    await settle(t);
+    await t.tap(find.byKey(const Key('region-sido')));
+    await settle(t);
+    await t.tap(find.text('경기도').last);
+    await settle(t);
+    await t.enterText(find.byKey(const Key('region-gu')), '고양시 일산동구');
+    await t.tap(find.byKey(const Key('region-save')));
+    await settle(t);
+    expect((await gateway.regionGet())['region'], {'sido': '경기도', 'sigungu': '고양시 일산동구'});
+
+    final log = track.recent.join('\n');
+    expect(log, contains('screen_view screen=agents'));
+    expect(log, contains('region_set level=sigungu'));
+    expect(log, isNot(contains('일산'))); // 고른 동네 이름은 사용 기록에 들어가지 않는다
   });
 
   test('몇 분 전 표시', () {

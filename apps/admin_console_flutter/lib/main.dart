@@ -15,6 +15,7 @@ import 'screens/blocks.dart';
 import 'screens/catalog.dart';
 import 'screens/claims.dart';
 import 'screens/dashboard.dart';
+import 'screens/stats.dart';
 import 'screens/disputes.dart';
 import 'screens/policy.dart';
 import 'screens/proxy.dart';
@@ -226,10 +227,11 @@ class Shell extends StatefulWidget {
   State<Shell> createState() => _ShellState();
 }
 
-enum Area { dashboard, catalog, review, claims, abuse, disputes, proxy, makers, policy, blocks, accounts, audit }
+enum Area { dashboard, stats, catalog, review, claims, abuse, disputes, proxy, makers, policy, blocks, accounts, audit }
 
 const tabMeta = {
   Area.dashboard: ('대시보드', Icons.space_dashboard_outlined),
+  Area.stats: ('통계', Icons.insights_outlined),
   Area.catalog: ('상품 조회', Icons.inventory_2_outlined),
   Area.review: ('등록 검수', Icons.fact_check_outlined),
   Area.claims: ('Claim 심사', Icons.storefront_outlined),
@@ -297,6 +299,7 @@ class _ShellState extends State<Shell> {
     final p = context.nod;
     final page = switch (tab) {
       Area.dashboard => DashboardPage(api: api, open: (t) => setState(() => tab = t)),
+      Area.stats => StatsPage(api: api),
       Area.catalog => CatalogPage(api: api),
       Area.review => ReviewPage(api: api),
       Area.claims => ClaimsPage(api: api),

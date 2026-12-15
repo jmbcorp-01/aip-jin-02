@@ -12,6 +12,11 @@ services:
       AIP_STATE_FILE: /data/state.pkl
       # 사진: .env에 AIP_PHOTO_BUCKET이 있으면 S3, 없으면 서버 디스크. aip_demo/photos.py
       AIP_PHOTO_DIR: /data/photos
+      # 원본 사진은 등록이 승인·반려되고 이 일수가 지나면 지운다 (인식 결과·지문만 남김). aip_demo/analytics.py
+      AIP_PHOTO_KEEP_DAYS: "1"
+      # 앱 사용 로그(가명): DB가 있으면 app_events 표, 없으면 이 폴더. 180일 뒤 자동 삭제
+      AIP_EVENTS_DIR: /data/events
+      AIP_EVENTS_KEEP_DAYS: "180"
       # 로그인: 비밀 noddot/alpha/app-tokens-login 의 제공자 키를 deploy.yml이 .env에 넣고, 그 비밀에 AIP_USER_AUTH=required 가 있으면 로그인을 켠다
       AIP_PUBLIC_API: https://api.${DOMAIN}
       AIP_APP_ORIGINS: https://app.${DOMAIN}

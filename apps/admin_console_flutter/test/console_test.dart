@@ -241,6 +241,25 @@ void main() {
       expect(find.text('한 기기에서 여러 계정'), findsOneWidget);
     });
 
+    testWidgets('통계: 앱 사용(등록 단계·보관 기간) → 데이터 → 지역·제품(기준 미만 숨김)', (t) async {
+      await pumpConsole(t, await previewApi());
+      await openTab(t, '통계');
+      expect(find.text('등록 단계'), findsOneWidget);
+      expect(find.text('촬영 시작'), findsOneWidget);
+      await t.dragUntilVisible(find.textContaining('180일 뒤 자동 삭제'), find.byType(ListView).last, const Offset(0, -300));
+      expect(find.textContaining('180일 뒤 자동 삭제'), findsOneWidget);
+      await t.tap(find.text('데이터'));
+      await t.pumpAndSettle();
+      expect(find.text('가구별 등록 수'), findsOneWidget);
+      expect(find.text('리워드'), findsWidgets);
+      await t.tap(find.text('지역·제품'));
+      await t.pumpAndSettle();
+      expect(find.text('지역 × 카테고리'), findsOneWidget);
+      expect(find.text('서울특별시'), findsWidgets);
+      expect(find.textContaining('명 미만 칸'), findsOneWidget);
+      expect(find.text('외부 제공용 CSV'), findsOneWidget);
+    });
+
     testWidgets('분쟁, 정책, 차단, 감사 로그', (t) async {
       await pumpConsole(t, await previewApi());
       await openTab(t, '분쟁');

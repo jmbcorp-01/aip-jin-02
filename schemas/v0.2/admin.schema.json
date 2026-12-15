@@ -2775,6 +2775,611 @@
         }
       },
       "additionalProperties": false
+    },
+    "stats_usage": {
+      "type": "object",
+      "description": "앱 사용 로그 통계 (가명 키 기준, 개인 단위 값 없음)",
+      "required": [
+        "days",
+        "from",
+        "to",
+        "events",
+        "active",
+        "active_total",
+        "funnel",
+        "abandon",
+        "registration_results",
+        "barcode",
+        "screens",
+        "api",
+        "app_errors",
+        "os",
+        "app_versions"
+      ],
+      "properties": {
+        "days": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 90
+        },
+        "from": {
+          "type": "string",
+          "format": "date"
+        },
+        "to": {
+          "type": "string",
+          "format": "date"
+        },
+        "events": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "active_total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "active": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "day",
+              "users"
+            ],
+            "properties": {
+              "day": {
+                "type": "string",
+                "format": "date"
+              },
+              "users": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "funnel": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "step",
+              "label",
+              "sessions",
+              "of_start",
+              "of_prev"
+            ],
+            "properties": {
+              "step": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "sessions": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "of_start": {
+                "type": "number"
+              },
+              "of_prev": {
+                "type": "number"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "abandon": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "step",
+              "count"
+            ],
+            "properties": {
+              "step": {
+                "type": "string"
+              },
+              "count": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "registration_results": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "barcode": {
+          "type": "object",
+          "required": [
+            "ok",
+            "fail",
+            "fail_ratio"
+          ],
+          "properties": {
+            "ok": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "fail": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "fail_ratio": {
+              "type": "number"
+            }
+          },
+          "additionalProperties": false
+        },
+        "screens": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "screen",
+              "views",
+              "median_seconds"
+            ],
+            "properties": {
+              "screen": {
+                "type": "string"
+              },
+              "views": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "median_seconds": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "api": {
+          "type": "object",
+          "required": [
+            "calls",
+            "p50_ms",
+            "p95_ms",
+            "errors"
+          ],
+          "properties": {
+            "calls": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "p50_ms": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "p95_ms": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "errors": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "key",
+                  "count"
+                ],
+                "properties": {
+                  "key": {
+                    "type": "string"
+                  },
+                  "count": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "ratio": {
+                    "type": "number"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          },
+          "additionalProperties": false
+        },
+        "app_errors": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "key",
+              "count"
+            ],
+            "properties": {
+              "key": {
+                "type": "string"
+              },
+              "count": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "ratio": {
+                "type": "number"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "os": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "key",
+              "count"
+            ],
+            "properties": {
+              "key": {
+                "type": "string"
+              },
+              "count": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "ratio": {
+                "type": "number"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "app_versions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "key",
+              "count"
+            ],
+            "properties": {
+              "key": {
+                "type": "string"
+              },
+              "count": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "ratio": {
+                "type": "number"
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "admin.stats.usage": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "usage",
+        "retention"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "usage": {
+          "$ref": "#/$defs/stats_usage"
+        },
+        "retention": {
+          "type": "object",
+          "required": [
+            "events_keep_days",
+            "events_store",
+            "min_users",
+            "photos"
+          ],
+          "properties": {
+            "events_keep_days": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "events_store": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "min_users": {
+              "type": "integer",
+              "minimum": 2
+            },
+            "photos": {
+              "type": "object",
+              "required": [
+                "kept",
+                "deleted",
+                "keep_days_after_decision",
+                "orphan_hours"
+              ],
+              "properties": {
+                "kept": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "deleted": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "keep_days_after_decision": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "orphan_hours": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "admin.stats.data": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "data"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "data": {
+          "type": "object",
+          "description": "서버 데이터 통계 (등록·제품·리워드·재구매·주문·AI 비서·판매자)",
+          "required": [
+            "days",
+            "registrations",
+            "products",
+            "rewards",
+            "reorder",
+            "orders",
+            "agents",
+            "sellers"
+          ],
+          "properties": {
+            "days": {
+              "type": "integer"
+            },
+            "registrations": {
+              "type": "object"
+            },
+            "products": {
+              "type": "object"
+            },
+            "rewards": {
+              "type": "object"
+            },
+            "reorder": {
+              "type": "object"
+            },
+            "orders": {
+              "type": "object"
+            },
+            "agents": {
+              "type": "object"
+            },
+            "sellers": {
+              "type": "object"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "stats_regional": {
+      "type": "object",
+      "description": "지역×카테고리·제품 통계. 사용자 min_users명 미만인 칸은 빠진다. 개인·가명 키 없음",
+      "required": [
+        "days",
+        "level",
+        "min_users",
+        "cells",
+        "hidden_cells",
+        "products",
+        "weekday_hour",
+        "users_with_registrations",
+        "users_with_region"
+      ],
+      "properties": {
+        "days": {
+          "type": "integer"
+        },
+        "level": {
+          "enum": [
+            "sido",
+            "sigungu"
+          ]
+        },
+        "min_users": {
+          "type": "integer",
+          "minimum": 2
+        },
+        "hidden_cells": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "users_with_registrations": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "users_with_region": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "cells": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "region",
+              "category",
+              "registrations",
+              "users"
+            ],
+            "properties": {
+              "region": {
+                "type": "string"
+              },
+              "category": {
+                "type": "string"
+              },
+              "registrations": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "users": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "products": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "product_id",
+              "gtin",
+              "title",
+              "brand",
+              "category",
+              "owners",
+              "registrations"
+            ],
+            "properties": {
+              "product_id": {
+                "type": "string"
+              },
+              "gtin": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "title": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "brand": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "category": {
+                "type": "string"
+              },
+              "owners": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "registrations": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "weekday_hour": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "weekday",
+              "hour",
+              "registrations"
+            ],
+            "properties": {
+              "weekday": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 6
+              },
+              "hour": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 23
+              },
+              "registrations": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "admin.stats.regional": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "regional"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "regional": {
+          "$ref": "#/$defs/stats_regional"
+        }
+      },
+      "additionalProperties": false
+    },
+    "admin.stats.export": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "filename",
+        "csv"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "filename": {
+          "type": "string"
+        },
+        "csv": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
     }
   }
 }
