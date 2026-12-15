@@ -149,15 +149,26 @@ class _ScanPageState extends State<ScanPage> {
     return Padding(
       key: const Key('scan-progress'),
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 6),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        if (done < count) StepBar(done: done, total: count, height: 4, on: Colors.white, off: const Color(0xFF3A3A3A)),
-        const SizedBox(height: 8),
-        Text.rich(TextSpan(style: dim, children: [
-          TextSpan(text: line),
-          TextSpan(text: amount, style: const TextStyle(color: Colors.white, fontWeight: NodType.strong)),
-          if (line.isEmpty) const TextSpan(text: '제품 하나씩, 바코드가 보이게'),
-        ])),
-      ]),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (done < count) StepBar(done: done, total: count, height: 4, on: Colors.white, off: const Color(0xFF3A3A3A)),
+          const SizedBox(height: 8),
+          Text.rich(
+            TextSpan(
+              style: dim,
+              children: [
+                TextSpan(text: line),
+                TextSpan(
+                  text: amount,
+                  style: const TextStyle(color: Colors.white, fontWeight: NodType.strong),
+                ),
+                if (line.isEmpty) const TextSpan(text: '제품 하나씩, 바코드가 보이게'),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -218,28 +229,16 @@ class _ScanPageState extends State<ScanPage> {
     if (_items.isEmpty) {
       Navigator.of(context).pop();
     } else {
-      Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => TrackScreen('scan_result', child: BatchPage(items: _items))));
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(
+          builder: (_) => TrackScreen('scan_result', child: BatchPage(items: _items)),
+        ),
+      );
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    const corner = BorderSide(color: Colors.white, width: 3);
-    Widget bracket(Alignment a) => Align(
-      alignment: a,
-      child: Container(
-        width: 28,
-        height: 28,
-        decoration: BoxDecoration(
-          border: Border(
-            top: a.y < 0 ? corner : BorderSide.none,
-            bottom: a.y > 0 ? corner : BorderSide.none,
-            left: a.x < 0 ? corner : BorderSide.none,
-            right: a.x > 0 ? corner : BorderSide.none,
-          ),
-        ),
-      ),
-    );
     final recent = _items.reversed.take(3).toList();
     return Scaffold(
       backgroundColor: _cam,
@@ -264,29 +263,24 @@ class _ScanPageState extends State<ScanPage> {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                     decoration: BoxDecoration(border: Border.all(color: const Color(0xFF444444))),
-                    child: Text('${_done.clamp(0, 999)} / ${gateway.reward('starter_bonus')['count']}',
-                        key: const Key('scan-count'),
-                        style: const TextStyle(color: Colors.white, fontSize: 13, fontFeatures: NodType.tabular)),
+                    child: Text(
+                      '${_done.clamp(0, 999)} / ${gateway.reward('starter_bonus')['count']}',
+                      key: const Key('scan-count'),
+                      style: const TextStyle(color: Colors.white, fontSize: 13, fontFeatures: NodType.tabular),
+                    ),
                   ),
                   const SizedBox(width: 16),
                 ],
               ),
             ),
             _progress(),
+            // 가짜 뷰파인더를 두지 않는다: 누르면 폰 카메라가 열린다는 걸 바로 알 수 있게, 찍는 법과 큰 버튼만.
             Expanded(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(32, 8, 32, 0),
-                child: InkWell(
-                  onTap: _shoot,
-                  child: Stack(
-                    children: [
-                      const Positioned.fill(child: ColoredBox(color: Color(0xFF1C1C1C))),
-                      for (final a in [Alignment.topLeft, Alignment.topRight, Alignment.bottomLeft, Alignment.bottomRight]) bracket(a),
-                      const Align(
-                        alignment: Alignment(0, .9),
-                        child: Text('앞면이 보이게 · 바코드가 보이면 더 빨라요', style: TextStyle(color: _camText, fontSize: 14)),
-                      ),
-                    ],
+              child: LayoutBuilder(
+                builder: (c, box) => Center(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 8),
+                    child: _ShotGuide(compact: box.maxHeight < 300),
                   ),
                 ),
               ),
@@ -314,38 +308,31 @@ class _ScanPageState extends State<ScanPage> {
                       ],
                     ),
                   ),
-                  TextButton(
-                    key: const Key('scan-sample'),
-                    onPressed: _sample,
-                    style: TextButton.styleFrom(foregroundColor: _camText, minimumSize: const Size(0, 44)),
-                    child: const Text('샘플 사진'),
-                  ),
+                  if (!gateway.loginRequired) // 시연용: 실제 로그인 서버에서는 숨김
+                    TextButton(
+                      key: const Key('scan-sample'),
+                      onPressed: _sample,
+                      style: TextButton.styleFrom(foregroundColor: _camText, minimumSize: const Size(0, 44)),
+                      child: const Text('샘플 사진'),
+                    ),
                 ],
               ),
             ),
-            SizedBox(
-              height: 104,
-              child: Center(
-                child: Semantics(
-                  button: true,
-                  label: '찍기',
-                  child: InkResponse(
-                    key: const Key('scan-shutter'),
-                    onTap: _shoot,
-                    radius: 40,
-                    child: Container(
-                      width: 72,
-                      height: 72,
-                      padding: const EdgeInsets.all(5),
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(color: Colors.white, width: 3),
-                      ),
-                      child: const DecoratedBox(
-                        decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white),
-                      ),
-                    ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+              child: SizedBox(
+                height: 56,
+                child: FilledButton.icon(
+                  key: const Key('scan-shutter'),
+                  onPressed: _shoot,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: Colors.white,
+                    foregroundColor: _cam,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+                    textStyle: const TextStyle(fontSize: 17, fontWeight: NodType.strong),
                   ),
+                  icon: const Icon(Icons.photo_camera_outlined, size: 22),
+                  label: Text(_items.isEmpty ? '카메라 열기' : '다음 제품 찍기'),
                 ),
               ),
             ),
@@ -381,6 +368,111 @@ class _ScanPageState extends State<ScanPage> {
               ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// 찍는 법: 잘 찍은 예시 그림 + 세 줄 안내. 뷰파인더처럼 보이지 않게 테두리·모서리 표시는 쓰지 않는다.
+class _ShotGuide extends StatelessWidget {
+  const _ShotGuide({this.compact = false});
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    const tips = ['제품 하나만 화면에 가득', '앞면 이름이 읽히게', '바코드가 같이 보이면 더 빨라요'];
+    return Column(
+      key: const Key('scan-guide'),
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (!compact) ...[
+          const _ExampleShot(),
+          const SizedBox(height: 10),
+          const Text('이렇게 찍어 주세요', style: TextStyle(color: Color(0xFF9A9A9A), fontSize: 13)),
+          const SizedBox(height: 22),
+        ],
+        for (var i = 0; i < tips.length; i++)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 5),
+            child: Row(
+              children: [
+                Container(
+                  width: 22,
+                  height: 22,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(border: Border.all(color: const Color(0xFF555555))),
+                  child: Text(
+                    '${i + 1}',
+                    style: const TextStyle(color: _camText, fontSize: 12, fontFeatures: NodType.tabular),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(tips[i], style: const TextStyle(color: _camText, fontSize: 15)),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// 예시 그림: 세워 둔 상자 제품 하나, 앞면 이름과 아래 바코드가 보이는 모습.
+class _ExampleShot extends StatelessWidget {
+  const _ExampleShot();
+
+  @override
+  Widget build(BuildContext context) {
+    Widget bar(double w) => Container(width: w, color: const Color(0xFF111111));
+    return Container(
+      width: 168,
+      height: 168,
+      color: const Color(0xFF1E1E1E),
+      alignment: Alignment.center,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Container(
+            width: 92,
+            height: 128,
+            padding: const EdgeInsets.fromLTRB(10, 14, 10, 10),
+            decoration: BoxDecoration(color: const Color(0xFFEDEDED), borderRadius: BorderRadius.circular(3)),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(width: 46, height: 7, color: const Color(0xFF8A8A8A)),
+                const SizedBox(height: 6),
+                const Text(
+                  '제품 이름',
+                  style: TextStyle(color: Color(0xFF111111), fontSize: 12, fontWeight: NodType.strong),
+                ),
+                const Spacer(),
+                Container(
+                  height: 26,
+                  color: Colors.white,
+                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      for (final w in [2.0, 1.0, 3.0, 1.0, 2.0, 1.0, 1.0, 3.0, 2.0, 1.0, 2.0, 1.0, 3.0]) bar(w),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Positioned(
+            right: -10,
+            top: -10,
+            child: Container(
+              width: 24,
+              height: 24,
+              decoration: const BoxDecoration(color: Color(0xFFD7191F), shape: BoxShape.circle),
+              child: const Icon(Icons.check, color: Colors.white, size: 16),
+            ),
+          ),
+        ],
       ),
     );
   }

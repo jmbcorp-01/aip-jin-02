@@ -63,7 +63,7 @@ class MeTab extends StatelessWidget {
                   stat(
                     key: const Key('me-mandate'),
                     label: '결제 한도 · 1회',
-                    value: per == null ? '없음' : AgentsPage.manwon(per),
+                    value: per == null || per == 0 ? '없음' : AgentsPage.manwon(per),
                     sub: monthly == null ? '정하기' : '한 달 ${AgentsPage.manwon(monthly)}까지',
                     onTap: () => open('agent', const MandatePage()),
                   ),
