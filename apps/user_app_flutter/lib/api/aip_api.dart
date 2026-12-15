@@ -27,12 +27,13 @@ class RpcError implements Exception {
 /// 등록할 사진 한 장. 사진을 받는 서버([RpcGateway.photosEnabled])에는 [bytes]를 먼저 올리고
 /// 받은 upload_ref를 보냅니다. 사진이 없는 경우(카메라로 바코드 번호만 읽음)는 번호만 보냅니다.
 class PhotoInput {
-  PhotoInput({required this.kind, required this.fingerprint, this.bytes});
+  PhotoInput({required this.kind, required this.fingerprint, this.bytes, this.source});
   final String kind; // front, barcode, label
+  final String? source; // camera, gallery (앨범 사진은 서버가 검수로 보냄)
   final String fingerprint; // 사진 지문 (데모 서버·앱 안 가짜 게이트웨이에서 upload_ref 대용)
   final Uint8List? bytes; // 찍은 사진 (JPEG)
   /// 사진을 받지 않는 데모 서버용 가짜 upload_ref
-  Json toJson() => {'upload_ref': 'upl_${fingerprint.replaceAll(RegExp(r'[^A-Za-z0-9]'), '').padRight(12, '0').substring(0, 12)}', 'kind': kind};
+  Json toJson() => {'upload_ref': 'upl_${fingerprint.replaceAll(RegExp(r'[^A-Za-z0-9]'), '').padRight(12, '0').substring(0, 12)}', 'kind': kind, if (source != null) 'source': source};
 }
 
 /// fee-policy 의 operational 블록 기본값 (examples/v0.2/fee-policy--launch.json)

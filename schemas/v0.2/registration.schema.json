@@ -52,6 +52,13 @@
               "label",
               "other"
             ]
+          },
+          "source": {
+            "enum": [
+              "camera",
+              "gallery"
+            ],
+            "description": "gallery: 앨범에서 고른 사진. 자동 승인하지 않고 검수로 보낸다"
           }
         },
         "additionalProperties": false

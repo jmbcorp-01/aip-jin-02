@@ -38,7 +38,7 @@ Future<void> _register(ShotItem it) async {
   try {
     it.reg =
         (await gateway.registrationCreate(
-              images: [PhotoInput(kind: 'front', fingerprint: it.shot.fingerprint, bytes: it.shot.bytes)],
+              images: [PhotoInput(kind: 'front', fingerprint: it.shot.fingerprint, bytes: it.shot.bytes, source: it.shot.sample == null ? it.shot.source : null)],
               barcode: it.shot.barcode ?? it.shot.sample?.frontBarcode, // 앞면에서 읽힌 바코드 (온디바이스)
               repurchaseIntent: it.intent,
               idempotencyKey: newIdempotencyKey(),
@@ -132,6 +132,7 @@ class _ScanPageState extends State<ScanPage> {
   bool _camOk = ScanPage.liveCamera;
   bool _barcodeStep = false;
   Uint8List? _front; // 찍어 둔 앞면 (바코드 단계에서 기다리는 중)
+  String _frontSource = 'camera';
   String? _gtin; // 바코드 단계에서 읽힌 번호
   bool _shooting = false;
   bool _torch = false;
@@ -220,10 +221,11 @@ class _ScanPageState extends State<ScanPage> {
     track.event('photo_taken', {'kind': 'front', 'source': source});
     track.event('barcode_read', {'ok': barcode != null, 'method': 'photo'});
     if (barcode != null || !_camOk) {
-      await _complete(Shot(fingerprint: sha256.convert(bytes).toString(), bytes: bytes, barcode: barcode));
+      await _complete(Shot(fingerprint: sha256.convert(bytes).toString(), bytes: bytes, barcode: barcode, source: source));
       return;
     }
     _front = bytes;
+    _frontSource = source;
     await _openBarcode();
   }
 
@@ -271,7 +273,7 @@ class _ScanPageState extends State<ScanPage> {
     track.event('barcode_read', {'ok': true, 'method': 'camera_live'});
     // 읽었다는 표시를 잠깐 보여 주고 등록
     Future.delayed(const Duration(milliseconds: 450), () {
-      if (mounted && _front == front) _complete(Shot(fingerprint: sha256.convert(front).toString(), bytes: front, barcode: g));
+      if (mounted && _front == front) _complete(Shot(fingerprint: sha256.convert(front).toString(), bytes: front, barcode: g, source: _frontSource));
     });
   }
 
@@ -280,7 +282,7 @@ class _ScanPageState extends State<ScanPage> {
     final front = _front;
     if (front == null) return;
     track.event('barcode_read', {'ok': false, 'method': 'skipped'});
-    await _complete(Shot(fingerprint: sha256.convert(front).toString(), bytes: front));
+    await _complete(Shot(fingerprint: sha256.convert(front).toString(), bytes: front, source: _frontSource));
   }
 
   Future<void> _retake() async {
@@ -350,7 +352,7 @@ class _ScanPageState extends State<ScanPage> {
     final v = await Navigator.of(context).push<String>(MaterialPageRoute(builder: (_) => const BarcodeNumberPage()));
     if (v == null || !mounted || front == null) return;
     track.event('barcode_read', {'ok': true, 'method': 'manual'});
-    await _complete(Shot(fingerprint: sha256.convert(front).toString(), bytes: front, barcode: v));
+    await _complete(Shot(fingerprint: sha256.convert(front).toString(), bytes: front, barcode: v, source: _frontSource));
   }
 
   /// 결과 시트. true = 다음 제품 찍기
@@ -591,12 +593,16 @@ class _ScanPageState extends State<ScanPage> {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            _RoundIcon(
-              key: const Key('scan-sample'),
-              label: '앨범에서 고르기',
-              onTap: _album,
-              child: const Icon(Icons.photo_library_outlined, color: Colors.white, size: 22),
-            ),
+            // 로그인 앱은 카메라로만 찍는다 (앨범 사진은 집에 있는 제품인지 알 수 없음)
+            if (gateway.loginRequired)
+              const SizedBox(width: 48)
+            else
+              _RoundIcon(
+                key: const Key('scan-sample'),
+                label: '앨범·샘플에서 고르기',
+                onTap: _album,
+                child: const Icon(Icons.photo_library_outlined, color: Colors.white, size: 22),
+              ),
             _shutter(),
             const SizedBox(width: 48),
           ],
@@ -946,7 +952,7 @@ class _ScanPageState extends State<ScanPage> {
             key: const Key('scan-sample'),
             onPressed: _album,
             style: TextButton.styleFrom(foregroundColor: nod.mute, backgroundColor: Colors.transparent, minimumSize: const Size(0, 44)),
-            child: Text(gateway.loginRequired ? '앨범에서 고르기' : '앨범·샘플 사진에서 고르기'),
+            child: Text(gateway.loginRequired ? '앨범에서 고르기 · 확인 뒤 리워드' : '앨범·샘플 사진에서 고르기'),
           ),
           const SizedBox(height: 4),
         ],

@@ -91,6 +91,7 @@ pending_approval ─(다른 운영자 승인)─▶ scheduled ─(effective_from
 | `duplicate_photo` | 다른 계정의 등록에 쓰인 사진 (실서비스: 지각 해시) | `rejected` (`duplicate_photo`) |
 | `gtin_burst` | 같은 GTIN을 `abuse.gtin_burst_window_hours` 안에 `abuse.gtin_burst_users` 이상의 계정이 등록 | `pending_review` |
 | `shared_device` | 한 기기에 `abuse.shared_device_accounts` 이상의 계정 | 신호만 붙이고 처리는 계속 (사건으로 묶여 관제에 보임) |
+| `gallery_photo` | 사진 중 `source: "gallery"`(앨범에서 고름)가 있음. 로그인 앱은 카메라가 안 되는 기기만 앨범을 연다 | 자동 승인하지 않고 `pending_review` (승인될 때 리워드). 사건은 만들지 않음 |
 | `operator_flag` | 검수자가 `admin.review.flag`로 보냄 | 사건으로 묶여 관제에 보임 |
 
 기준값은 정책의 `operational.abuse`에 있고, 관제 콘솔에서 새 정책 버전으로 바꿉니다.
