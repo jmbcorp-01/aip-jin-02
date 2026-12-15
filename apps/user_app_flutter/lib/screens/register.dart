@@ -1,7 +1,10 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:nod_ui/nod_ui.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -10,6 +13,7 @@ import '../barcode.dart';
 import '../main.dart';
 import '../samples.dart';
 import '../track.dart';
+import '../ui/jelly.dart';
 import '../ui/kit.dart';
 
 part 'scan.dart';
@@ -79,21 +83,28 @@ class _ResultPageState extends State<ResultPage> {
 
   Future<void> _addBarcode({String? barcode, Shot? shot}) async {
     final s = shot ?? Shot(fingerprint: 'barcode-${DateTime.now().microsecondsSinceEpoch}');
-    final r = await run(context, () => gateway.registrationAddPhotos(
-          registrationId: reg!['registration_id'] as String,
-          images: [PhotoInput(kind: 'barcode', fingerprint: s.fingerprint, bytes: s.bytes)],
-          barcode: barcode,
-          idempotencyKey: newIdempotencyKey(),
-        ));
+    final r = await run(
+      context,
+      () => gateway.registrationAddPhotos(
+        registrationId: reg!['registration_id'] as String,
+        images: [PhotoInput(kind: 'barcode', fingerprint: s.fingerprint, bytes: s.bytes)],
+        barcode: barcode,
+        idempotencyKey: newIdempotencyKey(),
+      ),
+    );
     if (r != null && mounted) setState(() => reg = r['registration'] as Json);
   }
 
   /// 카메라로 바코드를 비추면 바로 읽음. 카메라를 못 쓰면 숫자로 적음
   Future<void> _shootBarcode() async {
-    final gtin = await Navigator.of(context).push<String>(
-      MaterialPageRoute(builder: (_) => BarcodeScanPage(manualEntry: () => const BarcodeNumberPage())),
-    );
-    if (gtin != null) await _addBarcode(barcode: gtin, shot: Shot(fingerprint: 'scan-$gtin-${DateTime.now().microsecondsSinceEpoch}'));
+    final gtin = await Navigator.of(
+      context,
+    ).push<String>(MaterialPageRoute(builder: (_) => BarcodeScanPage(manualEntry: () => const BarcodeNumberPage())));
+    if (gtin != null)
+      await _addBarcode(
+        barcode: gtin,
+        shot: Shot(fingerprint: 'scan-$gtin-${DateTime.now().microsecondsSinceEpoch}'),
+      );
   }
 
   @override
@@ -205,16 +216,18 @@ class _BarcodeNumberPageState extends State<BarcodeNumberPage> {
       subtitle: '바코드 줄무늬 아래에 있는 숫자예요.',
       primaryLabel: '확인',
       onPrimary: _done,
-      child: Column(children: [
-        TextField(
-          controller: _c,
-          autofocus: true,
-          keyboardType: TextInputType.number,
-          style: const TextStyle(fontSize: 22, letterSpacing: 1),
-          decoration: const InputDecoration(hintText: '8801234567893'),
-          onSubmitted: (_) => _done(),
-        ),
-      ]),
+      child: Column(
+        children: [
+          TextField(
+            controller: _c,
+            autofocus: true,
+            keyboardType: TextInputType.number,
+            style: const TextStyle(fontSize: 22, letterSpacing: 1),
+            decoration: const InputDecoration(hintText: '8801234567893'),
+            onSubmitted: (_) => _done(),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -244,7 +257,10 @@ class _RewardSteps extends StatelessWidget {
               height: 36,
               alignment: Alignment.center,
               color: i == 0 ? context.nod.ink : context.nod.fill,
-              child: Text('${i + 1}', style: TextStyle(color: i == 0 ? Theme.of(context).colorScheme.onPrimary : context.nod.ink, fontWeight: FontWeight.w600)),
+              child: Text(
+                '${i + 1}',
+                style: TextStyle(color: i == 0 ? Theme.of(context).colorScheme.onPrimary : context.nod.ink, fontWeight: FontWeight.w600),
+              ),
             ),
             title: Text(row.$2, style: const TextStyle(fontWeight: FontWeight.w600)),
             subtitle: Text(row.$3),
