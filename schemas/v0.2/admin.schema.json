@@ -37,6 +37,7 @@
         "duplicate_photo",
         "gtin_burst",
         "shared_device",
+        "gallery_photo",
         "operator_flag"
       ]
     },

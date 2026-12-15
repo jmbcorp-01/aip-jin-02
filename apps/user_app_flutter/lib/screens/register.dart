@@ -26,8 +26,11 @@ void startRegistration(BuildContext context) {
 
 /// 찍었거나 고른 사진
 class Shot {
-  Shot({required this.fingerprint, this.bytes, this.sample, this.barcode});
+  Shot({required this.fingerprint, this.bytes, this.sample, this.barcode, this.source = 'camera'});
   final String fingerprint;
+
+  /// camera 또는 gallery(앨범에서 고름: 검수 뒤 승인·리워드)
+  final String source;
   final Uint8List? bytes;
   final Sample? sample;
 

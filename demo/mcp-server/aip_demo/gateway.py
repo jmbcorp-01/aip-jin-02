@@ -1059,7 +1059,7 @@ class Gateway:
             p = self.products[pid]
             r["extracted"] = {"gtin": gtin, "title": p["title"], "brand": p.get("brand", ""),
                               "category": copy.deepcopy(p["category"])}
-            if "gtin_burst" in signals or "barcode_mismatch" in signals:
+            if {"gtin_burst", "barcode_mismatch", "gallery_photo"} & set(signals):
                 r["status"] = "pending_review"
                 return
             self._approve_registration(r, pid, first=False)
@@ -1081,7 +1081,7 @@ class Gateway:
             return
         r["extracted"] = {"gtin": gtin, **copy.deepcopy(info)}
         threshold = self.current_policy()["operational"].get("category_auto_approve_confidence", 0.85)
-        if info["category"]["confidence"] >= threshold and "gtin_burst" not in signals:
+        if info["category"]["confidence"] >= threshold and not {"gtin_burst", "gallery_photo"} & set(signals):
             self._create_product_from(r)
         else:
             r["status"] = "pending_review"
@@ -1099,6 +1099,9 @@ class Gateway:
         others = [x for x in self.registrations.values()
                   if x["user_id"] != r["user_id"] and x["registration_id"] != r["registration_id"]]
         signals = []
+        if any(i.get("source") == "gallery" for i in r["images"]):
+            # 앨범에서 고른 사진: 집에 있는 제품인지 알 수 없어 사람이 보고 승인한다 (리워드도 그때)
+            signals.append("gallery_photo")
         refs = {i["upload_ref"] for i in r["images"]}
         mine = [self.uploads[ref]["phash"] for ref in refs if ref in self.uploads]
         theirs = [(i["upload_ref"], self.uploads.get(i["upload_ref"], {}).get("phash"))

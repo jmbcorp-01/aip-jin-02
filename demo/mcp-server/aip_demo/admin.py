@@ -79,6 +79,7 @@ SIGNAL_LABELS = {
     "duplicate_photo": "다른 계정이 쓴 사진",
     "gtin_burst": "같은 상품을 짧은 시간에 여러 계정이 등록",
     "shared_device": "한 기기에서 여러 계정",
+    "gallery_photo": "앨범에서 고른 사진",
     "operator_flag": "검수자가 어뷰징 의심으로 보냄",
     "barcode_mismatch": "앱이 읽은 바코드와 사진의 바코드가 다름",
     "photo_not_product": "사진 인식: 상품 사진이 아닌 것 같음",
@@ -323,7 +324,8 @@ class Admin(ProxyOps, CatalogOps, MakerOps):
     def _abuse_cases(self) -> list[dict]:
         """신호가 있는 등록을 기기 단위로 묶는다. 같은 기기를 쓰는 계정은 한 사건으로 본다."""
         gw = self.gw
-        flagged = [r for r in gw.registrations.values() if r.get("signals")]
+        # 앨범 사진은 검수로 보내는 표시일 뿐이라 그것만으로는 사건을 만들지 않는다
+        flagged = [r for r in gw.registrations.values() if set(r.get("signals") or []) - {"gallery_photo"}]
         groups: dict[str, set[str]] = {}
         for r in flagged:
             dev = gw.users.get(r["user_id"], {}).get("device_id") or r["user_id"]

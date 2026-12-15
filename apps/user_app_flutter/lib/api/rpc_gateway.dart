@@ -170,7 +170,7 @@ class RpcGateway extends AipApi {
     if (!photosEnabled) return [for (final i in images) i.toJson()];
     return [
       for (final i in images)
-        if (i.bytes != null) {'upload_ref': await _upload(i.bytes!), 'kind': i.kind},
+        if (i.bytes != null) {'upload_ref': await _upload(i.bytes!), 'kind': i.kind, if (i.source != null) 'source': i.source},
     ];
   }
 

@@ -54,6 +54,7 @@ class SearchFilters(BaseModel):
 class Image(BaseModel):
     upload_ref: str = Field(description="사진 업로드 참조 (데모에서는 아무 문자열)")
     kind: Literal["front", "barcode", "label", "other"]
+    source: Literal["camera", "gallery"] | None = Field(None, description="gallery면 앨범에서 고른 사진: 검수 뒤 승인·리워드")
 
 
 def _result(fn: Callable[[], dict]) -> CallToolResult:
@@ -184,13 +185,13 @@ def build_server(gw: Gateway | None = None, demo_controls: bool = True) -> MCPSe
     @mcp.tool(annotations=app, description="[데모: 사용자 앱] 상품 사진(앞면·바코드)과 바코드 번호로 등록. 카테고리는 자동 분류됩니다. 처음 등록한 사람은 리워드를 받습니다. 데모 새 상품 바코드: 8804444555566, 8805555666677, 8806666777788(검수행).")
     def app_registration_create(images: list[Image], idempotency_key: IdemKey, barcode: str | None = None,
                                 repurchase_intent: Literal["yes", "no", "unknown"] | None = None) -> CallToolResult:
-        imgs = [i.model_dump() for i in images]
+        imgs = [i.model_dump(exclude_none=True) for i in images]
         return _result(lambda: gw.registration_create(imgs, idempotency_key, barcode, repurchase_intent))
 
     @mcp.tool(annotations=app, description="[데모: 사용자 앱] needs_photo 상태 등록에 사진·바코드 추가.")
     def app_registration_addPhotos(registration_id: str, images: list[Image], idempotency_key: IdemKey,
                                    barcode: str | None = None) -> CallToolResult:
-        imgs = [i.model_dump() for i in images]
+        imgs = [i.model_dump(exclude_none=True) for i in images]
         return _result(lambda: gw.registration_add_photos(registration_id, imgs, idempotency_key, barcode))
 
     @mcp.tool(annotations=app, description="[데모: 사용자 앱] 등록한 제품의 '다 쓰면 다시 살지' 바꾸기.")

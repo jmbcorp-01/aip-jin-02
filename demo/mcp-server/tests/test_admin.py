@@ -277,3 +277,26 @@ def test_reward_periods_by_date(admin, gw):
     now = gw.reward_policy()
     assert (now["first_registration"]["amount"], now["_period"]) == (500, None)
     assert admin("admin.policy.get", version="2026.12.launch")["result"]["item"]["reward_periods"][0]["state"] == "past"
+
+
+def test_gallery_photo_goes_to_review_then_reward(admin, gw):
+    """앨범에서 고른 사진은 아는 상품이어도 자동 승인하지 않고, 검수 승인 때 리워드가 생긴다."""
+    old = gw.registration_create([{"upload_ref": "upl_GALLERY001", "kind": "front", "source": "gallery"}],
+                                 "key-gal-0001", barcode="8802222333344")["registration"]
+    assert old["status"] == "pending_review"
+    new = gw.registration_create([{"upload_ref": "upl_GALLERY002", "kind": "front", "source": "gallery"}],
+                                 "key-gal-0002", barcode="8804444555566")["registration"]
+    assert new["status"] == "pending_review" and new["reward"] == {"status": "none"}
+    assert not schemas.errors("registration", new)
+    item = next(i for i in admin("admin.review.list")["result"]["items"]
+                if i["registration_id"] == new["registration_id"])
+    assert "gallery_photo" in str(item["signals"])
+    # 앨범 사진만으로는 어뷰징 사건이 생기지 않는다
+    assert all(new["registration_id"] not in str(c) for c in admin("admin.abuse.list")["result"]["items"])
+    res = admin("admin.review.decide", registration_id=new["registration_id"], approve=True)["result"]["item"]
+    assert res["status"] == "approved"
+    assert any(e["registration_id"] == new["registration_id"] and e["status"] == "pending" for e in gw.rewards)
+    # 카메라로 찍은 사진은 그대로 자동 처리
+    cam = gw.registration_create([{"upload_ref": "upl_CAMERA0001", "kind": "front", "source": "camera"}],
+                                 "key-gal-0003", barcode="8805555666677")["registration"]
+    assert cam["status"] == "approved"
