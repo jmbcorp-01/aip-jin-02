@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>만든 사람 · nod.</title>
+<meta name="description" content="nod.를 만든 서진호의 이야기. 20년 웹에이전시, 100여 개 커머스 프로젝트, 6년의 셀러 경험에서 시작된 제조에서 고객에게 바로 닿는 플랫폼.">
+<meta property="og:title" content="만든 사람 · nod.">
+<meta property="og:image" content="/img/og.jpg">
+<meta name="theme-color" content="#F4F4F2">
+<link rel="icon" href="/icon-192.png">
+<link rel="stylesheet" href="/fonts/pretendard/pretendard.css">
+<style>
+:root{color-scheme:light;--bg:#F4F4F2;--ink:#16181B;--dim:#5A5D63;--line:#D9DADC;--red:#D7191F}
+*{box-sizing:border-box;min-width:0;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.85 'Pretendard Variable',Pretendard,system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip;word-break:keep-all}
+a{color:inherit}
+.mark{height:22px;width:auto;display:block}
+header nav{display:flex;gap:8px}
+@media(max-width:420px){header .btn:not(.primary){display:none}}
+header{display:flex;justify-content:space-between;align-items:center;padding:24px clamp(20px,4vw,56px);max-width:1240px;margin:0 auto}
+.btn{display:inline-flex;align-items:center;min-height:44px;text-decoration:none;font-size:15px;font-weight:550;border-radius:999px;padding:0 20px;border:1px solid rgba(22,24,27,.45)}
+.btn.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
+.btn.light{border-color:rgba(244,244,242,.55);color:#F4F4F2}
+.btn.lightp{background:#F4F4F2;color:#121316;border-color:#F4F4F2}
+.btn:focus-visible{outline:2px solid var(--red);outline-offset:3px}
+.hero{max-width:1240px;margin:0 auto;padding:clamp(56px,12vh,140px) clamp(20px,4vw,56px) 0}
+.hero small{display:block;font-size:15px;color:var(--dim);font-weight:500;margin-bottom:20px}
+.hero h1{font-size:clamp(40px,7vw,96px);line-height:1.08;font-weight:700;letter-spacing:-.035em}
+.hero h1 i{font-style:normal;color:var(--red)}
+.by{margin-top:28px;font-size:16px;color:var(--dim)}
+.by b{color:var(--ink);font-weight:600}
+.line{max-width:1240px;margin:clamp(56px,10vh,110px) auto 0;padding:0 clamp(20px,4vw,56px)}
+.steps{list-style:none;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-top:2px solid var(--ink)}
+.steps li{position:relative;padding:22px 16px 0 0}
+.steps li::before{content:'';position:absolute;top:-7px;left:0;width:12px;height:12px;border-radius:50%;background:var(--ink)}
+.steps li.now::before{background:var(--red);width:16px;height:16px;top:-9px}
+.steps b{display:block;font-size:clamp(22px,2.6vw,34px);font-weight:700;letter-spacing:-.02em;line-height:1.2}
+.steps span{display:block;margin-top:6px;font-size:14px;line-height:1.55;color:var(--dim)}
+.steps li.now b{color:var(--red)}
+@media(max-width:720px){.steps{grid-template-columns:minmax(0,1fr);border-top:0;border-left:2px solid var(--ink);margin-left:6px}.steps li{padding:0 0 26px 26px}.steps li::before{top:8px;left:-7px}.steps li.now::before{left:-9px;top:6px}}
+article{max-width:680px;margin:0 auto;padding:clamp(72px,12vh,130px) clamp(20px,4vw,0px) clamp(80px,14vh,150px)}
+article h2{font-size:clamp(24px,2.6vw,30px);line-height:1.3;font-weight:700;letter-spacing:-.02em;margin:72px 0 20px}
+article h2:first-child{margin-top:0}
+article p+p{margin-top:18px}
+blockquote{margin:36px 0;padding:4px 0 4px 22px;border-left:3px solid var(--red);font-size:clamp(20px,2.2vw,24px);line-height:1.6;font-weight:600;letter-spacing:-.01em}
+.list{margin:22px 0;display:flex;flex-wrap:wrap;gap:8px}
+.list span{border:1px solid var(--line);border-radius:999px;padding:4px 14px;font-size:15px;color:var(--dim);text-decoration:line-through;text-decoration-color:rgba(22,24,27,.35)}
+.list span.on{border-color:var(--red);color:var(--red);text-decoration:none;font-weight:600}
+.sign{margin-top:56px;padding-top:24px;border-top:1px solid var(--line);font-size:15px;color:var(--dim)}
+.sign b{display:block;color:var(--ink);font-size:18px;font-weight:650}
+.origin{background:#fff;padding:clamp(80px,14vh,140px) clamp(20px,4vw,56px)}
+.origin>div{max-width:1240px;margin:0 auto}
+.origin small{display:block;font-size:15px;color:var(--dim);font-weight:500;margin-bottom:16px}
+.origin h2{font-size:clamp(32px,4.6vw,56px);line-height:1.15;font-weight:700;letter-spacing:-.03em;max-width:980px}
+.origin h2 i{font-style:normal;color:var(--red)}
+.origin .lead{margin-top:20px;max-width:640px;font-size:clamp(17px,1.5vw,20px);color:var(--dim)}
+.flow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:56px}
+.flow div{background:var(--bg);border-radius:24px;padding:32px}
+.flow h3,.trio h3{font-size:20px;font-weight:700;letter-spacing:-.01em;margin-bottom:10px}
+.flow p,.trio p{font-size:16px;line-height:1.75;color:#3B3E44}
+.chain{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:4px 0 14px;font-size:14px;color:var(--dim)}
+.chain span{background:#fff;border-radius:999px;padding:4px 12px}
+.chain em{font-style:normal;color:#A3A5AA}
+.chain.direct span:nth-child(3){background:var(--red);color:#fff}
+.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:16px}
+.trio div{border:1px solid var(--line);border-radius:24px;padding:32px}
+.trio b{display:block;font-size:14px;color:var(--red);font-weight:600;margin-bottom:8px}
+.name{margin-top:56px;padding-top:24px;border-top:1px solid var(--line);font-size:16px;color:var(--dim);max-width:720px}
+.name b{color:var(--ink)}
+@media(max-width:860px){.flow,.trio{grid-template-columns:minmax(0,1fr)}.flow div,.trio div{padding:24px}}
+@media(max-width:480px){.chain{gap:4px;font-size:13px}.chain span{padding:3px 9px}}
+.end{background:#0B0C0E;color:#F4F4F2;text-align:center;padding:clamp(80px,14vh,140px) 20px}
+.end h2{font-size:clamp(32px,4.6vw,56px);line-height:1.15;font-weight:700;letter-spacing:-.03em}
+.end h2 i{font-style:normal;color:var(--red)}
+.end p{margin-top:14px;color:#C9CACC}
+.end .cta{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:30px}
+  footer { position: relative; z-index: 15; background: #0B0C0E; border-top: 1px solid #23252A; padding: 64px 0 56px; font-size: 14px; color: #9A9CA1; }
+  footer .wrap { max-width: 1240px; margin: 0 auto; padding: 0 clamp(20px, 4vw, 40px); }
+  .fcols { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; }
+  .fcols h4 { margin: 0 0 12px; font-size: 13px; color: #8A8C91; font-weight: 500; }
+  .fcols a { display: block; text-decoration: none; color: #C9CACC; padding: 3px 0; }
+  .fcols a:hover { color: #fff; }
+  .fcols a.strong { color: #fff; font-weight: 650; }
+  footer address { font-style: normal; line-height: 1.8; margin-top: 40px; padding-top: 24px; border-top: 1px solid #23252A; word-break: keep-all; }
+  @media (max-width: 720px) { .fcols { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+</style>
+</head>
+<body>
+<header>
+  <a href="/" aria-label="nod. 처음으로"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 3896 1514" class="mark" role="img" aria-label="nod."><path fill="#16181B" d="M344 916V1490H0V434H340V605Q393 515 475.0 463.0Q557 411 676 411Q848 411 943.5 521.0Q1039 631 1039 826V1490H695V898Q695 804 650.0 754.5Q605 705 523 705Q442 705 393.0 756.5Q344 808 344 916ZM1691.8 1514Q1525.8 1514 1400.8 1446.0Q1275.8 1378 1205.8 1254.0Q1135.8 1130 1135.8 962Q1135.8 796 1205.8 671.5Q1275.8 547 1400.8 478.5Q1525.8 410 1691.8 410Q1856.8 410 1982.3000000000002 478.5Q2107.8 547 2177.3 671.5Q2246.8 796 2246.8 962Q2246.8 1130 2177.3 1253.5Q2107.8 1377 1982.3000000000002 1445.5Q1856.8 1514 1691.8 1514ZM1691.8 1240Q1781.8 1240 1840.3 1168.0Q1898.8 1096 1898.8 962Q1898.8 828 1840.3 756.0Q1781.8 684 1691.8 684Q1601.8 684 1543.3 756.0Q1484.8 828 1484.8 962Q1484.8 1096 1542.8 1168.0Q1600.8 1240 1691.8 1240ZM2756.6 1513Q2617.6 1513 2515.1 1444.5Q2412.6 1376 2356.1 1251.5Q2299.6 1127 2299.6 960Q2299.6 799 2357.6 675.0Q2415.6 551 2517.6 481.0Q2619.6 411 2753.6 411Q2957.6 411 3056.6 576H3057.6V0H3402.6V1490H3061.6V1327H3060.6Q3019.6 1420 2940.1 1466.5Q2860.6 1513 2756.6 1513ZM2852.6 1238Q2950.6 1238 3011.1 1162.5Q3071.6 1087 3071.6 960Q3071.6 835 3011.1 760.0Q2950.6 685 2852.6 685Q2757.6 685 2703.1 758.0Q2648.6 831 2648.6 960Q2648.6 1090 2703.1 1164.0Q2757.6 1238 2852.6 1238Z"/><path fill="#FF3B3B" d="M3708.3999999999996 1509Q3630.3999999999996 1509 3575.3999999999996 1454.0Q3520.3999999999996 1399 3520.3999999999996 1320Q3520.3999999999996 1242 3575.3999999999996 1187.0Q3630.3999999999996 1132 3708.3999999999996 1132Q3786.3999999999996 1132 3841.3999999999996 1187.0Q3896.3999999999996 1242 3896.3999999999996 1320Q3896.3999999999996 1399 3841.3999999999996 1454.0Q3786.3999999999996 1509 3708.3999999999996 1509Z"/></svg></a>
+  <nav><a class="btn" href="mailto:jinosky.momo@gmail.com?subject=nod.%20입점%20문의">입점 문의</a><a class="btn primary" href="https://app.noddot.app/">앱 시작하기</a></nav>
+</header>
+
+<section class="hero">
+  <small>만든 사람</small>
+  <h1>그냥 하면 되는<br>문제들뿐입니다<i>.</i></h1>
+  <p class="by"><b>서진호</b> · nod. 대표</p>
+</section>
+
+<section class="line" aria-label="지나온 길">
+  <ol class="steps">
+    <li><b>13살</b><span>혼자 번 첫 거스름돈</span></li>
+    <li><b>20년</b><span>웹에이전시 운영</span></li>
+    <li><b>100여 개</b><span>쇼핑몰·커머스 프로젝트</span></li>
+    <li><b>6년</b><span>직접 소싱해 판매한 셀러</span></li>
+    <li class="now"><b>지금</b><span>제조에서 고객에게 바로, nod.</span></li>
+  </ol>
+</section>
+
+<article>
+  <h2>열세 살, 첫 거스름돈</h2>
+  <p>저는 올해 마흔여섯, 지금까지 제 삶에 충실하게 살아온 평범한 사람입니다.</p>
+  <p>아홉 살에 아버지를, 열세 살에 어머니를 떠나보냈습니다. 그때부터 살아남는 법을 몸으로 익혀 왔습니다.</p>
+  <p>열세 살에 처음으로 돈이 필요하다는 걸 알게 됐습니다. 명절이면 어른들이 담배 심부름 값으로 용돈을 주시던 기억이 떠올랐죠.</p>
+  <p>저녁 일곱 시, 무작정 동네 포장마차에 들어가 술 드시던 분께 담배 심부름을 하겠다고 말씀드렸습니다. 오천 원을 받아 담배를 사다 드렸고, 거스름돈이 제 손에 남았습니다.</p>
+  <p>그 거스름돈이 제 생존의 시작이었습니다.</p>
+  <blockquote>살아남는 데는 "그냥 하는 것"이<br>가장 빠르고 확실한 방법이었습니다.</blockquote>
+
+  <h2>만드는 쪽과 파는 쪽, 둘 다 해 봤습니다</h2>
+  <p>20년 동안 웹에이전시를 운영하며 쇼핑몰 개발을 포함해 100여 개의 프로젝트를 만들었습니다.</p>
+  <p>직접 제품을 소싱해 셀러로 판매한 기간도 6년입니다. 플랫폼을 만들어 주는 자리와, 그 플랫폼 위에서 물건을 파는 자리에 모두 서 본 셈이죠.</p>
+  <p>어느 쪽에서 봐도 문제는 같았습니다. 잘 만드는 사람과 그 제품이 필요한 고객 사이에 너무 많은 단계가 끼어 있다는 것입니다.</p>
+
+  <h2>여러 번의 도전</h2>
+  <p>테니스 선수를 꿈꿨고, 의류 쇼핑몰과 푸드테크, 글로벌 쇼핑몰, 웹툰 플랫폼, SNS에 도전했습니다. 모두 이루지는 못했습니다.</p>
+  <p>그래도 멈추지 않았습니다. 늘 생존이 먼저였고, 그 시간 동안 다른 사람들의 꿈을 만들어 주며 버텼습니다. 그리고 지금, 다시 제 목표가 생겼습니다.</p>
+
+  <h2>AI는 "이제 달려 봐"라는 신호였습니다</h2>
+  <p>저는 기획과 영업을 해 온 사람입니다. 내세울 인맥도, 학연도 없습니다. 그래서 오래 그려 온 플랫폼을 직접 만드는 일은 늘 먼 이야기였습니다.</p>
+  <p>그런 저에게 AI는 기적처럼 다가왔습니다. 누군가 "이제 달려 봐" 하고 등을 밀어 주는 것 같았습니다.</p>
+  <p>그래서 다시 도전합니다. 제조에서 고객에게 바로 닿는 길, 20년 동안 고민해 온 유통의 병목을 풀기 위해서입니다.</p>
+
+  <h2>그냥 하면 됩니다</h2>
+  <p>삶은 실패와 스트레스, 외로움의 연속이고, 행복은 그 사이를 단비처럼 잠깐 스쳐 갑니다.</p>
+  <p>저는 이런 어려움이 죽음 앞에서는 아무것도 아니라는 걸 너무 일찍 알아 버렸습니다.</p>
+  <blockquote>그냥 하면 되는 문제들뿐입니다.</blockquote>
+
+  <p class="sign"><b>서진호</b>주식회사 제이엠비코퍼레이션 대표 · nod.를 만드는 사람</p>
+</article>
+
+<section class="origin" aria-labelledby="origin-h">
+ <div>
+  <small>nod.가 태어난 이유</small>
+  <h2 id="origin-h">20년 동안 본 병목을,<br>AI 시대에 맞게 다시 설계했습니다<i>.</i></h2>
+  <p class="lead">만드는 쪽과 파는 쪽에서 같은 문제를 봤습니다. 그리고 AI가 장을 보는 시대가 오면서, 그 문제를 풀 방법이 생겼습니다.</p>
+
+  <div class="flow">
+   <div>
+    <h3>지금까지의 길</h3>
+    <p class="chain"><span>제조사</span><em>→</em><span>총판</span><em>→</em><span>도매</span><em>→</em><span>플랫폼</span><em>→</em><span>고객</span></p>
+    <p>제품 하나가 고객에게 닿기까지 여러 단계를 거칩니다. 단계마다 비용이 붙고, 정작 만든 사람은 누가 자기 제품을 쓰는지 모릅니다.</p>
+   </div>
+   <div>
+    <h3>nod.가 여는 길</h3>
+    <p class="chain direct"><span>제조사</span><em>→</em><span>AI 비서</span><em>→</em><span>우리 집</span></p>
+    <p>이제 AI 비서가 대신 장을 봅니다. AI에게 필요한 건 화려한 진열대가 아니라 정확한 제품 정보와 바로 주문할 수 있는 길입니다. nod.는 그 길을 만듭니다.</p>
+   </div>
+  </div>
+
+  <div class="trio">
+   <div><b>우리 집</b><h3>놓치고 있던 돈을 모읍니다</h3><p>집은 수많은 제품이 쌓인 작은 물류창고입니다. 쓰고 있는 제품을 찍어 올리면, 그 기록이 리워드가 됩니다.</p></div>
+   <div><b>AI 비서</b><h3>둘 사이를 잇습니다</h3><p>등록한 제품은 AI 비서의 재구매 목록이 됩니다. 언제, 어디서 살지는 AI 비서가 챙깁니다.</p></div>
+   <div><b>만든 곳</b><h3>고객과 바로 만납니다</h3><p>제조사는 중간 유통 없이 고객에게 닿습니다. 가격과 재고, 배송만 정하면 됩니다.</p></div>
+  </div>
+
+  <p class="name">이름 <b>nod.</b>는 "끄덕이면 끝"이라는 뜻입니다. AI 비서가 "이거 다시 살까요?" 하고 물으면, 고개 한 번 끄덕이는 것으로 장보기가 끝납니다. 끝에 찍힌 빨간 점이 그 한 번의 끄덕임입니다. 제가 오래 품어 온 질문, "만든 곳에서 고객에게 바로"에 대한 저의 답입니다.</p>
+ </div>
+</section>
+
+<section class="end">
+  <h2>모든 제품이, 여기에<i>!</i></h2>
+  <p>제조에서 고객에게 바로. nod.와 함께.</p>
+  <div class="cta"><a class="btn lightp" href="https://app.noddot.app/">앱 시작하기</a><a class="btn light" href="/">nod. 처음으로</a></div>
+</section>
+<footer>
+  <div class="wrap">
+    <div class="fcols">
+      <div><h4>nod.</h4><a href="/">처음으로</a><a href="/story/">만든 사람</a></div>
+      <div><h4>제품</h4><a href="https://app.noddot.app/">사용자 앱</a><a href="/developers/">AI 비서 연결</a><a href="mailto:jinosky.momo@gmail.com?subject=nod.%20입점%20문의">판매자 입점</a></div>
+      <div><h4>개발</h4><a href="/developers/">개발 문서</a><a href="/llms.txt">llms.txt</a></div>
+      <div><h4>약관 및 정책</h4><a href="/terms">이용약관</a><a class="strong" href="/privacy">개인정보처리방침</a><a href="/account-delete">계정 삭제</a></div>
+    </div>
+    <address>
+      주식회사 제이엠비코퍼레이션 | 대표 서진호 | 사업자등록번호 109-87-02378 | 통신판매업 신고 2022-고양일산동-1250<br>
+      경기도 고양시 일산동구 중앙로1275번길 60-30, 401-104호(장항동, 라페스타B) | jinosky.momo@gmail.com<br>
+      © 2026 JMB Corp.
+    </address>
+  </div>
+</footer>
+</body>
+</html>
