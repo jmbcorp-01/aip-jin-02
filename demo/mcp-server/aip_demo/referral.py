@@ -11,7 +11,7 @@
   앱 안 결제 사용은 선불전자지급수단 검토 전이라 기본 꺼짐.
 
 가족 연결: 초대 링크에 함께하는 방식(parents·household·reward_only)이 들어간다. 목록은 각자 "보여주기"를
-켠 사람 것만 상대에게 보인다. 제품 이름·주기·떨어질 날짜만 보이고 주문·결제·리워드는 안 보인다.
+켠 사람 것만 상대에게 보인다. 초대한 사람은 처음엔 꺼져 있고 직접 켠다(2026-12-15 사용자 결정). 제품 이름·주기·떨어질 날짜만 보이고 주문·결제·리워드는 안 보인다.
 """
 from __future__ import annotations
 
@@ -285,9 +285,10 @@ def _link(gw: Gateway, inviter: str, invitee: str, mode: str, share: bool) -> st
         if {l["a"], l["b"]} == {inviter, invitee}:
             return l["link_id"]
     lid = new_id("fam")
-    # 부모님 집: 초대받은 쪽(부모님) 목록만 초대한 쪽에 보임. 같이 사는 사람: 서로.
+    # 방식(mode)은 초대받은 쪽이 보내 온 값이라 초대한 쪽 목록 공개를 정하지 않는다(추천인 번호만 아는 남이
+    # household로 연결해 내 목록을 보는 일을 막음). 초대한 쪽은 앱 가족·친구 초대 화면에서 직접 "보여주기"를 켠다.
     gw.family_links[lid] = {"link_id": lid, "a": inviter, "b": invitee, "mode": mode,
-                            "share": {inviter: mode == "household", invitee: bool(share)},
+                            "share": {inviter: False, invitee: bool(share)},
                             "created_at": gw.clock.now()}
     return lid
 

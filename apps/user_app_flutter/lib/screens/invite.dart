@@ -12,7 +12,7 @@ import '../ui/kit.dart';
 
 const inviteModes = [
   ('parents', '부모님 집 같이 챙기기', '부모님이 등록한 제품이 떨어질 때쯤 나에게도 알려 줘요.'),
-  ('household', '같이 사는 사람과 같은 목록', '두 사람이 등록한 제품을 서로 봐요.'),
+  ('household', '같이 사는 사람과 같은 목록', '두 사람 모두 "보여주기"를 켜면 서로의 목록을 봐요.'),
   ('reward_only', '리워드만 같이 받기', '목록은 따로, 초대 리워드만 받아요.'),
 ];
 
@@ -102,7 +102,7 @@ class _InvitePageState extends State<InvitePage> {
                 ]),
               ),
               const SizedBox(height: 10),
-              Text('목록은 초대받은 분이 "보여주기"에 동의해야 보여요. 언제든 끊을 수 있어요.', style: mute),
+              Text('목록은 각자 "보여주기"를 켠 사람 것만 보여요. 내 목록은 아래 연결된 가족에서 직접 켜고, 언제든 끄거나 연결을 끊을 수 있어요.', style: mute),
               const SizedBox(height: 22),
               FilledButton(
                 key: const Key('invite-share'),
@@ -143,6 +143,7 @@ class _InvitePageState extends State<InvitePage> {
                     ),
                 ]),
               ],
+              const FamilyLinks(),
               if (d['entry_open'] == true) ...[
                 const SizedBox(height: 16),
                 TextButton(
@@ -245,6 +246,84 @@ class InviteWelcome extends StatelessWidget {
             ]),
           ),
         );
+      },
+    );
+  }
+}
+
+/// 연결된 가족: 내 목록 보여주기 켜기·끄기, 연결 끊기 (서버 family.setShare·family.remove)
+class FamilyLinks extends StatefulWidget {
+  const FamilyLinks({super.key});
+  @override
+  State<FamilyLinks> createState() => _FamilyLinksState();
+}
+
+class _FamilyLinksState extends State<FamilyLinks> {
+  late Future<Json> _load = gateway.familyList();
+
+  void _reload() {
+    final next = gateway.familyList();
+    setState(() {
+      _load = next;
+    });
+  }
+
+  Future<void> _remove(Json f) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text('${f['name']} 님과 연결을 끊을까요?'),
+        content: const Text('서로의 목록이 더는 보이지 않아요. 초대 리워드는 그대로예요.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('취소')),
+          TextButton(key: const Key('family-remove-confirm'), onPressed: () => Navigator.pop(c, true), child: const Text('끊기')),
+        ],
+      ),
+    );
+    if (ok == true && mounted) {
+      await run(context, () => gateway.familyRemove(f['link_id'] as String));
+      _reload();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final mute = TextStyle(fontSize: 13, color: context.nod.mute);
+    return FutureBuilder<Json>(
+      future: _load,
+      builder: (context, snap) {
+        final items = ((snap.data?['items'] as List?) ?? const []).cast<Json>();
+        if (items.isEmpty) return const SizedBox.shrink();
+        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          const SizedBox(height: 20),
+          const Text('연결된 가족', style: TextStyle(fontSize: 14, fontWeight: NodType.strong)),
+          const SizedBox(height: 4),
+          for (final f in items)
+            Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              SwitchListTile(
+                key: Key('family-share-${f['link_id']}'),
+                contentPadding: EdgeInsets.zero,
+                title: Text('${f['name']} 님에게 내 목록 보여주기', style: const TextStyle(fontSize: 15)),
+                subtitle: Text(
+                    f['they_share'] == true ? '${f['name']} 님은 목록을 보여주고 있어요 · 제품 이름과 떨어질 날짜만' : '제품 이름과 떨어질 날짜만. 주문·결제·리워드는 안 보여요',
+                    style: mute),
+                value: f['i_share'] == true,
+                onChanged: (v) async {
+                  await run(context, () => gateway.familySetShare(f['link_id'] as String, v));
+                  _reload();
+                },
+              ),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton(
+                  key: Key('family-remove-${f['link_id']}'),
+                  style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(0, 36)),
+                  onPressed: () => _remove(f),
+                  child: Text('연결 끊기', style: mute.copyWith(decoration: TextDecoration.underline)),
+                ),
+              ),
+            ]),
+        ]);
       },
     );
   }
