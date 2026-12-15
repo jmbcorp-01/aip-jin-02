@@ -364,6 +364,8 @@ void main() {
     await settle(t);
     expect(find.text('리워드 이용 안내'), findsOneWidget);
     expect(find.text('5,000원'), findsOneWidget);
+    expect(find.text('0.5%'), findsOneWidget);
+    await t.scrollUntilVisible(find.textContaining('유효기간'), 200, scrollable: find.byType(Scrollable).last);
     expect(find.textContaining('유효기간'), findsOneWidget);
   });
 
