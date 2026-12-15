@@ -5,6 +5,7 @@ import 'package:aip_user_app/ui/jelly.dart';
 import 'package:aip_user_app/ui/parts.dart';
 import 'package:aip_user_app/screens/agent.dart';
 import 'package:aip_user_app/screens/home.dart';
+import 'package:aip_user_app/screens/register.dart';
 import 'package:aip_user_app/track.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -15,15 +16,26 @@ Future<void> settle(WidgetTester t) async {
   }
 }
 
-Future<void> sample(WidgetTester t, String name) async {
+/// 샘플 사진으로 한 장 찍고, 결과 시트에서 [again]이 false면 "다시 살 거예요"를 끈 뒤 다음 제품으로
+Future<void> sample(WidgetTester t, String name, {bool again = true, bool next = true}) async {
   await t.tap(find.byKey(const Key('scan-sample')));
   await settle(t);
   await t.tap(find.text(name).last);
   await settle(t);
+  expect(find.byKey(const Key('scan-result')), findsOneWidget);
+  if (!again) {
+    await t.tap(find.byKey(const Key('scan-again')));
+    await settle(t);
+  }
+  if (next) {
+    await t.tap(find.byKey(const Key('scan-next')));
+    await settle(t);
+  }
 }
 
 void main() {
   Jelly.motion = false; // 젤리 도트가 계속 움직이면 화면이 멈추지 않는다
+  ScanPage.liveCamera = false; // 테스트엔 카메라가 없다 → 찍는 법 화면
   setUp(() {
     gateway = MockGateway()..verifyAccount('01012345678');
     homeTab.value = 0;
@@ -59,15 +71,18 @@ void main() {
 
     await t.tap(find.byKey(const Key('shoot')));
     await settle(t);
-    await sample(t, '핸드크림');
-    expect(find.text('이번에 찍은 1개'), findsOneWidget);
-    expect(find.text('처음 등록 +500원'), findsOneWidget);
-
-    await t.tap(find.byKey(const Key('scan-again'))); // 다음 것은 다시 안 삼
+    expect(find.text('카메라 열기'), findsOneWidget); // 카메라를 못 띄우면 찍는 법 화면
+    await sample(t, '핸드크림', next: false);
+    expect(find.text('처음 등록한 제품이에요'), findsOneWidget);
+    expect(find.text('최초 등록 '), findsOneWidget);
+    await t.tap(find.byKey(const Key('scan-next')));
     await settle(t);
+    expect(find.text('방금 1개'), findsOneWidget);
+    expect(find.text('다음 제품 찍기'), findsOneWidget);
+
     await sample(t, '주방세제');
-    await sample(t, '유산균');
-    expect(find.text('이번에 찍은 3개'), findsOneWidget);
+    await sample(t, '유산균', again: false); // 유산균은 다시 안 삼
+    expect(find.text('방금 3개'), findsOneWidget);
 
     await t.tap(find.byKey(const Key('scan-done')));
     await settle(t);
@@ -322,10 +337,10 @@ void main() {
     await t.tap(find.byKey(const Key('shoot')));
     await settle(t);
     expect(find.byKey(const Key('scan-count')), findsOneWidget);
-    expect(find.text('0 / 10'), findsOneWidget);
+    expect(find.text('첫 10개 0/10', findRichText: true), findsOneWidget);
     await sample(t, '핸드크림');
-    expect(find.text('1 / 10'), findsOneWidget);
-    expect(find.text('9개 더 하면 5,000원'), findsOneWidget);
+    expect(find.text('첫 10개 1/10', findRichText: true), findsOneWidget);
+    expect(find.text('9개 더 찍으면 +5,000원'), findsOneWidget);
     await t.tap(find.byKey(const Key('scan-done')));
     await settle(t);
     await t.pageBack();
