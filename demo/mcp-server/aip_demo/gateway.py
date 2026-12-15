@@ -268,7 +268,15 @@ class Gateway:
             raise GatewayError("PERMISSION_DENIED", "없는 사용자입니다.")
         self.user_id = user_id
         self.reorder = self.reorders.setdefault(user_id, [])
-        self.mandate = self.mandates.get(user_id) or {}
+        if user_id not in self.mandates:
+            # 새로 가입한 사용자: 한도 0원(모든 구매는 사용자 확인)으로 시작. 내 정보 > 결제 한도에서 정한다.
+            self.mandates[user_id] = {
+                "mandate_id": new_id("mdt"), "agent_id": self.agent_id, "status": "active",
+                "per_order": 0, "monthly": 0, "allowed_categories": [], "valid_days": 365,
+                "first_purchase_from_seller_requires_confirmation": True, "spent_this_month": 0,
+                "expires_at": self.clock.now() + timedelta(days=365),
+            }
+        self.mandate = self.mandates[user_id]
 
     def set_fee_policy(self, policy: dict, status: str = "approved", proposed_by: str | None = None) -> dict:
         """정책 버전을 추가한다. 데모 도구는 바로 승인, 관제 콘솔은 제안(pending_approval) 후 다른 운영자가 승인.

@@ -291,3 +291,22 @@ def test_solapi_sender_signs_and_sends(monkeypatch):
     seen["res"] = {"failedMessageList": [{"statusCode": "1062"}]}
     with pytest.raises(auth.GatewayError):
         send("01099998888", "x")
+
+
+def test_new_user_tabs_load_without_errors(env):
+    """새로 가입한 사용자: 내 정보(결제 한도)·재구매·리워드·알림함 등 읽기 화면이 오류 없이 열린다."""
+    _, c, fake = env
+    tok = login(c, fake, "kakao", "new1", {"id": 777})["token"]
+    m = rpc(c, tok, "mandate.get", {}).json()["result"]["mandate"]
+    assert m["status"] == "active" and m["per_order"]["amount"] == 0 and m["allowed_categories"] == []
+    # 앱(rpc_gateway.dart)이 인자 없이 부르는 읽기 메서드 전부
+    reads = ["auth.agents.list", "auth.me", "confirmation.list", "family.list", "invite.get", "mandate.get",
+             "notify.inbox.list", "notify.prefs.get", "profile.region.get", "registration.list", "reorder.list",
+             "reward.ledger"]
+    failed = {}
+    for meth in reads:
+        r = rpc(c, tok, meth, {}).json()
+        err = (r.get("error") or {}).get("data") or {}
+        if err:
+            failed[meth] = err
+    assert not failed, failed
