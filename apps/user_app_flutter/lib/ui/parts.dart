@@ -194,8 +194,8 @@ class GroupRow extends StatelessWidget {
             if (icon != null) ...[IconTile(icon!, size: 36), const SizedBox(width: 14)],
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                Text(kw(title), style: TextStyle(fontSize: 16, fontWeight: NodType.medium, color: muted ? mute : null)),
-                if (sub != null) Padding(padding: const EdgeInsets.only(top: 2), child: Text(kw(sub!), style: TextStyle(fontSize: 13, color: mute))),
+                Text(kw(title), semanticsLabel: title, style: TextStyle(fontSize: 16, fontWeight: NodType.medium, color: muted ? mute : null)),
+                if (sub != null) Padding(padding: const EdgeInsets.only(top: 2), child: Text(kw(sub!), semanticsLabel: sub!, style: TextStyle(fontSize: 13, color: mute))),
               ]),
             ),
             if (value != null) Padding(padding: const EdgeInsets.only(left: 8), child: Text(value!, style: TextStyle(fontSize: 14, color: mute, fontFeatures: NodType.tabular))),

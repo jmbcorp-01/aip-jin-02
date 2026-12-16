@@ -102,7 +102,7 @@ class _SignupTermsPageState extends State<SignupTermsPage> {
         );
     Widget cell(String t, {bool head = false}) => Padding(
           padding: const EdgeInsets.all(6),
-          child: Text(t, style: head ? small.copyWith(fontWeight: FontWeight.w600) : small),
+          child: Text(kw(t), semanticsLabel: t, style: head ? small.copyWith(fontWeight: FontWeight.w600) : small),
         );
     return StepPage(
       showBack: !widget.afterLogin,

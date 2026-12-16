@@ -59,10 +59,10 @@ class StepPage extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(kw(title), style: t.headlineMedium),
+              Text(kw(title), semanticsLabel: title, style: t.headlineMedium),
               if (subtitle != null) ...[
                 const SizedBox(height: 10),
-                Text(kw(subtitle!), style: t.bodyLarge?.copyWith(color: context.nod.mute)),
+                Text(kw(subtitle!), semanticsLabel: subtitle!, style: t.bodyLarge?.copyWith(color: context.nod.mute)),
               ],
               const SizedBox(height: 24),
               Expanded(child: child ?? const SizedBox()),
@@ -106,7 +106,7 @@ class BigMessage extends StatelessWidget {
         for (final l in lines)
           Padding(
             padding: const EdgeInsets.only(bottom: 6),
-            child: Text(kw(l), textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodyLarge),
+            child: Text(kw(l), semanticsLabel: l, textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodyLarge),
           ),
       ],
     );
@@ -115,7 +115,7 @@ class BigMessage extends StatelessWidget {
 
 void showError(BuildContext context, Object e) {
   ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-    content: Text(kw(e is RpcError ? e.message : '$e')),
+    content: Text(kw(e is RpcError ? e.message : '$e'), semanticsLabel: e is RpcError ? e.message : '$e'),
     backgroundColor: context.nod.red,
   ));
 }
@@ -166,7 +166,7 @@ class _LoadedState extends State<Loaded> {
         child: Padding(
           padding: const EdgeInsets.all(24),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Text(kw(_error is RpcError ? (_error as RpcError).message : '$_error'), textAlign: TextAlign.center),
+            Text(kw(_error is RpcError ? (_error as RpcError).message : '$_error'), semanticsLabel: _error is RpcError ? (_error as RpcError).message : '$_error', textAlign: TextAlign.center),
             const SizedBox(height: 12),
             OutlinedButton(onPressed: _reload, child: const Text('다시 시도')),
           ]),
