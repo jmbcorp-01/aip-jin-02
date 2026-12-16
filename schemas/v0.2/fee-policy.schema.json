@@ -209,6 +209,10 @@
               "maximum": 1000,
               "description": "내가 처음 올린 제품이 팔리면(구매 확정) 판매액의 이만큼 (bp)"
             },
+            "sale_share_confirmed": {
+              "type": "boolean",
+              "description": "판매 나눔 비율을 앱에 숫자로 보여도 되는지 (정해지기 전엔 false: '판매 금액의 일부'로만 보임)"
+            },
             "payout": {
               "type": "object",
               "description": "지급 방식 스위치",

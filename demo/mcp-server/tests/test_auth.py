@@ -365,3 +365,13 @@ def test_old_accounts_without_consent_field_are_not_asked(env):
     s = login(c, fake, "kakao", "cc3", {"id": 502, "phone": "+82 10-5555-0502"})
     gw.users[s["user"]["user_id"]].pop("signup_consent_at")  # 이 기능 전에 가입한 계정
     assert rpc(c, s["token"], "auth.me").json()["result"]["user"]["consent_needed"] is False
+
+
+def test_session_extends_while_used_and_expires_after_30_idle_days(env):
+    gw, c, fake = env
+    tok = login(c, fake, "kakao", "c1", {"id": 111, "phone": "+82 10-1234-5678"})["token"]
+    for _ in range(3):  # 25일마다 쓰면 75일이 지나도 로그인 유지
+        gw.clock.advance(25 * 86400)
+        assert rpc(c, tok, "registration.list").status_code == 200
+    gw.clock.advance(31 * 86400)  # 31일 안 쓰면 만료
+    assert rpc(c, tok, "registration.list").status_code == 401

@@ -311,6 +311,10 @@ def user_for_token(gw: Gateway, token: str | None) -> str | None:
         return None
     if gw.users.get(s["user_id"], {}).get("status") in ("suspended", "withdrawn"):
         return None
+    # 쓰는 동안은 로그인이 풀리지 않게: 하루에 한 번 만료일을 다시 30일 뒤로 (30일 안 쓰면 그때 만료)
+    fresh = _now(gw) + SESSION_DAYS * 86400
+    if fresh - s["exp"] >= 86400:
+        s["exp"] = fresh
     return s["user_id"]
 
 

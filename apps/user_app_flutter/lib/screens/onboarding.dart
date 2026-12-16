@@ -31,12 +31,12 @@ class WelcomePage extends StatelessWidget {
         ],
       ]),
       primaryLabel: '시작하기',
+      // 실서비스: 로그인 먼저. 이미 회원이면 바로 홈, 처음인 사람만 로그인 뒤 가입 동의·권한 안내·문자 인증
       onPrimary: () => Navigator.of(context).push(MaterialPageRoute(
-          builder: (c) => PermissionNoticePage(
-              onNext: () => Navigator.of(c).push(MaterialPageRoute(builder: (_) => const SignupTermsPage()))))),
-      // 다시 로그인하는 회원은 권한 안내·가입 동의를 건너뛴다 (새 사람이면 로그인 뒤에 동의를 받는다)
-      secondaryLabel: gateway.loginRequired ? '이미 회원이에요 · 로그인' : null,
-      onSecondary: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const LoginPage(returning: true))),
+          builder: (c) => gateway.loginRequired
+              ? const LoginPage()
+              : PermissionNoticePage(
+                  onNext: () => Navigator.of(c).push(MaterialPageRoute(builder: (_) => const SignupTermsPage()))))),
     );
   }
 }
@@ -46,7 +46,7 @@ class WelcomePage extends StatelessWidget {
 class SignupTermsPage extends StatefulWidget {
   const SignupTermsPage({super.key, this.afterLogin = false});
 
-  /// 이미 로그인한 새 계정에게 받는 동의 ('이미 회원이에요'로 들어왔는데 처음인 사람)
+  /// 로그인했더니 새 계정: 가입 동의를 받는다 (실서비스는 언제나 이 경우)
   final bool afterLogin;
   @override
   State<SignupTermsPage> createState() => _SignupTermsPageState();
@@ -69,11 +69,10 @@ class _SignupTermsPageState extends State<SignupTermsPage> {
       await Navigator.of(context).push(MaterialPageRoute(
           builder: (c) => PermissionNoticePage(onNext: () async {
                 Navigator.of(c).pop();
-                await run(c, gateway.consent);
+                if (mounted) await run(context, gateway.consent); // 닫힌 화면 대신 동의 화면에서 오류를 보인다
               })));
       return;
     }
-    if (gateway.loginRequired) await gateway.rememberSignupAgreed();
     if (!mounted) return;
     Navigator.of(context).push(MaterialPageRoute(
         builder: (_) => gateway.loginRequired ? const LoginPage() : const PhonePage()));
@@ -103,12 +102,12 @@ class _SignupTermsPageState extends State<SignupTermsPage> {
         );
     Widget cell(String t, {bool head = false}) => Padding(
           padding: const EdgeInsets.all(6),
-          child: Text(t, style: head ? small.copyWith(fontWeight: FontWeight.w600) : small),
+          child: Text(kw(t), semanticsLabel: t, style: head ? small.copyWith(fontWeight: FontWeight.w600) : small),
         );
     return StepPage(
       showBack: !widget.afterLogin,
-      title: widget.afterLogin ? '처음 오셨네요' : '회원가입',
-      subtitle: widget.afterLogin ? '아직 가입 전이에요. 가입에 필요한 동의를 받을게요.' : '처음 로그인하면 가입돼요. 가입에 필요한 동의를 받을게요.',
+      title: '회원가입',
+      subtitle: widget.afterLogin ? '처음 오셨네요. 가입에 필요한 동의를 받을게요.' : '처음 로그인하면 가입돼요. 가입에 필요한 동의를 받을게요.',
       child: ListView(children: [
         check('agree-all', '전체 동의', _all, (v) => _age = _terms = _privacy = v),
         Divider(color: nod.line, height: 8),
@@ -184,10 +183,7 @@ class _PhonePageState extends State<PhonePage> {
 
 /// 로그인 방법 고르기. 버튼 색은 각 회사 로그인 버튼 규정을 따른다.
 class LoginPage extends StatelessWidget {
-  const LoginPage({super.key, this.returning = false});
-
-  /// 첫 화면 '이미 회원이에요'로 들어옴
-  final bool returning;
+  const LoginPage({super.key});
 
   static const _style = {
     'kakao': (Color(0xFFFEE500), Color(0xD9000000), '카카오로 시작하기'),
@@ -201,10 +197,8 @@ class LoginPage extends StatelessWidget {
     final ids = [for (final p in gateway.loginProviders) p['id'] as String];
     final order = ['kakao', 'naver', 'apple', 'google'].where(ids.contains);
     return StepPage(
-      title: returning ? '가입한 방법으로 로그인해 주세요' : '로그인 방법을 골라 주세요',
-      subtitle: returning
-          ? '처음이라면 로그인 뒤에 가입 동의를 받을게요.'
-          : '처음이면 바로 가입돼요. 리워드는 휴대폰 번호 하나에 계정 하나만 받을 수 있어요.',
+      title: '로그인하고 시작해요',
+      subtitle: '이미 회원이면 바로 들어가요. 처음이면 로그인 뒤에 가입 동의를 받아요.',
       child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
         if (order.isEmpty) Text('지금은 로그인할 수 없어요. 잠시 뒤 다시 해 주세요.', style: TextStyle(color: context.nod.mute)),
         for (final id in order)
@@ -256,7 +250,10 @@ Future<void> _login(BuildContext context, String provider) async {
     gateway.showLoginError(q['login_error'] ?? '로그인하지 못했어요. 다시 해 주세요.');
     return;
   }
-  if (context.mounted) await run(context, () => gateway.completeLogin(code));
+  if (!context.mounted) return;
+  final ok = await run(context, () => gateway.completeLogin(code).then((_) => true));
+  // 로그인됐으면 위에 쌓인 시작·로그인 화면을 닫는다(뒤로 가기로 다시 나오지 않게). 첫 화면은 로그인 상태에 따라 홈·동의·문자 인증으로 바뀐다.
+  if (ok == true && context.mounted) Navigator.of(context).popUntil((r) => r.isFirst);
 }
 
 /// 카카오·애플·구글로 가입한 사람: 휴대폰 문자 인증 한 번 (네이버는 번호를 받아 와서 이 화면이 없다)

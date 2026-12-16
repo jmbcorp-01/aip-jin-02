@@ -12,7 +12,7 @@ import '../ui/kit.dart';
 /// 앱 심사(애플·구글)와 전자상거래법·개인정보 보호법이 요구하는 항목을 앱 안에서 바로 볼 수 있게 한다.
 
 const siteUrl = 'https://noddot.app';
-const supportEmail = 'jinosky.momo@gmail.com'; // 공개 문의 메일 (개인정보처리방침과 같아야 함)
+const supportEmail = 'help@noddot.app'; // 공개 문의 메일 (개인정보처리방침과 같아야 함)
 
 /// 사업자 정보: 소개 사이트 푸터·개인정보처리방침과 같아야 한다.
 const companyInfo = [
@@ -377,6 +377,39 @@ class MaintenancePage extends StatelessWidget {
       ]),
       secondaryLabel: '공지사항 보기',
       onSecondary: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const NoticePage())),
+    );
+  }
+}
+
+/// 앱을 켰는데 서버에 닿지 않음 (인터넷 끊김·서버 장애)
+class OfflinePage extends StatefulWidget {
+  const OfflinePage({super.key});
+  @override
+  State<OfflinePage> createState() => _OfflinePageState();
+}
+
+class _OfflinePageState extends State<OfflinePage> {
+  bool _busy = false;
+
+  Future<void> _retry() async {
+    setState(() => _busy = true);
+    await gateway.retryConnect();
+    if (mounted) setState(() => _busy = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return StepPage(
+      showBack: false,
+      title: '연결할 수 없어요',
+      subtitle: '인터넷 연결을 확인하고 다시 시도해 주세요.',
+      child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+        const Jelly(JellyPose.sleep, size: 160),
+        const SizedBox(height: 16),
+        Text('등록한 제품과 리워드는 그대로 있어요.', textAlign: TextAlign.center, style: TextStyle(color: context.nod.mute)),
+      ]),
+      primaryLabel: _busy ? '연결하는 중…' : '다시 시도',
+      onPrimary: _busy ? null : _retry,
     );
   }
 }

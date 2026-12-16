@@ -98,14 +98,11 @@ abstract class AipApi extends ChangeNotifier {
   Future<void> phoneVerify(String code) async {}
   Future<void> logout() async {}
 
-  /// 이 로그인으로 새로 만들어진 계정이라 가입 동의가 아직 없음 (첫 화면 '이미 회원이에요'로 들어온 새 사람)
+  /// 이 로그인으로 새로 만들어진 계정이라 가입 동의가 아직 없음 (로그인 뒤 가입 동의 화면)
   bool get consentNeeded => me?['consent_needed'] == true;
 
   /// 가입 동의를 서버에 남긴다 (auth.consent).
   Future<void> consent() async {}
-
-  /// 로그인 전에 가입 동의를 받았다는 표시. 웹은 로그인하며 페이지를 새로 열어서 기기에 남겨 둔다.
-  Future<void> rememberSignupAgreed() async {}
 
   /// 회원 탈퇴 (로그인한 실서비스만). 끝나면 기기에서도 로그인 정보를 지운다.
   Future<void> withdraw() async => throw RpcError('INVALID_REQUEST', '데모에서는 탈퇴할 수 없어요.');
@@ -113,6 +110,20 @@ abstract class AipApi extends ChangeNotifier {
   // ---- 앱 상태: 서버 점검·최소 버전 (GET / 의 app), 이용 제한 ----
   /// 점검 중이면 안내 문구 (서버 환경 AIP_MAINTENANCE)
   String? maintenance;
+
+  /// 실서버에 연결하지 못함 (인터넷 끊김·서버 장애). 데모로 빠지지 않고 "다시 시도" 화면을 띄운다.
+  bool serverUnreachable = false;
+
+  /// "다시 시도": 서버 상태를 다시 읽는다.
+  Future<void> retryConnect() async {
+    serverUnreachable = false;
+    try {
+      await init();
+    } catch (_) {
+      serverUnreachable = true;
+    }
+    notifyListeners();
+  }
 
   /// 이보다 낮은 앱 버전은 업데이트 화면 (서버 환경 AIP_MIN_APP_VERSION, 예: 1.2.0)
   String? minAppVersion;
