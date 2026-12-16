@@ -5,6 +5,13 @@ import 'package:nod_ui/nod_ui.dart';
 
 import 'jelly.dart';
 
+/// 한글 낱말이 줄 끝에서 반으로 잘리지 않게(CSS word-break: keep-all 처럼) 글자 사이에 줄바꿈 금지 표시를 넣는다.
+/// 띄어쓰기에서만 줄이 바뀐다. 테스트는 글자 그대로 찾도록 끈다.
+bool keepKoreanWords = true;
+final _hangulPair = RegExp(r'(?<=[\uAC00-\uD7A3])(?=[\uAC00-\uD7A3])');
+String kw(String s) => keepKoreanWords ? s.replaceAll(_hangulPair, '\u2060') : s;
+
+
 /// 2026-12 내부 화면 부품 (시안: 사용자 앱 내부 화면·하단 메뉴 2차).
 /// 회색 바닥 위 흰 카드, 화면마다 중심 블록 하나, 20 구역 제목, 아이콘 칸, 큰 숫자.
 
@@ -187,8 +194,8 @@ class GroupRow extends StatelessWidget {
             if (icon != null) ...[IconTile(icon!, size: 36), const SizedBox(width: 14)],
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                Text(title, style: TextStyle(fontSize: 16, fontWeight: NodType.medium, color: muted ? mute : null)),
-                if (sub != null) Padding(padding: const EdgeInsets.only(top: 2), child: Text(sub!, style: TextStyle(fontSize: 13, color: mute))),
+                Text(kw(title), semanticsLabel: title, style: TextStyle(fontSize: 16, fontWeight: NodType.medium, color: muted ? mute : null)),
+                if (sub != null) Padding(padding: const EdgeInsets.only(top: 2), child: Text(kw(sub!), semanticsLabel: sub!, style: TextStyle(fontSize: 13, color: mute))),
               ]),
             ),
             if (value != null) Padding(padding: const EdgeInsets.only(left: 8), child: Text(value!, style: TextStyle(fontSize: 14, color: mute, fontFeatures: NodType.tabular))),

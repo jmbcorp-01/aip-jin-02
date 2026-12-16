@@ -337,7 +337,7 @@ class HomeTab extends StatelessWidget {
               task(
                 icon: const Icon(Icons.photo_camera_outlined),
                 title: ((r['requested_photos'] as List?) ?? const []).contains('front') ? '앞면 사진이 필요해요' : '바코드 사진이 필요해요',
-                sub: (r['extracted']?['title'] as String?) ?? '등록한 제품',
+                sub: (r['extracted']?['title'] as String?) ?? _shotLabel(r['created_at'] as String?),
                 action: '찍기',
                 onTap: () => open(ResultPage(registration: r, shot: Shot(fingerprint: 'home-${r['registration_id']}'))),
               ),
@@ -447,11 +447,21 @@ class _StarterBar extends StatelessWidget {
             height: 5,
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(3),
-              color: i < done ? cs.surface : (i == total - 1 ? context.nod.red : cs.surface.withValues(alpha: 0.22)),
+              // 다 채우면 마지막 칸만 빨강 (전에는 빈칸. 0/10인데 빨간 칸이 차 보이던 문제)
+              color: i < done ? (done >= total && i == total - 1 ? context.nod.red : cs.surface) : cs.surface.withValues(alpha: 0.22),
             ),
           ),
         ),
       ],
     ]);
   }
+}
+
+/// 이름을 아직 모르는 제품: "12월 16일 오후 3:05에 찍은 제품"
+String _shotLabel(String? iso) {
+  final t = iso == null ? null : DateTime.tryParse(iso)?.toLocal();
+  if (t == null) return '이름을 확인 중인 제품';
+  final h = t.hour % 12 == 0 ? 12 : t.hour % 12;
+  final m = t.minute.toString().padLeft(2, '0');
+  return '${t.month}월 ${t.day}일 ${t.hour < 12 ? '오전' : '오후'} $h:$m에 찍은 제품';
 }

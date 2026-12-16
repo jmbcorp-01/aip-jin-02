@@ -28,6 +28,7 @@ DEFAULT_PROGRAM = {
     "extra_registration": {"from": 11, "to": 20, "amount": 50},
     "referral_bonus": {"amount": 2000, "max_referrals": 5, "entry_days": 7},
     "sale_share_bps": 50,
+    "sale_share_confirmed": False,  # 비율이 정해지면 정책에서 true → 앱이 숫자를 보임
     "payout": {"bank_withdraw": False, "in_app_spend": False, "min_withdraw": 5000},
 }
 INVITE_BASE = "https://app.noddot.app/i/"
@@ -126,7 +127,8 @@ def view(gw: Gateway) -> dict:
     return {"starter_bonus": p["starter_bonus"], "first_registration": p["first_registration"],
             "extra_registration": p["extra_registration"],
             "referral_bonus": {"amount": p["referral_bonus"]["amount"]},
-            "sale_share_bps": p["sale_share_bps"], "payout": p["payout"]}
+            "sale_share_bps": p["sale_share_bps"], "sale_share_confirmed": bool(p["sale_share_confirmed"]),
+            "payout": p["payout"]}
 
 
 def progress(gw: Gateway, uid: str) -> dict:

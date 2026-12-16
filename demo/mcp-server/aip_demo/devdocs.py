@@ -222,7 +222,7 @@ def llms_txt(tools: list[dict]) -> str:
     lines += [f"- {re.sub(r'</?code>', '`', body)}" for _, body in RULES]
     lines += ["", "## 도구", ""]
     lines += [f"- `{t['name']}` ({'읽기' if t['read_only'] else '쓰기'}): {t['description']}" for t in tools]
-    lines += ["", "## 회사", "", "주식회사 제이엠비코퍼레이션 · 문의 jinosky.momo@gmail.com", ""]
+    lines += ["", "## 회사", "", "주식회사 제이엠비코퍼레이션 · 문의 help@noddot.app", ""]
     return "\n".join(lines)
 
 

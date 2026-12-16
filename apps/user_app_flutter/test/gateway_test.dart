@@ -7,6 +7,7 @@ import 'package:aip_user_app/api/rpc_gateway.dart';
 import 'package:aip_user_app/main.dart';
 import 'package:aip_user_app/screens/home.dart';
 import 'package:aip_user_app/ui/jelly.dart';
+import 'package:aip_user_app/ui/parts.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -16,6 +17,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 PhotoInput photo(String fp, {String kind = 'front'}) => PhotoInput(kind: kind, fingerprint: fp);
 
 void main() {
+  keepKoreanWords = false; // 화면 글자를 그대로 찾는다
   Jelly.motion = false; // 젤리 도트가 계속 움직이면 화면이 멈추지 않는다
   group('MockGateway (데모 서버와 같은 판정)', () {
     late MockGateway g;
@@ -255,5 +257,30 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('shoot')), findsOneWidget);
     expect(find.byType(NodTabBar), findsOneWidget);
+  });
+
+  testWidgets('서버에 닿지 않으면 데모로 빠지지 않고 "다시 시도" 화면 → 연결되면 첫 화면', (tester) async {
+    var up = false;
+    final g = RpcGateway(Uri.parse('http://test/rpc'), client: MockClient((r) async {
+      if (!up) throw Exception('down');
+      if (r.url.path == '/') return http.Response('{"login_required": true}', 200);
+      if (r.url.path == '/auth/providers') return http.Response('{"providers": [{"id": "kakao", "name": "카카오"}]}', 200);
+      if (r.url.path == '/policy') return http.Response('{"operational": {"reward": {}}}', 200);
+      return http.Response('{}', 200);
+    }));
+    await g.init();
+    expect(g.serverUnreachable, isTrue);
+    expect(g.loginRequired, isFalse);
+    gateway = g;
+    await tester.pumpWidget(const AipApp());
+    await tester.pump();
+    expect(find.text('연결할 수 없어요'), findsOneWidget);
+    expect(find.text('시작하기'), findsNothing);
+    up = true;
+    await tester.tap(find.text('다시 시도'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(g.serverUnreachable, isFalse);
+    expect(g.loginRequired, isTrue);
   });
 }
