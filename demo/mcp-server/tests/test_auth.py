@@ -130,12 +130,44 @@ def test_google_user_needs_sms_before_registering(env):
     assert "result" in register(c, tok, "google-reg-0002")
 
 
-def test_sms_number_already_used_by_other_account_is_refused(env):
-    _, c, fake = env
-    login(c, fake, "kakao", "c1", {"id": 111, "phone": "+82 10-1234-5678"})
+def test_sms_number_of_existing_account_logs_into_that_account(env):
+    """웹에서 카카오로 가입·문자 확인 → 앱에서 새 계정이 생겨도, 같은 번호를 문자로 확인하면 원래 계정으로 들어간다."""
+    gw, c, fake = env
+    first = login(c, fake, "kakao", "c1", {"id": 111})
+    t1, uid = first["token"], first["user"]["user_id"]
+    assert "result" in rpc(c, t1, "auth.phone.start", {"phone": "010-1234-5678"}).json()
+    code = auth.DEV_OUTBOX[-1][1].split("인증번호 ")[1][:6]
+    assert rpc(c, t1, "auth.phone.verify", {"code": code}).json()["result"]["user"]["phone_verified"]
+    assert "result" in register(c, t1, "web-reg-0001")
+
+    gw.identities.pop("kakao:111")  # 어떤 이유로든 카카오 연결이 이 계정을 못 찾는 경우
+    g = login(c, fake, "kakao", "c2", {"id": 111})
+    assert g["user"]["user_id"] != uid and not g["user"]["phone_verified"]
+    assert "result" in rpc(c, g["token"], "auth.phone.start", {"phone": "01012345678"}).json()
+    code = auth.DEV_OUTBOX[-1][1].split("인증번호 ")[1][:6]
+    r = rpc(c, g["token"], "auth.phone.verify", {"code": code}).json()["result"]
+    assert r["merged"] is True and r["user"]["user_id"] == uid and r["user"]["phone_verified"]
+    me = rpc(c, g["token"], "auth.me").json()["result"]["user"]  # 앱의 토큰이 원래 계정을 가리킨다
+    assert me["user_id"] == uid
+    assert gw.identities["kakao:111"] == uid
+    assert len(rpc(c, g["token"], "registration.list").json()["result"]["registrations"]) >= 1
+    # 다음 로그인은 바로 원래 계정
+    assert login(c, fake, "kakao", "c3", {"id": 111})["user"]["user_id"] == uid
+    # 구글로 들어와 같은 번호를 확인해도 같은 계정 (로그인 방법이 늘어남)
+    gg = login(c, fake, "google", "g1", {"id": "gsub"})
+    rpc(c, gg["token"], "auth.phone.start", {"phone": "01012345678"})
+    code = auth.DEV_OUTBOX[-1][1].split("인증번호 ")[1][:6]
+    assert rpc(c, gg["token"], "auth.phone.verify", {"code": code}).json()["result"]["user"]["user_id"] == uid
+    assert set(gw.users[uid]["providers"]) == {"kakao", "google"}
+
+
+def test_sms_number_of_suspended_account_is_refused(env):
+    gw, c, fake = env
+    a = login(c, fake, "kakao", "c1", {"id": 111, "phone": "+82 10-1234-5678"})
+    gw.users[a["user"]["user_id"]]["status"] = "suspended"
     g = login(c, fake, "google", "g1", {"id": "gsub"})["token"]
     err = rpc(c, g, "auth.phone.start", {"phone": "01012345678"}).json()["error"]["data"]
-    assert err["reason"] == "ALREADY_REGISTERED"
+    assert err["reason"] == "ACCOUNT_SUSPENDED"
 
 
 def test_sms_send_limit(env):

@@ -357,8 +357,10 @@ def phone_start(gw: Gateway, uid: str, phone_raw: str, send: Callable[[str, str]
         raise invalid("이미 휴대폰 확인을 마쳤습니다.")
     pk = _h(gw, "phone", phone)
     review = _review_code(phone)
-    if not review and gw.phone_index.get(pk) not in (None, uid) and not _withdrawn(gw, gw.phone_index[pk]):
-        raise GatewayError("ALREADY_REGISTERED", "이미 다른 계정에서 쓰는 번호예요. 처음 가입한 방법(네이버·카카오 등)으로 로그인해 주세요.")
+    owner = gw.phone_index.get(pk)
+    if not review and owner not in (None, uid) and gw.users.get(owner, {}).get("status") == "suspended":
+        raise GatewayError("ACCOUNT_SUSPENDED", "이용이 정지된 계정의 번호예요. 고객센터에 문의하세요.")
+    # 다른 계정이 쓰는 번호여도 문자를 보낸다: 인증되면 그 계정(같은 사람)으로 이어 붙인다 (phone_verify)
     now = _now(gw)
     recent = max(len([t for t in gw.otps.get(k, []) if t > now - 3600]) for k in (f"sent:{uid}", f"sent:{pk}"))
     if recent >= OTP_SENDS_PER_HOUR:  # 계정별·번호별 각각 시간당 한도
@@ -388,12 +390,15 @@ def phone_verify(gw: Gateway, uid: str, code: str) -> dict:
     review = o.get("review")
     prev = gw.phone_index.get(o["phone_hash"])
     if not review and prev not in (None, uid):
-        if not _withdrawn(gw, prev):
-            raise GatewayError("ALREADY_REGISTERED", "이미 다른 계정에서 쓰는 번호예요.")
-        # 탈퇴했던 사람이 번호 없는 제공자(카카오·애플·구글)로 다시 가입: 이전 계정에 다시 붙인다.
-        # (네이버처럼 번호를 주는 제공자는 sign_in에서 같은 일을 한다. 첫 10개 보너스 등을 두 번 받지 못하게)
+        if gw.users.get(prev, {}).get("status") == "suspended":
+            gw.otps.pop(uid, None)
+            raise GatewayError("ACCOUNT_SUSPENDED", "이용이 정지된 계정의 번호예요. 고객센터에 문의하세요.")
+        # 이 번호를 이미 확인한 계정이 있다 = 같은 사람. 방금 만든 빈 계정 대신 그 계정으로 들어가게 이어 붙인다.
+        # - 탈퇴했던 사람이 다시 가입 (첫 10개 보너스 등을 두 번 받지 못하게)
+        # - 웹에서 가입한 사람이 앱에서 다른 로그인 방법(또는 다른 카카오 계정)으로 들어옴
+        # (네이버처럼 번호를 주는 제공자는 sign_in에서 같은 일을 한다)
         gw.otps.pop(uid, None)
-        return {"user": me(gw, _rejoin(gw, uid, prev, o["last4"]))}
+        return {"user": me(gw, _rejoin(gw, uid, prev, o["last4"])), "merged": True}
     gw.otps.pop(uid, None)
     u = gw.users[uid]
     u["phone_hash"], u["phone_last4"] = o["phone_hash"], o["last4"]
@@ -409,7 +414,7 @@ def _withdrawn(gw: Gateway, uid: str) -> bool:
 
 
 def _rejoin(gw: Gateway, new_uid: str, old_uid: str, last4: str) -> str:
-    """방금 만든 빈 계정(new_uid, 휴대폰 확인 전이라 등록·리워드 없음)의 로그인 수단·세션을 탈퇴한 이전 계정으로 옮긴다."""
+    """방금 만든 빈 계정(new_uid, 휴대폰 확인 전이라 등록·리워드 없음)의 로그인 수단·세션을 같은 번호의 이전 계정으로 옮긴다."""
     new, old = gw.users[new_uid], gw.users[old_uid]
     for k, v in list(gw.identities.items()):
         if v == new_uid:
@@ -417,9 +422,16 @@ def _rejoin(gw: Gateway, new_uid: str, old_uid: str, last4: str) -> str:
     for s in gw.sessions.values():
         if s["user_id"] == new_uid:
             s["user_id"] = old_uid
-    old.update(status="active", display=new.get("display") or "사용자", withdrawn_at=None, withdraw_reason=None,
-               providers=list(new.get("providers") or []), device_id=new.get("device_id"),
-               phone_last4=last4)
+    if _withdrawn(gw, old_uid):
+        old.update(status="active", display=new.get("display") or "사용자", withdrawn_at=None, withdraw_reason=None,
+                   providers=list(new.get("providers") or []), device_id=new.get("device_id"),
+                   phone_last4=last4)
+    else:  # 쓰고 있던 계정: 이름·기록은 그대로, 로그인 방법만 하나 더
+        for p in new.get("providers") or []:
+            if p not in old.setdefault("providers", []):
+                old["providers"].append(p)
+        if new.get("device_id"):
+            old["device_id"] = new["device_id"]
     new.update(status="withdrawn", withdrawn_at=gw.clock.now(), withdraw_reason="merged_into:" + old_uid,
                display=None, providers=[], device_id=None)
     return old_uid
