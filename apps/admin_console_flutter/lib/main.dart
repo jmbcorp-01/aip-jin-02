@@ -7,6 +7,7 @@ import 'package:nod_ui/nod_ui.dart';
 import 'package:flutter/services.dart';
 
 import 'api/admin_api.dart';
+import 'api/session_store.dart';
 import 'screens/abuse.dart';
 import 'screens/accounts.dart';
 import 'screens/maker.dart';
@@ -40,10 +41,29 @@ class AdminConsoleApp extends StatefulWidget {
 class _AdminConsoleAppState extends State<AdminConsoleApp> {
   AdminApi? api;
 
+  /// 새로고침 뒤 탭에 남은 세션으로 다시 들어가는 중
+  bool restoring = false;
+
   @override
   void initState() {
     super.initState();
     api = widget.initial;
+    if (api == null) _restore();
+  }
+
+  Future<void> _restore() async {
+    final saved = loadSession();
+    if (saved == null) return;
+    setState(() => restoring = true);
+    final a = AdminApi(HttpBackend(Uri.parse(saved.url), saved.token));
+    try {
+      await a.login();
+      if (mounted) setState(() => api = a);
+    } catch (_) {
+      clearSession(); // 세션이 끝났거나 서버가 바뀜: 다시 로그인
+    } finally {
+      if (mounted) setState(() => restoring = false);
+    }
   }
 
   @override
@@ -56,9 +76,17 @@ class _AdminConsoleAppState extends State<AdminConsoleApp> {
         theme: buildTheme(),
         darkTheme: buildTheme(Brightness.dark),
         themeMode: mode,
-        home: api == null || api!.operator == null
+        home: restoring
+            ? const Scaffold(body: Center(child: CircularProgressIndicator()))
+            : api == null || api!.operator == null
             ? LoginPage(onLogin: (a) => setState(() => api = a))
-            : Shell(api: api!, onLogout: () => setState(() => api = null)),
+            : Shell(
+                api: api!,
+                onLogout: () {
+                  clearSession();
+                  setState(() => api = null);
+                },
+              ),
       ),
     );
   }
@@ -93,6 +121,7 @@ class _LoginPageState extends State<LoginPage> {
     final api = AdminApi(backend);
     try {
       await api.login();
+      if (backend is HttpBackend) saveSession(backend.endpoint.toString(), backend.token);
       widget.onLogin(api);
     } on RpcError catch (e) {
       setState(() => error = e.message);
