@@ -12,7 +12,7 @@ import '../ui/kit.dart';
 /// 앱 심사(애플·구글)와 전자상거래법·개인정보 보호법이 요구하는 항목을 앱 안에서 바로 볼 수 있게 한다.
 
 const siteUrl = 'https://noddot.app';
-const supportEmail = 'jinosky.momo@gmail.com'; // 공개 문의 메일 (개인정보처리방침과 같아야 함)
+const supportEmail = 'help@noddot.app'; // 공개 문의 메일 (개인정보처리방침과 같아야 함)
 
 /// 사업자 정보: 소개 사이트 푸터·개인정보처리방침과 같아야 한다.
 const companyInfo = [

@@ -34,6 +34,13 @@ Future<void> sample(WidgetTester t, String name, {bool again = true, bool next =
 }
 
 void main() {
+  keepKoreanWords = false; // 화면 글자를 그대로 찾는다
+  test('한글 낱말은 띄어쓰기에서만 줄이 바뀐다', () {
+    keepKoreanWords = true;
+    expect(kw('바코드 사진'), '바\u2060코\u2060드 사\u2060진');
+    expect(kw('A4 용지 10개'), 'A4 용\u2060지 10개');
+    keepKoreanWords = false;
+  });
   Jelly.motion = false; // 젤리 도트가 계속 움직이면 화면이 멈추지 않는다
   ScanPage.liveCamera = false; // 테스트엔 카메라가 없다 → 찍는 법 화면
   setUp(() {

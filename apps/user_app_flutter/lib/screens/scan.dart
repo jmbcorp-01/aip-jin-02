@@ -426,7 +426,7 @@ class _ScanPageState extends State<ScanPage> {
                     height: 4,
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(2),
-                      color: i < done ? ink : (i == count - 1 ? context.nod.red : (dark ? const Color(0x55FFFFFF) : context.nod.line)),
+                      color: i < done ? (done >= count && i == count - 1 ? context.nod.red : ink) : (dark ? const Color(0x55FFFFFF) : context.nod.line),
                     ),
                   ),
                 ),

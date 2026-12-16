@@ -55,30 +55,6 @@ class MeTab extends StatelessWidget {
           children: [
             TabHeader(title: '내 정보', actions: [InboxBell(unread: (d['unread'] as int?) ?? 0)]),
             const AccountCard(),
-            const SectionTitle('AI 비서'),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: IntrinsicHeight(
-                child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  stat(
-                    key: const Key('me-mandate'),
-                    label: '결제 한도 · 1회',
-                    value: per == null || per == 0 ? '없음' : AgentsPage.manwon(per),
-                    sub: monthly == null || monthly == 0 ? '정하기' : '한 달 ${AgentsPage.manwon(monthly)}까지',
-                    onTap: () => open('agent', const MandatePage()),
-                  ),
-                  const SizedBox(width: 8),
-                  stat(
-                    key: const Key('me-agents'),
-                    label: '연결된 비서',
-                    value: '${agents.length}',
-                    sub: agents.isEmpty ? '연결 방법' : agents.map((a) => a['client_name']).join(', '),
-                    onTap: () => open('agents', const AgentsPage()),
-                  ),
-                ]),
-              ),
-            ),
-            const SizedBox(height: 10),
             ListGroup(children: [
               GroupRow(
                 key: const Key('me-invite'),
@@ -102,6 +78,29 @@ class MeTab extends StatelessWidget {
                 onTap: () => open('region', const RegionPage()),
               ),
             ]),
+            const SectionTitle('AI 비서'),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: IntrinsicHeight(
+                child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  stat(
+                    key: const Key('me-mandate'),
+                    label: '결제 한도 · 1회',
+                    value: per == null || per == 0 ? '없음' : AgentsPage.manwon(per),
+                    sub: monthly == null || monthly == 0 ? '정하기' : '한 달 ${AgentsPage.manwon(monthly)}까지',
+                    onTap: () => open('agent', const MandatePage()),
+                  ),
+                  const SizedBox(width: 8),
+                  stat(
+                    key: const Key('me-agents'),
+                    label: '연결된 비서',
+                    value: '${agents.length}',
+                    sub: agents.isEmpty ? '연결 방법' : agents.map((a) => a['client_name']).join(', '),
+                    onTap: () => open('agents', const AgentsPage()),
+                  ),
+                ]),
+              ),
+            ),
             const SupportMenu(),
             const SectionTitle('계정', small: true),
             ListGroup(children: [

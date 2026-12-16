@@ -67,6 +67,7 @@ class _RewardsTabState extends State<RewardsTab> {
         final done = ((prog['approved'] as num?) ?? 0).toInt();
         final reviewing = ((prog['pending_review'] as num?) ?? 0).toInt();
         final bps = ((pg['sale_share_bps'] as num?) ?? 50).toInt();
+        final saleShareConfirmed = pg['sale_share_confirmed'] == true; // 비율이 정해지기 전엔 숫자를 숨김
         final nod = context.nod;
         final mute = TextStyle(fontSize: 13, color: nod.mute);
         final referral = won(((pg['referral_bonus'] as Map?)?['amount'] as num?) ?? 2000);
@@ -192,7 +193,7 @@ class _RewardsTabState extends State<RewardsTab> {
                   child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                     Expanded(child: tile('개당 ${won(ex['amount'] as num)}', '${ex['from']}~${ex['to']}번째 등록', '${ex['to']}개 넘으면 등록만 돼요')),
                     const SizedBox(width: 8),
-                    Expanded(child: tile('$pct%', '내가 올린 제품이 팔리면', 'nod.에서 팔릴 때마다 계속')),
+                    Expanded(child: tile(saleShareConfirmed ? '$pct%' : '판매 금액의 일부', '내가 올린 제품이 팔리면', saleShareConfirmed ? 'nod.에서 팔릴 때마다 계속' : '비율은 곧 알려 드려요')),
                   ]),
                 ),
               ]),
@@ -279,8 +280,11 @@ class _Dots extends StatelessWidget {
             child: Container(
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: i < done ? surface : (i == total - 1 ? context.nod.red : null),
-                border: i < done || i == total - 1 ? null : Border.all(color: surface.withValues(alpha: 0.35), width: 1.5),
+                // 마지막(목표) 칸: 아직이면 빨간 테두리만, 다 채우면 빨강
+                color: i < done ? (i == total - 1 ? context.nod.red : surface) : null,
+                border: i < done
+                    ? null
+                    : Border.all(color: i == total - 1 ? context.nod.red : surface.withValues(alpha: 0.35), width: 1.5),
               ),
             ),
           ),

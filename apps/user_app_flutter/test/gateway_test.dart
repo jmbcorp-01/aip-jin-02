@@ -7,6 +7,7 @@ import 'package:aip_user_app/api/rpc_gateway.dart';
 import 'package:aip_user_app/main.dart';
 import 'package:aip_user_app/screens/home.dart';
 import 'package:aip_user_app/ui/jelly.dart';
+import 'package:aip_user_app/ui/parts.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -16,6 +17,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 PhotoInput photo(String fp, {String kind = 'front'}) => PhotoInput(kind: kind, fingerprint: fp);
 
 void main() {
+  keepKoreanWords = false; // 화면 글자를 그대로 찾는다
   Jelly.motion = false; // 젤리 도트가 계속 움직이면 화면이 멈추지 않는다
   group('MockGateway (데모 서버와 같은 판정)', () {
     late MockGateway g;
