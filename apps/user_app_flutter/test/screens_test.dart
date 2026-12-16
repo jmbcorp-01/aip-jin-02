@@ -76,6 +76,7 @@ void main() {
     await settle(t);
     expect(find.byKey(const Key('home-first-scan')), findsOneWidget); // 처음 온 사람: 할 일 = 첫 제품 찍기
     expect(find.text('할 일 없음'), findsNothing);
+    expect(find.byKey(const Key('home-rewards-pending')), findsNothing); // 확인 중 리워드가 없으면 줄도 없다
 
     await t.tap(find.byKey(const Key('shoot')));
     await settle(t);
@@ -118,6 +119,8 @@ void main() {
     expect(find.text('곧 떨어져요'), findsOneWidget);
     expect(find.text('예시 핸드크림 50ml'), findsOneWidget);
     expect(find.text('45일 뒤'), findsOneWidget);
+    // 승인된 리워드는 확인 중이라 '모은 리워드'는 0원이어도, 홈 카드에 확인 중 금액과 들어오는 날을 같이 보여 준다
+    expect(find.text('확인 중 1,000원 · 7일 뒤 들어와요'), findsOneWidget);
   });
 
   testWidgets('내 정보 > 연결된 AI 비서: 목록 → 연결 끊기 → 빈 목록', (t) async {

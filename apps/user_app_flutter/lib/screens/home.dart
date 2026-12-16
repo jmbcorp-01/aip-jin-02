@@ -241,6 +241,18 @@ class HomeTab extends StatelessWidget {
         final st = ((ledger['program'] as Json?)?['starter_bonus'] as Map?) ?? gateway.reward('starter_bonus');
         final count = (st['count'] as num).toInt();
         final done = ((prog['approved'] as num?) ?? 0).toInt().clamp(0, count);
+        final pendingAmount = (((ledger['pending'] as Map?)?['amount'] as num?) ?? 0).toInt();
+        // 가장 먼저 확정되는 확인 중 리워드까지 남은 날 (올림)
+        final pendingDates = ((ledger['entries'] as List?) ?? const [])
+            .cast<Map>()
+            .where((e) => e['status'] == 'pending')
+            .map((e) => DateTime.tryParse('${e['available_at']}'))
+            .whereType<DateTime>()
+            .toList()
+          ..sort();
+        final pendingInDays = pendingDates.isEmpty
+            ? gateway.pendingDays
+            : (pendingDates.first.difference(DateTime.now()).inMinutes / (24 * 60)).ceil();
 
         Widget task({Key? key, required Widget icon, required String title, required String sub, required String action, required VoidCallback onTap, bool primary = false}) =>
             Padding(
@@ -301,6 +313,15 @@ class HomeTab extends StatelessWidget {
                     style: const TextStyle(fontSize: 40, fontWeight: NodType.strong, letterSpacing: -1, fontFeatures: NodType.tabular),
                   ),
                 ),
+                // 승인된 리워드는 pending_days 동안 '확인 중'이라 위 금액에 안 들어간다. 0원만 보이면 헷갈리니 같이 보여 준다.
+                if (pendingAmount > 0) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    key: const Key('home-rewards-pending'),
+                    '확인 중 ${won(pendingAmount)} · ${pendingInDays <= 0 ? '곧 들어와요' : '$pendingInDays일 뒤 들어와요'}',
+                    style: TextStyle(fontSize: 13, color: onDarkMute(context), fontFeatures: NodType.tabular),
+                  ),
+                ],
                 if (done < count) ...[
                   const SizedBox(height: 16),
                   _StarterBar(done: done, total: count),
