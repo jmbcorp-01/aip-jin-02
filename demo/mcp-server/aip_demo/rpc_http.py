@@ -23,6 +23,7 @@ from datetime import timedelta
 from typing import Any, Callable
 
 from starlette.applications import Starlette
+from starlette.background import BackgroundTask
 from starlette.middleware import Middleware
 from starlette.middleware.cors import CORSMiddleware
 from starlette.requests import Request
@@ -511,6 +512,28 @@ def build_app(gw: Gateway | None = None, mcp: bool = False, store: Store | None 
                 logging.getLogger("aip.maker").exception("회사 찾기 실패")
         maker_admin.maker_put(gw, results)
 
+    auto_running = {"on": False}
+
+    async def auto_find_makers() -> None:
+        """검수 승인·제조사 후보 조회 뒤 (응답을 보낸 다음): 기준 가구 수를 넘은 묶음 중 회사를 아직 안 찾은 바코드를
+        자동으로 찾아 둔다. 찾기만 하고, 확정·입점 제안은 운영자가 한다."""
+        if maker_resolver is None or auto_running["on"]:
+            return
+        auto_running["on"] = True
+        try:
+            targets = maker_admin.auto_lookup_targets(gw)
+            results = []
+            for g in targets:
+                try:
+                    results.append(await asyncio.to_thread(maker_resolver.resolve, g))
+                except Exception:
+                    logging.getLogger("aip.maker").exception("자동 회사 찾기 실패")
+            if results:
+                maker_admin.maker_put(gw, results)
+                logging.getLogger("aip.maker").info("자동 회사 찾기 %d개", len(results))
+        finally:
+            auto_running["on"] = False
+
     async def reread_photos(msg: Any, token: str | None) -> None:
         """admin.review.recognize면 검수 대기 등록의 사진을 다른 스레드에서 다시 읽어 둔다 (사진 AI를 켜기 전에 올라온 것)."""
         if recognizer is None or photo_store is None or not isinstance(msg, dict) \
@@ -544,7 +567,12 @@ def build_app(gw: Gateway | None = None, mcp: bool = False, store: Store | None 
                 await find_makers(msg, token)
                 await reread_photos(msg, token)
             res = handler(gw, msg, token)
-            return JSONResponse(res, status_code=401 if lookup(token) is None and "error" in res else 200)
+            after = None
+            if handler is handle_admin and isinstance(msg, dict) and "result" in res \
+                    and msg.get("method") in ("admin.review.decide", "admin.maker.candidates"):
+                after = BackgroundTask(auto_find_makers)
+            return JSONResponse(res, status_code=401 if lookup(token) is None and "error" in res else 200,
+                                background=after)
         return endpoint
 
     async def operator_login(request: Request) -> JSONResponse:
