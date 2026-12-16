@@ -69,7 +69,7 @@ class _SignupTermsPageState extends State<SignupTermsPage> {
       await Navigator.of(context).push(MaterialPageRoute(
           builder: (c) => PermissionNoticePage(onNext: () async {
                 Navigator.of(c).pop();
-                await run(c, gateway.consent);
+                if (mounted) await run(context, gateway.consent); // 닫힌 화면 대신 동의 화면에서 오류를 보인다
               })));
       return;
     }
@@ -250,7 +250,10 @@ Future<void> _login(BuildContext context, String provider) async {
     gateway.showLoginError(q['login_error'] ?? '로그인하지 못했어요. 다시 해 주세요.');
     return;
   }
-  if (context.mounted) await run(context, () => gateway.completeLogin(code));
+  if (!context.mounted) return;
+  final ok = await run(context, () => gateway.completeLogin(code).then((_) => true));
+  // 로그인됐으면 위에 쌓인 시작·로그인 화면을 닫는다(뒤로 가기로 다시 나오지 않게). 첫 화면은 로그인 상태에 따라 홈·동의·문자 인증으로 바뀐다.
+  if (ok == true && context.mounted) Navigator.of(context).popUntil((r) => r.isFirst);
 }
 
 /// 카카오·애플·구글로 가입한 사람: 휴대폰 문자 인증 한 번 (네이버는 번호를 받아 와서 이 화면이 없다)
