@@ -7,7 +7,7 @@
   "properties": {
     "product_id": { "$ref": "common.schema.json#/$defs/id" },
     "parent_id": { "$ref": "common.schema.json#/$defs/id", "description": "옵션(색상·용량 등)을 묶는 상위 상품" },
-    "gtins": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/gtin" }, "minItems": 1 },
+    "gtins": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/gtin" }, "description": "바코드가 없는 제품(박스 없이 앞면 사진으로 검수 확정)은 빈 배열" },
     "title": { "type": "string", "maxLength": 200 },
     "brand": { "type": "string" },
     "category": {

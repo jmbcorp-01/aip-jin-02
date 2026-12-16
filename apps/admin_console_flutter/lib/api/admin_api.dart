@@ -27,6 +27,9 @@ abstract class AdminBackend {
   String get label;
   Future<Json> call(String method, Json params);
 
+  /// 검수용 사진 원본(JPEG). 사진 저장소가 없는 서버·미리보기는 null.
+  Future<Uint8List?> photo(String uploadRef) async => null;
+
   /// 로그아웃: OTP 로그인 세션이면 서버에서도 끊는다.
   Future<void> logout() async {}
 }
@@ -48,6 +51,19 @@ class HttpBackend extends AdminBackend {
       await _client.post(endpoint.replace(path: '/auth/operator/logout'), headers: {'authorization': 'Bearer $token'});
     } catch (_) {
       // 서버에 못 닿아도 화면에서는 나간다. 세션은 12시간 뒤 끝난다.
+    }
+  }
+
+  @override
+  Future<Uint8List?> photo(String uploadRef) async {
+    try {
+      final res = await _client.get(
+        endpoint.replace(path: '/admin/photo/${Uri.encodeComponent(uploadRef)}'),
+        headers: {'authorization': 'Bearer $token'},
+      );
+      return res.statusCode == 200 ? res.bodyBytes : null;
+    } catch (_) {
+      return null;
     }
   }
 

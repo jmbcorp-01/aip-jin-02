@@ -199,7 +199,8 @@ dialog.sd::backdrop { background:rgba(0,0,0,.35); }
 <h3 id="상품-등록-registration-v0-2">상품 등록 (Registration, v0.2)<a class="anchor" href="#상품-등록-registration-v0-2" aria-label="이 제목 링크">#</a></h3>
 <pre><code>processing ─▶ approved
     │   ├──▶ pending_review ─▶ approved 또는 rejected
-    │   └──▶ needs_photo ─(registration.addPhotos)─▶ processing
+    │   │        (바코드 없는 등록은 여기서 사람이 앞면 사진으로 확정. addPhotos로 바코드를 더하면 다시 processing)
+    │   └──▶ needs_photo ─(registration.addPhotos)─▶ processing   (앞면 사진이 없을 때만)
     └──▶ rejected</code></pre>
 <p>자세한 규칙은 registration.md.</p>
 <h3 id="리워드-rewardentry-v0-2">리워드 (RewardEntry, v0.2)<a class="anchor" href="#리워드-rewardentry-v0-2" aria-label="이 제목 링크">#</a></h3>

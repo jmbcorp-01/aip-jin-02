@@ -73,7 +73,7 @@ class SellerBulkOps:
             settlement={"orders": len(settled),
                         "payout": money(sum(o.settlement.get("seller_payout", 0) for o in settled)),
                         "fees": money(sum(sum(o.settlement["fees"].values()) for o in settled))},
-            demand=[{"product_id": p["product_id"], "gtin": p["gtins"][0], "title": p["title"],
+            demand=[{"product_id": p["product_id"], "gtin": (p["gtins"] or [""])[0], "title": p["title"],
                      "category": p["category"]["internal"],
                      "verified_owners": p["demand"].get("verified_owners", 0),
                      "sellers": len({o.seller_id for o in gw.offers.values()

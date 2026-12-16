@@ -336,7 +336,7 @@ class HomeTab extends StatelessWidget {
             for (final r in needPhoto)
               task(
                 icon: const Icon(Icons.photo_camera_outlined),
-                title: '바코드 사진이 필요해요',
+                title: ((r['requested_photos'] as List?) ?? const []).contains('front') ? '앞면 사진이 필요해요' : '바코드 사진이 필요해요',
                 sub: (r['extracted']?['title'] as String?) ?? '등록한 제품',
                 action: '찍기',
                 onTap: () => open(ResultPage(registration: r, shot: Shot(fingerprint: 'home-${r['registration_id']}'))),

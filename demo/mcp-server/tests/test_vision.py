@@ -143,11 +143,12 @@ def test_auto_approve_only_when_policy_allows(make):
     assert reg["status"] == "approved" and reg["is_first_registrant"] is True
 
 
-def test_unread_barcode_still_asks_for_barcode_photo_but_shows_title(make):
+def test_unread_barcode_goes_to_review_and_shows_title(make):
+    """바코드는 선택: 못 읽어도 앞면 사진이 있으면 검수로 (사진에서 읽은 상품명을 검수 화면에 채움)."""
     _, c, _ = make(reading(gtin=None))
     with c:
         reg = register(c)
-    assert reg["status"] == "needs_photo" and reg["requested_photos"] == ["barcode"]
+    assert reg["status"] == "pending_review" and "requested_photos" not in reg
     assert reg["extracted"]["title"] == "테스트 섬유유연제 2.5L" and "gtin" not in reg["extracted"]
 
 
@@ -169,7 +170,7 @@ def test_not_a_product_goes_to_review_not_auto_reject(make):
 def test_recognizer_failure_keeps_old_behaviour(make):
     _, c, _ = make(None)
     with c:
-        assert register(c)["status"] == "needs_photo"
+        assert register(c)["status"] == "pending_review"
 
 
 def test_photo_gtin_counts_for_already_registered(make):

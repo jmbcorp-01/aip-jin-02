@@ -395,7 +395,12 @@ class MockGateway extends AipApi {
   Future<Json> registrationAddPhotos({required String registrationId, required List<PhotoInput> images, String? barcode, required String idempotencyKey}) =>
       _call('registration.addPhotos', idempotencyKey: idempotencyKey, () {
         final reg = _regs[registrationId] ?? (throw RpcError('NOT_FOUND', '등록을 찾을 수 없어요.'));
-        if (reg['status'] != 'needs_photo') throw RpcError('INVALID_REQUEST', '사진을 더 받을 수 있는 상태가 아니에요.');
+        final waiting = reg['status'] == 'pending_review' && _barcodes[registrationId] == null;
+        if (reg['status'] != 'needs_photo' && !waiting) throw RpcError('INVALID_REQUEST', '사진을 더 받을 수 있는 상태가 아니에요.');
+        if (barcode != null &&
+            _regs.values.any((r) => r['registration_id'] != registrationId && _barcodes[r['registration_id']] == barcode && r['status'] != 'rejected')) {
+          throw RpcError('ALREADY_REGISTERED', '이미 등록한 제품이에요. 재구매 목록에서 볼 수 있어요.');
+        }
         (reg['images'] as List<Json>).addAll([for (final i in images) i.toJson()]);
         if (barcode != null) _barcodes[registrationId] = barcode;
         reg['updated_at'] = _iso(now);
@@ -415,7 +420,7 @@ class MockGateway extends AipApi {
         return {'registration': reg};
       });
 
-  /// 중복 사진 → 바코드 없음 → 기존 상품 → 바코드 DB(신뢰도) → 검수
+  /// 중복 사진 → 바코드 없음(앞면 있으면 검수) → 기존 상품 → 바코드 DB(신뢰도) → 검수
   void _process(Json reg, String? frontFingerprint) {
     if (frontFingerprint != null) {
       if (_fingerprints.contains(frontFingerprint)) {
@@ -427,8 +432,14 @@ class MockGateway extends AipApi {
     }
     final gtin = _barcodes[reg['registration_id']];
     if (gtin == null) {
-      reg['status'] = 'needs_photo';
-      reg['requested_photos'] = ['barcode'];
+      // 바코드는 선택: 앞면 사진이 있으면 사람이 사진으로 확인 (서버와 같음, 자동 승인 안 함)
+      final front = (reg['images'] as List).any((i) => (i as Json)['kind'] == 'front');
+      if (front) {
+        reg['status'] = 'pending_review';
+      } else {
+        reg['status'] = 'needs_photo';
+        reg['requested_photos'] = ['front'];
+      }
       return;
     }
     final existing = _catalog[gtin];

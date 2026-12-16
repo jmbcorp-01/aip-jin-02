@@ -331,6 +331,14 @@ class Gateway:
         for r in self.rewards:
             if r["status"] == "pending" and r["available_at"] <= now:
                 r["status"] = "granted"
+        if not getattr(self, "_barcode_optional_migrated", False):
+            self._barcode_optional_migrated = True
+            for r in self.registrations.values():
+                if (r["status"] == "needs_photo" and r.get("requested_photos") == ["barcode"]
+                        and not r.get("barcode") and any(i.get("kind") == "front" for i in r["images"])):
+                    r["status"] = "pending_review"
+                    r.pop("requested_photos", None)
+                    r.setdefault("signals", []).append("no_barcode")
         for o in self.orders.values():
             if o.status == "delivered" and o.auto_confirm_at and o.auto_confirm_at <= now:
                 self._move(o, "confirmed", "자동 구매 확정")
@@ -875,14 +883,7 @@ class Gateway:
                                next_actions=[{"type": "retry_after", "seconds": 3600}])
         seen = barcode or (self.vision_readings.get(self._vision_key(images)) or {}).get("gtin")
         if seen:  # 앱이 읽은 번호, 없으면 사진에서 읽은 번호
-            barcode_ = seen
-            pid = self._product_by_gtin(barcode_)
-            mine = [r for r in self.registrations.values() if r["user_id"] == user_id
-                    and r["status"] in ("approved", "pending_review", "processing")
-                    and (r.get("product_id") == pid if pid else
-                         (r.get("extracted") or {}).get("gtin") == barcode_)]
-            if mine:
-                raise GatewayError("ALREADY_REGISTERED", "이미 등록한 상품입니다.")
+            self._check_not_registered(user_id, seen)
         rid = new_id("reg")
         r = {"registration_id": rid, "user_id": user_id, "status": "processing",
              "images": copy.deepcopy(images), "reward": {"status": "none"},
@@ -892,11 +893,22 @@ class Gateway:
         self._process_registration(r)
         return r
 
+    def _check_not_registered(self, user_id: str, gtin: str, skip: str | None = None) -> None:
+        """같은 사람이 같은 상품(바코드)을 이미 등록했으면 막는다. 바코드를 나중에 붙이는 경우(addPhotos)도 같다."""
+        pid = self._product_by_gtin(gtin)
+        if any(r["user_id"] == user_id and r["registration_id"] != skip
+               and r["status"] in ("approved", "pending_review", "processing", "needs_photo")
+               and (r.get("product_id") == pid if pid and r.get("product_id") else
+                    (r.get("barcode") or (r.get("extracted") or {}).get("gtin")) == gtin)
+               for r in self.registrations.values()):
+            raise GatewayError("ALREADY_REGISTERED", "이미 등록한 상품입니다.")
+
     def registration_add_photos(self, registration_id: str, images: list[dict], idempotency_key: str,
                                 barcode: str | None = None) -> dict:
         def run():
             r = self._own_registration(registration_id)
-            if r["status"] != "needs_photo":
+            # 바코드 없이 검수를 기다리는 등록에도 나중에 바코드를 더할 수 있다 (더하면 바로 다시 판정)
+            if not (r["status"] == "needs_photo" or (r["status"] == "pending_review" and not r.get("barcode"))):
                 raise invalid(f"사진을 더 받을 수 없는 상태입니다 ({r['status']}).")
             # 카메라로 바코드만 읽은 경우는 사진 없이 번호만 온다 (앞면 사진은 이미 받음)
             if not images and not barcode:
@@ -905,6 +917,8 @@ class Gateway:
                                       for i in images):
                 raise invalid("사진은 최대 6장, 사진마다 upload_ref와 kind가 필요합니다.")
             self._check_uploads(r["user_id"], images)
+            if barcode:
+                self._check_not_registered(r["user_id"], barcode, skip=r["registration_id"])
             r["images"] = (r["images"] + copy.deepcopy(images))[:6]
             if barcode:
                 r["barcode"] = barcode
@@ -1048,11 +1062,17 @@ class Gateway:
             r["status"] = "pending_review"  # 사람이 보고 거절한다 (자동 거절하지 않음)
             return
         if not gtin:
-            # 바코드 번호를 앱도 사진 인식도 읽지 못했다. 읽은 상품명은 보여 주고 바코드 사진을 다시 받는다.
+            # 바코드는 선택이다 (박스가 없으면 바코드도 없다). 앞면 사진이 있으면 사람이 사진을 보고
+            # 상품·브랜드(제조사)를 확정한다. 자동 승인은 하지 않는다: 리워드는 검수 승인 뒤.
             if v and v.get("title"):
                 r["extracted"] = self._extracted_from_vision(v, None)
-            r["status"] = "needs_photo"
-            r["requested_photos"] = ["barcode"]
+            if any(i.get("kind") == "front" for i in r["images"]):
+                if "no_barcode" not in r["signals"]:
+                    r["signals"].append("no_barcode")
+                r["status"] = "pending_review"
+            else:
+                r["status"] = "needs_photo"
+                r["requested_photos"] = ["front"]
             return
         pid = self._product_by_gtin(gtin)
         if pid:
@@ -1127,7 +1147,7 @@ class Gateway:
         ex = r["extracted"]
         pid = new_id("prd")
         self.products[pid] = {
-            "product_id": pid, "gtins": [ex["gtin"]], "title": ex["title"], "brand": ex.get("brand", ""),
+            "product_id": pid, "gtins": [ex["gtin"]] if ex.get("gtin") else [], "title": ex["title"], "brand": ex.get("brand", ""),
             "category": copy.deepcopy(ex["category"]), "attributes": copy.deepcopy(ex.get("attributes", {})),
             "demand": {"verified_owners": 0},
             "manufacturer_verified": False, "catalog_status": "approved",
@@ -1431,7 +1451,7 @@ class Gateway:
 
     def review_registration_demo(self, registration_id: str, approve: bool,
                                  title: str | None = None, category: str | None = None,
-                                 rejection_reason: str = "not_a_product") -> dict:
+                                 rejection_reason: str = "not_a_product", product_id: str | None = None) -> dict:
         self._sweep()
         r = self.registrations.get(registration_id)
         if not r or r["status"] != "pending_review":
@@ -1442,6 +1462,18 @@ class Gateway:
             r["updated_at"] = self.clock.now()
             return self.registration_view(r)
         ex = r.setdefault("extracted", {})
+        if product_id:
+            # 바코드 없는 등록을 이미 있는 상품으로 확정 (같은 제품을 다른 사람이 먼저 올림)
+            p = self.products.get(product_id)
+            if not p or p["catalog_status"] != "approved":
+                raise invalid("연결할 상품을 찾을 수 없습니다.")
+            if any(x["user_id"] == r["user_id"] and x["registration_id"] != registration_id
+                   and x["status"] == "approved" and x.get("product_id") == product_id
+                   for x in self.registrations.values()):
+                raise invalid("이 사용자가 이미 등록한 상품입니다. 중복 등록으로 거절하세요.")
+            ex.update({"title": p["title"], "brand": p.get("brand", ""), "category": copy.deepcopy(p["category"])})
+            self._approve_registration(r, product_id, first=False)
+            return self.registration_view(r)
         if title:
             ex["title"] = title
         if category:
@@ -1449,7 +1481,7 @@ class Gateway:
         if not ex.get("title") or not ex.get("category"):
             raise invalid("승인하려면 title과 category가 필요합니다.")
         ex.setdefault("brand", "")
-        pid = self._product_by_gtin(ex["gtin"])
+        pid = self._product_by_gtin(ex["gtin"]) if ex.get("gtin") else None
         if pid:  # 검수 중에 다른 사람이 먼저 승인받음
             self._approve_registration(r, pid, first=False)
         else:

@@ -61,12 +61,64 @@ def test_unknown_barcode_review_reject(gw):
     assert schemas.errors("registration", r) == []
 
 
-def test_missing_barcode_asks_for_photo(gw):
+def test_front_photo_only_goes_to_review_and_can_add_barcode_later(gw):
+    """바코드는 선택: 앞면 사진만 있으면 사람 검수로 간다. 나중에 바코드를 더하면 바로 다시 판정한다."""
     r = reg(gw, "reg-pho-0001", images=(FRONT,))
-    assert r["status"] == "needs_photo" and r["requested_photos"] == ["barcode"]
+    assert r["status"] == "pending_review" and "requested_photos" not in r
+    assert "no_barcode" in gw.registrations[r["registration_id"]]["signals"]
+    gw.advance_time_demo(30 * 86400)  # 시간이 지나도 멈춰 있지 않다 (검수 대기열에 있음)
+    assert gw.registration_get(r["registration_id"])["registration"]["status"] == "pending_review"
     r = gw.registration_add_photos(r["registration_id"], [BARCODE], "reg-pho-0002",
                                    barcode="8805555666677")["registration"]
     assert r["status"] == "approved" and r["is_first_registrant"]
+
+
+def test_no_front_photo_asks_for_front(gw):
+    r = reg(gw, "reg-pho-0101", images=({"upload_ref": "upl_LABEL00001", "kind": "label"},))
+    assert r["status"] == "needs_photo" and r["requested_photos"] == ["front"]
+
+
+def test_front_only_approved_by_reviewer_makes_product_without_barcode_and_rewards(gw):
+    r = reg(gw, "reg-nobc-0001", images=(FRONT,), intent="yes")
+    r = gw.review_registration_demo(r["registration_id"], True, title="수제 비누 100g", category="beauty/body/soap")
+    assert r["status"] == "approved" and r["is_first_registrant"]
+    assert r["reward"]["status"] == "pending"  # 검수 승인 뒤 최초 등록 리워드
+    p = gw.catalog_get(r["product_id"])["product"]
+    assert p["gtins"] == [] and schemas.errors("product", p) == []
+    assert schemas.errors("registration", r) == []
+
+
+def test_reviewer_links_front_only_registration_to_existing_product(gw):
+    pid = gw.catalog_get(gtin="8802222333344")["product"]["product_id"]
+    before = gw.catalog_get(pid)["product"]["demand"]["verified_owners"]
+    r = reg(gw, "reg-link-0001", images=(FRONT,))
+    r = gw.review_registration_demo(r["registration_id"], True, product_id=pid)
+    assert r["status"] == "approved" and not r["is_first_registrant"] and r["reward"] == {"status": "none"}
+    assert gw.catalog_get(pid)["product"]["demand"]["verified_owners"] == before + 1
+    # 같은 사람이 같은 제품을 또 올려 기존 상품에 연결하려 하면 막는다
+    r2 = reg(gw, "reg-link-0002", images=({"upload_ref": "upl_FRONT00002", "kind": "front"},))
+    with pytest.raises(GatewayError):
+        gw.review_registration_demo(r2["registration_id"], True, product_id=pid)
+
+
+def test_adding_same_barcode_to_second_registration_is_rejected(gw):
+    """바코드를 나중에 붙이는 길로 같은 제품을 두 번 승인받지 못한다 (첫 10개 보너스 부풀리기 방지)."""
+    a = reg(gw, "reg-dup-0001", images=(FRONT,))
+    b = reg(gw, "reg-dup-0002", images=({"upload_ref": "upl_FRONT00003", "kind": "front"},))
+    gw.registration_add_photos(a["registration_id"], [], "reg-dup-a001", barcode="8807777888899")
+    with pytest.raises(GatewayError) as e:
+        gw.registration_add_photos(b["registration_id"], [], "reg-dup-b001", barcode="8807777888899")
+    assert e.value.reason == "ALREADY_REGISTERED"
+
+
+def test_old_needs_barcode_registrations_move_to_review(gw):
+    """예전 규칙으로 "바코드 필요"에 멈춘 등록은 서버가 새로 뜰 때 검수 대기로 옮긴다."""
+    r = reg(gw, "reg-old-nb-01", images=(FRONT,))
+    x = gw.registrations[r["registration_id"]]
+    x.update(status="needs_photo", requested_photos=["barcode"], signals=[])
+    gw._barcode_optional_migrated = False
+    gw.registration_list()
+    assert x["status"] == "pending_review" and "requested_photos" not in x and "no_barcode" in x["signals"]
 
 
 def test_daily_limit(gw):

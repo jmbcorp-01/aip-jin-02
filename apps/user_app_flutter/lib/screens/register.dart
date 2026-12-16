@@ -158,7 +158,27 @@ class _ResultPageState extends State<ResultPage> {
           subtitle: title,
           primaryLabel: '확인',
           onPrimary: _home,
-          child: BigMessage(jelly: JellyPose.think, lines: ['어떤 제품인지 한 번 더 보고 있어요.', '처음 등록한 제품이면 승인될 때 ${won(first)}이 적립돼요.']),
+          // 바코드가 없으면 사람이 사진으로 확인한다. 박스가 있으면 바코드를 더해 바로 확인받을 수 있다 (선택)
+          secondaryLabel: r['extracted']?['gtin'] == null ? '바코드가 있으면 비추기' : null,
+          onSecondary: r['extracted']?['gtin'] == null ? _shootBarcode : null,
+          child: BigMessage(
+            jelly: JellyPose.think,
+            lines: [
+              r['extracted']?['gtin'] == null ? '사진으로 어떤 제품인지 확인하고 있어요.' : '어떤 제품인지 한 번 더 보고 있어요.',
+              '처음 등록한 제품이면 확인될 때 ${won(first)}이 적립돼요. 결과는 알림으로 알려 드려요.',
+            ],
+          ),
+        );
+      case 'needs_photo' when ((r['requested_photos'] as List?) ?? const []).contains('front'):
+        return StepPage(
+          showBack: false,
+          title: '앞면 사진이 필요해요',
+          subtitle: '제품 이름이 보이게 앞면을 찍어 주세요.',
+          primaryLabel: '다시 찍기',
+          onPrimary: _again,
+          secondaryLabel: '홈으로',
+          onSecondary: _home,
+          child: BigMessage(jelly: JellyPose.hello, lines: ['앞면 사진으로 어떤 제품인지 확인해요.', '바코드는 없어도 돼요.']),
         );
       case 'needs_photo':
         return StepPage(

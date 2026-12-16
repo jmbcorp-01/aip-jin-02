@@ -17,6 +17,12 @@ class ShotItem {
 }
 
 /// 제품 하나의 상태 문구. red면 사용자가 할 일이 있음
+/// 바코드 없이 사진으로 확인을 기다리는 등록 (바코드는 선택: 있으면 더해서 바로 확인받을 수 있다)
+bool waitsWithoutBarcode(Json? r) => r?['status'] == 'pending_review' && r?['extracted']?['gtin'] == null;
+
+/// 서버가 더 달라는 사진이 앞면인지 (예전 등록은 바코드)
+bool needsFront(Json? r) => ((r?['requested_photos'] as List?) ?? const []).contains('front');
+
 (String, bool) shotStatus(ShotItem it) {
   if (it.busy) return ('확인하는 중', false);
   final e = it.error;
@@ -25,7 +31,9 @@ class ShotItem {
   return switch (r['status']) {
     'approved' when r['is_first_registrant'] == true => ('처음 등록 +${won(gateway.rewardAmount('first_registration'))} · 아무도 안 올린 제품', false),
     'approved' => ('등록됨 · 다른 분이 먼저 등록', false),
-    'pending_review' => ('확인 중 · 승인되면 알려 드려요', false),
+    'pending_review' when waitsWithoutBarcode(r) => ('사진으로 확인 중 · 확인되면 적립하고 알려 드려요', false),
+    'pending_review' => ('확인 중 · 확인되면 알려 드려요', false),
+    'needs_photo' when needsFront(r) => ('앞면 사진 필요 · 제품 앞면이 보이게 다시 찍어 주세요', true),
     'needs_photo' => ('바코드 필요 · 바코드가 보이게 한 장 더', true),
     _ => (r['rejection_reason'] == 'duplicate_photo' ? '이미 쓰인 사진이라 등록 못 함' : '등록 못 함 · 제품 사진인지 확인', true),
   };
@@ -46,6 +54,9 @@ Future<void> _register(ShotItem it) async {
             as Json;
   } on RpcError catch (e) {
     it.error = e;
+  } catch (_) {
+    // 서버가 이상한 응답을 주거나 연결이 끊겨도 "확인하는 중"에 멈추지 않게 (사진은 남아 있어 다시 보낼 수 있음)
+    it.error = RpcError('NETWORK', '연결이 잠깐 끊겼어요. 다시 보내 주세요.', retryable: true);
   }
   final st = it.reg?['status'] as String?;
   track.event('registration_result', {
@@ -388,7 +399,7 @@ class _ScanPageState extends State<ScanPage> {
   String get _kokSays {
     if (_barcodeStep) {
       if (_gtin != null) return '바코드 읽었어요! 등록할게요.';
-      return '이제 바코드를 네모 안에 비춰 주세요. 읽히면 바로 등록돼요.';
+      return '박스에 바코드가 있으면 비춰 주세요. 없으면 "바코드가 없어요"를 눌러요. 사진으로 확인해요.';
     }
     if (_items.isNotEmpty) {
       final last = _items.last;
@@ -711,7 +722,7 @@ class _ScanPageState extends State<ScanPage> {
         ),
         const SizedBox(width: 6),
         Text(
-          _barcodeStep ? '바코드' : '앞면',
+          _barcodeStep ? '바코드 (있으면)' : '앞면',
           style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: NodType.strong),
         ),
       ],
@@ -1008,6 +1019,8 @@ class _ResultSheetState extends State<_ResultSheet> {
         ? (JellyPose.nod, '등록했어요')
         : it.status == 'pending_review'
         ? (JellyPose.think, '사람이 한 번 더 볼게요')
+        : it.status == 'needs_photo' && needsFront(it.reg)
+        ? (JellyPose.hello, '앞면 사진이 필요해요')
         : it.status == 'needs_photo'
         ? (JellyPose.hello, '바코드가 필요해요')
         : (JellyPose.oops, '등록하지 못했어요');
@@ -1041,7 +1054,11 @@ class _ResultSheetState extends State<_ResultSheet> {
                       Text(title, style: const TextStyle(fontSize: 21, fontWeight: NodType.strong, letterSpacing: -0.4)),
                       const SizedBox(height: 3),
                       Text(
-                        it.busy ? '잠깐이면 돼요' : (it.status == 'needs_photo' ? '홈의 할 일에서 나중에 바코드를 더할 수 있어요' : status.split(' · ').last),
+                        it.busy
+                            ? '잠깐이면 돼요'
+                            : (it.status == 'needs_photo' && !needsFront(it.reg)
+                                  ? '홈의 할 일에서 나중에 바코드를 더할 수 있어요'
+                                  : status.split(' · ').last),
                         style: TextStyle(fontSize: 14, color: red ? nod.red : nod.mute),
                       ),
                     ],
@@ -1437,7 +1454,7 @@ class _BatchPageState extends State<BatchPage> {
     final summary = [
       if (first > 0) '지금 ${won(first * gateway.rewardAmount('first_registration'))} 적립',
       if (reviewing > 0) '확인 중 $reviewing',
-      if (needPhoto > 0) '바코드 필요 $needPhoto',
+      if (needPhoto > 0) '사진 필요 $needPhoto',
       if (failed > 0) '등록 못 함 $failed',
     ].join(' · ');
     return Scaffold(
@@ -1488,7 +1505,8 @@ class _BatchPageState extends State<BatchPage> {
                           title: it.title,
                           sub: text,
                           subColor: red ? context.nod.red : null,
-                          trailing: it.status == 'needs_photo'
+                          // 바코드가 있으면 더해서 바로 확인 (선택). 없으면 사람이 사진으로 확인해요
+                          trailing: (it.status == 'needs_photo' && !needsFront(it.reg)) || waitsWithoutBarcode(it.reg)
                               ? OutlinedButton(
                                   key: Key('batch-barcode-${items.indexOf(it)}'),
                                   style: OutlinedButton.styleFrom(
@@ -1515,7 +1533,7 @@ class _BatchPageState extends State<BatchPage> {
                   Padding(
                     padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
                     child: Text(
-                      '"다시 살 것"은 눌러서 바꿀 수 있어요. 확인 중인 제품과 바코드가 필요한 제품은 홈의 할 일에 남아요.',
+                      '"다시 살 것"은 눌러서 바꿀 수 있어요. 바코드가 없는 제품은 사진으로 확인하고, 확인되면 적립하고 알려 드려요. 박스가 있으면 "바코드 비추기"로 더 빨리 확인돼요.',
                       style: TextStyle(fontSize: 13, color: context.nod.mute, height: 1.5),
                     ),
                   ),

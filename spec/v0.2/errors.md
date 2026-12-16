@@ -34,5 +34,5 @@ JSON-RPC `error` 객체의 `data`에 다음을 넣습니다. 스키마: `schemas
 | `ALREADY_REGISTERED` | 같은 사용자가 같은 상품을 이미 등록함 (v0.2, 사용자 앱) | 없음 |
 | `REGISTRATION_LIMIT_EXCEEDED` | 일일 등록 한도 초과 (v0.2, 사용자 앱) | `retry_after` |
 
-- 사진을 읽지 못한 등록은 오류가 아니라 `needs_photo` 상태로 돌려주고, 필요한 사진 종류를 `requested_photos`에 담습니다.
+- 사진을 읽지 못한 등록은 오류가 아니라 `needs_photo` 상태로 돌려주고, 필요한 사진 종류를 `requested_photos`에 담습니다. 바코드는 선택이라 앞면 사진만 있으면 `needs_photo`가 아니라 검수(`pending_review`)로 갑니다.
 - `retryable`이 `true`면 같은 `idempotency_key`로 다시 보내도 안전합니다.

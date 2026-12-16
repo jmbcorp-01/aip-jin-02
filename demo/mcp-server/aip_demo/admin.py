@@ -10,7 +10,7 @@ import copy
 from datetime import datetime
 from typing import Any, Callable
 
-from . import accounts, analytics, referral, schemas, seed
+from . import accounts, analytics, notify, referral, schemas, seed
 from .catalog_admin import CatalogOps
 from .maker_admin import MakerOps
 from .proxy import ProxyOps
@@ -83,6 +83,7 @@ SIGNAL_LABELS = {
     "operator_flag": "검수자가 어뷰징 의심으로 보냄",
     "barcode_mismatch": "앱이 읽은 바코드와 사진의 바코드가 다름",
     "photo_not_product": "사진 인식: 상품 사진이 아닌 것 같음",
+    "no_barcode": "바코드 없음: 앞면 사진으로 상품·브랜드를 확인하세요",
 }
 
 
@@ -216,9 +217,11 @@ class Admin(ProxyOps, CatalogOps, MakerOps):
 
     def m_review_decide(self, registration_id: str, approve: bool, idempotency_key: str,
                         title: str | None = None, brand: str | None = None, category: str | None = None,
-                        rejection_reason: str | None = None, note: str | None = None) -> dict:
+                        rejection_reason: str | None = None, note: str | None = None,
+                        product_id: str | None = None) -> dict:
+        """승인할 때 product_id를 주면 이미 있는 상품으로 확정한다 (바코드 없는 등록이 기존 상품일 때)."""
         params = dict(registration_id=registration_id, approve=approve, title=title, brand=brand,
-                      category=category, rejection_reason=rejection_reason, note=note)
+                      category=category, rejection_reason=rejection_reason, note=note, product_id=product_id)
 
         def run():
             gw = self.gw
@@ -227,8 +230,12 @@ class Admin(ProxyOps, CatalogOps, MakerOps):
                 raise not_found("등록을 찾을 수 없습니다.")
             if r["status"] != "pending_review":
                 raise invalid(f"검수 대기 중인 등록이 아닙니다 ({r['status']}).")
-            if approve:
-                ex = r.setdefault("extracted", {"gtin": r.get("barcode")})
+            if approve and product_id:
+                gw.review_registration_demo(registration_id, True, product_id=product_id)
+                self._log("review.approve", "registration", registration_id, note,
+                          product_id=product_id, first=False)
+            elif approve:
+                ex = r.setdefault("extracted", {"gtin": r["barcode"]} if r.get("barcode") else {})
                 if not (title or ex.get("title")) or not (category or ex.get("category")):
                     raise invalid("바코드 DB에 없는 상품입니다. 상품명(title)과 카테고리(category)를 넣어 주세요.")
                 if category and category.split("/")[0] not in seed.DEFAULT_CYCLE_DAYS:
@@ -244,6 +251,7 @@ class Admin(ProxyOps, CatalogOps, MakerOps):
                     raise invalid(f"거절 사유는 {sorted(REJECTION_REASONS)} 중 하나입니다.")
                 gw.review_registration_demo(registration_id, False, rejection_reason=reason)
                 self._log("review.reject", "registration", registration_id, note, rejection_reason=reason)
+            notify.registration_decided(gw, r)
             return self._env(item=self._review_view(r))
 
         return self._write("admin.review.decide", idempotency_key, params, run)
@@ -325,7 +333,7 @@ class Admin(ProxyOps, CatalogOps, MakerOps):
         """신호가 있는 등록을 기기 단위로 묶는다. 같은 기기를 쓰는 계정은 한 사건으로 본다."""
         gw = self.gw
         # 앨범 사진은 검수로 보내는 표시일 뿐이라 그것만으로는 사건을 만들지 않는다
-        flagged = [r for r in gw.registrations.values() if set(r.get("signals") or []) - {"gallery_photo"}]
+        flagged = [r for r in gw.registrations.values() if set(r.get("signals") or []) - {"gallery_photo", "no_barcode"}]
         groups: dict[str, set[str]] = {}
         for r in flagged:
             dev = gw.users.get(r["user_id"], {}).get("device_id") or r["user_id"]

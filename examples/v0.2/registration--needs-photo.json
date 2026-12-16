@@ -2,12 +2,12 @@
   "registration_id": "reg_01JREG000002",
   "status": "needs_photo",
   "requested_photos": [
-    "barcode"
+    "front"
   ],
   "images": [
     {
       "upload_ref": "upl_01JIMG00003",
-      "kind": "front"
+      "kind": "label"
     }
   ],
   "reward": {

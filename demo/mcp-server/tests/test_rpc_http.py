@@ -45,9 +45,9 @@ def test_new_product_first_registrant_and_reward(rpc):
     assert ledger["pending"]["amount"] == 500
 
 
-def test_needs_photo_then_add_barcode(rpc):
+def test_front_only_then_add_barcode(rpc):
     r = rpc("registration.create", images=front(), repurchase_intent="no", idempotency_key="key-create-2")["result"]["registration"]
-    assert r["status"] == "needs_photo" and r["requested_photos"] == ["barcode"]
+    assert r["status"] == "pending_review" and "requested_photos" not in r
     r2 = rpc("registration.addPhotos", registration_id=r["registration_id"], barcode="8805555666677",
              images=[{"upload_ref": "upl_bc0001", "kind": "barcode"}], idempotency_key="key-add-0001")["result"]["registration"]
     assert r2["status"] == "approved"
