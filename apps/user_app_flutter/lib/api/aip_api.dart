@@ -98,6 +98,15 @@ abstract class AipApi extends ChangeNotifier {
   Future<void> phoneVerify(String code) async {}
   Future<void> logout() async {}
 
+  /// 이 로그인으로 새로 만들어진 계정이라 가입 동의가 아직 없음 (첫 화면 '이미 회원이에요'로 들어온 새 사람)
+  bool get consentNeeded => me?['consent_needed'] == true;
+
+  /// 가입 동의를 서버에 남긴다 (auth.consent).
+  Future<void> consent() async {}
+
+  /// 로그인 전에 가입 동의를 받았다는 표시. 웹은 로그인하며 페이지를 새로 열어서 기기에 남겨 둔다.
+  Future<void> rememberSignupAgreed() async {}
+
   /// 회원 탈퇴 (로그인한 실서비스만). 끝나면 기기에서도 로그인 정보를 지운다.
   Future<void> withdraw() async => throw RpcError('INVALID_REQUEST', '데모에서는 탈퇴할 수 없어요.');
 

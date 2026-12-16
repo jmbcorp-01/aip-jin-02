@@ -310,3 +310,26 @@ def test_new_user_tabs_load_without_errors(env):
         if err:
             failed[meth] = err
     assert not failed, failed
+
+
+def test_new_account_needs_signup_consent_once(env):
+    """첫 화면 '이미 회원이에요'로 동의 없이 로그인한 새 계정: 앱이 가입 동의를 받고 auth.consent로 남긴다."""
+    gw, c, fake = env
+    s = login(c, fake, "kakao", "cc1", {"id": 501, "phone": "+82 10-5555-0501"})
+    assert s["user"]["consent_needed"] is True
+    tok = s["token"]
+    r = rpc(c, tok, "auth.consent").json()["result"]["user"]
+    assert r["consent_needed"] is False
+    first = gw.users[r["user_id"]]["signup_consent_at"]
+    assert first is not None
+    rpc(c, tok, "auth.consent")  # 두 번 불러도 처음 시각 유지
+    assert gw.users[r["user_id"]]["signup_consent_at"] == first
+    # 같은 사람이 다시 로그인하면 더 묻지 않는다
+    assert login(c, fake, "kakao", "cc2", {"id": 501, "phone": "+82 10-5555-0501"})["user"]["consent_needed"] is False
+
+
+def test_old_accounts_without_consent_field_are_not_asked(env):
+    gw, c, fake = env
+    s = login(c, fake, "kakao", "cc3", {"id": 502, "phone": "+82 10-5555-0502"})
+    gw.users[s["user"]["user_id"]].pop("signup_consent_at")  # 이 기능 전에 가입한 계정
+    assert rpc(c, s["token"], "auth.me").json()["result"]["user"]["consent_needed"] is False

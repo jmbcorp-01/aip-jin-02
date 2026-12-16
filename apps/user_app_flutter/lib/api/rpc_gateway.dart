@@ -123,9 +123,23 @@ class RpcGateway extends AipApi {
       throw RpcError((e['reason'] as String?) ?? 'INVALID_REQUEST', (e['message'] as String?) ?? '로그인하지 못했어요.');
     }
     _token = body['token'] as String;
-    await (await SharedPreferences.getInstance()).setString(_tokenKey, _token!);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_tokenKey, _token!);
     _setMe(body['user'] as Json);
+    // 가입 동의 화면을 거쳐 로그인한 새 계정: 받은 동의를 서버에 남긴다
+    if (prefs.getBool(_agreedKey) == true) {
+      await prefs.remove(_agreedKey);
+      if (consentNeeded) await consent();
+    }
   }
+
+  static const _agreedKey = 'aip_signup_agreed';
+
+  @override
+  Future<void> rememberSignupAgreed() async => (await SharedPreferences.getInstance()).setBool(_agreedKey, true);
+
+  @override
+  Future<void> consent() async => _setMe((await _rpc('auth.consent', {}))['user'] as Json);
 
   @override
   Future<void> phoneStart(String phone) => _rpc('auth.phone.start', {'phone': phone});

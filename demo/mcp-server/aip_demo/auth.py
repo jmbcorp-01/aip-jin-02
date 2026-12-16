@@ -262,7 +262,7 @@ def sign_in(gw: Gateway, ident: Identity, device_id: str | None = None) -> str:
         uid = new_id("usr")
         gw.users[uid] = {"user_id": uid, "status": "active", "display": ident.name or "사용자",
                          "device_id": device_id, "joined_at": gw.clock.now(), "providers": [],
-                         "phone_hash": None, "phone_last4": None}
+                         "phone_hash": None, "phone_last4": None, "signup_consent_at": None}
     u = gw.users[uid]
     if u.get("status") == "suspended":
         raise GatewayError("ACCOUNT_SUSPENDED", "이용이 정지된 계정입니다. 고객센터에 문의하세요.")
@@ -323,7 +323,18 @@ def logout(gw: Gateway, token: str) -> dict:
 def me(gw: Gateway, uid: str) -> dict:
     u = gw.users[uid]
     return {"user_id": uid, "display": u.get("display"), "providers": list(u.get("providers", [])),
-            "phone_verified": bool(u.get("phone_hash")), "phone_last4": u.get("phone_last4")}
+            "phone_verified": bool(u.get("phone_hash")), "phone_last4": u.get("phone_last4"),
+            # 가입 동의 전: 이 로그인으로 새로 만들어진 계정. 앱은 가입 동의 화면을 보여 주고 auth.consent를 부른다.
+            # 키가 없는 옛 계정은 동의를 마친 것으로 본다.
+            "consent_needed": "signup_consent_at" in u and u["signup_consent_at"] is None}
+
+
+def consent(gw: Gateway, uid: str) -> dict:
+    """가입 동의(만 14세 이상·이용약관·개인정보 수집·이용)를 받은 시각을 남긴다. 이미 있으면 그대로."""
+    u = gw.users[uid]
+    if not u.get("signup_consent_at"):
+        u["signup_consent_at"] = gw.clock.now()
+    return {"user": me(gw, uid)}
 
 
 # ---------------------------------------------------------------- 문자 인증 (애플·구글 가입자)

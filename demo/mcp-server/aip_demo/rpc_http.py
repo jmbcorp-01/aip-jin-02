@@ -185,6 +185,7 @@ def _auth_methods(token: str | None, sms: Callable[[str, str], None]) -> dict[st
     """로그인한 사용자 본인 정보·휴대폰 확인 (aip_demo/auth.py)"""
     return {
         "auth.me": lambda gw, p: {"user": auth.me(gw, gw.user_id)},
+        "auth.consent": lambda gw, p: auth.consent(gw, gw.user_id),
         "auth.phone.start": lambda gw, p: auth.phone_start(gw, gw.user_id, p["phone"], sms),
         "auth.phone.verify": lambda gw, p: auth.phone_verify(gw, gw.user_id, p["code"]),
         "auth.logout": lambda gw, p: auth.logout(gw, token or ""),
