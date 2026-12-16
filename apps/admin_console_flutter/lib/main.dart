@@ -21,6 +21,7 @@ import 'screens/disputes.dart';
 import 'screens/policy.dart';
 import 'screens/proxy.dart';
 import 'screens/review.dart';
+import 'screens/settings.dart';
 import 'ui/kit.dart';
 
 /// 기본 서버 주소. 예: flutter run -d chrome --dart-define=AIP_ADMIN_URL=http://127.0.0.1:8080/admin/rpc
@@ -256,7 +257,7 @@ class Shell extends StatefulWidget {
   State<Shell> createState() => _ShellState();
 }
 
-enum Area { dashboard, stats, catalog, review, claims, abuse, disputes, proxy, makers, policy, blocks, accounts, audit }
+enum Area { dashboard, stats, catalog, review, claims, abuse, disputes, proxy, makers, policy, settings, blocks, accounts, audit }
 
 const tabMeta = {
   Area.dashboard: ('대시보드', Icons.space_dashboard_outlined),
@@ -269,6 +270,7 @@ const tabMeta = {
   Area.proxy: ('역주문', Icons.shopping_bag_outlined),
   Area.makers: ('제조사 후보', Icons.factory_outlined),
   Area.policy: ('정책 버전', Icons.tune),
+  Area.settings: ('설정', Icons.settings_outlined),
   Area.blocks: ('긴급 차단', Icons.block),
   Area.accounts: ('계정', Icons.badge_outlined),
   Area.audit: ('감사 로그', Icons.history),
@@ -291,7 +293,7 @@ const areaCount = {
 const urgentAreas = {Area.abuse, Area.disputes};
 
 /// 아래쪽에 흐리게 두는 관리 메뉴.
-const adminAreas = {Area.policy, Area.blocks, Area.accounts, Area.audit};
+const adminAreas = {Area.policy, Area.settings, Area.blocks, Area.accounts, Area.audit};
 
 class _ShellState extends State<Shell> {
   Area tab = Area.dashboard;
@@ -337,6 +339,7 @@ class _ShellState extends State<Shell> {
       Area.proxy => ProxyPage(api: api),
       Area.makers => MakerPage(api: api),
       Area.policy => PolicyPage(api: api),
+      Area.settings => SettingsPage(api: api),
       Area.blocks => BlocksPage(api: api),
       Area.accounts => AccountsPage(api: api),
       Area.audit => AuditPage(api: api),

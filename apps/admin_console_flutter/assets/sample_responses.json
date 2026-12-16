@@ -6566,5 +6566,17 @@
     }
    }
   }
+ },
+ "admin.settings.get": {
+  "spec_version": "0.2",
+  "settings": {
+   "pending_days": 7,
+   "policy_version": "2026.12.demo",
+   "pending_rewards": 12,
+   "pending_amount": {
+    "amount": 8400,
+    "currency": "KRW"
+   }
+  }
  }
 }

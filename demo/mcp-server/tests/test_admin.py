@@ -347,3 +347,42 @@ def test_no_barcode_alone_is_not_an_abuse_case(admin, gw):
     before = admin("admin.dashboard")["result"]["counts"]["abuse_cases"]
     gw.registration_create([{"upload_ref": "upl_FRONTNB004", "kind": "front"}], "nobc-adm-0004")
     assert admin("admin.dashboard")["result"]["counts"]["abuse_cases"] == before
+
+
+def test_settings_pending_days(admin, gw):
+    s = admin("admin.settings.get", token=VIEWER)["result"]["settings"]
+    assert s["pending_days"] == 7 and s["policy_version"] == "2026.12.demo"
+    # 보기 전용은 못 바꾸고, 사유와 범위(0~30일)를 지켜야 한다
+    assert reason(admin("admin.settings.update", token=VIEWER, pending_days=3, reason="빠른 지급",
+                        idempotency_key="set-key-0001")) == "PERMISSION_DENIED"
+    assert reason(admin("admin.settings.update", pending_days=3, reason="",
+                        idempotency_key="set-key-0002")) == "INVALID_REQUEST"
+    assert reason(admin("admin.settings.update", pending_days=31, reason="너무 김",
+                        idempotency_key="set-key-0003")) == "INVALID_REQUEST"
+    assert gw.current_policy()["version"] == "2026.12.demo"
+    # 한 사람이 바로 적용: 새 정책 버전이 지금부터 쓰이고, 새 리워드는 3일 뒤 지급
+    res = admin("admin.settings.update", pending_days=3, reason="초기 사용자 빠른 지급",
+                idempotency_key="set-key-0004")["result"]
+    assert res["settings"]["pending_days"] == 3 and res["rescheduled"] == 0
+    cur = gw.current_policy()
+    assert cur["version"] == "2026.12.demo-s1" and cur["operational"]["reward"]["pending_days"] == 3
+    assert gw.reward_policy()["pending_days"] == 3
+    log = admin("admin.audit.list")["result"]["items"][0]
+    assert log["action"] == "settings.update" and log["reason"] == "초기 사용자 빠른 지급"
+    # 같은 날 한 번 더 바꿔도 마지막 값이 적용된다
+    admin("admin.settings.update", pending_days=5, reason="다시 조정", idempotency_key="set-key-0005")
+    assert gw.current_policy()["version"] == "2026.12.demo-s2"
+    assert admin("admin.settings.get")["result"]["settings"]["pending_days"] == 5
+
+
+def test_settings_apply_to_pending_grants_past_due(admin, gw):
+    from datetime import timedelta
+    u = next(iter(gw.users))
+    e = gw._grant(u, "first_registration", 500)
+    assert e["status"] == "pending"
+    gw.clock.advance(2 * 86400)  # 적립 2일 뒤
+    res = admin("admin.settings.update", pending_days=1, reason="확인 기간 단축", apply_to_pending=True,
+                idempotency_key="set-key-0101")["result"]
+    assert res["rescheduled"] >= 1
+    assert e["status"] == "granted"  # 새 지급일(적립 + 1일)이 이미 지나서 바로 확정
+    assert res["settings"]["pending_rewards"] == sum(1 for x in gw.rewards if x["status"] == "pending")
