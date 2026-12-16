@@ -381,6 +381,39 @@ class MaintenancePage extends StatelessWidget {
   }
 }
 
+/// 앱을 켰는데 서버에 닿지 않음 (인터넷 끊김·서버 장애)
+class OfflinePage extends StatefulWidget {
+  const OfflinePage({super.key});
+  @override
+  State<OfflinePage> createState() => _OfflinePageState();
+}
+
+class _OfflinePageState extends State<OfflinePage> {
+  bool _busy = false;
+
+  Future<void> _retry() async {
+    setState(() => _busy = true);
+    await gateway.retryConnect();
+    if (mounted) setState(() => _busy = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return StepPage(
+      showBack: false,
+      title: '연결할 수 없어요',
+      subtitle: '인터넷 연결을 확인하고 다시 시도해 주세요.',
+      child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+        const Jelly(JellyPose.sleep, size: 160),
+        const SizedBox(height: 16),
+        Text('등록한 제품과 리워드는 그대로 있어요.', textAlign: TextAlign.center, style: TextStyle(color: context.nod.mute)),
+      ]),
+      primaryLabel: _busy ? '연결하는 중…' : '다시 시도',
+      onPrimary: _busy ? null : _retry,
+    );
+  }
+}
+
 /// 설치된 앱이 너무 오래됨 (서버 환경 AIP_MIN_APP_VERSION)
 class UpdateRequiredPage extends StatelessWidget {
   const UpdateRequiredPage({super.key});

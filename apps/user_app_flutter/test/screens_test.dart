@@ -235,19 +235,8 @@ void main() {
     await t.pumpWidget(const AipApp());
     await t.tap(find.text('시작하기'));
     await settle(t);
-    expect(find.text('앱 접근 권한 안내'), findsOneWidget);
-    await t.tap(find.text('확인'));
-    await settle(t);
-    // 회원가입 동의: 필수를 다 고르기 전엔 다음으로 못 간다
-    expect(find.byKey(const Key('privacy-table')), findsOneWidget);
-    expect(find.textContaining('카카오·애플·구글: 직접 입력 후 문자 인증'), findsOneWidget);
-    await t.tap(find.text('동의하고 가입하기'));
-    await settle(t);
-    expect(find.byKey(const Key('login-kakao')), findsNothing);
-    await t.tap(find.byKey(const Key('agree-all')));
-    await t.pump();
-    await t.tap(find.text('동의하고 가입하기'));
-    await settle(t);
+    // 로그인 먼저: 권한 안내·가입 동의는 새 계정일 때 로그인 뒤에
+    expect(find.text('앱 접근 권한 안내'), findsNothing);
     expect(find.byKey(const Key('login-kakao')), findsOneWidget);
     expect(find.byKey(const Key('login-google')), findsOneWidget);
     expect(find.byKey(const Key('login-naver')), findsNothing);
@@ -267,23 +256,31 @@ void main() {
     expect(find.byType(HomeShell), findsOneWidget);
   });
 
-  testWidgets('이미 회원이에요: 권한 안내·동의 없이 로그인 / 처음인 사람은 로그인 뒤 동의', (t) async {
+  testWidgets('시작하기: 로그인 먼저(권한 안내·동의 없음) / 처음인 사람만 로그인 뒤 동의', (t) async {
     t.view.physicalSize = const Size(390, 844);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
     final g = _LoginGateway()..loginProviders = [{'id': 'kakao', 'name': '카카오'}];
     gateway = g;
     await t.pumpWidget(const AipApp());
-    await t.tap(find.text('이미 회원이에요 · 로그인'));
+    expect(find.text('이미 회원이에요 · 로그인'), findsNothing);
+    await t.tap(find.text('시작하기'));
     await settle(t);
-    expect(find.text('가입한 방법으로 로그인해 주세요'), findsOneWidget);
+    expect(find.text('로그인하고 시작해요'), findsOneWidget);
+    expect(find.text('회원가입'), findsNothing);
     expect(find.byKey(const Key('login-kakao')), findsOneWidget);
     // 로그인해 보니 새 계정: 가입 동의 → 권한 안내 → 동의 기록
     g.me = {'user_id': 'usr_N', 'phone_verified': true, 'consent_needed': true};
     await t.pumpWidget(const SizedBox());
     await t.pumpWidget(const AipApp());
     await settle(t);
-    expect(find.text('처음 오셨네요'), findsOneWidget);
+    expect(find.text('회원가입'), findsOneWidget);
+    expect(find.text('처음 오셨네요. 가입에 필요한 동의를 받을게요.'), findsOneWidget);
+    expect(find.byKey(const Key('privacy-table')), findsOneWidget);
+    expect(find.textContaining('카카오·애플·구글: 직접 입력 후 문자 인증'), findsOneWidget);
+    await t.tap(find.text('동의하고 가입하기')); // 필수를 다 고르기 전엔 못 간다
+    await settle(t);
+    expect(find.text('앱 접근 권한 안내'), findsNothing);
     await t.tap(find.byKey(const Key('agree-all')));
     await t.pump();
     await t.tap(find.text('동의하고 가입하기'));

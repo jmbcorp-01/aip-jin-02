@@ -52,8 +52,12 @@ class RpcGateway extends AipApi {
       maintenance = app['maintenance'] as String?;
       minAppVersion = app['min_version'] as String?;
     } catch (_) {
+      // 서버에 닿지 않음: 로그인이 필요한지도 모르니 데모처럼 굴지 말고 "다시 시도" 화면으로
       photosEnabled = false;
+      serverUnreachable = true;
+      return;
     }
+    serverUnreachable = false;
     if (_loginRequired) {
       try {
         final p = jsonDecode(utf8.decode((await _client.get(endpoint.replace(path: '/auth/providers'))).bodyBytes)) as Json;
@@ -123,20 +127,9 @@ class RpcGateway extends AipApi {
       throw RpcError((e['reason'] as String?) ?? 'INVALID_REQUEST', (e['message'] as String?) ?? '로그인하지 못했어요.');
     }
     _token = body['token'] as String;
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_tokenKey, _token!);
+    await (await SharedPreferences.getInstance()).setString(_tokenKey, _token!);
     _setMe(body['user'] as Json);
-    // 가입 동의 화면을 거쳐 로그인한 새 계정: 받은 동의를 서버에 남긴다
-    if (prefs.getBool(_agreedKey) == true) {
-      await prefs.remove(_agreedKey);
-      if (consentNeeded) await consent();
-    }
   }
-
-  static const _agreedKey = 'aip_signup_agreed';
-
-  @override
-  Future<void> rememberSignupAgreed() async => (await SharedPreferences.getInstance()).setBool(_agreedKey, true);
 
   @override
   Future<void> consent() async => _setMe((await _rpc('auth.consent', {}))['user'] as Json);

@@ -51,7 +51,8 @@ Future<void> main() async {
       gateway.updateRequired = versionBelow((await PackageInfo.fromPlatform()).version, min);
     }
   } catch (_) {
-    // 서버에 못 붙어도 앱은 띄우고, 화면마다 "다시 시도"를 보여 준다.
+    // 서버에 못 붙어도 앱은 띄우고 "다시 시도" 화면을 보여 준다 (실서버 앱만. 데모는 서버가 없다)
+    if (gatewayUrl.isNotEmpty) gateway.serverUnreachable = true;
   }
   track.appOpened();
   runApp(const AipApp());
@@ -71,6 +72,8 @@ class AipApp extends StatelessWidget {
         listenable: gateway,
         builder: (context, _) => gateway.maintenance != null
             ? TrackScreen('maintenance', child: MaintenancePage(message: gateway.maintenance!))
+            : gateway.serverUnreachable
+            ? const TrackScreen('offline', child: OfflinePage())
             : gateway.updateRequired
             ? const TrackScreen('update_required', child: UpdateRequiredPage())
             : gateway.suspendedMessage != null
