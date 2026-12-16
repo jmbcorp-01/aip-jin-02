@@ -238,6 +238,13 @@ class HomeTab extends StatelessWidget {
 
         // 첫 10개 진행
         final prog = (ledger['progress'] as Json?) ?? const {};
+        // 승인됐지만 확인 기간(정책 pending_days) 중인 리워드: 홈 큰 숫자(확정 금액)에는 아직 안 들어간다
+        final pendingAmount = ((ledger['pending'] as Json?)?['amount'] as num? ?? 0).toInt();
+        final pendingDates = [
+          for (final e in (ledger['entries'] as List? ?? const []).cast<Json>())
+            if (e['status'] == 'pending' && e['available_at'] is String) DateTime.tryParse(e['available_at'] as String)?.toLocal(),
+        ].whereType<DateTime>().toList()..sort();
+        final nextPay = pendingDates.isEmpty ? null : pendingDates.first;
         final st = ((ledger['program'] as Json?)?['starter_bonus'] as Map?) ?? gateway.reward('starter_bonus');
         final count = (st['count'] as num).toInt();
         final done = ((prog['approved'] as num?) ?? 0).toInt().clamp(0, count);
@@ -301,6 +308,13 @@ class HomeTab extends StatelessWidget {
                     style: const TextStyle(fontSize: 40, fontWeight: NodType.strong, letterSpacing: -1, fontFeatures: NodType.tabular),
                   ),
                 ),
+                if (pendingAmount > 0)
+                  Text(
+                    kw('확인 중 ${won(pendingAmount)}${nextPay == null ? '' : ' · ${nextPay.month}월 ${nextPay.day}일부터 들어와요'}'),
+                    key: const Key('home-pending'),
+                    semanticsLabel: '확인 중 ${won(pendingAmount)}',
+                    style: TextStyle(fontSize: 13, color: onDarkMute(context), fontFeatures: NodType.tabular),
+                  ),
                 if (done < count) ...[
                   const SizedBox(height: 16),
                   _StarterBar(done: done, total: count),
