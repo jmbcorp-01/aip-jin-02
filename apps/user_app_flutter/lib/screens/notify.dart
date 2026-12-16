@@ -586,7 +586,7 @@ class _PushStatus extends StatelessWidget {
               ]),
             ),
             if (!on && s != 'unavailable')
-              TextButton(key: const Key('push-retry'), onPressed: () => Push.start(force: true), child: const Text('다시')),
+              TextButton(key: const Key('push-retry'), style: TextButton.styleFrom(minimumSize: const Size(48, 48)), onPressed: () => Push.start(force: true), child: const Text('다시')),
           ]),
         );
       },
