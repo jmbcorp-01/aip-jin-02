@@ -49,7 +49,7 @@
 | `admin.seller.key.issue` | policy_admin | 판매자 API 키(`nod_sk_…`) 발급. 원문은 응답에 한 번만, 서버는 해시만 저장 |
 | `admin.seller.key.revoke` | policy_admin | 키 폐기(사유 필수). 즉시 그 키로 `/seller/rpc` 불가 |
 | `admin.maker.candidates` | | 등록된 바코드를 회사별로 묶은 입점 제안 후보(가구 수 많은 순). 회사를 모르면 바코드 앞자리(GS1 회사 코드 추정, `prefix:`)로 묶음. `threshold`(환경 `AIP_MAKER_MIN_HOUSEHOLDS`, 기본 30) 이상이면 `threshold_met`. 외부 호출 없음 |
-| `admin.maker.lookup` | reviewer | 바코드 1~20개의 회사 찾기: 저장된 결과 → 식약처(I2570·C005) → 구글 검색 Gemini. 결과는 `estimated`, 근거(`evidence`) 없는 AI 답은 버림. 이미 찾은 것은 `force` 없이 다시 부르지 않음. 키가 없으면 `lookup_enabled: false` |
+| `admin.maker.lookup` | reviewer | 바코드 1~20개의 회사 찾기: 저장된 결과 → 식약처(I2570·C005) → 구글 검색 Gemini. 결과는 `estimated`, 근거(`evidence`) 없는 AI 답은 버림. 이미 찾은 것은 `force` 없이 다시 부르지 않음. 키가 없으면 `lookup_enabled: false`. 사진 뒷면 라벨에서 읽은 회사(`source: photo_label`, 신뢰도 0.8, 연락처=라벨 전화·주소)는 등록 처리 때 들어오며 `force`로도 덮지 않음 |
 | `admin.maker.confirm` | reviewer | 묶음(`group_key`)의 회사·역할(`brand_owner`·`manufacturer`·`importer`·`distributor`)·연락처 확정, 사유 필수, 감사 로그 `maker.confirm`. 입점 제안 발송은 운영자가 직접(자동 발송 없음) |
 | `admin.maker.invite` | reviewer | 확정한 묶음의 입점 제안 링크(30일)만 만들기(따라가기 없음). 관제 화면은 아래 `offer.*`를 씀 |
 | `admin.maker.offer.preview` | — | 확정한 묶음의 제안 메일 자동 작성(제목·본문·통화 안내문·문자 문구, 가구 수·제품만), 연락처에서 뽑은 메일·전화, 보낼 수 있는지(`can_send`, `blocked_reason`), 지난 제안 |

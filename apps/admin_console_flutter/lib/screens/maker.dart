@@ -21,12 +21,13 @@ enum MakerView { ready, confirmed, sent, unknown, all }
 
 const makerRoles = {'brand_owner': '브랜드 소유', 'manufacturer': '제조원', 'importer': '수입원', 'distributor': '판매원'};
 
-/// 'foodsafety:C005' → '식약처', 'gemini_search' → '구글 검색 AI'
+/// 'foodsafety:C005' → '식약처', 'gemini_search' → '구글 검색 AI', 'photo_label' → '사진 라벨'
 String makerSource(Object? s) {
   final v = '${s ?? ''}';
   if (v.startsWith('foodsafety')) return '식약처';
   if (v.startsWith('gemini')) return '구글 검색 AI';
   if (v == 'operator') return '운영자';
+  if (v == 'photo_label') return '사진 라벨';
   return v.isEmpty ? '—' : v;
 }
 

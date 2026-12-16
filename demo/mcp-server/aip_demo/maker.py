@@ -76,6 +76,20 @@ def _http_json(url: str, headers: dict | None = None, body: bytes | None = None,
         return json.loads(res.read().decode("utf-8"))
 
 
+LABEL_CONFIDENCE = 0.8  # 포장에 인쇄된 표시. 사람이 확인하기 전이라 1.0은 아니다
+
+
+def label_result(gtin: str, target: dict, companies: list[dict], product: str | None = None) -> dict:
+    """사진 뒷면 표시(vision.normalize의 label_target·companies)로 만든 제조사 후보.
+    수입품의 제조원처럼 제안 대상이 아닌 회사는 manufacturer·근거로 남긴다."""
+    made = next((c["name"] for c in companies if c.get("maker_role") == "manufacturer" and c is not target), None)
+    contact = " · ".join(x for x in (target.get("phone"), target.get("address")) if x) or None
+    return _result(gtin, company=target["name"], role=target.get("maker_role") or "unknown",
+                   manufacturer=made, product=product, source="photo_label", confidence=LABEL_CONFIDENCE,
+                   evidence=[f"{c['label_role']}: {c['name']}" for c in companies][:5], status="estimated",
+                   contact=contact)
+
+
 def _result(gtin: str, **kw) -> dict:
     out = {"gtin": gtin, "prefix": company_prefix(gtin), "company": None, "role": "unknown",
            "manufacturer": None, "product": None, "source": None, "confidence": 0.0,

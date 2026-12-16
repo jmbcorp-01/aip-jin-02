@@ -1,6 +1,8 @@
 """관제: 제조사(입점 제안) 후보 `admin.maker.*` (spec/v0.2/admin.md, 회사 찾기는 aip_demo/maker.py).
 
 - admin.maker.candidates: 등록된 바코드를 회사별로 묶어 가구 수가 많은 순으로. 외부 호출 없음.
+- 사진 뒷면 라벨에서 읽은 회사는 등록 처리 때 들어온다(gateway._label_maker, 출처 photo_label).
+  웹 검색(lookup)은 라벨 값을 덮지 않는다.
 - admin.maker.lookup: 고른 바코드(최대 20개)의 회사를 찾는다. 느린 외부 호출은 전송 계층(rpc_http)이
   다른 스레드에서 먼저 해 gw.maker_put으로 넣어 두고, 이 메서드는 저장된 결과를 돌려준다.
 - admin.maker.confirm: 운영자가 회사·역할·연락처를 확정. 같은 묶음의 바코드 전부에 적용, 사유 필수, 감사 로그.
@@ -37,7 +39,7 @@ def lookup_targets(gw, gtins: list, force: bool = False) -> list[str]:
         if not isinstance(g, str) or not maker.gtin_ok(g) or g in out:
             continue
         cur = m.get(g)
-        if cur and (cur.get("status") == "confirmed" or not force):
+        if cur and (cur.get("status") == "confirmed" or cur.get("source") == "photo_label" or not force):
             continue
         out.append(g)
     return out
@@ -47,8 +49,9 @@ def maker_put(gw, results: list[dict]) -> None:
     m = makers(gw)
     now = ts(gw.clock.now())
     for r in results:
-        if m.get(r["gtin"], {}).get("status") == "confirmed":
-            continue  # 찾는 사이 운영자가 확정했으면 그대로 둔다
+        cur = m.get(r["gtin"], {})
+        if cur.get("status") == "confirmed" or cur.get("source") == "photo_label":
+            continue  # 찾는 사이 운영자가 확정했거나 사진 라벨이 들어왔으면 그대로 둔다
         m[r["gtin"]] = {**r, "looked_up_at": now}
 
 
@@ -100,9 +103,11 @@ class MakerOps:
             if info["status"] == "confirmed":
                 grp["status"] = "confirmed"
                 grp["company"] = info["company"]
-                grp["contact"] = grp["contact"] or info.get("contact")
-            elif grp["status"] == "unknown" and info["status"] != "unknown":
-                grp["status"] = info["status"]
+                grp["contact"] = info.get("contact") or grp["contact"]
+            else:
+                grp["contact"] = grp["contact"] or info.get("contact")  # 사진 라벨의 전화·주소
+                if grp["status"] == "unknown" and info["status"] != "unknown":
+                    grp["status"] = info["status"]
             grp["products"].append({"gtin": g, "title": row["title"], "households": len(row["households"]),
                                     "maker": info})
         threshold = maker.min_households()

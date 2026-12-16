@@ -16,7 +16,7 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Callable
 
-from . import photos, schemas, seed
+from . import maker, photos, schemas, seed
 
 SPEC_VERSION = "0.2"
 KST = timezone(timedelta(hours=9))
@@ -1054,6 +1054,7 @@ class Gateway:
             r["status"] = "needs_photo"
             r["requested_photos"] = ["barcode"]
             return
+        self._label_maker(v, gtin)
         pid = self._product_by_gtin(gtin)
         if pid:
             p = self.products[pid]
@@ -1085,6 +1086,22 @@ class Gateway:
             self._create_product_from(r)
         else:
             r["status"] = "pending_review"
+
+    def _label_maker(self, v: dict | None, gtin: str) -> None:
+        """사진 뒷면에서 읽은 회사를 관제 "제조사 후보"에 넣는다 (admin.maker.*, 키는 바코드).
+        운영자가 확정한 값과 먼저 들어온 라벨 값은 바꾸지 않는다. 식약처·웹 검색 추정보다는 라벨이 앞선다
+        (수입원·책임판매업자·전화가 적혀 있어서). 앞선 추정은 근거에 남긴다."""
+        target = (v or {}).get("label_target")
+        if not target or not maker.gtin_ok(gtin):
+            return
+        makers = self.__dict__.setdefault("makers", {})  # maker_admin.makers와 같은 자리
+        old = makers.get(gtin) or {}
+        if old.get("status") == "confirmed" or old.get("source") == "photo_label":
+            return
+        new = maker.label_result(gtin, target, v.get("companies") or [], v.get("title"))
+        if old.get("company"):
+            new["evidence"] = (new["evidence"] + [f"{old.get('source')}: {old['company']}"])[:5]
+        makers[gtin] = {**new, "looked_up_at": ts(self.clock.now())}
 
     @staticmethod
     def _extracted_from_vision(v: dict, gtin: str | None) -> dict:
