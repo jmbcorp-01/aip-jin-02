@@ -300,3 +300,50 @@ def test_gallery_photo_goes_to_review_then_reward(admin, gw):
     cam = gw.registration_create([{"upload_ref": "upl_CAMERA0001", "kind": "front", "source": "camera"}],
                                  "key-gal-0003", barcode="8805555666677")["registration"]
     assert cam["status"] == "approved"
+
+
+def test_front_only_registration_review_notifies_and_groups_maker_by_brand(admin, gw):
+    """바코드 없는 등록: 검수자가 앞면 사진을 보고 상품·브랜드를 확정 → 리워드·알림, 제조사 후보는 브랜드로 묶임."""
+    from aip_demo import notify
+    r = gw.registration_create([{"upload_ref": "upl_FRONTNB001", "kind": "front"}], "nobc-adm-0001",
+                               repurchase_intent="yes")["registration"]
+    rid = r["registration_id"]
+    item = next(i for i in admin("admin.review.list")["result"]["items"] if i["registration_id"] == rid)
+    assert "no_barcode" in item["signals"] and "gtin" not in item
+    res = admin("admin.review.decide", registration_id=rid, approve=True, title="수제 비누 100g",
+                brand="(주)예시공방", category="beauty/body/soap")["result"]["item"]
+    assert res["status"] == "approved" and gw.registrations[rid]["is_first_registrant"]
+    box = notify.inbox_list(gw, gw.user_id)["items"]
+    assert box[0]["kind"] == "registration" and box[0]["registration_id"] == rid and "확인됐어요" in box[0]["title"]
+    groups = admin("admin.maker.candidates")["result"]["groups"]
+    g = next(x for x in groups if x["group_key"] == "brand:예시공방")
+    assert g["products"][0]["product_id"] == res["product_id"] and g["repurchase_households"] == 1
+    out = admin("admin.maker.confirm", group_key="brand:예시공방", company="예시공방 주식회사", role="manufacturer",
+                reason="제품 뒷면 표기 확인", idempotency_key="maker-nobc-0001")["result"]["group"]
+    assert out["status"] == "confirmed" and out["products"][0]["product_id"] == res["product_id"]
+
+
+def test_reviewer_rejects_and_user_is_told(admin, gw):
+    from aip_demo import notify
+    rid = gw.registration_create([{"upload_ref": "upl_FRONTNB002", "kind": "front"}], "nobc-adm-0002")["registration"]["registration_id"]
+    admin("admin.review.decide", registration_id=rid, approve=False, rejection_reason="not_a_product")
+    assert "등록하지 못했어요" in notify.inbox_list(gw, gw.user_id)["items"][0]["title"]
+
+
+def test_review_link_to_existing_product(admin, gw):
+    pid = gw.catalog_get(gtin="8802222333344")["product"]["product_id"]
+    rid = gw.registration_create([{"upload_ref": "upl_FRONTNB003", "kind": "front"}], "nobc-adm-0003")["registration"]["registration_id"]
+    res = admin("admin.review.decide", registration_id=rid, approve=True, product_id=pid)["result"]["item"]
+    assert res["status"] == "approved" and res["product_id"] == pid and not gw.registrations[rid]["is_first_registrant"]
+    assert admin("admin.audit.list")["result"]["items"][0]["action"] == "review.approve"
+
+
+def test_operator_photo_endpoint_needs_operator(client):
+    assert client.get("/admin/photo/upl_NOPE").status_code == 401
+    assert client.get("/admin/photo/upl_NOPE", headers={"Authorization": f"Bearer {ALICE}"}).status_code in (404,)
+
+
+def test_no_barcode_alone_is_not_an_abuse_case(admin, gw):
+    before = admin("admin.dashboard")["result"]["counts"]["abuse_cases"]
+    gw.registration_create([{"upload_ref": "upl_FRONTNB004", "kind": "front"}], "nobc-adm-0004")
+    assert admin("admin.dashboard")["result"]["counts"]["abuse_cases"] == before

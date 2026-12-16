@@ -26,7 +26,7 @@ from starlette.applications import Starlette
 from starlette.middleware import Middleware
 from starlette.middleware.cors import CORSMiddleware
 from starlette.requests import Request
-from starlette.responses import HTMLResponse, JSONResponse, RedirectResponse
+from starlette.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from starlette.routing import Route
 
 from . import accounts, analytics, notify, referral
@@ -637,6 +637,25 @@ def build_app(gw: Gateway | None = None, mcp: bool = False, store: Store | None 
         await asyncio.to_thread(photo_store.put, key, data)
         return JSONResponse(gw.photo_received(uid, key, phash, w, h, upload_ref=ref))
 
+    async def admin_photo(request: Request) -> Response:
+        """관제 검수: 사용자가 올린 사진 한 장을 운영자에게 보여 준다 (바코드 없는 등록은 사진을 보고 확정).
+        운영자 토큰이 있어야 한다."""
+        op = operator_for(_bearer(request), gw)
+        if op is None:
+            return JSONResponse({"error": {"reason": "PERMISSION_DENIED", "message": "운영자 로그인이 필요합니다."}}, 401)
+        if photo_store is None:
+            return JSONResponse({"error": {"reason": "NOT_AVAILABLE", "message": "이 서버는 사진을 받지 않습니다(데모)."}}, 404)
+        ref = request.path_params["upload_ref"]
+        with GW_LOCK:
+            u = (gw.uploads.get(ref) or {}).copy()
+        if not u.get("key"):
+            return JSONResponse({"error": {"reason": "NOT_FOUND", "message": "사진을 찾을 수 없습니다."}}, 404)
+        try:
+            data = await asyncio.to_thread(photo_store.get, u["key"])
+        except Exception:  # noqa: BLE001  (지운 사진: 탈퇴·보관 기간 정리)
+            return JSONResponse({"error": {"reason": "NOT_FOUND", "message": "사진이 지워졌습니다."}}, 404)
+        return Response(data, media_type="image/jpeg", headers={"cache-control": "private, max-age=300"})
+
     async def health(_: Request) -> JSONResponse:
         """감시(uptime) 확인용. 저장이 계속 실패하면 503."""
         state = persistence.health() if persistence else None
@@ -789,6 +808,7 @@ def build_app(gw: Gateway | None = None, mcp: bool = False, store: Store | None 
               Route("/auth/seller/logout", seller_logout, methods=["POST"]),
               Route("/offer/optout", offer_optout, methods=["GET", "POST"]),
               Route("/invite/{code}", invite_peek, methods=["GET"]),
+              Route("/admin/photo/{upload_ref}", admin_photo, methods=["GET"]),
               Route("/admin/rpc", _scoped(handle_admin, lambda t: operator_for(t, gw)), methods=["POST"]),
               Route("/seller/rpc", _scoped(handle_seller, lambda k: seller_for(k, gw)), methods=["POST"]),
               Route("/", health, methods=["GET"])]

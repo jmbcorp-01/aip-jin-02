@@ -20,8 +20,9 @@
 | `admin.me` | | 로그인한 운영자와 역할 |
 | `admin.dashboard` | | 처리할 일 개수(검수, Claim, 어뷰징 사건, 분쟁, 승인 대기 정책, 차단, 지급 대기 리워드, 역주문 대기·지연, 확정할 제조사 후보)와 적용 중인 정책 |
 | `admin.review.list` | | 등록 검수 대기열 (`status`, 기본 `pending_review`). 어뷰징 신호, 같은 GTIN 등록 수, 카탈로그 존재 여부 |
-| `admin.review.decide` | reviewer | 승인(`title`·`brand`·`category` 수정 가능, 바코드 DB에 없는 상품은 필수) 또는 거절(`rejection_reason`) |
+| `admin.review.decide` | reviewer | 승인(`title`·`brand`·`category` 수정 가능, 바코드 DB에 없는 상품·바코드 없는 상품은 필수) 또는 거절(`rejection_reason`). 바코드 없는 등록이 이미 있는 상품이면 `product_id`로 그 상품에 연결(리워드 없음). 결과는 등록한 사람의 알림함으로 |
 | `admin.review.flag` | reviewer | 검수 중 어뷰징이 의심되는 등록을 사건으로 보냄(`operator_flag` 신호, 사유 필수). 등록은 검수 대기로 남고 같은 기기 계정과 한 사건으로 묶임. 판매자 등록 요청은 안 됨 |
+| `GET /admin/photo/{upload_ref}` | (운영자 토큰) | 검수할 때 사용자가 올린 사진 원본(EXIF 지운 JPEG)을 본다. 사진 저장소가 없는 데모 서버는 404 |
 | `admin.claim.list` | | 판매 조건 신청(Claim) 목록. 판매자 지표, 서류, 신청 조건, 이미 걸린 조건 |
 | `admin.claim.decide` | reviewer | 승인하면 판매 조건이 `active`가 되고 최초 등록자에게 `claim_bonus`. 거절은 사유 필수 |
 | `admin.abuse.list` | | 어뷰징 사건: 신호가 있는 등록을 기기 단위로 묶음. 계정, 등록, 리워드, 대기 금액 |
@@ -92,6 +93,7 @@ pending_approval ─(다른 운영자 승인)─▶ scheduled ─(effective_from
 | `gtin_burst` | 같은 GTIN을 `abuse.gtin_burst_window_hours` 안에 `abuse.gtin_burst_users` 이상의 계정이 등록 | `pending_review` |
 | `shared_device` | 한 기기에 `abuse.shared_device_accounts` 이상의 계정 | 신호만 붙이고 처리는 계속 (사건으로 묶여 관제에 보임) |
 | `gallery_photo` | 사진 중 `source: "gallery"`(앨범에서 고름)가 있음. 로그인 앱은 카메라가 안 되는 기기만 앨범을 연다 | 자동 승인하지 않고 `pending_review` (승인될 때 리워드). 사건은 만들지 않음 |
+| `no_barcode` | 바코드 없이 앞면 사진만 (박스 없는 제품) | 자동 승인하지 않고 `pending_review`. 검수자가 사진을 보고 상품·브랜드를 확정하거나 기존 상품에 연결 (새 상품이면 승인될 때 리워드). 사건은 만들지 않음 |
 | `operator_flag` | 검수자가 `admin.review.flag`로 보냄 | 사건으로 묶여 관제에 보임 |
 
 기준값은 정책의 `operational.abuse`에 있고, 관제 콘솔에서 새 정책 버전으로 바꿉니다.

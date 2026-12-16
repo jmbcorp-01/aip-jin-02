@@ -95,7 +95,7 @@ void main() {
     await t.tap(find.byKey(const Key('scan-done')));
     await settle(t);
     expect(find.text('3개 찍었어요'), findsOneWidget);
-    expect(find.text('지금 500원 적립 · 확인 중 1 · 바코드 필요 1'), findsOneWidget);
+    expect(find.text('지금 500원 적립 · 확인 중 2'), findsOneWidget); // 바코드 없는 주방세제도 사진으로 확인 (선택으로 바코드 더하기)
     expect(find.text('예'), findsOneWidget);
     expect(find.text('아니요'), findsOneWidget);
 

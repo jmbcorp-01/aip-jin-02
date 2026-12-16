@@ -119,12 +119,14 @@ def test_add_barcode_number_without_photo(setup):
     reg = c.post("/rpc", json={"jsonrpc": "2.0", "id": 1, "method": "registration.create",
                                "params": {"images": [{"upload_ref": ref, "kind": "front"}],
                                           "idempotency_key": "photo-reg-0006"}}).json()["result"]["registration"]
-    assert reg["status"] == "needs_photo"
+    assert reg["status"] == "pending_review"  # 바코드는 선택: 앞면만이면 사람 검수
     rpc = lambda images, key: c.post("/rpc", json={"jsonrpc": "2.0", "id": 2, "method": "registration.addPhotos", "params": {
         "registration_id": reg["registration_id"], "images": images, "barcode": "8801234567897",
         "idempotency_key": key}}).json()
     assert rpc([{"upload_ref": "upl_FAKE", "kind": "barcode"}], "photo-add-0001")["error"]["data"]["reason"] == "INVALID_REQUEST"
-    assert rpc([], "photo-add-0002")["result"]["registration"]["status"] != "needs_photo"
+    r = rpc([], "photo-add-0002")["result"]["registration"]
+    assert r["status"] == "pending_review"  # 나중에 바코드를 더하면 바로 다시 판정 (바코드 DB에 없는 번호라 검수)
+    assert gw.registrations[r["registration_id"]]["barcode"] == "8801234567897"
 
 
 def test_withdraw_deletes_photo_files(setup):
@@ -147,3 +149,12 @@ def test_withdraw_deletes_photo_files(setup):
     assert (store.root / "photos/x/other.jpg").exists()
     assert "key" not in gw.uploads["upl_MINE"] and gw.uploads["upl_MINE"]["phash"]
     assert gw.photo_trash == []
+
+
+def test_operator_can_view_uploaded_photo(setup):
+    gw, _, c = setup
+    ref = _upload(c, _jpeg(seed=21)).json()["upload_ref"]
+    assert c.get(f"/admin/photo/{ref}").status_code == 401
+    r = c.get(f"/admin/photo/{ref}", headers={"Authorization": "Bearer demo-op-alice"})
+    assert r.status_code == 200 and r.headers["content-type"] == "image/jpeg" and r.content[:2] == b"\xff\xd8"
+    assert c.get("/admin/photo/upl_NONE0001", headers={"Authorization": "Bearer demo-op-alice"}).status_code == 404

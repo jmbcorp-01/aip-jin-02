@@ -54,10 +54,10 @@ void main() {
       expect(((await g.reorderList())['items'] as List).first['cycle_days'], 45);
     });
 
-    test('바코드가 없으면 needs_photo, 바코드를 더하면 승인', () async {
+    test('바코드가 없으면 사진으로 검수, 나중에 바코드를 더하면 바로 승인', () async {
       final r = await create(null, intent: 'no');
-      expect(r['status'], 'needs_photo');
-      expect(r['requested_photos'], ['barcode']);
+      expect(r['status'], 'pending_review');
+      expect(r['requested_photos'], isNull);
       final r2 = (await g.registrationAddPhotos(registrationId: r['registration_id'] as String, images: [photo('bc', kind: 'barcode')], barcode: '8805555666677', idempotencyKey: newIdempotencyKey()))['registration'] as Json;
       expect(r2['status'], 'approved');
     });

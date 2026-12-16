@@ -38,7 +38,8 @@
         "gtin_burst",
         "shared_device",
         "gallery_photo",
-        "operator_flag"
+        "operator_flag",
+        "no_barcode"
       ]
     },
     "review_item": {
@@ -2212,7 +2213,8 @@
       "properties": {
         "gtin": {
           "type": "string",
-          "pattern": "^[0-9]{8,14}$"
+          "pattern": "^([0-9]{8,14})?$",
+          "description": "바코드 없는 제품(브랜드로 묶음)은 빈 문자열"
         },
         "prefix": {
           "type": "string"
@@ -2282,6 +2284,10 @@
         },
         "confirmed_by": {
           "type": "string"
+        },
+        "brand_key": {
+          "type": "string",
+          "description": "바코드 없는 제품의 브랜드 묶음 키 (brand:<이름>)"
         }
       },
       "additionalProperties": false
@@ -2356,6 +2362,14 @@
               },
               "maker": {
                 "$ref": "#/$defs/maker_info"
+              },
+              "product_id": {
+                "type": "string",
+                "description": "바코드 없는 제품일 때 상품 ID"
+              },
+              "brand": {
+                "type": "string",
+                "description": "바코드 없는 제품: 검수에서 확정한 브랜드"
               }
             },
             "additionalProperties": false

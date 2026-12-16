@@ -129,6 +129,35 @@ def register_device(gw: Gateway, uid: str, token: str, platform: str) -> dict:
     return {"registered": True, "devices": len(devs)}
 
 
+def registration_decided(gw: Gateway, r: dict) -> None:
+    """검수가 끝난 등록을 등록한 사람에게 알린다 (앱 알림함 + 리워드 알림이 켜져 있으면 푸시).
+    등록 화면이 "확인되면 알려 드려요"라고 약속한 알림이다."""
+    _state(gw)
+    uid = r["user_id"]
+    if r.get("source") == "seller" or gw.users.get(uid, {}).get("status", "active") != "active":
+        return
+    title_ = (r.get("extracted") or {}).get("title") or "등록한 제품"
+    if r["status"] == "approved":
+        amount = (r.get("reward") or {}).get("amount", {}).get("amount")
+        title = f"확인됐어요 · {title_}"
+        body = (f"처음 올린 제품이라 {amount:,}원이 쌓였어요. 7일 뒤 쓸 수 있어요." if amount
+                else "재구매 목록에 넣어 뒀어요.")
+    elif r["status"] == "rejected":
+        title = f"등록하지 못했어요 · {title_}"
+        body = "사진으로 제품을 확인하지 못했어요. 제품 앞면이 잘 보이게 다시 찍어 주세요."
+    else:
+        return
+    item = {"notification_id": new_id("ntf"), "kind": "registration", "registration_id": r["registration_id"],
+            "title": title, "body": body, "created_at": ts(gw.clock.now()), "read_at": None}
+    if r.get("product_id"):
+        item["product_id"] = r["product_id"]
+    box = gw.inbox.setdefault(uid, [])
+    box.append(item)
+    del box[:-INBOX_MAX]
+    if prefs(gw, uid).get("rewards", True):
+        push(gw, uid, title, body, {"kind": "registration", "registration_id": r["registration_id"]})
+
+
 def inbox_list(gw: Gateway, uid: str) -> dict:
     _state(gw)
     items = list(reversed(gw.inbox.get(uid, [])))

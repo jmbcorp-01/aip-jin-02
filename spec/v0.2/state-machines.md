@@ -69,7 +69,8 @@ draft ─▶ active ─▶ paused
 ```
 processing ─▶ approved
     │   ├──▶ pending_review ─▶ approved 또는 rejected
-    │   └──▶ needs_photo ─(registration.addPhotos)─▶ processing
+    │   │        (바코드 없는 등록은 여기서 사람이 앞면 사진으로 확정. addPhotos로 바코드를 더하면 다시 processing)
+    │   └──▶ needs_photo ─(registration.addPhotos)─▶ processing   (앞면 사진이 없을 때만)
     └──▶ rejected
 ```
 

@@ -103,7 +103,7 @@ class Seller(SellerBulkOps):
         sold = sum(x.quantity for x in gw.orders.values() if x.offer_id == o.offer_id
                    and x.status not in ("cancelled", "refunded", "failed"))
         return {"offer": gw.offer_view(o), "product_title": gw.products[o.product_id]["title"],
-                "gtin": gw.products[o.product_id]["gtins"][0], "stock_total": o.stock or 0,
+                "gtin": (gw.products[o.product_id]["gtins"] or [""])[0], "stock_total": o.stock or 0,
                 "reserved": o.reserved, "sold": sold, "ship_days": list(o.ship_days)}
 
     def _claim_view(self, c: dict) -> dict:

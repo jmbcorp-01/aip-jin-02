@@ -83,7 +83,7 @@ class _MakerPageState extends State<MakerPage> {
         final unknownGtins = [
           for (final g in rows)
             for (final pr in makerProducts(g))
-              if ((pr['maker'] as Json)['status'] == 'unknown') pr['gtin'] as String,
+              if ((pr['maker'] as Json)['status'] == 'unknown' && (pr['gtin'] as String).isNotEmpty) pr['gtin'] as String,
         ];
         final offers = d['offers'] as Json;
         int count(MakerView v) =>
@@ -499,7 +499,10 @@ class _DetailState extends State<_Detail> {
                 ),
                 OutlinedButton(
                   onPressed: ok && widget.lookupOn && !confirmed
-                      ? () => widget.onLookup([for (final pr in products) pr['gtin'] as String])
+                      ? () => widget.onLookup([
+                          for (final pr in products)
+                            if ((pr['gtin'] as String).isNotEmpty) pr['gtin'] as String, // 바코드 없는 제품은 찾을 번호가 없다
+                        ])
                       : null,
                   child: const Text('다시 찾기'),
                 ),
@@ -574,7 +577,10 @@ class _ProductLine extends StatelessWidget {
                   TextSpan(
                     style: TextStyle(color: p.mute, fontSize: 11),
                     children: [
-                      TextSpan(text: '${pr['gtin']}', style: const TextStyle(fontFeatures: NodType.tabular)),
+                      TextSpan(
+                        text: (pr['gtin'] as String).isEmpty ? '바코드 없음 · 브랜드 ${pr['brand'] ?? ''}' : '${pr['gtin']}',
+                        style: const TextStyle(fontFeatures: NodType.tabular),
+                      ),
                       TextSpan(text: ' · $where'),
                     ],
                   ),

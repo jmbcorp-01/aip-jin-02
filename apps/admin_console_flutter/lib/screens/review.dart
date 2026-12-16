@@ -1,5 +1,6 @@
 import 'package:nod_ui/nod_ui.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import '../api/admin_api.dart';
@@ -251,6 +252,8 @@ class _ReviewDetailState extends State<ReviewDetail> {
   late final brand = TextEditingController(text: ex['brand'] as String? ?? '');
   late final category = TextEditingController(text: (ex['category'] as Json?)?['internal'] as String? ?? '');
   final note = TextEditingController();
+  /// 바코드 없는 등록이 이미 있는 상품이면 그 상품 ID (상품 조회 화면에서 찾음). 넣으면 그 상품으로 확정, 리워드 없음
+  final linkTo = TextEditingController();
   String rejection = 'fraud_suspected';
 
   /// 키보드 단축키에서 부른다. 권한이 없으면 아무것도 하지 않는다.
@@ -276,7 +279,9 @@ class _ReviewDetailState extends State<ReviewDetail> {
       await api.write('admin.review.decide', {
         'registration_id': widget.item['registration_id'],
         'approve': approve,
-        if (approve) ...{
+        if (approve && linkTo.text.trim().isNotEmpty)
+          'product_id': linkTo.text.trim()
+        else if (approve) ...{
           if (title.text.trim().isNotEmpty) 'title': title.text.trim(),
           'brand': brand.text.trim(),
           if (category.text.trim().isNotEmpty) 'category': category.text.trim(),
@@ -302,7 +307,7 @@ class _ReviewDetailState extends State<ReviewDetail> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              KV('바코드(GTIN)', i['gtin']),
+              KV('바코드(GTIN)', i['gtin'] ?? '없음 · 박스 없는 제품 (앞면 사진으로 확인)'),
               KV('같은 GTIN 등록', '${i['same_gtin_registrations']}건'),
               KV('카탈로그', i['existing_product_id'] == null ? '없음 (승인하면 새 상품, 최초 등록 리워드)' : '이미 있음 ${i['existing_product_id']} (리워드 없음)'),
               KV('자동 분류', conf == null ? '없음 (바코드 DB에 없는 상품)' : '${(ex['category'] as Json)['internal']} · 신뢰도 $conf'),
@@ -315,17 +320,7 @@ class _ReviewDetailState extends State<ReviewDetail> {
                   runSpacing: 8,
                   children: [
                     for (final img in i['images'] as List)
-                      Container(
-                        width: 120,
-                        height: 90,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(color: context.nod.fill),
-                        child: Text(
-                          '${img['kind']}\n${img['upload_ref']}',
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(fontSize: 11),
-                        ),
-                      ),
+                      _Photo(api: widget.api, kind: img['kind'] as String, uploadRef: img['upload_ref'] as String),
                   ],
                 ),
               ),
@@ -366,6 +361,16 @@ class _ReviewDetailState extends State<ReviewDetail> {
                   ),
                 ],
               ),
+              if (i['gtin'] == null) ...[
+                const SizedBox(height: 8),
+                TextField(
+                  controller: linkTo,
+                  decoration: const InputDecoration(
+                    labelText: '이미 있는 상품이면 상품 ID (prd_…) · 비우면 위 값으로 새 상품',
+                    helperText: '상품 조회 화면에서 브랜드·이름으로 찾으세요. 기존 상품에 연결하면 리워드는 없습니다.',
+                  ),
+                ),
+              ],
               const SizedBox(height: 8),
               TextField(
                 controller: note,
@@ -404,6 +409,57 @@ class _ReviewDetailState extends State<ReviewDetail> {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// 검수 사진 한 장: 서버에서 원본을 받아 보여 준다. 누르면 크게.
+class _Photo extends StatefulWidget {
+  const _Photo({required this.api, required this.kind, required this.uploadRef});
+  final AdminApi api;
+  final String kind;
+  final String uploadRef;
+
+  @override
+  State<_Photo> createState() => _PhotoState();
+}
+
+class _PhotoState extends State<_Photo> {
+  late final Future<Uint8List?> _bytes = widget.api.backend.photo(widget.uploadRef); // 한 번만 받는다
+
+  @override
+  Widget build(BuildContext context) {
+    final kind = widget.kind, uploadRef = widget.uploadRef;
+    final label = {'front': '앞면', 'barcode': '바코드', 'label': '라벨', 'other': '기타'}[kind] ?? kind;
+    return FutureBuilder<Uint8List?>(
+      future: _bytes,
+      builder: (context, snap) {
+        final bytes = snap.data;
+        final box = Container(
+          width: bytes == null ? 120 : 180,
+          height: bytes == null ? 90 : 180,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(color: context.nod.fill),
+          child: bytes == null
+              ? Text(
+                  snap.connectionState == ConnectionState.waiting ? '불러오는 중' : '$label\n$uploadRef\n(사진 없음)',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontSize: 11),
+                )
+              : Image.memory(bytes, fit: BoxFit.contain),
+        );
+        if (bytes == null) return box;
+        return Tooltip(
+          message: '$label · 눌러서 크게',
+          child: InkWell(
+            onTap: () => showDialog<void>(
+              context: context,
+              builder: (_) => Dialog(child: InteractiveViewer(child: Image.memory(bytes))),
+            ),
+            child: box,
+          ),
+        );
+      },
     );
   }
 }

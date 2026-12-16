@@ -25,6 +25,14 @@ def registration_gtin(gw, r: dict) -> str | None:
     return g if maker.gtin_ok(g) else None
 
 
+def registration_brand(gw, r: dict) -> str | None:
+    """바코드 없는 제품: 검수에서 확정한 상품의 브랜드 (승인된 등록만). 이 브랜드로 제조사 후보를 묶는다."""
+    if r.get("status") != "approved" or r.get("product_id") not in gw.products or gw.products[r["product_id"]].get("gtins"):
+        return None
+    b = (gw.products[r["product_id"]].get("brand") or "").strip()
+    return b or None
+
+
 def makers(gw) -> dict:
     return gw.__dict__.setdefault("makers", {})  # 예전 저장 상태에는 없다
 
@@ -73,15 +81,27 @@ class MakerOps:
     def _maker_groups(self) -> list[dict]:
         gw = self.gw
         by_gtin: dict[str, dict] = defaultdict(lambda: {"households": set(), "repurchase": set(), "title": None})
+        by_brand: dict[str, dict] = defaultdict(lambda: {"brand": None, "products": defaultdict(
+            lambda: {"households": set(), "title": None}), "households": set(), "repurchase": set()})
         for r in gw.registrations.values():
             if r.get("status") not in LIVE:
                 continue
             g = registration_gtin(gw, r)
             if not g:
+                b = registration_brand(gw, r)
+                if b:  # 바코드 없는 제품은 검수에서 확정한 브랜드로 묶는다
+                    row = by_brand[maker.normalize_company(b) or b]
+                    row["brand"] = row["brand"] or b
+                    row["households"].add(r["user_id"])
+                    if r.get("repurchase_intent") == "yes":
+                        row["repurchase"].add(r["user_id"])
+                    pr = row["products"][r["product_id"]]
+                    pr["households"].add(r["user_id"])
+                    pr["title"] = gw.products[r["product_id"]]["title"]
                 continue
             row = by_gtin[g]
             row["households"].add(r["user_id"])
-            if r.get("repurchase_intent") is True:
+            if r.get("repurchase_intent") in ("yes", True):  # 앱은 "yes"로 보낸다
                 row["repurchase"].add(r["user_id"])
             if not row["title"]:
                 p = gw.products.get(r.get("product_id") or "")
@@ -105,6 +125,26 @@ class MakerOps:
                 grp["status"] = info["status"]
             grp["products"].append({"gtin": g, "title": row["title"], "households": len(row["households"]),
                                     "maker": info})
+        m = makers(gw)
+        for norm, row in by_brand.items():
+            key = f"brand:{norm}"
+            info = m.get(key) or {}
+            confirmed = info.get("status") == "confirmed"
+            company = info.get("company") if confirmed else row["brand"]
+            ckey = f"company:{maker.normalize_company(company)}" if confirmed else key
+            grp = groups.setdefault(ckey, {"group_key": ckey, "company": company,
+                                           "status": "confirmed" if confirmed else "unknown", "households": set(),
+                                           "repurchase": set(), "prefixes": set(), "products": [],
+                                           "contact": info.get("contact") if confirmed else None})
+            grp["households"] |= row["households"]
+            grp["repurchase"] |= row["repurchase"]
+            view = {"gtin": "", "prefix": "", "status": info.get("status", "unknown"), "company": company,
+                    "role": info.get("role", "unknown"), "manufacturer": None, "product": None,
+                    "source": "brand", "confidence": 1.0 if confirmed else 0.0, "evidence": [],
+                    "brand_key": key}
+            for pid, pr in row["products"].items():
+                grp["products"].append({"gtin": "", "product_id": pid, "brand": row["brand"], "title": pr["title"],
+                                        "households": len(pr["households"]), "maker": view})
         threshold = maker.min_households()
         out = []
         for grp in groups.values():
@@ -156,13 +196,20 @@ class MakerOps:
             m = makers(self.gw)
             now = ts(self.gw.clock.now())
             for p in grp["products"]:
+                if not p["gtin"]:  # 바코드 없는 제품: 브랜드 묶음 단위로 확정
+                    k = p["maker"]["brand_key"]
+                    m[k] = {**(m.get(k) or {}), "company": company.strip(), "role": role, "status": "confirmed",
+                            "confirmed_at": now, "confirmed_by": self.op["operator_id"],
+                            "contact": (contact or "").strip() or (m.get(k) or {}).get("contact")}
+                    continue
                 old = m.get(p["gtin"]) or {}
                 m[p["gtin"]] = {**maker._result(p["gtin"]), **old, "company": company.strip(), "role": role,
                                 "status": "confirmed", "confidence": 1.0, "confirmed_at": now,
                                 "confirmed_by": self.op["operator_id"],
                                 "contact": (contact or "").strip() or old.get("contact")}
             self._log("maker.confirm", "maker", group_key, reason, company=company.strip(), role=role,
-                      gtins=[p["gtin"] for p in grp["products"]])
+                      gtins=[p["gtin"] for p in grp["products"] if p["gtin"]],
+                      products=[p["product_id"] for p in grp["products"] if not p["gtin"]])
             new_key = f"company:{maker.normalize_company(company)}"
             return self._env(group=next(g for g in self._maker_groups() if g["group_key"] == new_key))
         return self._write("admin.maker.confirm", idempotency_key,

@@ -33,6 +33,7 @@ String hourText(int h) =>
     h < 12 ? '오전 $h:00' : (h == 12 ? '오후 12:00' : '오후 ${h - 12}:00');
 
 void _open(BuildContext context, Json n) {
+  if (n['kind'] == 'registration' || n['product_id'] == null) return; // 등록 확인 결과: 알림 글만으로 충분 (재구매 화면 없음)
   final page = n['kind'] == 'auto_order_heads_up'
       ? AutoOrderAskPage(productId: n['product_id'] as String)
       : ReorderAskPage(productId: n['product_id'] as String);
