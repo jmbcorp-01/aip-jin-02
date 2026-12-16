@@ -125,7 +125,8 @@ jobs:
       - name: Prepare
         run: |
           flutter build ios --release --config-only --build-number "$NUM" --dart-define=AIP_GATEWAY_URL="$GATEWAY_URL"
-          pod install --project-directory=ios
+          # 플러그인을 Swift Package Manager로 받으면 Podfile이 없다. 있을 때만 CocoaPods를 돌린다.
+          if [ -f ios/Podfile ]; then pod install --project-directory=ios; else echo "Podfile 없음: Swift Package Manager 사용, pod install 건너뜀"; fi
       - name: Archive (자동 서명)
         run: |
           xcodebuild -workspace ios/Runner.xcworkspace -scheme Runner -configuration Release \
