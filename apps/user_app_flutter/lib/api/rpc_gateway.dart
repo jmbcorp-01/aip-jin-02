@@ -358,6 +358,13 @@ class RpcGateway extends AipApi {
   Future<Json> agentsShare(String grantId, Json changes) => _rpc('auth.agents.share', {'grant_id': grantId, 'changes': changes}, write: true);
 
   @override
+  Future<Json> agentsLimits(String grantId, {int? perOrder, int? monthly, List<String>? categories}) => _rpc(
+        'auth.agents.limits',
+        {'grant_id': grantId, if (perOrder != null) 'per_order': perOrder, if (monthly != null) 'monthly': monthly, if (categories != null) 'categories': categories},
+        write: true,
+      );
+
+  @override
   Future<Json> regionGet() => _rpc('profile.region.get', {});
   @override
   Future<Json> regionSet({String? sido, String? sigungu}) => _rpc('profile.region.set', {'sido': ?sido, 'sigungu': ?sigungu}, write: true);

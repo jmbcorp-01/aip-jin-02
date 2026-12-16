@@ -78,6 +78,28 @@ def require_share(g: dict | None, item: str) -> None:
                            "사용자가 nod. 앱 '연결된 AI 비서'에서 켤 수 있습니다.")
 
 
+def set_limits(gw: Gateway, uid: str, grant_id: str, per_order, monthly, categories) -> dict:
+    """앱 '연결된 AI 비서'에서 그 비서의 한도를 바꾼다 (다시 연결하지 않아도 됨). 고를 수 있는 값은 연결 화면과 같다."""
+    _state(gw)
+    g = gw.agent_grants.get(grant_id)
+    if not g or g["user_id"] != uid or g.get("revoked_at"):
+        raise GatewayError("NOT_FOUND", "그런 연결이 없습니다.")
+    m = g["mandate"]
+    per_order = m["per_order"] if per_order is None else per_order
+    monthly = m["monthly"] if monthly is None else monthly
+    categories = list(m["allowed_categories"]) if categories is None else categories
+    if (not isinstance(per_order, int) or not isinstance(monthly, int) or per_order not in PER_ORDER_CHOICES
+            or monthly not in MONTHLY_CHOICES):
+        raise invalid(f"한 번에 {PER_ORDER_CHOICES}, 한 달 {MONTHLY_CHOICES} 중에서 골라 주세요.")
+    if per_order > monthly:
+        raise invalid("한 번에 쓸 금액이 한 달 한도보다 클 수 없습니다.")
+    if (not isinstance(categories, list) or not categories
+            or any(c not in CATEGORY_NAMES for c in categories)):
+        raise invalid(f"살 수 있는 것({', '.join(CATEGORY_NAMES)})을 하나 이상 골라 주세요.")
+    m.update(per_order=per_order, monthly=monthly, allowed_categories=list(dict.fromkeys(categories)))
+    return next(a for a in grants_for(gw, uid) if a["grant_id"] == grant_id)
+
+
 def set_share(gw: Gateway, uid: str, grant_id: str, changes: dict) -> dict:
     """앱 '연결된 AI 비서'에서 항목별로 켜고 끈다. 바꾼 시각을 남긴다(동의·철회 기록)."""
     _state(gw)

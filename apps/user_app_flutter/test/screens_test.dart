@@ -136,6 +136,27 @@ void main() {
     expect(gateway.callLog.first, 'auth.agents.revoke ✓');
   });
 
+  testWidgets('연결된 비서 한도를 앱에서 바꾼다 (다시 연결하지 않아도 됨)', (t) async {
+    t.view.physicalSize = const Size(390, 1200);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(const AipApp());
+    await settle(t);
+    await t.tap(find.text('내 정보').last);
+    await settle(t);
+    await t.tap(find.byKey(const Key('me-agents')));
+    await settle(t);
+    await t.tap(find.byKey(const Key('agent-limits-agr_DEMOCLAUDE1')));
+    await settle(t);
+    await t.tap(find.text('5만원').first); // 한 번에 5만원
+    await settle(t);
+    await t.tap(find.byKey(const Key('agent-limits-save')));
+    await settle(t);
+    expect(gateway.callLog.first, 'auth.agents.limits ✓');
+    expect(((await gateway.agentsList())['items'] as List).first['limits']['per_order'], 50000);
+    expect(find.text('한도를 바꿨어요. 바로 적용돼요.'), findsOneWidget);
+  });
+
   testWidgets('비서에게 주는 정보 켜기, 내 동네 고르기, 사용 기록에 개인 정보 없음', (t) async {
     t.view.physicalSize = const Size(390, 1200);
     t.view.devicePixelRatio = 1;
