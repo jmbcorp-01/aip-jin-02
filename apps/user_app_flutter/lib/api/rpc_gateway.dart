@@ -305,6 +305,10 @@ class RpcGateway extends AipApi {
   Future<Json> notifyPrefs() => _rpc('notify.prefs.get', {});
   @override
   Future<Json> notifyPrefsUpdate(Json changes) => _rpc('notify.prefs.update', {'changes': changes}, write: true);
+
+  @override
+  Future<Json> deviceRegister({required String token, required String platform}) =>
+      _rpc('notify.device.register', {'token': token, 'platform': platform}, write: true);
   @override
   Future<Json> inboxList() => _rpc('notify.inbox.list', {});
   @override

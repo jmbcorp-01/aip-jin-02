@@ -64,11 +64,16 @@ jobs:
           printf 'storeFile=../upload.jks\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
             "$STORE_PASSWORD" "$KEY_ALIAS" "$KEY_PASSWORD" > android/key.properties
       - run: flutter pub get
+      # 푸시(Firebase) 값: 비밀 FIREBASE_ANDROID_JSON이 없으면 푸시 없이 빌드 (docs/push-setup.md)
+      - name: Push config
+        env:
+          FIREBASE_ANDROID_JSON: ${{ secrets.FIREBASE_ANDROID_JSON }}
+        run: python3 tool/fcm_defines.py android
       - name: Build
         env:
           NUM: ${{ inputs.build_number || github.run_number }}
           GATEWAY_URL: ${{ inputs.gateway_url }}
-        run: flutter build appbundle --release --build-number "$NUM" --dart-define=AIP_GATEWAY_URL="$GATEWAY_URL"
+        run: flutter build appbundle --release --build-number "$NUM" --dart-define=AIP_GATEWAY_URL="$GATEWAY_URL" --dart-define-from-file=build/fcm.json
       - name: Clean key
         if: always()
         run: rm -f android/upload.jks android/key.properties
@@ -121,10 +126,15 @@ jobs:
           printf '%s\n' "$ASC_KEY_P8" > ~/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8
           echo "ASC_KEY_PATH=$HOME/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8" >> "$GITHUB_ENV"
       - run: flutter pub get
+      # 푸시(Firebase) 값: 비밀 FIREBASE_IOS_PLIST가 있으면 값과 푸시 권한(entitlements)을 붙인다 (docs/push-setup.md)
+      - name: Push config
+        env:
+          FIREBASE_IOS_PLIST: ${{ secrets.FIREBASE_IOS_PLIST }}
+        run: python3 tool/fcm_defines.py ios
       # Flutter 설정(버전·빌드 번호)과 CocoaPods 준비만 하고, 서명은 아래 xcodebuild가 한다.
       - name: Prepare
         run: |
-          flutter build ios --release --config-only --build-number "$NUM" --dart-define=AIP_GATEWAY_URL="$GATEWAY_URL"
+          flutter build ios --release --config-only --build-number "$NUM" --dart-define=AIP_GATEWAY_URL="$GATEWAY_URL" --dart-define-from-file=build/fcm.json
           # 플러그인을 Swift Package Manager로 받으면 Podfile이 없다. 있을 때만 CocoaPods를 돌린다.
           if [ -f ios/Podfile ]; then pod install --project-directory=ios; else echo "Podfile 없음: Swift Package Manager 사용, pod install 건너뜀"; fi
       - name: Archive (자동 서명)
@@ -134,7 +144,7 @@ jobs:
             -allowProvisioningUpdates \
             -authenticationKeyPath "$ASC_KEY_PATH" -authenticationKeyID "$ASC_KEY_ID" \
             -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
-            CODE_SIGN_STYLE=Automatic DEVELOPMENT_TEAM=3U34CQC5NT archive
+            CODE_SIGN_STYLE=Automatic DEVELOPMENT_TEAM=3U34CQC5NT $PUSH_ENTITLEMENTS archive
       - name: Export .ipa
         run: |
           cat > "$RUNNER_TEMP/export.plist" <<'PLIST'

@@ -376,6 +376,11 @@ void main() {
     await t.tap(find.byKey(const Key('inbox-settings')));
     await settle(t);
     expect(find.text('밤 9시부터 아침 8시까지는 보내지 않아요.\n휴대폰 설정에서 nod. 알림이 꺼져 있으면 아무것도 오지 않아요.'), findsOneWidget);
+    // 테스트 빌드엔 Firebase 값이 없다: 푸시가 왜 안 오는지 알려 주고, 알림함은 그대로라고 말한다
+    expect(find.byKey(const Key('push-status')), findsOneWidget);
+    expect(find.text('이 버전은 휴대폰 알림을 아직 못 받아요'), findsOneWidget);
+    await t.ensureVisible(find.byKey(const Key('pref-marketing')));
+    await settle(t);
     await t.tap(find.byKey(const Key('pref-marketing')));
     await settle(t);
     final p = (await g.notifyPrefs())['prefs'] as Json;

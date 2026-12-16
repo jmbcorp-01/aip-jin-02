@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:nod_ui/nod_ui.dart';
 
 import '../api/aip_api.dart';
 import '../main.dart';
+import '../push.dart';
 import '../track.dart';
 import '../ui/kit.dart';
 import 'agent.dart';
@@ -199,6 +202,7 @@ class _Tail extends CustomPainter {
 
 Future<Json> _loadHome() async {
   await applyPendingInvite(); // 초대 링크로 가입했으면 추천인 연결 (한 번)
+  unawaited(Push.start()); // 로그인한 뒤 한 번: 알림 허용 묻고 푸시 토큰 등록 (실패해도 홈은 그대로)
   final r = await Future.wait([gateway.rewardLedger(), gateway.confirmationList(), gateway.registrationList(), gateway.reorderList(), gateway.inboxList()]);
   return {'unread': r[4]['unread'], 'ledger': r[0], 'confirmations': r[1]['confirmations'], 'registrations': r[2]['registrations'], 'reorder': r[3]['items']};
 }
