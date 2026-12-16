@@ -10,7 +10,7 @@ import copy
 from datetime import datetime
 from typing import Any, Callable
 
-from . import accounts, analytics, notify, referral, schemas, seed
+from . import accounts, analytics, categories, notify, referral, schemas, seed
 from .catalog_admin import CatalogOps
 from .maker_admin import MakerOps
 from .proxy import ProxyOps
@@ -50,6 +50,7 @@ ROLES: dict[str, str | None] = {
     "admin.job.undo": "reviewer",  # 판매 중지를 되돌리려면 trust_safety도 필요
     "admin.catalog.export": None,
     "admin.review.flag": "reviewer",
+    "admin.review.recognize": "reviewer",
     "admin.operator.list": None,
     "admin.operator.create": "policy_admin",
     "admin.operator.update": "policy_admin",
@@ -203,7 +204,17 @@ class Admin(ProxyOps, CatalogOps, MakerOps):
             v["rejection_reason"] = r["rejection_reason"]
         if r.get("vision"):  # 사진 인식이 읽은 값 그대로 (extracted는 검수자가 고칠 수 있는 값)
             v["photo_ai"] = {k: copy.deepcopy(r["vision"].get(k)) for k in
-                             ("is_product", "gtin", "gtin_unreadable", "title", "brand", "category", "model")}
+                             ("is_product", "gtin", "gtin_unreadable", "title", "brand", "manufacturer",
+                              "category", "category_names", "model")}
+        path = ((r.get("extracted") or {}).get("category") or {}).get("internal")
+        if path and r["status"] == "pending_review":
+            # 분류 목록에 없는 경로면 승인할 때 새로 만들어진다. 이름은 AI가 붙인 한국어 이름, 없으면 목록의 이름
+            names = list((r.get("extracted") or {}).get("category_names") or [])
+            known = categories.names(gw, path)
+            v["category_new"] = categories.is_new(gw, path)
+            v["category_names"] = [names[i] if i < len(names) and names[i] else known[i] for i in range(len(known))]
+        if r.get("categories_created"):
+            v["categories_created"] = list(r["categories_created"])
             if r.get("barcode_source"):
                 v["barcode_source"] = r["barcode_source"]
         if r.get("product_id"):
@@ -213,15 +224,29 @@ class Admin(ProxyOps, CatalogOps, MakerOps):
     def m_review_list(self, status: str = "pending_review") -> dict:
         regs = sorted((r for r in self.gw.registrations.values() if r["status"] == status),
                       key=lambda r: r["created_at"])
-        return self._env(items=[self._review_view(r) for r in regs])
+        return self._env(items=[self._review_view(r) for r in regs],
+                         photo_ai=bool(self.gw.__dict__.get("photo_ai_enabled")))
+
+    def m_review_recognize(self, registration_id: str) -> dict:
+        """사진 AI를 켜기 전에 올라온 검수 대기 등록: 사진을 다시 읽어 빈 칸을 채운다.
+        사진 읽기(느림)는 전송 계층(rpc_http)이 먼저 해 둔다. 여기서는 읽은 값을 붙이기만 한다."""
+        r = self.gw.registrations.get(registration_id)
+        if not r:
+            raise not_found("등록을 찾을 수 없습니다.")
+        filled = r["status"] == "pending_review" and self.gw.refill_from_vision(r)
+        return self._env(item=self._review_view(r), filled=bool(filled),
+                         photo_ai=bool(self.gw.__dict__.get("photo_ai_enabled")))
 
     def m_review_decide(self, registration_id: str, approve: bool, idempotency_key: str,
                         title: str | None = None, brand: str | None = None, category: str | None = None,
                         rejection_reason: str | None = None, note: str | None = None,
-                        product_id: str | None = None) -> dict:
-        """승인할 때 product_id를 주면 이미 있는 상품으로 확정한다 (바코드 없는 등록이 기존 상품일 때)."""
+                        product_id: str | None = None, manufacturer: str | None = None,
+                        category_names: list | None = None) -> dict:
+        """승인할 때 product_id를 주면 이미 있는 상품으로 확정한다 (바코드 없는 등록이 기존 상품일 때).
+        카테고리가 분류 목록에 없으면 새로 만든다 (category_names: 단계별 한국어 이름, 예 ["식품", "소스", "시럽"])."""
         params = dict(registration_id=registration_id, approve=approve, title=title, brand=brand,
-                      category=category, rejection_reason=rejection_reason, note=note, product_id=product_id)
+                      category=category, rejection_reason=rejection_reason, note=note, product_id=product_id,
+                      manufacturer=manufacturer, category_names=category_names)
 
         def run():
             gw = self.gw
@@ -238,13 +263,26 @@ class Admin(ProxyOps, CatalogOps, MakerOps):
                 ex = r.setdefault("extracted", {"gtin": r["barcode"]} if r.get("barcode") else {})
                 if not (title or ex.get("title")) or not (category or ex.get("category")):
                     raise invalid("바코드 DB에 없는 상품입니다. 상품명(title)과 카테고리(category)를 넣어 주세요.")
-                if category and category.split("/")[0] not in seed.DEFAULT_CYCLE_DAYS:
-                    raise invalid(f"알 수 없는 최상위 카테고리입니다: {category.split('/')[0]}")
+                path = None
+                if category:
+                    path = categories.clean_path(category)
+                    if not path:
+                        raise invalid("카테고리 경로는 영문 소문자 1~3단계입니다 (예: food/sauce/syrup).")
+                names = None
+                if category_names is not None:
+                    if (not isinstance(category_names, list) or len(category_names) > 3
+                            or not all(isinstance(n, str) and len(n.strip()) <= 30 for n in category_names)):
+                        raise invalid("category_names는 단계별 한국어 이름 3개 이하입니다.")
+                    names = [n.strip() for n in category_names]
                 if brand is not None:
                     ex["brand"] = brand
-                gw.review_registration_demo(registration_id, True, title, category)
+                if manufacturer is not None:
+                    ex["manufacturer"] = manufacturer.strip()[:100]
+                gw.review_registration_demo(registration_id, True, title, path, category_names=names,
+                                            category_by=("operator:" + self.op["operator_id"]) if path or names else None)
                 self._log("review.approve", "registration", registration_id, note,
-                          product_id=r.get("product_id"), first=r.get("is_first_registrant"))
+                          product_id=r.get("product_id"), first=r.get("is_first_registrant"),
+                          categories_created=r.get("categories_created") or None)
             else:
                 reason = rejection_reason or "not_a_product"
                 if reason not in REJECTION_REASONS:

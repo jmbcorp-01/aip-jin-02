@@ -32,7 +32,7 @@ from starlette.routing import Route
 from . import accounts, analytics, notify, referral
 from .admin import Admin, operator_for
 from .seller import Seller, seller_for
-from . import agent_oauth, auth, mailer, maker, maker_admin, nts, photos, seed, seller_signup, vision
+from . import agent_oauth, auth, categories, mailer, maker, maker_admin, nts, photos, seed, seller_signup, vision
 from .gateway import GW_LOCK, Gateway, GatewayError, invalid, new_id
 
 log = logging.getLogger("aip.http")
@@ -316,6 +316,7 @@ def build_app(gw: Gateway | None = None, mcp: bool = False, store: Store | None 
     recognizer = (vision.recognizer_from_env() if recognizer is None else (recognizer or None)) if photo_store else None
     maker_resolver = maker.resolver_from_env() if maker_resolver is None else (maker_resolver or None)
     gw.__dict__["maker_lookup_enabled"] = maker_resolver is not None
+    gw.__dict__["photo_ai_enabled"] = recognizer is not None
     # 앱 사용 로그 (aip_demo/analytics.py). 관제 통계가 같은 저장소를 읽는다.
     events = event_store or analytics.event_store_from_env()
     analytics.attach(gw, events)  # 저장되는 게이트웨이 상태 밖에 둔다
@@ -334,7 +335,7 @@ def build_app(gw: Gateway | None = None, mcp: bool = False, store: Store | None 
             code = await asyncio.to_thread(vision.decode_barcode, images)
             reading = None
             if recognizer is not None and not (code and gw.gtin_known(code)):
-                reading = await asyncio.to_thread(recognizer.recognize, images)
+                reading = await asyncio.to_thread(vision.recognize, recognizer, images, categories.known_paths(gw))
         except Exception:  # 인식은 덤이다: 실패해도 등록은 지금처럼 처리한다
             logging.getLogger("aip.vision").exception("사진 인식 실패")
             return
@@ -510,6 +511,28 @@ def build_app(gw: Gateway | None = None, mcp: bool = False, store: Store | None 
                 logging.getLogger("aip.maker").exception("회사 찾기 실패")
         maker_admin.maker_put(gw, results)
 
+    async def reread_photos(msg: Any, token: str | None) -> None:
+        """admin.review.recognize면 검수 대기 등록의 사진을 다른 스레드에서 다시 읽어 둔다 (사진 AI를 켜기 전에 올라온 것)."""
+        if recognizer is None or photo_store is None or not isinstance(msg, dict) \
+                or msg.get("method") != "admin.review.recognize":
+            return
+        op = operator_for(token, gw)
+        params = msg.get("params") if isinstance(msg.get("params"), dict) else {}
+        if not op or "reviewer" not in op["roles"]:
+            return
+        target = gw.review_vision_targets(str(params.get("registration_id", "")))
+        if not target:
+            return
+        key, items = target
+        try:
+            images = [(kind, await asyncio.to_thread(photo_store.get, k)) for kind, k in items]
+            reading = await asyncio.to_thread(vision.recognize, recognizer, images, categories.known_paths(gw))
+        except Exception:
+            logging.getLogger("aip.vision").exception("검수 사진 다시 읽기 실패")
+            return
+        if reading:
+            gw.vision_put(key, reading)
+
     def _scoped(handler: Callable[[Gateway, Any, str | None], dict], lookup: Callable[[str | None], Any]):
         async def endpoint(request: Request) -> JSONResponse:
             token = _bearer(request)
@@ -519,6 +542,7 @@ def build_app(gw: Gateway | None = None, mcp: bool = False, store: Store | None 
                 return JSONResponse(_error(None, -32700, "Parse error"))
             if handler is handle_admin:
                 await find_makers(msg, token)
+                await reread_photos(msg, token)
             res = handler(gw, msg, token)
             return JSONResponse(res, status_code=401 if lookup(token) is None and "error" in res else 200)
         return endpoint

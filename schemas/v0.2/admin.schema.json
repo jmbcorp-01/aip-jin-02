@@ -108,6 +108,34 @@
             "seller"
           ],
           "description": "seller = 판매자의 카탈로그 등록 요청 (실수요·리워드에 넣지 않음)"
+        },
+        "photo_ai": {
+          "type": "object",
+          "description": "사진 AI가 읽은 값 그대로 (extracted는 검수자가 고칠 수 있는 값)",
+          "additionalProperties": true
+        },
+        "barcode_source": {
+          "enum": [
+            "photo_ai"
+          ]
+        },
+        "category_new": {
+          "type": "boolean",
+          "description": "분류 목록에 없는 경로. 승인하면 새 분류가 만들어진다"
+        },
+        "category_names": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "분류 경로 단계별 한국어 이름"
+        },
+        "categories_created": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "이 등록을 승인하며 새로 만든 분류 경로"
         }
       },
       "additionalProperties": false
@@ -908,6 +936,10 @@
           "items": {
             "$ref": "#/$defs/review_item"
           }
+        },
+        "photo_ai": {
+          "type": "boolean",
+          "description": "서버 사진 AI가 켜져 있는지"
         }
       },
       "additionalProperties": false
@@ -3453,6 +3485,31 @@
         },
         "csv": {
           "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "admin.review.recognize": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "item",
+        "filled",
+        "photo_ai"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "item": {
+          "$ref": "#/$defs/review_item"
+        },
+        "filled": {
+          "type": "boolean",
+          "description": "사진 AI 값으로 빈 칸을 채웠는지"
+        },
+        "photo_ai": {
+          "type": "boolean"
         }
       },
       "additionalProperties": false

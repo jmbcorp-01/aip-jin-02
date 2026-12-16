@@ -124,6 +124,7 @@ class _ReviewPageState extends State<ReviewPage> {
                   key: detailKeys.putIfAbsent(cur['registration_id'] as String, GlobalKey<_ReviewDetailState>.new),
                   api: api,
                   item: cur,
+                  photoAi: d['photo_ai'] == true,
                 ),
               ),
             ],
@@ -238,20 +239,67 @@ class _ReviewRow extends StatelessWidget {
 }
 
 class ReviewDetail extends StatefulWidget {
-  const ReviewDetail({super.key, required this.api, required this.item});
+  const ReviewDetail({super.key, required this.api, required this.item, this.photoAi = false});
   final AdminApi api;
   final Json item;
+
+  /// 서버 사진 AI가 켜져 있으면, 빈 칸인 등록은 열 때 사진을 다시 읽어 채운다 (AI를 켜기 전에 올라온 등록)
+  final bool photoAi;
 
   @override
   State<ReviewDetail> createState() => _ReviewDetailState();
 }
 
 class _ReviewDetailState extends State<ReviewDetail> {
-  late final Json ex = (widget.item['extracted'] as Json?) ?? {};
+  late Json item = widget.item;
+  Json get ex => (item['extracted'] as Json?) ?? const {};
   late final title = TextEditingController(text: ex['title'] as String? ?? '');
   late final brand = TextEditingController(text: ex['brand'] as String? ?? '');
+  late final maker = TextEditingController(text: ex['manufacturer'] as String? ?? '');
   late final category = TextEditingController(text: (ex['category'] as Json?)?['internal'] as String? ?? '');
+  late final categoryNames = TextEditingController(text: _names(item));
   final note = TextEditingController();
+
+  /// 사진 AI 다시 읽기: null 아직, true 읽는 중
+  bool reading = false;
+  String? aiNote;
+
+  static String _names(Json i) => [for (final n in (i['category_names'] as List? ?? const [])) n as String].join(' > ');
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.photoAi && (ex['title'] as String? ?? '').isEmpty && item['status'] == 'pending_review') {
+      WidgetsBinding.instance.addPostFrameCallback((_) => recognize());
+    }
+  }
+
+  /// 사진을 다시 읽어 빈 칸을 채운다. 검수자가 이미 쓴 칸은 건드리지 않는다.
+  Future<void> recognize() async {
+    if (reading) return;
+    setState(() => reading = true);
+    try {
+      final r = await widget.api.read('admin.review.recognize', {'registration_id': item['registration_id']});
+      if (!mounted) return;
+      final filled = r['filled'] == true;
+      setState(() {
+        item = r['item'] as Json;
+        void fill(TextEditingController c, String? v) {
+          if (c.text.trim().isEmpty && (v ?? '').isNotEmpty) c.text = v!;
+        }
+        fill(title, ex['title'] as String?);
+        fill(brand, ex['brand'] as String?);
+        fill(maker, ex['manufacturer'] as String?);
+        fill(category, (ex['category'] as Json?)?['internal'] as String?);
+        fill(categoryNames, _names(item));
+        aiNote = filled ? '사진 AI가 채웠습니다. 맞는지 보고 승인하세요.' : '사진에서 읽지 못했습니다. 직접 채워 주세요.';
+      });
+    } catch (e) {
+      if (mounted) setState(() => aiNote = '사진 AI를 부르지 못했습니다 ($e)');
+    } finally {
+      if (mounted) setState(() => reading = false);
+    }
+  }
   /// 바코드 없는 등록이 이미 있는 상품이면 그 상품 ID (상품 조회 화면에서 찾음). 넣으면 그 상품으로 확정, 리워드 없음
   final linkTo = TextEditingController();
   String rejection = 'fraud_suspected';
@@ -284,7 +332,10 @@ class _ReviewDetailState extends State<ReviewDetail> {
         else if (approve) ...{
           if (title.text.trim().isNotEmpty) 'title': title.text.trim(),
           'brand': brand.text.trim(),
+          'manufacturer': maker.text.trim(),
           if (category.text.trim().isNotEmpty) 'category': category.text.trim(),
+          if (categoryNames.text.trim().isNotEmpty)
+            'category_names': [for (final n in categoryNames.text.split('>')) if (n.trim().isNotEmpty) n.trim()],
         } else
           'rejection_reason': rejection,
         if (note.text.trim().isNotEmpty) 'note': note.text.trim(),
@@ -294,7 +345,7 @@ class _ReviewDetailState extends State<ReviewDetail> {
 
   @override
   Widget build(BuildContext context) {
-    final i = widget.item;
+    final i = item;
     final user = i['user'] as Json;
     final signals = [for (final s in i['signals'] as List) s as String];
     final conf = (ex['category'] as Json?)?['confidence'];
@@ -335,9 +386,27 @@ class _ReviewDetailState extends State<ReviewDetail> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                '승인하면 카탈로그에 올라갑니다. 사실이 아닌 값은 고치세요. 카테고리 최상위는 beauty, household, health, appliance, electronics.',
+                i['photo_ai'] != null || aiNote != null
+                    ? '사진 AI가 읽은 값으로 채워 두었습니다. 틀린 것만 고치고 승인하세요. 분류 목록에 없는 경로는 승인할 때 새로 만들어집니다.'
+                    : '승인하면 카탈로그에 올라갑니다. 분류 목록에 없는 경로는 승인할 때 새로 만들어집니다 (영문 소문자 1~3단계, 예: food/sauce/syrup).',
                 style: TextStyle(color: context.nod.mute, fontSize: 13),
               ),
+              if (reading || aiNote != null || (widget.photoAi && i['photo_ai'] == null)) ...[
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    if (reading) ...[
+                      const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2)),
+                      const SizedBox(width: 8),
+                      Text('사진 AI가 읽는 중…', style: TextStyle(color: context.nod.mute, fontSize: 13)),
+                    ] else ...[
+                      if (aiNote != null) Flexible(child: Text(aiNote!, style: TextStyle(color: context.nod.mute, fontSize: 13))),
+                      const SizedBox(width: 8),
+                      TextButton(onPressed: recognize, child: const Text('사진 AI로 다시 읽기')),
+                    ],
+                  ],
+                ),
+              ],
               const SizedBox(height: 12),
               TextField(
                 controller: title,
@@ -355,8 +424,30 @@ class _ReviewDetailState extends State<ReviewDetail> {
                   const SizedBox(width: 8),
                   Expanded(
                     child: TextField(
+                      controller: maker,
+                      decoration: const InputDecoration(labelText: '제조사 (포장 표기, 확인 전)'),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: TextField(
                       controller: category,
-                      decoration: const InputDecoration(labelText: '카테고리 경로 (예: beauty/skincare/cream)'),
+                      decoration: const InputDecoration(labelText: '분류 경로 (예: food/sauce/syrup)'),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: TextField(
+                      controller: categoryNames,
+                      decoration: InputDecoration(
+                        labelText: '분류 이름 (예: 식품 > 소스 > 시럽)',
+                        helperText: i['category_new'] == true ? '새 분류 · 승인하면 분류 목록에 추가됩니다' : null,
+                      ),
                     ),
                   ),
                 ],

@@ -194,7 +194,7 @@ def test_health_reports_photo_ai(make):
 def _reading_model(**kw):
     base = dict(is_product=True, gtin="880-1234-56789-3", title=" 예시 세제 1L ", brand="예시", volume_value=1,
                 volume_unit="l", count_value=None, count_unit=None, category_top="household",
-                category="household/kitchen/detergent", confidence=1.3)
+                category="household/kitchen/detergent", confidence=1.3, manufacturer=None, category_names=[])
     return vision.Reading(**{**base, **kw})
 
 
@@ -248,3 +248,101 @@ def test_recognizer_from_env(monkeypatch):
     assert isinstance(vision.recognizer_from_env(), vision.ClaudeRecognizer)
     monkeypatch.setenv("AIP_VISION", "off")
     assert vision.recognizer_from_env() is None
+
+
+# ------------------------------------------------------------ 새 분류 만들기 · 다시 읽기 · 두 단계 모델
+
+SYRUP = {"category": {"internal": "food/sauce/syrup", "confidence": 0.9},
+         "category_names": ["식품", "소스·시럽", "시럽"], "title": "핫케이크 시럽 200g", "brand": "모리나가",
+         "manufacturer": "모리나가제과"}
+
+
+def _op(gw, roles=("reviewer",)):
+    return Admin(gw, {"operator_id": "opr_TEST00001", "name": "테스트", "roles": list(roles)})
+
+
+def test_new_category_is_created_on_approval_with_ai_names(make):
+    from aip_demo import categories
+    gw, c, _ = make(reading(**SYRUP))
+    with c:
+        reg = register(c, barcode=NEW)
+    rid = reg["registration_id"]
+    view = _op(gw)._review_view(gw.registrations[rid])
+    assert view["category_new"] is True and view["category_names"] == ["식품", "소스·시럽", "시럽"]
+    assert view["photo_ai"]["manufacturer"] == "모리나가제과"
+    # 검수자는 아무것도 안 쳐도 AI 값으로 승인된다
+    item = _op(gw).m_review_decide(rid, True, "key-000001")["item"]
+    assert item["status"] == "approved" and item["categories_created"] == ["food/sauce", "food/sauce/syrup"]
+    reg_ = categories.registry(gw)
+    assert reg_["food/sauce/syrup"]["name"] == "시럽" and reg_["food/sauce/syrup"]["created_by"] == "photo_ai"
+    p = gw.products[item["product_id"]]
+    assert p["title"] == "핫케이크 시럽 200g" and p["manufacturer_label"] == "모리나가제과"
+    assert gw.reorders[gw.registrations[rid]["user_id"]][-1]["cycle_days"] == 30  # 식품 주기
+    assert "food/sauce/syrup" in categories.known_paths(gw)
+
+
+def test_operator_can_make_a_new_top_category(make):
+    from aip_demo import categories
+    gw, c, _ = make(reading(**SYRUP))
+    with c:
+        rid = register(c, barcode=NEW)["registration_id"]
+    op = _op(gw)
+    with pytest.raises(Exception):
+        op.m_review_decide(rid, True, "key-000002", category="Not A/Path!!")
+    item = op.m_review_decide(rid, True, "key-000003", category="pet/food/treat", category_names=["반려동물", "사료", "간식"])["item"]
+    assert item["categories_created"] == ["pet", "pet/food", "pet/food/treat"]
+    assert categories.registry(gw)["pet"] == {**categories.registry(gw)["pet"], "name": "반려동물",
+                                              "created_by": "operator:opr_TEST00001"}
+
+
+def test_changed_path_keeps_only_matching_ai_names(make):
+    from aip_demo import categories
+    gw, c, _ = make(reading(**SYRUP))
+    with c:
+        rid = register(c, barcode=NEW)["registration_id"]
+    _op(gw).m_review_decide(rid, True, "key-000004", category="food/dessert/syrup")
+    reg_ = categories.registry(gw)
+    assert reg_["food"]["name"] == "식품" and reg_["food/dessert"]["name"] == "dessert"
+
+
+def test_review_recognize_fills_registrations_made_before_the_key(tmp_path):
+    gw = Gateway()
+    store = photos.DirPhotoStore(tmp_path)
+    with TestClient(build_app(gw, store=False, photo_store=store, recognizer=False)) as c:
+        rid = register(c, barcode=NEW)["registration_id"]
+    assert not gw.registrations[rid].get("extracted", {}).get("title")
+    rec = FakeRecognizer(reading(**SYRUP))
+    with TestClient(build_app(gw, store=False, photo_store=store, recognizer=rec)) as c:
+        res = c.post("/admin/rpc", headers={"Authorization": "Bearer demo-op-alice"},
+                     json={"jsonrpc": "2.0", "id": 1, "method": "admin.review.recognize",
+                           "params": {"registration_id": rid}}).json()["result"]
+    assert res["filled"] is True and res["photo_ai"] is True and len(rec.calls) == 1
+    assert res["item"]["extracted"]["title"] == "핫케이크 시럽 200g"
+    assert res["item"]["extracted"]["gtin"] == NEW and res["item"]["category_new"] is True
+
+
+def test_weak_reading_is_retried_with_better_model(monkeypatch):
+    weak = types.SimpleNamespace(stop_reason="end_turn", model="claude-haiku-5-5",
+                                 parsed_output=_reading_model(title=None, confidence=0.3))
+    good = types.SimpleNamespace(stop_reason="end_turn", model="claude-sonnet-5-5",
+                                 parsed_output=_reading_model(category="food/sauce/syrup", category_top="food",
+                                                              category_names=["식품", "소스", "시럽"], confidence=0.9))
+    calls = []
+
+    class Msgs:
+        def parse(self, **kw):
+            calls.append(kw["model"])
+            return weak if kw["model"] == "claude-haiku-5-5" else good
+
+    rec = vision.ClaudeRecognizer(client=types.SimpleNamespace(messages=Msgs()))
+    out = rec.recognize([("front", b"x")], ["household"])
+    assert calls == ["claude-haiku-5-5", "claude-sonnet-5-5"]
+    assert out["model"] == "claude-sonnet-5-5" and out["category"]["internal"] == "food/sauce/syrup"
+    assert out["category_names"] == ["식품", "소스", "시럽"]
+    # 잘 읽었으면 다시 읽지 않는다, 끌 수도 있다
+    calls.clear()
+    weak.parsed_output = _reading_model()
+    rec.recognize([("front", b"x")])
+    assert calls == ["claude-haiku-5-5"]
+    monkeypatch.setenv("AIP_VISION_RETRY_MODEL", "off")
+    assert vision.ClaudeRecognizer(client=types.SimpleNamespace(messages=Msgs())).retry_model is None
