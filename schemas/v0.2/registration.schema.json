@@ -100,6 +100,24 @@
           "additionalProperties": {
             "$ref": "common.schema.json#/$defs/attribute"
           }
+        },
+        "manufacturer": {
+          "type": "string",
+          "description": "포장에 적힌 제조원·제조사(또는 수입원·판매원). 확인 전 값"
+        },
+        "category_names": {
+          "type": "array",
+          "maxItems": 3,
+          "items": {
+            "type": "string"
+          },
+          "description": "분류 경로 단계별 한국어 이름 (예: 식품, 소스, 시럽)"
+        },
+        "source": {
+          "enum": [
+            "photo_ai"
+          ],
+          "description": "사진 AI가 읽은 값이면 photo_ai"
         }
       },
       "additionalProperties": false

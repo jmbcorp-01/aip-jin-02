@@ -16,7 +16,7 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Callable
 
-from . import photos, schemas, seed
+from . import categories, photos, schemas, seed
 
 SPEC_VERSION = "0.2"
 KST = timezone(timedelta(hours=9))
@@ -1011,6 +1011,34 @@ class Gateway:
         key = self._vision_key(images)
         return None if key in self.vision_readings else (key, targets)
 
+    def review_vision_targets(self, registration_id: str) -> tuple[str, list[tuple[str, str]]] | None:
+        """검수 대기 등록의 사진을 다시 읽을 때 (사진 AI를 켜기 전에 올라온 등록). 이미 읽었으면 None."""
+        r = self.registrations.get(registration_id)
+        if not r or r["status"] != "pending_review" or r.get("vision", {}).get("title"):
+            return None
+        targets = []
+        for i in r["images"]:
+            u = self.uploads.get(i.get("upload_ref"))
+            if not u or not u.get("key"):
+                return None
+            targets.append((i.get("kind", "other"), u["key"]))
+        key = self._vision_key(r["images"])
+        return None if (self.vision_readings.get(key) or {}).get("title") else (key, targets)
+
+    def refill_from_vision(self, r: dict) -> bool:
+        """검수 대기 등록에 사진 인식 결과를 붙이고, 비어 있는 상품명·브랜드·분류를 채운다."""
+        v = self._apply_vision(r)
+        if not v or not v.get("title"):
+            return False
+        ex = r.setdefault("extracted", {})
+        gtin = r.get("barcode") or ex.get("gtin")
+        if not ex.get("title"):
+            filled = self._extracted_from_vision(v, gtin)
+            ex.update({k: x for k, x in filled.items() if x or k not in ex})
+        if v.get("is_product") is False and "photo_not_product" not in r.setdefault("signals", []):
+            r["signals"].append("photo_not_product")
+        return True
+
     def gtin_known(self, gtin: str) -> bool:
         return bool(self._product_by_gtin(gtin)) or gtin in seed.BARCODE_DB
 
@@ -1109,8 +1137,9 @@ class Gateway:
     @staticmethod
     def _extracted_from_vision(v: dict, gtin: str | None) -> dict:
         ex = {"gtin": gtin, "title": v.get("title") or "", "brand": v.get("brand") or "",
-              "category": copy.deepcopy(v["category"]), "attributes": copy.deepcopy(v.get("attributes", {})),
-              "source": "photo_ai"}
+              "manufacturer": v.get("manufacturer") or "",
+              "category": copy.deepcopy(v["category"]), "category_names": list(v.get("category_names") or []),
+              "attributes": copy.deepcopy(v.get("attributes", {})), "source": "photo_ai"}
         return ex if gtin else {k: x for k, x in ex.items() if k != "gtin"}
 
     def _risk_signals(self, r: dict) -> list[str]:
@@ -1143,8 +1172,13 @@ class Gateway:
                 signals.append("shared_device")
         return signals
 
-    def _create_product_from(self, r: dict) -> None:
+    def _create_product_from(self, r: dict, category_by: str | None = None) -> None:
         ex = r["extracted"]
+        # 처음 보는 분류면 목록에 넣는다 (사진 AI가 제안한 한국어 이름, 또는 검수자가 적은 경로)
+        added = categories.ensure(self, ex["category"]["internal"], ex.get("category_names"),
+                                  by=category_by or ("photo_ai" if ex.get("source") == "photo_ai" else "catalog"))
+        if added:
+            r["categories_created"] = added
         pid = new_id("prd")
         self.products[pid] = {
             "product_id": pid, "gtins": [ex["gtin"]] if ex.get("gtin") else [], "title": ex["title"], "brand": ex.get("brand", ""),
@@ -1152,6 +1186,8 @@ class Gateway:
             "demand": {"verified_owners": 0},
             "manufacturer_verified": False, "catalog_status": "approved",
         }
+        if ex.get("manufacturer"):  # 포장에 적힌 제조원 (확인 전). 제조사 찾기·입점 제안의 실마리
+            self.products[pid]["manufacturer_label"] = ex["manufacturer"]
         by_seller = r.get("source") == "seller"
         if not by_seller:  # 판매자가 요청한 상품에는 최초 등록자(리워드 대상)가 없다
             self.first_registrant[pid] = r["user_id"]
@@ -1172,7 +1208,7 @@ class Gateway:
             top = self.products[pid]["category"]["internal"].split("/")[0]
             reorder.append({"product_id": pid, "source": "user_registered",
                                  "last_purchased_at": r["created_at"],
-                                 "cycle_days": seed.DEFAULT_CYCLE_DAYS.get(top, 60), "auto_order": False})
+                                 "cycle_days": categories.cycle_days(top), "auto_order": False})
         if first:
             entry = self._grant_reward(pid, "first_registration", registration_id=r["registration_id"])
             if entry:
@@ -1459,7 +1495,8 @@ class Gateway:
 
     def review_registration_demo(self, registration_id: str, approve: bool,
                                  title: str | None = None, category: str | None = None,
-                                 rejection_reason: str = "not_a_product", product_id: str | None = None) -> dict:
+                                 rejection_reason: str = "not_a_product", product_id: str | None = None,
+                                 category_names: list | None = None, category_by: str | None = None) -> dict:
         self._sweep()
         r = self.registrations.get(registration_id)
         if not r or r["status"] != "pending_review":
@@ -1485,7 +1522,17 @@ class Gateway:
         if title:
             ex["title"] = title
         if category:
+            before = (ex.get("category") or {}).get("internal") or ""
+            if category != before:  # 검수자가 분류를 바꾸면 AI가 붙인 이름은 같은 앞부분까지만 쓴다
+                a, b, keep = before.split("/"), category.split("/"), []
+                for i, n in enumerate(ex.get("category_names") or []):
+                    if a[:i + 1] != b[:i + 1]:
+                        break
+                    keep.append(n)
+                ex["category_names"] = keep
             ex["category"] = {"internal": category, "confidence": 1.0}
+        if category_names:
+            ex["category_names"] = list(category_names)
         if not ex.get("title") or not ex.get("category"):
             raise invalid("승인하려면 title과 category가 필요합니다.")
         ex.setdefault("brand", "")
@@ -1493,7 +1540,7 @@ class Gateway:
         if pid:  # 검수 중에 다른 사람이 먼저 승인받음
             self._approve_registration(r, pid, first=False)
         else:
-            self._create_product_from(r)
+            self._create_product_from(r, category_by=category_by)
         return self.registration_view(r)
 
     def seller_claim_demo(self, product_id: str, seller_id: str, item: int, shipping: int, stock: int) -> dict:
