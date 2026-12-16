@@ -173,7 +173,11 @@ ThemeData buildNodTheme({NodDensity density = NodDensity.app, Brightness brightn
       checkmarkColor: surface,
       side: BorderSide(color: line),
       shape: app ? const StadiumBorder() : RoundedRectangleBorder(borderRadius: BorderRadius.circular(NodRadius.sm)),
-      labelStyle: TextStyle(fontSize: 13, fontWeight: NodType.medium, color: ink),
+      // 고른 칩은 검정 바탕이라 글자를 흰색으로 (FilterChip은 이 색을 상태별로 읽는다)
+      labelStyle: TextStyle(
+          fontSize: 13,
+          fontWeight: NodType.medium,
+          color: WidgetStateColor.resolveWith((s) => s.contains(WidgetState.selected) ? surface : ink)),
       secondaryLabelStyle: TextStyle(fontSize: 13, fontWeight: NodType.medium, color: surface),
     ),
     navigationRailTheme: NavigationRailThemeData(
