@@ -9,7 +9,7 @@
 from __future__ import annotations
 
 import copy
-from collections import defaultdict
+from collections import Counter, defaultdict
 
 from . import maker
 from .gateway import invalid, not_found, ts
@@ -31,6 +31,39 @@ def registration_brand(gw, r: dict) -> str | None:
         return None
     b = (gw.products[r["product_id"]].get("brand") or "").strip()
     return b or None
+
+
+def photo_label(gw, r: dict) -> str | None:
+    """사진 AI가 포장에서 읽은 제조원 (확인 전 실마리). 승인된 상품에 남은 것, 없으면 등록의 읽은 값."""
+    p = gw.products.get(r.get("product_id") or "") or {}
+    label = p.get("manufacturer_label") or (r.get("extracted") or {}).get("manufacturer")
+    return label.strip() if isinstance(label, str) and label.strip() else None
+
+
+def _top(labels: list[str]) -> str | None:
+    """가장 많이 읽힌 회사: "(주)농심"과 "농심"은 같은 회사로 세고, 그중 가장 흔한 표기를 고른다."""
+    if not labels:
+        return None
+    best = Counter(maker.normalize_company(x) or x for x in labels).most_common(1)[0][0]
+    return Counter(x for x in labels if (maker.normalize_company(x) or x) == best).most_common(1)[0][0]
+
+
+def auto_lookup_targets(gw) -> list[str]:
+    """기준 가구 수를 넘었는데 회사를 아직 안 찾아본 묶음의 바코드 (한 번에 최대 LOOKUP_MAX개).
+    전송 계층이 검수 승인·후보 조회 뒤에 자동으로 회사 찾기를 돌린다. 확정·입점 제안은 여전히 사람이."""
+    class _G(MakerOps):
+        def __init__(self, gw):
+            self.gw = gw
+    m = makers(gw)
+    out: list[str] = []
+    for grp in _G(gw)._maker_groups():
+        if not grp["threshold_met"] or grp["status"] == "confirmed":
+            continue
+        for p in grp["products"]:
+            g = p["gtin"]
+            if g and g not in m and g not in out:
+                out.append(g)
+    return out[:maker.LOOKUP_MAX]
 
 
 def makers(gw) -> dict:
@@ -80,9 +113,10 @@ class MakerOps:
 
     def _maker_groups(self) -> list[dict]:
         gw = self.gw
-        by_gtin: dict[str, dict] = defaultdict(lambda: {"households": set(), "repurchase": set(), "title": None})
+        by_gtin: dict[str, dict] = defaultdict(lambda: {"households": set(), "repurchase": set(), "title": None,
+                                                      "labels": []})
         by_brand: dict[str, dict] = defaultdict(lambda: {"brand": None, "products": defaultdict(
-            lambda: {"households": set(), "title": None}), "households": set(), "repurchase": set()})
+            lambda: {"households": set(), "title": None, "labels": []}), "households": set(), "repurchase": set()})
         for r in gw.registrations.values():
             if r.get("status") not in LIVE:
                 continue
@@ -98,9 +132,13 @@ class MakerOps:
                     pr = row["products"][r["product_id"]]
                     pr["households"].add(r["user_id"])
                     pr["title"] = gw.products[r["product_id"]]["title"]
+                    if photo_label(gw, r):
+                        pr["labels"].append(photo_label(gw, r))
                 continue
             row = by_gtin[g]
             row["households"].add(r["user_id"])
+            if photo_label(gw, r):
+                row["labels"].append(photo_label(gw, r))
             if r.get("repurchase_intent") in ("yes", True):  # 앱은 "yes"로 보낸다
                 row["repurchase"].add(r["user_id"])
             if not row["title"]:
@@ -123,8 +161,11 @@ class MakerOps:
                 grp["contact"] = grp["contact"] or info.get("contact")
             elif grp["status"] == "unknown" and info["status"] != "unknown":
                 grp["status"] = info["status"]
-            grp["products"].append({"gtin": g, "title": row["title"], "households": len(row["households"]),
-                                    "maker": info})
+            grp.setdefault("labels", []).extend(row["labels"])
+            item = {"gtin": g, "title": row["title"], "households": len(row["households"]), "maker": info}
+            if row["labels"]:
+                item["photo_label"] = _top(row["labels"])
+            grp["products"].append(item)
         m = makers(gw)
         for norm, row in by_brand.items():
             key = f"brand:{norm}"
@@ -143,8 +184,12 @@ class MakerOps:
                     "source": "brand", "confidence": 1.0 if confirmed else 0.0, "evidence": [],
                     "brand_key": key}
             for pid, pr in row["products"].items():
-                grp["products"].append({"gtin": "", "product_id": pid, "brand": row["brand"], "title": pr["title"],
-                                        "households": len(pr["households"]), "maker": view})
+                item = {"gtin": "", "product_id": pid, "brand": row["brand"], "title": pr["title"],
+                        "households": len(pr["households"]), "maker": view}
+                if pr["labels"]:
+                    item["photo_label"] = _top(pr["labels"])
+                    grp.setdefault("labels", []).extend(pr["labels"])
+                grp["products"].append(item)
         threshold = maker.min_households()
         out = []
         for grp in groups.values():
@@ -155,6 +200,9 @@ class MakerOps:
                  "threshold_met": len(grp["households"]) >= threshold}
             if grp["contact"]:
                 v["contact"] = grp["contact"]
+            # 사진 AI가 포장에서 읽은 제조원 중 가장 많은 것: 회사 확정 칸의 첫 후보
+            if grp.get("labels"):
+                v["photo_label"] = _top(grp["labels"])
             out.append(v)
         out.sort(key=lambda x: (-x["households"], x["group_key"]))
         return out

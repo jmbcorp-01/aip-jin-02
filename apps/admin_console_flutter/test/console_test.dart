@@ -349,6 +349,14 @@ void main() {
       expect(find.textContaining('미리보기라 저장되지 않습니다'), findsOneWidget);
       // 샘플 서버에는 찾기 키가 없어 찾기 버튼은 꺼져 있다
       expect(t.widget<OutlinedButton>(find.byKey(const Key('maker-lookup-unknown'))).onPressed, isNull);
+      // 회사 모름 탭: 사진 AI가 읽은 제조원을 실마리로 보여 주고 확정 칸에 미리 넣는다
+      await t.tap(find.textContaining('회사 모름').first);
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('maker-row-prefix:8800050')));
+      await t.pumpAndSettle();
+      expect(find.textContaining('사진 AI: (주)예시제과'), findsOneWidget);
+      expect(find.byKey(const Key('maker-photo-label')), findsOneWidget);
+      expect(t.widget<TextField>(find.byKey(const Key('maker-company'))).controller!.text, '(주)예시제과');
       // 확정됨 탭
       await t.tap(find.textContaining('확정됨'));
       await t.pumpAndSettle();

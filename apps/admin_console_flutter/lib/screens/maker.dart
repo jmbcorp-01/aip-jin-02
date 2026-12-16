@@ -25,7 +25,7 @@ const makerRoles = {'brand_owner': '브랜드 소유', 'manufacturer': '제조�
 String makerSource(Object? s) {
   final v = '${s ?? ''}';
   if (v.startsWith('foodsafety')) return '식약처';
-  if (v.startsWith('gemini')) return '구글 검색 AI';
+  if (v.startsWith('gemini') || v.startsWith('web_ai')) return '구글 검색 AI';
   if (v == 'operator') return '운영자';
   return v.isEmpty ? '—' : v;
 }
@@ -327,7 +327,8 @@ class _GroupTable extends StatelessWidget {
   }
 
   static String _sub(Json g) {
-    if (g['company'] == null) return '바코드 앞자리로 묶음';
+    final label = g['photo_label'] as String?;
+    if (g['company'] == null) return label != null ? '사진 AI: $label · 바코드 앞자리로 묶음' : '바코드 앞자리로 묶음';
     final first = makerProducts(g).map((p) => p['maker'] as Json).firstWhere((m) => m['role'] != 'unknown', orElse: () => const {});
     final role = makerRoles[first['role']] ?? '역할 모름';
     final mf = first['manufacturer'] as String?;
@@ -348,7 +349,8 @@ class _Detail extends StatefulWidget {
 }
 
 class _DetailState extends State<_Detail> {
-  late final company = TextEditingController(text: widget.g['company'] as String? ?? '');
+  // 회사를 모르면 사진 AI가 포장에서 읽은 제조원을 첫 후보로 넣어 둔다 (확정은 사람이 확인하고 누른다)
+  late final company = TextEditingController(text: widget.g['company'] as String? ?? widget.g['photo_label'] as String? ?? '');
   late final contact = TextEditingController(text: widget.g['contact'] as String? ?? '');
   final reason = TextEditingController();
   late String role = _guessRole();
@@ -455,6 +457,12 @@ class _DetailState extends State<_Detail> {
             decoration: const InputDecoration(labelText: '회사명 (사업자등록증 기준)'),
             onChanged: (_) => setState(() {}),
           ),
+          if (!confirmed && g['photo_label'] != null)
+            Padding(
+              key: const Key('maker-photo-label'),
+              padding: const EdgeInsets.only(top: 6),
+              child: Text('사진 AI가 포장에서 읽은 제조원: ${g['photo_label']} (확인 전)', style: TextStyle(color: p.mute, fontSize: 12)),
+            ),
           const SizedBox(height: 10),
           Row(
             children: [
@@ -582,6 +590,7 @@ class _ProductLine extends StatelessWidget {
                         style: const TextStyle(fontFeatures: NodType.tabular),
                       ),
                       TextSpan(text: ' · $where'),
+                      if (pr['photo_label'] != null) TextSpan(text: ' · 사진 AI ${pr['photo_label']}'),
                     ],
                   ),
                 ),

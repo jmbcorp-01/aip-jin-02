@@ -169,3 +169,35 @@ def test_lookup_disabled_without_keys():
                       json={"jsonrpc": "2.0", "id": 1, "method": "admin.maker.lookup",
                             "params": {"gtins": [NONGSHIM], "idempotency_key": "k-disabled-1"}}).json()["result"]
     assert res["lookup_enabled"] is False and res["items"][0]["status"] == "unknown"
+
+
+def test_photo_label_and_auto_lookup(setup, monkeypatch):
+    gw, fake, call = setup
+    monkeypatch.setenv("AIP_MAKER_MIN_HOUSEHOLDS", "2")
+    # 사진 AI가 포장에서 읽은 제조원: 등록마다 남는다 (승인 전엔 읽은 값, 승인 뒤엔 상품의 manufacturer_label)
+    gw.registrations["reg_T0"]["extracted"] = {"manufacturer": "농심"}
+    gw.registrations["reg_T1"]["extracted"] = {"manufacturer": "(주)농심"}
+    gw.registrations["reg_T2"]["extracted"] = {"manufacturer": "(주)농심"}
+    res = call("admin.maker.candidates")["result"]
+    keys = {g["group_key"]: g for g in res["groups"]}
+    assert keys["prefix:8801043"]["photo_label"] == "(주)농심"
+    assert {p["photo_label"] for p in keys["prefix:8801043"]["products"]} <= {"농심", "(주)농심"}
+    assert "photo_label" not in keys["prefix:880949507"]
+    # 조회 뒤 자동 회사 찾기: 기준(2가구)을 넘은 농심 묶음만, 클룹(1가구)은 사람이 누를 때만
+    assert fake.seen == [NONGSHIM, NONGSHIM2]
+    keys = {g["group_key"]: g for g in call("admin.maker.candidates")["result"]["groups"]}
+    assert keys["company:농심"]["status"] == "estimated"
+    assert fake.seen == [NONGSHIM, NONGSHIM2]  # 이미 찾은 것은 다시 부르지 않는다
+    assert all(e["action"] != "maker.confirm" for e in gw.admin_audit)  # 확정은 여전히 사람이
+
+
+def test_auto_lookup_runs_after_approval(setup, monkeypatch):
+    gw, fake, call = setup
+    monkeypatch.setenv("AIP_MAKER_MIN_HOUSEHOLDS", "3")
+    call("admin.maker.candidates")
+    assert fake.seen == []  # 아직 기준(3가구) 못 넘음
+    gw.registrations["reg_T9"] = {**gw.registrations["reg_T0"], "registration_id": "reg_T9", "user_id": "u9"}
+    call("admin.me")  # 다른 조회로는 돌지 않는다
+    assert fake.seen == []
+    call("admin.maker.candidates")
+    assert fake.seen == [NONGSHIM, NONGSHIM2]

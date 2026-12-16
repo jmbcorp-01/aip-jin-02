@@ -1249,7 +1249,8 @@
        "source": null,
        "confidence": 0.0,
        "evidence": []
-      }
+      },
+      "photo_label": "(주)예시제과"
      },
      {
       "gtin": "8800050000089",
@@ -1286,7 +1287,8 @@
       }
      }
     ],
-    "threshold_met": false
+    "threshold_met": false,
+    "photo_label": "(주)예시제과"
    },
    {
     "group_key": "company:해태제과식품",

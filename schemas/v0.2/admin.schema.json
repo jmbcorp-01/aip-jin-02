@@ -2402,6 +2402,10 @@
               "brand": {
                 "type": "string",
                 "description": "바코드 없는 제품: 검수에서 확정한 브랜드"
+              },
+              "photo_label": {
+                "type": "string",
+                "description": "사진 AI가 포장에서 읽은 제조원 (확인 전 실마리)"
               }
             },
             "additionalProperties": false
@@ -2412,6 +2416,10 @@
         },
         "contact": {
           "type": "string"
+        },
+        "photo_label": {
+          "type": "string",
+          "description": "묶음 제품들의 사진 AI 제조원 중 가장 많은 것 (가구 수 가중)"
         }
       },
       "additionalProperties": false
