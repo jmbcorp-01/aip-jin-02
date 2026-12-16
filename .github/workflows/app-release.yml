@@ -20,6 +20,10 @@ on:
         type: choice
         options: [internal, alpha, none]
         default: internal
+      gateway_url:
+        description: "앱이 붙을 서버 (비우면 안 됨: 비면 앱이 서버 없는 데모로 뜬다)"
+        required: true
+        default: https://api.noddot.app/rpc
 
 permissions:
   contents: read
@@ -63,7 +67,8 @@ jobs:
       - name: Build
         env:
           NUM: ${{ inputs.build_number || github.run_number }}
-        run: flutter build appbundle --release --build-number "$NUM"
+          GATEWAY_URL: ${{ inputs.gateway_url }}
+        run: flutter build appbundle --release --build-number "$NUM" --dart-define=AIP_GATEWAY_URL="$GATEWAY_URL"
       - name: Clean key
         if: always()
         run: rm -f android/upload.jks android/key.properties
@@ -93,6 +98,7 @@ jobs:
       ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
       ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
       NUM: ${{ inputs.build_number || github.run_number }}
+      GATEWAY_URL: ${{ inputs.gateway_url }}
     steps:
       - name: Clone
         working-directory: .
@@ -118,7 +124,7 @@ jobs:
       # Flutter 설정(버전·빌드 번호)과 CocoaPods 준비만 하고, 서명은 아래 xcodebuild가 한다.
       - name: Prepare
         run: |
-          flutter build ios --release --config-only --build-number "$NUM"
+          flutter build ios --release --config-only --build-number "$NUM" --dart-define=AIP_GATEWAY_URL="$GATEWAY_URL"
           pod install --project-directory=ios
       - name: Archive (자동 서명)
         run: |
