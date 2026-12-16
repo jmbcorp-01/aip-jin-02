@@ -54,6 +54,11 @@ Json defaultPolicy() => {
       'category_auto_approve_confidence': 0.85,
     };
 
+/// 비서 한도 선택지 (서버 agent_oauth.PER_ORDER_CHOICES·MONTHLY_CHOICES·CATEGORY_NAMES와 같음)
+const agentPerOrderChoices = [10000, 30000, 50000, 100000];
+const agentMonthlyChoices = [50000, 100000, 300000, 500000];
+const agentCategoryNames = {'household': '생활용품', 'health': '건강', 'beauty': '뷰티', 'appliance': '가전'};
+
 abstract class AipApi extends ChangeNotifier {
   /// 화면에 보여 줄 연결 방식
   String get modeLabel;
@@ -169,6 +174,8 @@ abstract class AipApi extends ChangeNotifier {
   Future<Json> agentsRevoke(String grantId);
   /// 비서에게 주는 정보 항목별 켜고 끄기. changes 예: {'reorder': true}
   Future<Json> agentsShare(String grantId, Json changes);
+  /// 비서별 한도 바꾸기 (연결할 때 고른 값과 같은 선택지) → {agent: {...목록 한 줄}}
+  Future<Json> agentsLimits(String grantId, {int? perOrder, int? monthly, List<String>? categories});
 
   // ---- 내 동네 (시·구, 선택). GPS는 쓰지 않고 사용자가 고른다 ----
   /// {region: {sido, sigungu} | null, sido_list: [...]}

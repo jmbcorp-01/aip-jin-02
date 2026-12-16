@@ -195,6 +195,9 @@ def _auth_methods(token: str | None, sms: Callable[[str, str], None]) -> dict[st
         "auth.agents.revoke": lambda gw, p: agent_oauth.revoke_grant(gw, gw.user_id, p["grant_id"]),
         # 비서에게 주는 정보 항목별 켜고 끄기 (동의·철회 시각을 남김)
         "auth.agents.share": lambda gw, p: agent_oauth.set_share(gw, gw.user_id, p["grant_id"], p.get("changes")),
+        # 비서별 한도 바꾸기 (연결할 때 고른 값과 같은 선택지)
+        "auth.agents.limits": lambda gw, p: {"agent": agent_oauth.set_limits(
+            gw, gw.user_id, p["grant_id"], p.get("per_order"), p.get("monthly"), p.get("categories"))},
     }
 
 

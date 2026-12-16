@@ -93,7 +93,12 @@ class _MandateFormState extends State<_MandateForm> {
         padding: const EdgeInsets.all(24),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text('비서 권한을 끊었어요', style: t.headlineMedium),
-          Expanded(child: BigMessage(icon: Icons.link_off, color: context.nod.fill, lines: ['비서는 이제 대신 살 수 없어요.', '다시 쓰려면 비서 앱에서 다시 연결해 주세요.'])),
+          Expanded(child: BigMessage(icon: Icons.link_off, color: context.nod.fill, lines: ['비서는 이제 대신 살 수 없어요.', '다시 켜면 전에 정한 한도로 다시 쓸 수 있어요.'])),
+          FilledButton(
+            key: const Key('mandate-reenable'),
+            onPressed: () => _update(),
+            child: const Text('다시 켜기'),
+          ),
         ]),
       );
     }
@@ -145,7 +150,24 @@ class _MandateFormState extends State<_MandateForm> {
           ),
           TextButton(
             style: TextButton.styleFrom(foregroundColor: context.nod.red),
-            onPressed: () => run(context, gateway.mandateRevoke),
+            onPressed: () async {
+              final ok = await showDialog<bool>(
+                context: context,
+                builder: (context) => AlertDialog(
+                  title: const Text('비서 권한을 끊을까요?'),
+                  content: const Text('비서가 대신 살 수 없게 돼요. 이미 한 주문은 그대로예요. 이 화면에서 다시 켤 수 있어요.'),
+                  actions: [
+                    TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('취소')),
+                    TextButton(
+                      key: const Key('mandate-revoke-confirm'),
+                      onPressed: () => Navigator.pop(context, true),
+                      child: Text('끊기', style: TextStyle(color: context.nod.red)),
+                    ),
+                  ],
+                ),
+              );
+              if (ok == true && context.mounted) await run(context, gateway.mandateRevoke);
+            },
             child: const Text('비서 권한 끊기'),
           ),
         ],
@@ -227,14 +249,21 @@ class AgentsPage extends StatelessWidget {
                   _line(context, '이번 달 사용', '${won(a['spent_this_month'] as int)} · 주문 ${a['orders']}건'),
                   const SizedBox(height: 8),
                   _ShareToggle(agent: a),
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: TextButton(
+                  // 앱 테마의 TextButton은 가로를 꽉 채우려 해서(Size.fromHeight) 한 줄에 둘 때 최소 크기를 풀어 준다
+                  Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+                    TextButton(
+                      key: Key('agent-limits-${a['grant_id']}'),
+                      style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+                      onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => AgentLimitsPage(agent: a))),
+                      child: const Text('한도 바꾸기'),
+                    ),
+                    TextButton(
                       key: Key('agent-revoke-${a['grant_id']}'),
+                      style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
                       onPressed: () => _revoke(context, a),
                       child: Text('연결 끊기', style: TextStyle(color: context.nod.red)),
                     ),
-                  ),
+                  ]),
                 ]),
               ),
               const SizedBox(height: 12),
@@ -246,7 +275,7 @@ class AgentsPage extends StatelessWidget {
                     '이미 준 정보는 그 회사의 개인정보처리방침에 따라 보관돼요. 앱 사용 기록·사진·내 동네·휴대폰 번호는 주지 않아요.',
                     style: mute.copyWith(fontSize: 13)),
               ),
-            if (items.isNotEmpty) Text('한도를 바꾸려면 연결을 끊고 비서에서 다시 연결하세요.', style: mute.copyWith(fontSize: 13)),
+            if (items.isNotEmpty) Text('한도는 "한도 바꾸기"에서 비서마다 바꿀 수 있어요. 한도를 넘거나 처음 보는 판매처면 비서가 앱으로 물어봐요.', style: mute.copyWith(fontSize: 13)),
           ]);
         },
       ),
@@ -293,6 +322,86 @@ class _ShareToggleState extends State<_ShareToggle> {
         subtitle: Text('제품 이름, 마지막 구매일, 떨어질 날, 자동 주문 여부 · 떨어질 때 맞춰 주문을 제안하는 데 써요',
             style: TextStyle(fontSize: 13, color: context.nod.mute)),
       ),
+    );
+  }
+}
+
+/// 연결된 비서 하나의 한도 바꾸기. 고를 수 있는 값은 비서를 연결할 때 화면과 같다.
+class AgentLimitsPage extends StatefulWidget {
+  const AgentLimitsPage({super.key, required this.agent});
+  final Json agent;
+  @override
+  State<AgentLimitsPage> createState() => _AgentLimitsPageState();
+}
+
+class _AgentLimitsPageState extends State<AgentLimitsPage> {
+  late int perOrder = widget.agent['limits']['per_order'] as int;
+  late int monthly = widget.agent['limits']['monthly'] as int;
+  late final Set<String> cats = {...(widget.agent['limits']['categories'] as List).cast<String>()};
+  bool _saving = false;
+
+  Future<void> _save() async {
+    if (_saving) return;
+    setState(() => _saving = true);
+    final r = await run(
+      context,
+      () => gateway.agentsLimits(widget.agent['grant_id'] as String, perOrder: perOrder, monthly: monthly, categories: cats.toList()),
+    );
+    if (!mounted) return;
+    setState(() => _saving = false);
+    if (r != null) {
+      final m = ScaffoldMessenger.of(context);
+      Navigator.of(context).pop();
+      m.showSnackBar(const SnackBar(content: Text('한도를 바꿨어요. 바로 적용돼요.'), behavior: SnackBarBehavior.floating));
+    }
+  }
+
+  Widget _choices(String title, List<int> values, int current, ValueChanged<int> pick) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+          const SizedBox(height: 8),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            for (final v in values)
+              ChoiceChip(label: Text(AgentsPage.manwon(v)), selected: v == current, onSelected: (_) => setState(() => pick(v))),
+          ]),
+        ],
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final bad = perOrder > monthly || cats.isEmpty;
+    return Scaffold(
+      appBar: AppBar(title: Text('${widget.agent['client_name']} 한도')),
+      body: ListView(padding: const EdgeInsets.fromLTRB(24, 8, 24, 24), children: [
+        Text('이 금액·종류 안에서는 묻지 않고 사요. 넘으면 앱으로 물어봐요.', style: TextStyle(color: context.nod.mute)),
+        const SizedBox(height: 24),
+        _choices('한 번에', agentPerOrderChoices, perOrder, (v) => perOrder = v),
+        const SizedBox(height: 20),
+        _choices('한 달', agentMonthlyChoices, monthly, (v) => monthly = v),
+        const SizedBox(height: 20),
+        const Text('살 수 있는 것', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+        const SizedBox(height: 8),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          for (final e in agentCategoryNames.entries)
+            FilterChip(
+              label: Text(e.value),
+              selected: cats.contains(e.key),
+              onSelected: (on) => setState(() => on ? cats.add(e.key) : cats.remove(e.key)),
+            ),
+        ]),
+        if (bad) ...[
+          const SizedBox(height: 12),
+          Text(cats.isEmpty ? '살 수 있는 것을 하나 이상 골라 주세요.' : '한 번에 쓸 금액이 한 달 한도보다 클 수 없어요.',
+              style: TextStyle(color: context.nod.red)),
+        ],
+        const SizedBox(height: 28),
+        FilledButton(
+          key: const Key('agent-limits-save'),
+          onPressed: bad || _saving ? null : _save,
+          child: Text(_saving ? '저장하는 중' : '저장'),
+        ),
+      ]),
     );
   }
 }

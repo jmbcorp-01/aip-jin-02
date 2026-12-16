@@ -69,10 +69,11 @@
 | `profile.region.get` | 아니요 | 내 동네(시·도, 시·군·구). 선택 항목, GPS 없음 | → `region`(없으면 null), `sido_list` |
 | `profile.region.set` | 예 | 내 동네 고르기. `sido`가 없으면 지움. `sigungu`는 "강남구", "고양시 일산동구" 꼴만 | `sido`, `sigungu`(선택) → `profile.region.get`과 같음 |
 | `auth.agents.share` | 예 | 연결한 AI 비서에게 주는 정보 항목별 켜고 끄기. 바꾼 시각(`changed_at`)을 동의·철회 기록으로 남김. 지금 항목: `reorder`(내 집 제품과 재구매 주기) | `grant_id`, `changes` → `grant_id`, `share` |
+| `auth.agents.limits` | 예 | 연결한 AI 비서 하나의 한도 바꾸기(다시 연결하지 않아도 바로 적용). 선택지는 연결 화면과 같음: 한 번에 1·3·5·10만원, 한 달 5·10·30·50만원, 살 수 있는 것 household·health·beauty·appliance 중 1개 이상, 한 번에 ≤ 한 달 | `grant_id`, `per_order`?, `monthly`?, `categories`? → `agent` |
 | `mandate.get` | 아니요 | 에이전트에게 준 위임 | `agent_id` → `mandate` |
 | `mandate.update` | 예 | 건당·월 한도, 허용 카테고리, 만료일 변경 | `agent_id`, `per_order`, `monthly`, `allowed_categories`, `expires_at`, `idempotency_key` → `mandate` |
 | `mandate.revoke` | 예 | 위임 철회. 이후 에이전트 호출은 `MANDATE_INVALID` | `agent_id` → `mandate` |
-| `confirmation.list` | 아니요 | 대기 중인 구매 확인 요청 | → `confirmation.list` |
+| `confirmation.list` | 아니요 | 대기 중인 구매 확인 요청 (기본 위임과 "nod.로 로그인"으로 연결한 모든 비서의 요청) | → `confirmation.list` |
 | `confirmation.respond` | 예 | 구매 확인 승인·거절 | `confirmation_id`, `approve`, `idempotency_key` → `mandate.confirmation` |
 | `order.confirmPurchase` | 예 | 구매 확정 (자동 확정 전) | `order_id`, `idempotency_key` → `order` |
 

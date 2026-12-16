@@ -313,6 +313,19 @@ class MockGateway extends AipApi {
         return {'grant_id': grantId, 'share': _copy(a['share'] as Json)};
       });
 
+  @override
+  Future<Json> agentsLimits(String grantId, {int? perOrder, int? monthly, List<String>? categories}) => _call('auth.agents.limits', () {
+        final a = _agents.firstWhere((a) => a['grant_id'] == grantId, orElse: () => throw RpcError('NOT_FOUND', '그런 연결이 없습니다.'));
+        final l = a['limits'] as Json;
+        final p = perOrder ?? l['per_order'] as int, m = monthly ?? l['monthly'] as int;
+        final c = categories ?? (l['categories'] as List).cast<String>();
+        if (!agentPerOrderChoices.contains(p) || !agentMonthlyChoices.contains(m)) throw RpcError('INVALID_REQUEST', '정해진 금액 중에서 골라 주세요.');
+        if (p > m) throw RpcError('INVALID_REQUEST', '한 번에 쓸 금액이 한 달 한도보다 클 수 없어요.');
+        if (c.isEmpty) throw RpcError('INVALID_REQUEST', '살 수 있는 것을 하나 이상 골라 주세요.');
+        a['limits'] = {'per_order': p, 'monthly': m, 'categories': c};
+        return {'agent': _copy(a)};
+      });
+
   static const sidoList = ['서울특별시', '부산광역시', '대구광역시', '인천광역시', '광주광역시', '대전광역시', '울산광역시', '세종특별자치시', '경기도', '강원특별자치도', '충청북도', '충청남도', '전북특별자치도', '전라남도', '경상북도', '경상남도', '제주특별자치도'];
 
   @override

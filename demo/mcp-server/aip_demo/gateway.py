@@ -1303,17 +1303,25 @@ class Gateway:
         self._own_mandate(agent_id)["status"] = "revoked"
         return self._envelope(mandate=self.mandate_view())
 
+    def _my_agent_ids(self) -> set[str]:
+        """이 사용자의 비서들: 기본 위임 + "nod.로 로그인"으로 연결한 비서(연결마다 agt_… 하나, agent_oauth.py).
+        실제 Claude·ChatGPT의 확인 요청·주문은 연결한 비서 쪽 ID로 들어온다."""
+        ids = {(self.mandate or {}).get("agent_id")}
+        ids |= {g["agent_id"] for g in getattr(self, "agent_grants", {}).values() if g.get("user_id") == self.user_id}
+        ids.discard(None)
+        return ids
+
     def confirmation_list(self) -> dict:
         self._sweep()
-        mine = (self.mandate or {}).get("agent_id")
+        mine = self._my_agent_ids()
         pending = [self.confirmation_view(c) for c in self.confirmations.values()
-                   if c["status"] == "pending" and self.holds[c["hold_id"]].agent_id == mine]
+                   if c["status"] == "pending" and self.holds[c["hold_id"]].agent_id in mine]
         return self._envelope(confirmations=pending)
 
     def confirmation_respond(self, confirmation_id: str, approve: bool, idempotency_key: str) -> dict:
         def run():
             c = self.confirmations.get(confirmation_id)
-            if not c or self.holds[c["hold_id"]].agent_id != (self.mandate or {}).get("agent_id"):
+            if not c or self.holds[c["hold_id"]].agent_id not in self._my_agent_ids():
                 raise not_found("확인 요청을 찾을 수 없습니다.")
             if c["status"] != "pending":
                 raise invalid(f"이미 처리된 확인 요청입니다 ({c['status']}).")
@@ -1326,7 +1334,7 @@ class Gateway:
     def order_confirm_purchase(self, order_id: str, idempotency_key: str) -> dict:
         def run():
             o = self.orders.get(order_id)
-            if not o or o.agent_id != (self.mandate or {}).get("agent_id"):
+            if not o or o.agent_id not in self._my_agent_ids():
                 raise not_found("주문을 찾을 수 없습니다.")
             if o.status != "delivered":
                 raise invalid(f"배송 완료 상태에서만 구매 확정할 수 있습니다 (현재 {o.status}).")
