@@ -249,14 +249,17 @@ class AgentsPage extends StatelessWidget {
                   _line(context, '이번 달 사용', '${won(a['spent_this_month'] as int)} · 주문 ${a['orders']}건'),
                   const SizedBox(height: 8),
                   _ShareToggle(agent: a),
+                  // 앱 테마의 TextButton은 가로를 꽉 채우려 해서(Size.fromHeight) 한 줄에 둘 때 최소 크기를 풀어 준다
                   Row(mainAxisAlignment: MainAxisAlignment.end, children: [
                     TextButton(
                       key: Key('agent-limits-${a['grant_id']}'),
+                      style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
                       onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => AgentLimitsPage(agent: a))),
                       child: const Text('한도 바꾸기'),
                     ),
                     TextButton(
                       key: Key('agent-revoke-${a['grant_id']}'),
+                      style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
                       onPressed: () => _revoke(context, a),
                       child: Text('연결 끊기', style: TextStyle(color: context.nod.red)),
                     ),
