@@ -3513,6 +3513,73 @@
         }
       },
       "additionalProperties": false
+    },
+    "settings": {
+      "type": "object",
+      "required": [
+        "pending_days",
+        "policy_version",
+        "pending_rewards",
+        "pending_amount"
+      ],
+      "properties": {
+        "pending_days": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 30,
+          "description": "리워드 확인 기간(일): 검수 승인 뒤 '모은 리워드'로 넘어가기까지"
+        },
+        "policy_version": {
+          "type": "string"
+        },
+        "pending_rewards": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "지금 확인 중인 리워드 건수"
+        },
+        "pending_amount": {
+          "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/money"
+        }
+      },
+      "additionalProperties": false
+    },
+    "admin.settings.get": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "settings"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "settings": {
+          "$ref": "#/$defs/settings"
+        }
+      },
+      "additionalProperties": false
+    },
+    "admin.settings.update": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "settings",
+        "rescheduled"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "settings": {
+          "$ref": "#/$defs/settings"
+        },
+        "rescheduled": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "지급일을 다시 잡은 확인 중 리워드 건수"
+        }
+      },
+      "additionalProperties": false
     }
   }
 }

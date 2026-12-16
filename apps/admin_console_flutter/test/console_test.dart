@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:aip_admin_console/api/admin_api.dart';
 import 'package:aip_admin_console/main.dart';
 import 'package:aip_admin_console/screens/policy.dart';
+import 'package:aip_admin_console/screens/settings.dart';
 import 'package:aip_admin_console/ui/kit.dart' show themeMode;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -454,5 +455,29 @@ void main() {
     expect(reward['periods'], [
       {'name': '출시 첫 2주', 'from': '2027-01-01T00:00:00+09:00', 'until': '2027-01-15T00:00:00+09:00', 'amounts': {'starter_bonus': 7000}},
     ]);
+  });
+
+  testWidgets('설정: 리워드 확인 기간을 사유와 함께 바로 바꾼다', (t) async {
+    final b = _Recording(samples());
+    final api = AdminApi(b);
+    await api.login();
+    await t.pumpWidget(MaterialApp(home: Scaffold(body: SettingsPage(api: api))));
+    await t.pumpAndSettle();
+    expect(find.text('지금 7일'), findsOneWidget);
+    expect(find.text('12건 · 8,400원'), findsOneWidget);
+    await t.enterText(find.byKey(const Key('settings-days')), '3');
+    await t.enterText(find.byKey(const Key('settings-reason')), '초기 사용자 빠른 지급');
+    await t.tap(find.byKey(const Key('settings-apply')));
+    await t.tap(find.byKey(const Key('settings-save')));
+    await t.pumpAndSettle();
+    expect(b.writes.single.$1, 'admin.settings.update');
+    expect(b.writes.single.$2, containsPair('pending_days', 3));
+    expect(b.writes.single.$2, containsPair('apply_to_pending', true));
+    expect(b.writes.single.$2, containsPair('reason', '초기 사용자 빠른 지급'));
+    // 범위를 벗어나면 보내지 않는다
+    await t.enterText(find.byKey(const Key('settings-days')), '45');
+    await t.tap(find.byKey(const Key('settings-save')));
+    await t.pumpAndSettle();
+    expect(b.writes.length, 1);
   });
 }

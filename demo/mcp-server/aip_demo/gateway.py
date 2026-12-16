@@ -301,7 +301,8 @@ class Gateway:
         effective = [p for p in approved if datetime.fromisoformat(p["effective_from"]) <= now]
         if not effective:
             effective = approved[:1]
-        return max(effective, key=lambda p: datetime.fromisoformat(p["effective_from"]))
+        # 같은 시각이면 나중에 들어온 버전 (관제 설정은 지금 시각으로 바로 새 버전을 만든다)
+        return max(reversed(effective), key=lambda p: datetime.fromisoformat(p["effective_from"]))
 
     def policy(self, version: str) -> dict:
         return next(p for p in self.policies if p["version"] == version)

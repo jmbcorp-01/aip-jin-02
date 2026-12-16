@@ -32,6 +32,8 @@
 | `admin.policy.list`, `admin.policy.get` | | 정책 버전과 상태, 지금 적용 중인 정책과의 차이(`changes`), 기간별 리워드 금액과 상태(`reward_periods`: past·active·scheduled) |
 | `admin.policy.propose` | policy_admin | 새 버전 제안. 스키마 검증, 지난 시각 적용 금지, 리워드 기간 겹침 금지. 상태 `pending_approval` |
 | `admin.policy.decide` | policy_admin | **제안자와 다른 운영자**만 승인·반려. 승인되면 `effective_from`부터 새 홀드에 적용 |
+| `admin.settings.get` | | 관제 설정 값: 리워드 확인 기간(`pending_days`, 승인 뒤 지급까지 일수), 지금 정책 버전, 확인 중 리워드 건수·금액 |
+| `admin.settings.update` | policy_admin | 리워드 확인 기간(0~30일)을 **한 사람이 바로** 바꿈(사유 필수). 지금 정책을 복사한 새 버전(`…-sN`)이 지금부터 적용되고 감사 로그에 남음. `apply_to_pending`이면 확인 중 리워드의 지급일도 (적립일 + 새 기간)으로 다시 잡고, 이미 지났으면 바로 확정. 금액·수수료는 여기서 못 바꾸고 정책 제안·승인으로만 |
 | `admin.block.list` | | 차단 기록 |
 | `admin.block.create` | trust_safety | 긴급 차단 (아래 표). 즉시 효력 |
 | `admin.block.lift` | trust_safety | 차단 해제. 차단 때 멈춘 판매 조건만 되살림 |

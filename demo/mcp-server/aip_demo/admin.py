@@ -7,7 +7,8 @@
 from __future__ import annotations
 
 import copy
-from datetime import datetime
+import re
+from datetime import datetime, timedelta
 from typing import Any, Callable
 
 from . import accounts, analytics, categories, notify, referral, schemas, seed
@@ -51,6 +52,8 @@ ROLES: dict[str, str | None] = {
     "admin.catalog.export": None,
     "admin.review.flag": "reviewer",
     "admin.review.recognize": "reviewer",
+    "admin.settings.get": None,
+    "admin.settings.update": "policy_admin",
     "admin.operator.list": None,
     "admin.operator.create": "policy_admin",
     "admin.operator.update": "policy_admin",
@@ -555,6 +558,61 @@ class Admin(ProxyOps, CatalogOps, MakerOps):
 
         return self._write("admin.policy.decide", idempotency_key,
                            {"version": version, "approve": approve, "note": note}, run)
+
+    # ------------------------------------------------------------ 설정 (운영 값 몇 가지는 바로 적용)
+    # 금액·수수료처럼 돈이 바뀌는 값은 정책 버전(제안 → 다른 운영자 승인)으로만 바꾼다.
+    # 여기 값은 운영 속도 조절이라 policy_admin 한 사람이 사유를 남기고 바로 바꾼다 (새 정책 버전 + 감사 로그).
+
+    SETTINGS_RANGE = {"pending_days": (0, 30)}
+
+    def _settings_view(self) -> dict:
+        gw = self.gw
+        cur = gw.current_policy()
+        pending = [e for e in gw.rewards if e["status"] == "pending"]
+        return {"pending_days": int(((cur.get("operational") or {}).get("reward") or {}).get("pending_days", 7)),
+                "policy_version": cur["version"], "pending_rewards": len(pending),
+                "pending_amount": money(sum(e["amount"] for e in pending))}
+
+    def m_settings_get(self) -> dict:
+        return self._env(settings=self._settings_view())
+
+    def m_settings_update(self, pending_days: int, reason: str, idempotency_key: str,
+                          apply_to_pending: bool = False) -> dict:
+        """리워드 확인 기간(일). apply_to_pending이면 지금 확인 중인 리워드의 지급일도 (적립일 + 새 기간)으로 다시 잡는다."""
+        def run():
+            why = self._need_reason(reason)
+            lo, hi = self.SETTINGS_RANGE["pending_days"]
+            if isinstance(pending_days, bool) or not isinstance(pending_days, int) or not lo <= pending_days <= hi:
+                raise invalid(f"리워드 확인 기간은 {lo}~{hi}일입니다.")
+            gw = self.gw
+            cur = gw.current_policy()
+            before = int(((cur.get("operational") or {}).get("reward") or {}).get("pending_days", 7))
+            moved = 0
+            if pending_days != before:
+                now = gw.clock.now()
+                p = copy.deepcopy(cur)
+                base = re.sub(r"-s\d+$", "", cur["version"])
+                n = 1
+                while any(x["version"] == f"{base}-s{n}" for x in gw.policies):
+                    n += 1
+                p["version"] = f"{base}-s{n}"
+                p["effective_from"] = now.isoformat(timespec="seconds")
+                p["approved_by"] = self.op["operator_id"]
+                p.setdefault("operational", {}).setdefault("reward", {})["pending_days"] = pending_days
+                gw.set_fee_policy(p, status="approved", proposed_by=self.op["operator_id"])
+                gw.policy_meta[p["version"]]["note"] = f"설정: 리워드 확인 기간 {before}일 → {pending_days}일 ({why})"
+            if apply_to_pending:
+                for e in gw.rewards:
+                    if e["status"] == "pending":
+                        e["available_at"] = e["created_at"] + timedelta(days=pending_days)
+                        moved += 1
+                gw._sweep()  # 새 지급일이 이미 지났으면 바로 확정
+            self._log("settings.update", "policy", gw.current_policy()["version"], why,
+                      pending_days={"before": before, "after": pending_days}, rescheduled=moved)
+            return self._env(settings=self._settings_view(), rescheduled=moved)
+
+        return self._write("admin.settings.update", idempotency_key,
+                           {"pending_days": pending_days, "reason": reason, "apply_to_pending": apply_to_pending}, run)
 
     # ------------------------------------------------------------ 긴급 차단
 
