@@ -155,9 +155,9 @@ def test_rejoin_after_withdraw_with_sms(env, monkeypatch):  # noqa: F811
     me = rpc(c, tok2, "auth.me").json()["result"]["user"]
     assert me["user_id"] == uid and me["phone_last4"] == "0601"
     assert all(e["status"] == "revoked" for e in gw.rewards if e["user_id"] == uid)  # 예전 리워드는 회수된 채
-    # 다른 사람(탈퇴 안 한 계정)의 번호는 여전히 막힌다
+    # 같은 번호를 문자로 확인한 다른 로그인도 새 계정이 아니라 이 계정으로 들어온다 (한 번호 한 계정)
     other = login(c, fake, "kakao", "rj3", {"id": 602})
-    assert _sms_verify(c, other["token"], "01055550601")["error"]["data"]["reason"] == "ALREADY_REGISTERED"
+    assert _sms_verify(c, other["token"], "01055550601")["result"]["user"]["user_id"] == uid
 
 
 def test_withdraw_closes_pending_registrations(env, monkeypatch):  # noqa: F811

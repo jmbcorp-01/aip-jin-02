@@ -267,6 +267,63 @@ void main() {
     expect(find.byType(HomeShell), findsOneWidget);
   });
 
+  testWidgets('이미 회원이에요: 권한 안내·동의 없이 로그인 / 처음인 사람은 로그인 뒤 동의', (t) async {
+    t.view.physicalSize = const Size(390, 844);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    final g = _LoginGateway()..loginProviders = [{'id': 'kakao', 'name': '카카오'}];
+    gateway = g;
+    await t.pumpWidget(const AipApp());
+    await t.tap(find.text('이미 회원이에요 · 로그인'));
+    await settle(t);
+    expect(find.text('가입한 방법으로 로그인해 주세요'), findsOneWidget);
+    expect(find.byKey(const Key('login-kakao')), findsOneWidget);
+    // 로그인해 보니 새 계정: 가입 동의 → 권한 안내 → 동의 기록
+    g.me = {'user_id': 'usr_N', 'phone_verified': true, 'consent_needed': true};
+    await t.pumpWidget(const SizedBox());
+    await t.pumpWidget(const AipApp());
+    await settle(t);
+    expect(find.text('처음 오셨네요'), findsOneWidget);
+    await t.tap(find.byKey(const Key('agree-all')));
+    await t.pump();
+    await t.tap(find.text('동의하고 가입하기'));
+    await settle(t);
+    expect(find.text('앱 접근 권한 안내'), findsOneWidget);
+    await t.tap(find.text('확인'));
+    await settle(t);
+    expect(g.consents, 1);
+    // 가입하지 않을게요 → 로그아웃
+    g.me = {'user_id': 'usr_M', 'phone_verified': true, 'consent_needed': true};
+    await t.pumpWidget(const SizedBox());
+    await t.pumpWidget(const AipApp());
+    await settle(t);
+    await t.tap(find.text('가입하지 않을게요'));
+    await settle(t);
+    expect(g.me, isNull);
+    expect(find.text('시작하기'), findsOneWidget);
+  });
+
+  testWidgets('문자 인증: 번호 바꾸기', (t) async {
+    t.view.physicalSize = const Size(390, 844);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    final g = _LoginGateway()..me = {'user_id': 'usr_A', 'phone_verified': false};
+    gateway = g;
+    await t.pumpWidget(const AipApp());
+    await settle(t);
+    await t.enterText(find.byKey(const Key('sms-phone')), '010-1111-2222');
+    await t.tap(find.text('인증번호 받기'));
+    await settle(t);
+    expect(find.textContaining('010-****-2222'), findsOneWidget);
+    await t.tap(find.byKey(const Key('sms-change')));
+    await settle(t);
+    expect(find.text('휴대폰 번호를 확인할게요'), findsOneWidget);
+    await t.enterText(find.byKey(const Key('sms-phone')), '010-3333-4444');
+    await t.tap(find.text('인증번호 받기'));
+    await settle(t);
+    expect(g.sentTo, '01033334444');
+  });
+
   testWidgets('재구매 알림: 홈 종 → 알림함 → 곧 떨어져요(아직 남았어요) / 비서 주문 전(건너뛰기) / 설정', (t) async {
     t.view.physicalSize = const Size(390, 844);
     t.view.devicePixelRatio = 1;
@@ -457,6 +514,19 @@ class _LoginGateway extends MockGateway {
   @override
   bool get loginRequired => true;
   String? sentTo;
+  int consents = 0;
+  @override
+  Future<void> consent() async {
+    consents++;
+    me = {...?me, 'consent_needed': false};
+    notifyListeners();
+  }
+  @override
+  Future<void> logout() async {
+    me = null;
+    accountVerified = false;
+    notifyListeners();
+  }
   @override
   Future<void> phoneStart(String phone) async => sentTo = phone;
   @override

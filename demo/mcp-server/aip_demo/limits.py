@@ -1,7 +1,7 @@
 """기본 보호: 요청 횟수 제한과 본문 크기 제한 (서버 1대, 메모리 카운터).
 
 - 묶음별 1분 한도 (AIP_RATE_<묶음> 으로 바꿀 수 있음). 누구 기준인지: 토큰이 있으면 토큰, 없으면 접속 IP.
-  rpc 120, events 60, upload 30, auth 20, admin 600, seller 300, mcp 300
+  rpc 120, events 60, upload 30, auth 60(로그인 한 번에 약 4회, 통신사 공용 IP 대비), admin 600, seller 300, mcp 300
 - 본문 최대 1MB (사진 /upload는 photos.py가 따로 8MB로 검사)
 - 한도를 넘으면 429 + Retry-After. JSON-RPC 경로는 RATE_LIMITED 오류 모양으로 답한다.
 
@@ -18,7 +18,7 @@ import os
 import time
 from collections import defaultdict, deque
 
-DEFAULTS = {"rpc": 120, "events": 60, "upload": 30, "auth": 20, "admin": 600, "seller": 300, "mcp": 300}
+DEFAULTS = {"rpc": 120, "events": 60, "upload": 30, "auth": 60, "admin": 600, "seller": 300, "mcp": 300}
 MAX_BODY = 1024 * 1024
 IP_FACTOR = 5  # 한 IP(회사·통신사 NAT 뒤 여러 사람)에 거는 한도 = 묶음 한도 × 이 값
 

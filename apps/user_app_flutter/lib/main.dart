@@ -75,6 +75,8 @@ class AipApp extends StatelessWidget {
             ? const TrackScreen('update_required', child: UpdateRequiredPage())
             : gateway.suspendedMessage != null
             ? TrackScreen('suspended', child: SuspendedPage(message: gateway.suspendedMessage!))
+            : gateway.me != null && gateway.consentNeeded
+            ? const TrackScreen('signup_consent', child: SignupTermsPage(afterLogin: true)) // '이미 회원이에요'로 온 새 사람
             : gateway.accountVerified
             ? const HomeShell()
             : gateway.me != null

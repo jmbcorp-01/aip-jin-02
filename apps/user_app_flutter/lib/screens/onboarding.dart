@@ -34,6 +34,9 @@ class WelcomePage extends StatelessWidget {
       onPrimary: () => Navigator.of(context).push(MaterialPageRoute(
           builder: (c) => PermissionNoticePage(
               onNext: () => Navigator.of(c).push(MaterialPageRoute(builder: (_) => const SignupTermsPage()))))),
+      // 다시 로그인하는 회원은 권한 안내·가입 동의를 건너뛴다 (새 사람이면 로그인 뒤에 동의를 받는다)
+      secondaryLabel: gateway.loginRequired ? '이미 회원이에요 · 로그인' : null,
+      onSecondary: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const LoginPage(returning: true))),
     );
   }
 }
@@ -41,7 +44,10 @@ class WelcomePage extends StatelessWidget {
 /// 회원가입 동의: 소셜 로그인 전에 수집 항목·목적·필수/선택·보유 기간을 보여 주고 동의를 받는다.
 /// 표의 내용은 개인정보처리방침(deploy/legal/privacy.html) 1-1과 같아야 한다.
 class SignupTermsPage extends StatefulWidget {
-  const SignupTermsPage({super.key});
+  const SignupTermsPage({super.key, this.afterLogin = false});
+
+  /// 이미 로그인한 새 계정에게 받는 동의 ('이미 회원이에요'로 들어왔는데 처음인 사람)
+  final bool afterLogin;
   @override
   State<SignupTermsPage> createState() => _SignupTermsPageState();
 }
@@ -57,8 +63,21 @@ class _SignupTermsPageState extends State<SignupTermsPage> {
     ('이름 또는 닉네임', '앱 화면에 이용자 이름 표시', '선택', '회원 탈퇴 시까지'),
   ];
 
-  void _next() => Navigator.of(context).push(MaterialPageRoute(
-      builder: (_) => gateway.loginRequired ? const LoginPage() : const PhonePage()));
+  Future<void> _next() async {
+    if (widget.afterLogin) {
+      // 권한 안내를 아직 못 봤으니 보여 주고, 확인하면 동의를 남긴다
+      await Navigator.of(context).push(MaterialPageRoute(
+          builder: (c) => PermissionNoticePage(onNext: () async {
+                Navigator.of(c).pop();
+                await run(c, gateway.consent);
+              })));
+      return;
+    }
+    if (gateway.loginRequired) await gateway.rememberSignupAgreed();
+    if (!mounted) return;
+    Navigator.of(context).push(MaterialPageRoute(
+        builder: (_) => gateway.loginRequired ? const LoginPage() : const PhonePage()));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -87,8 +106,9 @@ class _SignupTermsPageState extends State<SignupTermsPage> {
           child: Text(t, style: head ? small.copyWith(fontWeight: FontWeight.w600) : small),
         );
     return StepPage(
-      title: '회원가입',
-      subtitle: '처음 로그인하면 가입돼요. 가입에 필요한 동의를 받을게요.',
+      showBack: !widget.afterLogin,
+      title: widget.afterLogin ? '처음 오셨네요' : '회원가입',
+      subtitle: widget.afterLogin ? '아직 가입 전이에요. 가입에 필요한 동의를 받을게요.' : '처음 로그인하면 가입돼요. 가입에 필요한 동의를 받을게요.',
       child: ListView(children: [
         check('agree-all', '전체 동의', _all, (v) => _age = _terms = _privacy = v),
         Divider(color: nod.line, height: 8),
@@ -115,6 +135,8 @@ class _SignupTermsPageState extends State<SignupTermsPage> {
       ]),
       primaryLabel: '동의하고 가입하기',
       onPrimary: _all ? _next : null,
+      secondaryLabel: widget.afterLogin ? '가입하지 않을게요' : null,
+      onSecondary: widget.afterLogin ? gateway.logout : null,
     );
   }
 }
@@ -162,7 +184,10 @@ class _PhonePageState extends State<PhonePage> {
 
 /// 로그인 방법 고르기. 버튼 색은 각 회사 로그인 버튼 규정을 따른다.
 class LoginPage extends StatelessWidget {
-  const LoginPage({super.key});
+  const LoginPage({super.key, this.returning = false});
+
+  /// 첫 화면 '이미 회원이에요'로 들어옴
+  final bool returning;
 
   static const _style = {
     'kakao': (Color(0xFFFEE500), Color(0xD9000000), '카카오로 시작하기'),
@@ -176,8 +201,10 @@ class LoginPage extends StatelessWidget {
     final ids = [for (final p in gateway.loginProviders) p['id'] as String];
     final order = ['kakao', 'naver', 'apple', 'google'].where(ids.contains);
     return StepPage(
-      title: '로그인 방법을 골라 주세요',
-      subtitle: '처음이면 바로 가입돼요. 리워드는 휴대폰 번호 하나에 계정 하나만 받을 수 있어요.',
+      title: returning ? '가입한 방법으로 로그인해 주세요' : '로그인 방법을 골라 주세요',
+      subtitle: returning
+          ? '처음이라면 로그인 뒤에 가입 동의를 받을게요.'
+          : '처음이면 바로 가입돼요. 리워드는 휴대폰 번호 하나에 계정 하나만 받을 수 있어요.',
       child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
         if (order.isEmpty) Text('지금은 로그인할 수 없어요. 잠시 뒤 다시 해 주세요.', style: TextStyle(color: context.nod.mute)),
         for (final id in order)
@@ -251,12 +278,22 @@ class _SmsPageState extends State<SmsPage> {
 
   Future<void> _verify() => run(context, () => gateway.phoneVerify(_code.text.trim()));
 
+  void _changeNumber() => setState(() {
+        _sent = false;
+        _code.clear();
+      });
+
+  String get _masked {
+    final d = _phone.text.replaceAll(RegExp(r'\D'), '');
+    return d.length < 8 ? d : '${d.substring(0, 3)}-****-${d.substring(d.length - 4)}';
+  }
+
   @override
   Widget build(BuildContext context) {
     return StepPage(
       showBack: false,
       title: _sent ? '문자로 받은 번호 6자리' : '휴대폰 번호를 확인할게요',
-      subtitle: _sent ? '3분 안에 넣어 주세요.' : '한 번호에 계정 하나만 리워드를 받을 수 있어요. 한 번만 하면 돼요.',
+      subtitle: _sent ? '$_masked로 보냈어요. 3분 안에 넣어 주세요.' : '한 번호에 계정 하나만 리워드를 받을 수 있어요. 한 번만 하면 돼요.',
       child: Column(children: [
         TextField(
           key: const Key('sms-phone'),
@@ -280,7 +317,10 @@ class _SmsPageState extends State<SmsPage> {
             decoration: const InputDecoration(hintText: '000000', counterText: ''),
             onSubmitted: (_) => _verify(),
           ),
-          TextButton(onPressed: _send, child: const Text('다시 받기')),
+          Wrap(alignment: WrapAlignment.center, children: [
+            TextButton(onPressed: _send, child: const Text('다시 받기')),
+            TextButton(key: const Key('sms-change'), onPressed: _changeNumber, child: const Text('번호 바꾸기')),
+          ]),
         ],
       ]),
       primaryLabel: _sent ? '확인' : '인증번호 받기',
