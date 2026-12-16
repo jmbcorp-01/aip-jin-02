@@ -5,6 +5,7 @@ import 'package:nod_ui/nod_ui.dart';
 import 'package:flutter/services.dart';
 
 import 'api/seller_api.dart';
+import 'api/session_store.dart';
 import 'api/seller_auth.dart';
 import 'nav.dart';
 import 'screens/bulk.dart';
@@ -34,10 +35,35 @@ class SellerConsoleApp extends StatefulWidget {
 class _SellerConsoleAppState extends State<SellerConsoleApp> {
   SellerApi? api;
 
+  /// 새로고침 뒤 탭에 남은 세션으로 다시 들어가는 중
+  bool restoring = false;
+
   @override
   void initState() {
     super.initState();
     api = widget.initial;
+    if (api == null) _restore();
+  }
+
+  Future<void> _restore() async {
+    final saved = loadSession();
+    if (saved == null) return;
+    setState(() => restoring = true);
+    final a = SellerApi(HttpBackend(Uri.parse(saved.url), saved.token));
+    try {
+      await a.login();
+      if (mounted) setState(() => api = a);
+    } catch (_) {
+      clearSession(); // 세션이 끝났거나 서버가 바뀜: 다시 로그인
+    } finally {
+      if (mounted) setState(() => restoring = false);
+    }
+  }
+
+  void _loggedIn(SellerApi a) {
+    final b = a.backend;
+    if (b is HttpBackend) saveSession(b.endpoint.toString(), b.token);
+    setState(() => api = a);
   }
 
   @override
@@ -50,11 +76,14 @@ class _SellerConsoleAppState extends State<SellerConsoleApp> {
         theme: buildTheme(),
         darkTheme: buildTheme(Brightness.dark),
         themeMode: mode,
-        home: api == null || api!.seller == null
-            ? LoginPage(onLogin: (a) => setState(() => api = a))
+        home: restoring
+            ? const Scaffold(body: Center(child: CircularProgressIndicator()))
+            : api == null || api!.seller == null
+            ? LoginPage(onLogin: _loggedIn)
             : Shell(
                 api: api!,
                 onLogout: () {
+                  clearSession();
                   api!.backend.logout();
                   setState(() => api = null);
                 },
