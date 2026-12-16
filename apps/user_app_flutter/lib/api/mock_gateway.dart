@@ -215,7 +215,16 @@ class MockGateway extends AipApi {
         'prefs': _copy(_prefs),
         'hours': [for (var h = 8; h < 21; h++) h],
         'quiet': {'from': 21, 'until': 8},
-        'push': {'devices': 0, 'enabled': false},
+        'push': {'devices': _pushDevices.length, 'enabled': false},
+      });
+
+  final Set<String> _pushDevices = {};
+
+  @override
+  Future<Json> deviceRegister({required String token, required String platform}) => _call('notify.device.register', () {
+        if (!{'ios', 'android', 'web'}.contains(platform)) throw RpcError('INVALID_REQUEST', 'platform은 ios, android, web 중 하나입니다.');
+        _pushDevices.add(token);
+        return {'registered': true, 'devices': _pushDevices.length};
       });
 
   @override

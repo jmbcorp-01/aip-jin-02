@@ -3,6 +3,7 @@ import 'package:nod_ui/nod_ui.dart';
 
 import '../api/aip_api.dart';
 import '../main.dart';
+import '../push.dart';
 import '../ui/kit.dart';
 import 'reorder.dart';
 
@@ -485,6 +486,7 @@ class NotifySettingsPage extends StatelessWidget {
           return ListView(
             padding: const EdgeInsets.only(bottom: 8),
             children: [
+              _PushStatus(devices: (d['push'] as Json?)?['devices'] as int? ?? 0),
               const SectionTitle('재구매', small: true),
               ListGroup(
                 children: [
@@ -548,6 +550,47 @@ class NotifySettingsPage extends StatelessWidget {
           );
         },
       ),
+    );
+  }
+}
+
+/// 알림 설정 맨 위: 이 휴대폰에 푸시가 오는지. 안 오면 이유와 할 일을 알려 준다 (알림함은 늘 쌓임).
+class _PushStatus extends StatelessWidget {
+  const _PushStatus({required this.devices});
+  final int devices;
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<String?>(
+      valueListenable: Push.state,
+      builder: (context, s, _) {
+        final on = s == 'on' || (s == null && devices > 0);
+        final (title, sub) = switch (s) {
+          _ when on => ('이 휴대폰으로 알림이 와요', '꺼도 앱 안 알림함에는 그대로 쌓여요'),
+          'denied' => ('휴대폰 알림이 꺼져 있어요', '휴대폰 설정 > 알림 > nod.에서 켜 주세요. 그동안은 앱 안 알림함에서 볼 수 있어요'),
+          'unavailable' => ('이 버전은 휴대폰 알림을 아직 못 받아요', '앱 안 알림함에서 볼 수 있어요. 다음 업데이트에서 켜져요'),
+          _ => ('휴대폰 알림을 켜지 못했어요', '잠시 뒤 다시 해 보세요. 그동안은 앱 안 알림함에서 볼 수 있어요'),
+        };
+        return Container(
+          key: const Key('push-status'),
+          margin: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+          padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
+          decoration: BoxDecoration(color: context.nod.fill, borderRadius: BorderRadius.circular(8)),
+          child: Row(children: [
+            Icon(on ? Icons.notifications_active_outlined : Icons.notifications_off_outlined, color: on ? context.nod.ink : context.nod.mute),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+                const SizedBox(height: 2),
+                Text(sub, style: TextStyle(fontSize: 13, color: context.nod.mute)),
+              ]),
+            ),
+            if (!on && s != 'unavailable')
+              TextButton(key: const Key('push-retry'), style: TextButton.styleFrom(minimumSize: const Size(48, 48)), onPressed: () => Push.start(force: true), child: const Text('다시')),
+          ]),
+        );
+      },
     );
   }
 }

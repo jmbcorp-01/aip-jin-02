@@ -194,6 +194,11 @@ abstract class AipApi extends ChangeNotifier {
   /// {prefs{reorder_due, auto_order_heads_up, rewards, orders, marketing, marketing_agreed_at, hour}, hours, quiet{from, until}, push{devices, enabled}}
   Future<Json> notifyPrefs();
   Future<Json> notifyPrefsUpdate(Json changes);
+  /// 이 휴대폰의 푸시 토큰 등록 (platform: ios, android) → {registered, devices}
+  Future<Json> deviceRegister({required String token, required String platform});
+
+  /// 밖에서 바뀐 것(푸시 도착 등)을 보고 있는 화면에 다시 그리게 한다
+  void refresh() => notifyListeners();
   /// {items: [{notification_id, kind(reorder_due|auto_order_heads_up), product_id, due_at, title, body, created_at, read_at}], unread}
   Future<Json> inboxList();
   Future<Json> inboxRead([List<String>? ids]);
