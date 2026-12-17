@@ -250,6 +250,64 @@ class MockGateway extends AipApi {
         return _inboxView();
       });
 
+  // ---------- 안내 글 (서버 aip_demo/content.py 의 기본값과 같게) ----------
+  final List<Json> _notices = [
+    {'notice_id': 'ntc_2', 'title': '개인정보처리방침 표기 보완 안내', 'created_at': '2026-12-11T09:00:00+09:00', 'pinned': false,
+     'body': '회원가입 때 받는 정보를 가입 방법(카카오·네이버·애플·구글)별로 목적, 필수/선택, 보유 기간과 함께 표로 정리했어요. 받는 정보는 바뀌지 않았어요.'},
+    {'notice_id': 'ntc_1', 'title': 'nod. 서비스를 시작해요', 'created_at': '2026-12-10T09:00:00+09:00', 'pinned': false,
+     'body': '집에 있는 제품을 찍어 등록하면 리워드를 드리고, 떨어질 때쯤 다시 살 수 있게 챙겨 드려요.'},
+  ];
+  final List<Json> _legalPending = [];
+
+  /// 데모·테스트: 개인정보처리방침을 개정하고 알림을 켠 것처럼
+  void demoLegalRevision({String doc = 'privacy', String summary = '수집 항목 표를 다시 정리'}) {
+    final title = doc == 'terms' ? '이용약관' : '개인정보처리방침';
+    final eff = _iso(now.add(const Duration(days: 7)));
+    _legalPending.add({'doc': doc, 'title': title, 'version': 2, 'effective_at': eff, 'published_at': _iso(now),
+        'summary': summary, 'url': 'https://noddot.app/$doc'});
+    _notices.insert(0, {'notice_id': _id('ntc'), 'title': '$title 개정 안내', 'created_at': _iso(now), 'pinned': true,
+        'body': '$title이 바뀌어요.\n\n바뀌는 내용: $summary'});
+    notifyListeners();
+  }
+
+  @override
+  Future<Json> contentGet() => _call('content.get', () {
+        final st = reward('starter_bonus');
+        return {
+          'faq': [
+            {'faq_id': 'faq_1', 'q': '리워드는 언제 들어오나요?',
+             'a': '제품을 등록하면 확인을 거쳐 $pendingDays일 뒤 적립돼요. 확인 중인 등록은 홈의 "할 일"에서 볼 수 있어요. '
+                 '처음 ${st['count']}개를 등록하면 ${won(st['amount'] as num)}을 드려요.'},
+            {'faq_id': 'faq_2', 'q': '같은 제품을 여러 번 찍어도 되나요?', 'a': '같은 사진이나 이미 등록한 제품은 리워드가 다시 쌓이지 않아요.'},
+            {'faq_id': 'faq_3', 'q': '탈퇴하면 어떻게 되나요?',
+             'a': '계정 정보와 올린 사진은 바로 지워지고, 남은 리워드는 사라져요. 부정 재가입을 막으려고 휴대폰 번호 해시값만 6개월 보관해요.'},
+          ],
+          'notices': [for (final n in _notices) _copy(n)],
+          'company': [
+            {'key': 'name', 'label': '상호', 'value': '주식회사 제이엠비코퍼레이션'},
+            {'key': 'ceo', 'label': '대표자', 'value': '서진호'},
+            {'key': 'biz_no', 'label': '사업자등록번호', 'value': '109-87-02378'},
+            {'key': 'mail_order_no', 'label': '통신판매업 신고', 'value': '2022-고양일산동-1250'},
+            {'key': 'address', 'label': '주소', 'value': '경기도 고양시 일산동구 중앙로1275번길 60-30, 401-104호(장항동, 라페스타B)'},
+            {'key': 'email', 'label': '문의', 'value': 'help@noddot.app'},
+          ],
+          'docs': {
+            for (final d in ['terms', 'privacy'])
+              d: {'doc': d, 'title': d == 'terms' ? '이용약관' : '개인정보처리방침', 'version': 1,
+                  'effective_at': '2026-12-10T00:00:00+09:00', 'summary': '처음 시행', 'url': 'https://noddot.app/$d'},
+          },
+        };
+      });
+
+  @override
+  Future<Json> legalPending() => _call('legal.pending', () => {'items': [for (final i in _legalPending) _copy(i)]});
+
+  @override
+  Future<Json> legalAck(String doc, int version) => _call('legal.ack', () {
+        _legalPending.removeWhere((i) => i['doc'] == doc && (i['version'] as int) <= version);
+        return {'acked': true, 'doc': doc, 'version': version};
+      });
+
   Json _reorderItem(String productId) =>
       _reorder.firstWhere((i) => i['product_id'] == productId, orElse: () => throw RpcError('NOT_FOUND', '목록에 없는 상품이에요.'));
 
@@ -363,7 +421,7 @@ class MockGateway extends AipApi {
   Json _copy(Object o) => jsonDecode(jsonEncode(o)) as Json;
   int get _dailyLimit => ((policy['reward'] as Map)['daily_registration_limit'] as num).toInt();
 
-  static const _reads = {'registration.list', 'reward.ledger', 'reorder.list', 'mandate.get', 'confirmation.list', 'auth.agents.list', 'notify.prefs.get', 'notify.inbox.list', 'invite.get', 'family.list', 'family.items', 'profile.region.get'};
+  static const _reads = {'registration.list', 'reward.ledger', 'reorder.list', 'mandate.get', 'confirmation.list', 'auth.agents.list', 'notify.prefs.get', 'notify.inbox.list', 'invite.get', 'family.list', 'family.items', 'profile.region.get', 'content.get', 'legal.pending'};
 
   Future<Json> _call(String method, Json Function() fn, {String? idempotencyKey}) async {
     final key = idempotencyKey == null ? null : '$method|$idempotencyKey';

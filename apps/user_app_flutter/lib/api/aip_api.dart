@@ -202,6 +202,13 @@ abstract class AipApi extends ChangeNotifier {
   /// {items: [{notification_id, kind(reorder_due|auto_order_heads_up), product_id, due_at, title, body, created_at, read_at}], unread}
   Future<Json> inboxList();
   Future<Json> inboxRead([List<String>? ids]);
+
+  /// 관제에서 고치는 안내 글: {faq:[{faq_id,q,a}], notices:[{notice_id,title,body,created_at,pinned}],
+  /// company:[{key,label,value}], docs:{terms|privacy:{doc,title,version,effective_at,summary,url}}}
+  Future<Json> contentGet();
+  /// 가입 뒤 개정돼 아직 확인하지 않은 약관·방침 {items:[{doc,title,version,effective_at,summary,url}]}
+  Future<Json> legalPending();
+  Future<Json> legalAck(String doc, int version);
   /// 아직 남았어요(7일 미룸) · 이번엔 건너뛰기(다음 주기) · 이제 안 써요
   Future<Json> reorderSnooze(String productId, {int days = 7});
   Future<Json> reorderSkipNext(String productId);

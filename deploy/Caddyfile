@@ -43,8 +43,27 @@
 		Permissions-Policy "geolocation=(), microphone=()"
 		-Server
 	}
-	try_files {path} {path}.html
-	file_server
+	# 이용약관·개인정보처리방침은 관제에서 고친 지금 버전을 API 서버가 그린다 (aip_demo/content.py).
+	# API 서버가 응답하지 않으면 아래 handle_errors가 deploy/legal 의 정적 파일을 대신 보여 준다.
+	@legal path /terms /privacy
+	handle @legal {
+		rewrite * /legal{path}?{query}
+		reverse_proxy api:8080
+	}
+	handle {
+		try_files {path} {path}.html
+		file_server
+	}
+	handle_errors 502 503 504 {
+		@legal_fallback path /terms /privacy /legal/terms /legal/privacy
+		handle @legal_fallback {
+			uri strip_prefix /legal
+			rewrite * {path}.html
+			file_server {
+				status 200
+			}
+		}
+	}
 }
 
 api.{$DOMAIN} {

@@ -11,7 +11,7 @@ import re
 from datetime import datetime, timedelta
 from typing import Any, Callable
 
-from . import accounts, analytics, categories, notify, referral, schemas, seed
+from . import accounts, analytics, categories, content, notify, referral, schemas, seed
 from .catalog_admin import CatalogOps
 from .maker_admin import MakerOps
 from .proxy import ProxyOps
@@ -54,6 +54,13 @@ ROLES: dict[str, str | None] = {
     "admin.review.recognize": "reviewer",
     "admin.settings.get": None,
     "admin.settings.update": "policy_admin",
+    # 앱 안내 글 (aip_demo/content.py)
+    "admin.content.get": None,
+    "admin.content.faq.save": "policy_admin",
+    "admin.content.notice.save": "policy_admin",
+    "admin.content.notice.delete": "policy_admin",
+    "admin.content.company.save": "policy_admin",
+    "admin.content.doc.publish": "policy_admin",
     "admin.operator.list": None,
     "admin.operator.create": "policy_admin",
     "admin.operator.update": "policy_admin",
@@ -680,6 +687,74 @@ class Admin(ProxyOps, CatalogOps, MakerOps):
         return self._write("admin.settings.update", idempotency_key,
                            {"pending_days": pending_days, "values": values, "reason": reason,
                             "apply_to_pending": apply_to_pending}, run)
+
+    # ------------------------------------------------------------ 앱 안내 글 (FAQ·공지·사업자 정보·약관)
+
+    def m_content_get(self) -> dict:
+        return self._env(content=content.admin_view(self.gw))
+
+    def _content_write(self, method: str, key: str | None, params: dict, fn: Callable[[], dict]) -> dict:
+        return self._write(method, key, params, fn) if key else fn()
+
+    def m_content_faq_save(self, items: list, reason: str, idempotency_key: str | None = None) -> dict:
+        why = self._need_reason(reason)
+
+        def run() -> dict:
+            r = content.faq_save(self.gw, items)
+            self._log("content.faq.save", "content", "faq", why, **r)
+            return self._env(content=content.admin_view(self.gw))
+        return self._content_write("admin.content.faq.save", idempotency_key, {"items": items, "reason": reason}, run)
+
+    def m_content_notice_save(self, title: str, body: str, reason: str, notice_id: str | None = None,
+                              pinned: bool = False, idempotency_key: str | None = None) -> dict:
+        why = self._need_reason(reason)
+
+        def run() -> dict:
+            n = content.notice_save(self.gw, notice_id, title, body, pinned)
+            self._log("content.notice.save", "notice", n["notice_id"], why, title=n["title"], new=notice_id is None)
+            return self._env(notice=dict(n), content=content.admin_view(self.gw))
+        return self._content_write("admin.content.notice.save", idempotency_key,
+                                   {"title": title, "body": body, "notice_id": notice_id, "pinned": pinned,
+                                    "reason": reason}, run)
+
+    def m_content_notice_delete(self, notice_id: str, reason: str, idempotency_key: str | None = None) -> dict:
+        why = self._need_reason(reason)
+
+        def run() -> dict:
+            n = content.notice_delete(self.gw, notice_id)
+            self._log("content.notice.delete", "notice", notice_id, why, title=n["title"])
+            return self._env(content=content.admin_view(self.gw))
+        return self._content_write("admin.content.notice.delete", idempotency_key,
+                                   {"notice_id": notice_id, "reason": reason}, run)
+
+    def m_content_company_save(self, values: dict, reason: str, idempotency_key: str | None = None) -> dict:
+        why = self._need_reason(reason)
+
+        def run() -> dict:
+            changed = content.company_save(self.gw, values)
+            if not changed:
+                raise invalid("바뀐 값이 없습니다.")
+            self._log("content.company.save", "content", "company", why, changed=changed)
+            return self._env(content=content.admin_view(self.gw))
+        return self._content_write("admin.content.company.save", idempotency_key,
+                                   {"values": values, "reason": reason}, run)
+
+    def m_content_doc_publish(self, doc: str, body: str, summary: str, reason: str,
+                              effective_at: str | None = None, notify: bool = False,
+                              idempotency_key: str | None = None) -> dict:
+        why = self._need_reason(reason)
+
+        def run() -> dict:
+            r = content.doc_publish(self.gw, doc, body, summary, effective_at, notify, self.op["name"])
+            v = r["version"]
+            self._log("content.doc.publish", "legal", f"{doc}-v{v['version']}", why, summary=v["summary"],
+                      effective_at=v["effective_at"], notify=v["notify"])
+            return self._env(published={k: v[k] for k in ("version", "effective_at", "published_at", "summary",
+                                                             "notify")},
+                             notice=r["notice"], content=content.admin_view(self.gw))
+        return self._content_write("admin.content.doc.publish", idempotency_key,
+                                   {"doc": doc, "body": body, "summary": summary, "effective_at": effective_at,
+                                    "notify": notify, "reason": reason}, run)
 
     # ------------------------------------------------------------ 긴급 차단
 

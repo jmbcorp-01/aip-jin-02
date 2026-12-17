@@ -139,109 +139,119 @@ class AppVersionTile extends StatelessWidget {
   }
 }
 
-/// 공지사항: 새 글은 위에 추가한다.
+/// 공지사항: 관제 '안내 글 > 공지사항'에서 쓰고 고친다 (content.get). 고정 글이 맨 위.
 class NoticePage extends StatelessWidget {
   const NoticePage({super.key});
 
-  static const notices = [
-    (
-      '2026.12.11',
-      '개인정보처리방침 표기 보완 안내',
-      '회원가입 때 받는 정보를 가입 방법(카카오·네이버·애플·구글)별로 목적, 필수/선택, 보유 기간과 함께 표로 정리했어요. 받는 정보는 바뀌지 않았어요.',
-    ),
-    (
-      '2026.12.10',
-      'nod. 서비스를 시작해요',
-      '집에 있는 제품을 찍어 등록하면 리워드를 드리고, 떨어질 때쯤 다시 살 수 있게 챙겨 드려요.',
-    ),
-  ];
+  static String date(String iso) {
+    final d = DateTime.parse(iso).toLocal();
+    return '${d.year}.${d.month.toString().padLeft(2, '0')}.${d.day.toString().padLeft(2, '0')}';
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('공지사항')),
-      body: ListView(padding: const EdgeInsets.only(top: 8, bottom: 24), children: [
-        ListGroup(children: [
-          for (final (date, title, body) in notices)
-            ExpansionTile(
-              shape: const Border(),
-              collapsedShape: const Border(),
-              tilePadding: const EdgeInsets.symmetric(horizontal: 16),
-              childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-              expandedAlignment: Alignment.topLeft,
-              title: Text(title, style: const TextStyle(fontSize: 16, fontWeight: NodType.medium)),
-              subtitle: Text(date, style: TextStyle(fontSize: 13, color: context.nod.mute)),
-              children: [Text(body, style: const TextStyle(height: 1.6))],
-            ),
-        ]),
-      ]),
+      body: Loaded(
+        load: gateway.contentGet,
+        builder: (context, d) {
+          final items = (d['notices'] as List).cast<Json>();
+          if (items.isEmpty) {
+            return Center(child: Text('공지사항이 없어요.', style: TextStyle(color: context.nod.mute)));
+          }
+          return ListView(padding: const EdgeInsets.only(top: 8, bottom: 24), children: [
+            ListGroup(children: [
+              for (final n in items)
+                ExpansionTile(
+                  key: Key('notice-${n['notice_id']}'),
+                  shape: const Border(),
+                  collapsedShape: const Border(),
+                  tilePadding: const EdgeInsets.symmetric(horizontal: 16),
+                  childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                  expandedAlignment: Alignment.topLeft,
+                  title: Text(n['title'] as String, style: const TextStyle(fontSize: 16, fontWeight: NodType.medium)),
+                  subtitle: Text('${n['pinned'] == true ? '중요 · ' : ''}${date(n['created_at'] as String)}',
+                      style: TextStyle(fontSize: 13, color: n['pinned'] == true ? context.nod.red : context.nod.mute)),
+                  children: [Text(n['body'] as String, style: const TextStyle(height: 1.6))],
+                ),
+            ]),
+          ]);
+        },
+      ),
     );
   }
 }
 
+/// 자주 묻는 질문: 관제 '안내 글 > 자주 묻는 질문'에서 고친다. 답변의 금액·일수는 서버가 지금 정책 값으로 채워 준다.
 class FaqPage extends StatelessWidget {
   const FaqPage({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final st = gateway.reward('starter_bonus');
-    final faqs = [
-      ('리워드는 언제 들어오나요?',
-          '제품을 등록하면 확인을 거쳐 적립돼요. 확인 중인 등록은 홈의 "할 일"에서 볼 수 있어요. '
-              '처음 ${st['count']}개를 등록하면 ${won(st['amount'] as num)}을 드려요.'),
-      ('같은 제품을 여러 번 찍어도 되나요?', '같은 사진이나 이미 등록한 제품은 리워드가 다시 쌓이지 않아요.'),
-      ('왜 휴대폰 번호가 필요한가요?',
-          '한 사람이 여러 계정을 만들어 리워드를 받는 것을 막으려고 번호 하나에 계정 하나만 쓸 수 있게 해요. '
-              '번호는 되돌릴 수 없게 바꾼 값과 끝 네 자리만 저장해요.'),
-      ('찍은 사진은 어디에 쓰이나요?',
-          '제품 이름·용량·바코드를 읽는 데만 써요. 촬영 위치 같은 부가 정보는 받자마자 지워요. 자세한 내용은 개인정보처리방침에 있어요.'),
-      ('AI 비서 연결은 무엇인가요?', '내가 허락한 AI 비서가 등록한 제품을 보고 다시 살 때를 챙겨 줘요. 결제 한도와 연결 해제는 "내 정보"에서 바꿀 수 있어요.'),
-      ('탈퇴하면 어떻게 되나요?',
-          '계정 정보와 올린 사진은 바로 지워지고, 남은 리워드는 사라져요. 부정 재가입을 막으려고 휴대폰 번호 해시값만 6개월 보관해요.'),
-    ];
     return Scaffold(
       appBar: AppBar(title: const Text('자주 묻는 질문')),
-      body: ListView(padding: const EdgeInsets.only(top: 8, bottom: 24), children: [
-        ListGroup(children: [
-          for (final (q, a) in faqs)
-            ExpansionTile(
-              shape: const Border(),
-              collapsedShape: const Border(),
-              tilePadding: const EdgeInsets.symmetric(horizontal: 16),
-              childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-              expandedAlignment: Alignment.topLeft,
-              title: Text(q, style: const TextStyle(fontSize: 16, fontWeight: NodType.medium)),
-              children: [Text(a, style: const TextStyle(height: 1.6))],
-            ),
+      body: Loaded(
+        load: gateway.contentGet,
+        builder: (context, d) => ListView(padding: const EdgeInsets.only(top: 8, bottom: 24), children: [
+          ListGroup(children: [
+            for (final f in (d['faq'] as List).cast<Json>())
+              ExpansionTile(
+                shape: const Border(),
+                collapsedShape: const Border(),
+                tilePadding: const EdgeInsets.symmetric(horizontal: 16),
+                childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                expandedAlignment: Alignment.topLeft,
+                title: Text(f['q'] as String, style: const TextStyle(fontSize: 16, fontWeight: NodType.medium)),
+                children: [Text(f['a'] as String, style: const TextStyle(height: 1.6))],
+              ),
+          ]),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            child: OutlinedButton(onPressed: mailSupport, child: const Text('다른 문의는 메일로')),
+          ),
         ]),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-          child: OutlinedButton(onPressed: mailSupport, child: const Text('다른 문의는 메일로')),
-        ),
-      ]),
+      ),
     );
   }
 }
 
-class CompanyInfoPage extends StatelessWidget {
+/// 사업자 정보: 관제 '안내 글 > 사업자 정보'에서 고친다. 서버에 닿지 않으면 앱에 넣어 둔 값을 보인다.
+class CompanyInfoPage extends StatefulWidget {
   const CompanyInfoPage({super.key});
 
   @override
+  State<CompanyInfoPage> createState() => _CompanyInfoPageState();
+}
+
+class _CompanyInfoPageState extends State<CompanyInfoPage> {
+  late final Future<Json> _load = gateway.contentGet(); // 한 번만 부른다 (다시 그릴 때마다 부르면 끝없이 돈다)
+
+  @override
   Widget build(BuildContext context) {
+    Widget list(List<(String, String)> rows) => ListView(padding: const EdgeInsets.only(top: 8, bottom: 24), children: [
+          ListGroup(children: [
+            for (final (k, v) in rows)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  SizedBox(width: 110, child: Text(k, style: TextStyle(color: context.nod.mute))),
+                  Expanded(child: SelectableText(v)),
+                ]),
+              ),
+          ]),
+        ]);
     return Scaffold(
       appBar: AppBar(title: const Text('사업자 정보')),
-      body: ListView(padding: const EdgeInsets.only(top: 8, bottom: 24), children: [
-        ListGroup(children: [
-          for (final (k, v) in companyInfo)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                SizedBox(width: 110, child: Text(k, style: TextStyle(color: context.nod.mute))),
-                Expanded(child: SelectableText(v)),
-              ]),
-            ),
-        ]),
-      ]),
+      body: FutureBuilder<Json>(
+        future: _load,
+        builder: (context, s) {
+          if (s.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
+          final rows = s.data?['company'] as List?;
+          return list(rows == null
+              ? companyInfo
+              : [for (final r in rows.cast<Json>()) (r['label'] as String, r['value'] as String)]);
+        },
+      ),
     );
   }
 }

@@ -1,0 +1,18 @@
+:root { --bg:#fff; --fg:#111; --sub:#555; --line:#e3e3e3; --dot:#d7191f; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#151515; --fg:#ededed; --sub:#a8a8a8; --line:#2a2a2a; --dot:#ff3b3b; } }
+  html { background:var(--bg); color:var(--fg); }
+  body { margin:0 auto; max-width:760px; padding:40px 20px 80px;
+    font:15px/1.7 "Pretendard Variable", "Pretendard", -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", "맑은 고딕", system-ui, sans-serif; }
+  header { border-bottom:1px solid var(--fg); padding-bottom:16px; margin-bottom:24px; }
+  .logo { font-weight:600; font-size:20px; text-decoration:none; color:var(--fg); }
+  .logo b { color:var(--dot); font-weight:600; }
+  h1 { font-size:24px; font-weight:600; margin:24px 0 4px; }
+  h3 { font-size:15px; font-weight:600; margin:20px 0 6px; }
+  h2 { font-size:16px; font-weight:600; margin:32px 0 8px; padding-top:16px; border-top:1px solid var(--line); }
+  p, li { color:var(--fg); }
+  .sub { color:var(--sub); font-size:13px; }
+  table { border-collapse:collapse; width:100%; font-size:14px; margin:8px 0; }
+  th, td { border:1px solid var(--line); padding:8px 10px; text-align:left; vertical-align:top; }
+  th { font-weight:600; }
+  a { color:inherit; }
+  footer { margin-top:48px; color:var(--sub); font-size:13px; }

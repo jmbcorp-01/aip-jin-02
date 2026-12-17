@@ -48,6 +48,8 @@ void main() {
     homeTab.value = 0;
     kokTodo.value = 0;
     kokBubbleSeen.value = 0;
+    LegalRevisionNotice.checked = false;
+    KokCelebrate.shown = false;
   });
 
   testWidgets('할 일이 있으면 콕이 말풍선으로 말하고, 누르면 홈으로 가며 접힌다', (t) async {
@@ -586,6 +588,51 @@ void main() {
     await t.pump(const Duration(seconds: 4));
     await t.pump();
     expect(find.byKey(const Key('kok-celebrate')), findsNothing);
+  });
+
+  testWidgets('약관이 개정되면 앱을 열 때 팝업으로 한 번 알리고, 확인하면 다시 안 뜬다', (t) async {
+    t.view.physicalSize = const Size(390, 844);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    final g = gateway as MockGateway;
+    g.demoLegalRevision(summary: '수집 항목 표를 다시 정리');
+    await t.pumpWidget(const AipApp());
+    await settle(t);
+    expect(find.byKey(const Key('legal-privacy')), findsOneWidget);
+    expect(find.text('개인정보처리방침이 바뀌어요'), findsOneWidget);
+    expect(find.text('수집 항목 표를 다시 정리'), findsOneWidget);
+    await t.tap(find.byKey(const Key('legal-ok')));
+    await settle(t);
+    expect(find.byKey(const Key('legal-privacy')), findsNothing);
+    expect(((await g.legalPending())['items'] as List), isEmpty);
+  });
+
+  testWidgets('공지사항·자주 묻는 질문·사업자 정보는 서버 안내 글을 보여 준다', (t) async {
+    t.view.physicalSize = const Size(390, 844);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    (gateway as MockGateway).demoLegalRevision();
+    LegalRevisionNotice.checked = true; // 팝업은 위 테스트에서
+    await t.pumpWidget(const AipApp());
+    await settle(t);
+    homeTab.value = 3;
+    await settle(t);
+    await t.scrollUntilVisible(find.byKey(const Key('me-notice')), 200, scrollable: find.byType(Scrollable).last);
+    await t.tap(find.byKey(const Key('me-notice')));
+    await settle(t);
+    expect(find.text('개인정보처리방침 개정 안내'), findsOneWidget);
+    expect(find.textContaining('중요 · '), findsOneWidget);
+    await t.tap(find.byType(BackButton).last);
+    await settle(t);
+    await t.tap(find.byKey(const Key('me-faq')));
+    await settle(t);
+    expect(find.text('리워드는 언제 들어오나요?'), findsOneWidget);
+    await t.tap(find.byType(BackButton).last);
+    await settle(t);
+    await t.scrollUntilVisible(find.byKey(const Key('me-company')), 200, scrollable: find.byType(Scrollable).last);
+    await t.tap(find.byKey(const Key('me-company')));
+    await settle(t);
+    expect(find.text('109-87-02378'), findsOneWidget);
   });
 
   testWidgets('받기가 아직 안 열렸으면 콕 축하는 나오지 않는다', (t) async {

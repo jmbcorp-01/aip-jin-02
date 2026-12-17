@@ -307,6 +307,12 @@ class RpcGateway extends AipApi {
   @override
   Future<Json> inboxRead([List<String>? ids]) => _rpc('notify.inbox.read', {if (ids != null) 'ids': ids}, write: true);
   @override
+  Future<Json> contentGet() => _rpc('content.get', {});
+  @override
+  Future<Json> legalPending() => _rpc('legal.pending', {});
+  @override
+  Future<Json> legalAck(String doc, int version) => _rpc('legal.ack', {'doc': doc, 'version': version}, write: true);
+  @override
   Future<Json> reorderSnooze(String productId, {int days = 7}) => _rpc('reorder.snooze', {'product_id': productId, 'days': days}, write: true);
   @override
   Future<Json> reorderSkipNext(String productId) => _rpc('reorder.skipNext', {'product_id': productId}, write: true);

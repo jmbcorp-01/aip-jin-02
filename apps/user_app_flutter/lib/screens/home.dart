@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:nod_ui/nod_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../api/aip_api.dart';
 import '../main.dart';
@@ -42,12 +43,77 @@ class HomeShell extends StatelessWidget {
           body: Stack(children: [
             SafeArea(bottom: false, child: const [HomeTab(), ReorderTab(), RewardsTab(), MeTab()][tab]),
             const KokCelebrate(),
+            const LegalRevisionNotice(),
           ]),
           bottomNavigationBar: NodTabBar(selected: tab, onSelect: (i) => homeTab.value = i, onKok: () => startRegistration(context)),
         );
       },
     );
   }
+}
+
+/// 약관·개인정보처리방침이 개정되면(관제에서 '알림'을 켜고 올린 버전) 앱을 열 때 한 번 팝업으로 알린다.
+/// 확인을 누르면 서버에 남겨 다시 띄우지 않는다. 개정 뒤 가입한 사람에게는 서버가 보내지 않는다.
+class LegalRevisionNotice extends StatefulWidget {
+  const LegalRevisionNotice({super.key});
+
+  /// 이번 실행에서 이미 확인했는지
+  static bool checked = false;
+
+  @override
+  State<LegalRevisionNotice> createState() => _LegalRevisionNoticeState();
+}
+
+class _LegalRevisionNoticeState extends State<LegalRevisionNotice> {
+  @override
+  void initState() {
+    super.initState();
+    if (!LegalRevisionNotice.checked) WidgetsBinding.instance.addPostFrameCallback((_) => _check());
+  }
+
+  Future<void> _check() async {
+    LegalRevisionNotice.checked = true;
+    final List<Json> items;
+    try {
+      items = ((await gateway.legalPending())['items'] as List).cast<Json>();
+    } catch (_) {
+      return; // 알림은 덤: 못 불러오면 다음에
+    }
+    for (final it in items) {
+      if (!mounted) return;
+      await showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (ctx) {
+          final eff = DateTime.parse(it['effective_at'] as String).toLocal();
+          final nod = ctx.nod;
+          return AlertDialog(
+            key: Key('legal-${it['doc']}'),
+            title: Text('${it['title']}이 바뀌어요'),
+            content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('${eff.month}월 ${eff.day}일부터 시행돼요', style: TextStyle(color: nod.mute, fontSize: 14)),
+              const SizedBox(height: 12),
+              Text(it['summary'] as String, style: const TextStyle(height: 1.5)),
+            ]),
+            actions: [
+              TextButton(onPressed: () => launchUrl(Uri.parse(it['url'] as String)), child: const Text('전문 보기')),
+              FilledButton(
+                key: const Key('legal-ok'),
+                onPressed: () {
+                  gateway.legalAck(it['doc'] as String, (it['version'] as num).toInt()).catchError((_) => <String, dynamic>{});
+                  Navigator.of(ctx).pop();
+                },
+                child: const Text('확인했어요'),
+              ),
+            ],
+          );
+        },
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => const SizedBox.shrink();
 }
 
 /// 받을 수 있는 리워드가 있으면 앱을 열 때 콕이 위에서 내려와 알려 주고 3초 춤춘다.
