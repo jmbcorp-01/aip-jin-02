@@ -563,7 +563,7 @@ void main() {
     await t.tap(find.byKey(const Key('notice-retake')));
     await settle(t);
     expect(find.text('카메라 열기'), findsOneWidget); // 찍기 화면 (테스트엔 카메라가 없어 찍는 법 화면)
-    await t.pageBack();
+    Navigator.of(t.element(find.text('카메라 열기'))).pop(); // 찍기 화면엔 뒤로 버튼이 없다
     await settle(t);
 
     await t.tap(find.byKey(const Key('inbox')).first);
