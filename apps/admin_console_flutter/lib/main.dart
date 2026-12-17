@@ -17,6 +17,7 @@ import 'screens/catalog.dart';
 import 'screens/claims.dart';
 import 'screens/dashboard.dart';
 import 'screens/stats.dart';
+import 'screens/billing.dart';
 import 'screens/disputes.dart';
 import 'screens/policy.dart';
 import 'screens/proxy.dart';
@@ -258,7 +259,7 @@ class Shell extends StatefulWidget {
   State<Shell> createState() => _ShellState();
 }
 
-enum Area { dashboard, stats, catalog, review, claims, abuse, disputes, proxy, makers, policy, settings, content, blocks, accounts, audit }
+enum Area { dashboard, stats, catalog, review, claims, abuse, disputes, proxy, makers, billing, policy, settings, content, blocks, accounts, audit }
 
 const tabMeta = {
   Area.dashboard: ('대시보드', Icons.space_dashboard_outlined),
@@ -270,6 +271,7 @@ const tabMeta = {
   Area.disputes: ('분쟁', Icons.balance_outlined),
   Area.proxy: ('역주문', Icons.shopping_bag_outlined),
   Area.makers: ('제조사 후보', Icons.factory_outlined),
+  Area.billing: ('비서 이용료', Icons.receipt_long_outlined),
   Area.policy: ('정책 버전', Icons.tune),
   Area.settings: ('설정', Icons.settings_outlined),
   Area.content: ('안내 글', Icons.article_outlined),
@@ -295,7 +297,7 @@ const areaCount = {
 const urgentAreas = {Area.abuse, Area.disputes};
 
 /// 아래쪽에 흐리게 두는 관리 메뉴.
-const adminAreas = {Area.policy, Area.settings, Area.content, Area.blocks, Area.accounts, Area.audit};
+const adminAreas = {Area.billing, Area.policy, Area.settings, Area.content, Area.blocks, Area.accounts, Area.audit};
 
 class _ShellState extends State<Shell> {
   Area tab = Area.dashboard;
@@ -340,6 +342,7 @@ class _ShellState extends State<Shell> {
       Area.disputes => DisputesPage(api: api),
       Area.proxy => ProxyPage(api: api),
       Area.makers => MakerPage(api: api),
+      Area.billing => BillingPage(api: api),
       Area.policy => PolicyPage(api: api),
       Area.settings => SettingsPage(api: api),
       Area.content => ContentPage(api: api),

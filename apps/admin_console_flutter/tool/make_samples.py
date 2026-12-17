@@ -153,6 +153,39 @@ for day in range(7):
         analytics.accept(gw, store, {"context": ctx, "events": ev}, uid)
 gw.clock.offset = timedelta(0)
 
+# AI 비서 이용료: 고객사 둘, 지난달(11월) 사용과 확정 청구서 하나, 이번 달 사용, 묶지 않은 비서 하나.
+from aip_demo import billing  # noqa: E402
+
+
+def _bill_calls(host, n_households, calls_each, shared_every=1, prefix="b"):
+    for i in range(n_households):
+        g = {"user_id": f"{prefix}{host}{i}", "client_id": f"https://{host}/c.json", "client_host": host,
+             "share": {"reorder": i % shared_every == 0, "changed_at": 1}}
+        for _ in range(calls_each):
+            billing.record_call(gw, g)
+
+
+alice.call("admin.billing.customer.save", {"customer": {
+    "name": "에이아이챗 주식회사", "biz_no": "2208812345", "ceo_name": "박지윤", "contact_email": "billing@aichat.example",
+    "address": "서울시 강남구 테헤란로 1", "domains": ["aichat.example"], "enterprise_monthly": 500000,
+    "enterprise_note": "익명 집계 리포트"}, "reason": "계약 체결", "idempotency_key": "sample-bill-1"})
+alice.call("admin.billing.customer.save", {"customer": {
+    "name": "홈비서랩", "biz_no": "1058877777", "ceo_name": "이도현", "contact_email": "pay@homebot.example",
+    "domains": ["homebot.example"], "free_until": "2027-03-31"}, "reason": "파일럿 3개월 무료",
+    "idempotency_key": "sample-bill-2"})
+gw.clock.offset = timedelta(days=-20)
+_bill_calls("app.aichat.example", 1240, 3, shared_every=4, prefix="n")
+_bill_calls("homebot.example", 180, 2, prefix="n")
+gw.clock.offset = timedelta(0)
+billing.update_settings(gw, {"free_period": False})
+nov = alice.call("admin.billing.invoice.issue", {"customer_id": next(
+    c for c in gw.billing["customers"].values() if c["name"].startswith("에이아이챗"))["customer_id"],
+    "month": "2026-11", "idempotency_key": "sample-bill-3"})
+_bill_calls("app.aichat.example", 860, 2, shared_every=3)
+_bill_calls("homebot.example", 95, 4)
+_bill_calls("assistant.newcomer.example", 42, 5, shared_every=2)
+billing.update_settings(gw, {"free_period": True})
+
 out = {}
 for m in ["admin.me", "admin.dashboard", "admin.review.list", "admin.claim.list", "admin.abuse.list",
           "admin.dispute.list", "admin.policy.list", "admin.block.list", "admin.audit.list", "admin.settings.get", "admin.content.get",
@@ -162,6 +195,8 @@ for m in ["admin.me", "admin.dashboard", "admin.review.list", "admin.claim.list"
     out[m] = alice.call(m, {})
 for gk in ("company:해태제과식품", "company:예시생활"):
     out["admin.maker.offer.preview:" + gk] = alice.call("admin.maker.offer.preview", {"group_key": gk})
+out["admin.billing.overview"] = alice.call("admin.billing.overview", {})
+out["admin.billing.overview:2026-11"] = alice.call("admin.billing.overview", {"month": "2026-11"})
 out["admin.stats.regional"] = alice.call("admin.stats.regional", {"days": 365})
 out["admin.seller.list:pending_review"] = alice.call("admin.seller.list", {"status": "pending_review"})
 out["admin.proxy.queue:proxy_purchased"] = alice.call("admin.proxy.queue", {"status": "proxy_purchased"})

@@ -123,3 +123,11 @@ MCP 데모 서버를 만들며 찾은 빈 곳과, 사용자 앱이 쓸 메서드
 | 추가 | 사용자 앱 메서드 `invite.get`, `invite.apply`, `family.list`, `family.items`, `family.setShare`, `family.remove`, `family.nudge`, 공개 `GET /invite/{code}` ([methods.md](methods.md#가족친구-초대-v02-안에서)) |
 | 추가 | 관제 `admin.policy.list`·`admin.policy.get` 버전마다 `reward_periods`(지남·진행 중·예정), 리워드 내역에 `policy_version`·`period` |
 | 변경 | 데모 기본 금액: 최초 등록 150 → 500원, `claim_bonus`·`first_order_bonus` 0. 운영 서버는 운영자가 새 버전을 승인하기 전까지 지금 값을 씁니다 |
+
+
+## AI 비서 고객사 이용료 (v0.2 안에서)
+
+| 구분 | 내용 |
+| --- | --- |
+| 추가 | 관제 `admin.billing.overview`, `admin.billing.settings.update`, `admin.billing.customer.save`, `admin.billing.invoice.issue`·`paid`·`void`·`get`, `admin.billing.export` ([admin.md](admin.md)) |
+| 추가 | 로그인 연결로 부른 `/mcp` 도구마다 그 달 비서 도메인별 호출 수와 쓴 가구(가명)를 셈. 기본은 무료 기간(측정만, 청구 0원) |

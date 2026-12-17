@@ -14,7 +14,7 @@ from mcp.server.mcpserver import MCPServer
 from mcp.types import CallToolResult, TextContent, ToolAnnotations
 from pydantic import BaseModel, Field
 
-from . import agent_oauth
+from . import agent_oauth, billing
 from .gateway import GW_LOCK, Gateway, GatewayError
 
 INSTRUCTIONS = """\
@@ -85,6 +85,7 @@ def build_server(gw: Gateway | None = None, demo_controls: bool = True) -> MCPSe
             if g is None:
                 return base(fn)
             saved = (gw.user_id, gw.agent_id, gw.mandate)
+            billing.record_call(gw, g)  # 고객사 이용료: 그 달 호출 수와 쓴 가구(가명)
             try:
                 gw.use_user(g["user_id"])
                 gw.mandate, gw.agent_id = g["mandate"], g["agent_id"]

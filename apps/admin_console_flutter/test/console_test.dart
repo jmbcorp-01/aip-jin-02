@@ -6,6 +6,7 @@ import 'package:aip_admin_console/main.dart';
 import 'package:aip_admin_console/screens/policy.dart';
 import 'package:aip_admin_console/screens/content.dart';
 import 'package:aip_admin_console/screens/settings.dart';
+import 'package:aip_admin_console/screens/billing.dart';
 import 'package:aip_admin_console/ui/kit.dart' show themeMode;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -491,6 +492,44 @@ void main() {
     await t.tap(find.byKey(const Key('settings-save')));
     await t.pumpAndSettle();
     expect(b.writes.length, 1);
+  });
+
+  testWidgets('비서 이용료: 이번 달 미리보기(무료) → 지난달 확정본 → 입금 확인, 무료 기간 끄기', (t) async {
+    t.view.physicalSize = const Size(1800, 2200);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    final b = _Recording(samples());
+    final api = AdminApi(b);
+    await api.login();
+    await t.pumpWidget(MaterialApp(home: Scaffold(body: BillingPage(api: api))));
+    await t.pumpAndSettle();
+    expect(find.text('무료 기간 · 측정만'), findsOneWidget);
+    expect(find.text('에이아이챗 주식회사'), findsOneWidget);
+    expect(find.text('assistant.newcomer.example'), findsOneWidget);
+    // 이번 달은 확정 버튼이 없다
+    expect(find.textContaining('청구서 확정'), findsNothing);
+    // 지난달: 확정본과 입금 확인
+    await t.tap(find.byKey(const Key('billing-month')));
+    await t.pumpAndSettle();
+    await t.tap(find.text('2026-11').last);
+    await t.pumpAndSettle();
+    expect(find.text('확정 · 미입금'), findsOneWidget);
+    expect(find.text('652,300원'), findsWidgets);
+    final cus = (samples()['admin.billing.overview:2026-11']['rows'] as List).first['customer']['customer_id'];
+    await t.tap(find.byKey(Key('billing-paid-$cus')));
+    await t.pumpAndSettle();
+    await t.tap(find.widgetWithText(FilledButton, '입금 확인').last);
+    await t.pumpAndSettle();
+    expect(b.writes.last.$1, 'admin.billing.invoice.paid');
+    // 무료 기간 끄기는 사유와 함께
+    await t.tap(find.byKey(const Key('billing-free')));
+    await t.enterText(find.byKey(const Key('billing-price_per_household')), '500');
+    await t.enterText(find.byKey(const Key('billing-reason')), '유료 전환');
+    await t.ensureVisible(find.byKey(const Key('billing-save')));
+    await t.tap(find.byKey(const Key('billing-save')));
+    await t.pumpAndSettle();
+    expect(b.writes.last.$1, 'admin.billing.settings.update');
+    expect(b.writes.last.$2['values'], {'price_per_household': 500, 'free_period': false});
   });
 
   testWidgets('안내 글: FAQ를 고치고, 약관을 새 버전으로 올리며 회원에게 알린다', (t) async {

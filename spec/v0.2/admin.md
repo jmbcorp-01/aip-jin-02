@@ -69,6 +69,12 @@
 | `admin.stats.export` | policy_admin | 외부 제공용 CSV (지역·제품 단위, `admin.stats.regional`과 같은 기준). `reason` 필수, 감사 로그 `stats.export` |
 | `admin.maker.offer.list` | — | 보낸 제안과 단계: `sent`(안 열림) → `opened`(링크 연 것만, 열람 픽셀 없음) → `joining` → `joined` → `selling`, 또는 `expired`·`opted_out`. 이번 달 보냄·열림·가입·판매 수 |
 | `admin.seller.approve` | trust_safety | 스스로 가입한 판매자(`pending_review`) 확인 → `active`. 사유 필수, 감사 로그 `seller.approve` |
+| `admin.billing.overview` | — | AI 비서 고객사 이용료: 그 달(`month` YYYY-MM, 기본 이번 달 KST) 고객사별 측정값과 청구서(이번 달·미확정은 `preview`, 확정본은 그대로), 고객사에 묶지 않은 비서 도메인(`unassigned`), 요금 설정. 과금 가구 = `reorder` 제공을 켠 채로 그 달 비서가 한 번 이상 도구를 부른 가구(가명, 수만). 호출 수 = 로그인 연결로 부른 도구 수 |
+| `admin.billing.settings.update` | policy_admin | 요금 설정(`free_period`, `price_per_household`, `included_calls_per_household`, `overage_per_1000_calls`, `vat_bps`, `payment_days`). 무료 기간이 켜져 있으면 청구 0원(측정만). 사유 필수, 감사 로그 `billing.settings.update`. 확정한 청구서는 바뀌지 않음 |
+| `admin.billing.customer.save` | policy_admin | 고객사 만들기·고치기(`customer_id` 없으면 새로): 상호, 사업자번호, 대표자, 주소, 담당 메일, 비서 도메인 목록(하위 도메인 포함, 다른 고객사와 겹치면 안 됨), 기업 계약 월 고정액·메모, 고객사별 무료 끝나는 날, `active`·`paused`. 사유 필수 |
+| `admin.billing.invoice.issue` | policy_admin | 끝난 달의 청구서 확정: 숫자 고정, 번호 `NOD-YYYYMM-NNN`, 지급 기한. 고객사·달마다 하나(취소하면 다시). 사업자번호·대표자·메일 필요 |
+| `admin.billing.invoice.paid` · `.void` · `.get` | policy_admin(조회는 누구나) | 입금 확인(입금일·메모), 취소(사유), 한 장 보기. 실결제·PG 없음 |
+| `admin.billing.export` | policy_admin | 그 달 확정·입금 청구서(0원 제외) CSV, 세금계산서 발행 준비용. 감사 로그 `billing.export` |
 | `admin.proxy.*` | proxy_ops | 역주문 대기열, 맡기, 구매 기록, 취소, 송장, 판매처와 가입 권유 ([proxy.md](proxy.md)) |
 
 ## 긴급 차단 대상

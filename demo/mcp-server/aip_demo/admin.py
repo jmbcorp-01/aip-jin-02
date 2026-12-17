@@ -11,7 +11,7 @@ import re
 from datetime import datetime, timedelta
 from typing import Any, Callable
 
-from . import accounts, analytics, categories, content, notify, referral, schemas, seed
+from . import accounts, analytics, billing, categories, content, notify, referral, schemas, seed
 from .catalog_admin import CatalogOps
 from .maker_admin import MakerOps
 from .proxy import ProxyOps
@@ -82,6 +82,14 @@ ROLES: dict[str, str | None] = {
     "admin.stats.data": None,
     "admin.stats.regional": None,
     "admin.stats.export": "policy_admin",
+    "admin.billing.overview": None,
+    "admin.billing.settings.update": "policy_admin",
+    "admin.billing.customer.save": "policy_admin",
+    "admin.billing.invoice.get": None,
+    "admin.billing.invoice.issue": "policy_admin",
+    "admin.billing.invoice.paid": "policy_admin",
+    "admin.billing.invoice.void": "policy_admin",
+    "admin.billing.export": "policy_admin",
 }
 
 REJECTION_REASONS = {"not_a_product", "duplicate_photo", "prohibited_category", "fraud_suspected", "unreadable"}
@@ -938,6 +946,69 @@ class Admin(ProxyOps, CatalogOps, MakerOps):
             self._log("seller.key.revoke", "seller", view["seller_id"], why, key_id=key_id)
             return self._env(api_key=view)
         return self._write("admin.seller.key.revoke", idempotency_key, {"key_id": key_id}, run)
+
+    # ------------------------------------------------------------ AI 비서 고객사 이용료 (billing.py)
+
+    def m_billing_overview(self, month: str | None = None) -> dict:
+        """그 달 고객사별 측정값·청구서(미리보기 또는 확정본), 묶지 않은 비서 도메인, 요금 설정."""
+        return self._env(**billing.overview(self.gw, month))
+
+    def m_billing_settings_update(self, values: dict, reason: str, idempotency_key: str) -> dict:
+        def run():
+            why = self._need_reason(reason)
+            changed = billing.update_settings(self.gw, values)
+            if changed:
+                self._log("billing.settings.update", "billing", "settings", why, changed=changed)
+            return self._env(settings=dict(billing.state(self.gw)["settings"]), changed=changed)
+        return self._write("admin.billing.settings.update", idempotency_key, {"values": values, "reason": reason}, run)
+
+    def m_billing_customer_save(self, customer: dict, reason: str, idempotency_key: str,
+                                customer_id: str | None = None) -> dict:
+        def run():
+            why = self._need_reason(reason)
+            view, changed = billing.save_customer(self.gw, customer, customer_id, self.op["operator_id"])
+            self._log("billing.customer." + ("update" if customer_id else "create"), "billing_customer",
+                      view["customer_id"], why, changed=changed)
+            return self._env(customer=view)
+        return self._write("admin.billing.customer.save", idempotency_key,
+                           {"customer": customer, "customer_id": customer_id, "reason": reason}, run)
+
+    def m_billing_invoice_get(self, invoice_id: str) -> dict:
+        return self._env(invoice=billing.get_invoice(self.gw, invoice_id))
+
+    def m_billing_invoice_issue(self, customer_id: str, month: str, idempotency_key: str) -> dict:
+        def run():
+            inv = billing.issue_invoice(self.gw, customer_id, month, self.op["operator_id"])
+            self._log("billing.invoice.issue", "billing_invoice", inv["invoice_id"], None,
+                      number=inv["number"], customer_id=customer_id, month=month, total=inv["total"])
+            return self._env(invoice=inv)
+        return self._write("admin.billing.invoice.issue", idempotency_key,
+                           {"customer_id": customer_id, "month": month}, run)
+
+    def m_billing_invoice_paid(self, invoice_id: str, idempotency_key: str, paid_on: str | None = None,
+                               note: str | None = None) -> dict:
+        def run():
+            inv = billing.mark_paid(self.gw, invoice_id, paid_on, note)
+            self._log("billing.invoice.paid", "billing_invoice", invoice_id, note, number=inv["number"],
+                      paid_on=inv["paid_on"])
+            return self._env(invoice=inv)
+        return self._write("admin.billing.invoice.paid", idempotency_key,
+                           {"invoice_id": invoice_id, "paid_on": paid_on, "note": note}, run)
+
+    def m_billing_invoice_void(self, invoice_id: str, reason: str, idempotency_key: str) -> dict:
+        def run():
+            why = self._need_reason(reason)
+            inv = billing.void_invoice(self.gw, invoice_id, why)
+            self._log("billing.invoice.void", "billing_invoice", invoice_id, why, number=inv["number"])
+            return self._env(invoice=inv)
+        return self._write("admin.billing.invoice.void", idempotency_key,
+                           {"invoice_id": invoice_id, "reason": reason}, run)
+
+    def m_billing_export(self, month: str) -> dict:
+        """세금계산서 발행 준비용 CSV (확정·입금 청구서). 누가 내보냈는지 감사 로그에 남긴다."""
+        data = billing.export_csv(self.gw, month)
+        self._log("billing.export", "billing", month)
+        return self._env(filename=f"nod-billing-{month}.csv", csv=data)
 
     def m_audit_list(self, limit: int = 100) -> dict:
         if not 1 <= limit <= 500:
