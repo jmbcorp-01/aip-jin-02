@@ -675,6 +675,22 @@ class MockGateway extends AipApi {
   @override
   Future<String> demoFirstOrder() => _event('first_order_bonus', '첫 거래 보너스 적립');
 
+  /// 검수 결과 알림 (서버 notify.registration_decided와 같은 모양). 테스트·미리보기용
+  void demoRegistrationNotice({required bool approved, String title = '예시 핸드크림 50ml'}) {
+    _inbox.add({
+      'notification_id': _id('ntf'),
+      'kind': 'registration',
+      'registration_id': _id('reg'),
+      'title': approved ? '확인됐어요 · $title' : '등록하지 못했어요 · $title',
+      'body': approved
+          ? '처음 올린 제품이라 500원이 쌓였어요. 7일 뒤 쓸 수 있어요.'
+          : '사진으로 제품을 확인하지 못했어요. 제품 앞면이 잘 보이게 다시 찍어 주세요.',
+      'created_at': _iso(now),
+      'read_at': null,
+    });
+    notifyListeners();
+  }
+
   @override
   Future<String> demoAgentAsks() async {
     _confirmations.add({

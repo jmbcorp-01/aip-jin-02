@@ -58,7 +58,7 @@ class AccountCard extends StatelessWidget {
     return NodCard(
       key: const Key('account-card'),
       radius: NodRadius.panel,
-      margin: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+      margin: const EdgeInsets.fromLTRB(16, 4, 16, 12), // 아래 카드와 붙지 않게
       padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
       child: Row(children: [
         Container(

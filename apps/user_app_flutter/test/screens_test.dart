@@ -2,6 +2,7 @@ import 'package:aip_user_app/api/aip_api.dart';
 import 'package:aip_user_app/api/mock_gateway.dart';
 import 'package:aip_user_app/main.dart';
 import 'package:aip_user_app/ui/jelly.dart';
+import 'package:aip_user_app/ui/kok_cheer.dart';
 import 'package:aip_user_app/ui/parts.dart';
 import 'package:aip_user_app/screens/agent.dart';
 import 'package:aip_user_app/screens/home.dart';
@@ -48,6 +49,7 @@ void main() {
     homeTab.value = 0;
     kokTodo.value = 0;
     kokBubbleSeen.value = 0;
+    KokCheer.shown = false;
   });
 
   testWidgets('할 일이 있으면 콕이 말풍선으로 말하고, 누르면 홈으로 가며 접힌다', (t) async {
@@ -541,6 +543,81 @@ void main() {
     expect(versionBelow('1.2.10', '1.2.9'), false);
     expect(versionBelow('1.2.0+5', '1.2.0'), false);
     expect(versionBelow('1.2', '1.2.1'), true);
+  });
+
+  testWidgets('알림함: 등록 확인 결과 알림을 누르면 글 전체와 다음 할 일 (거절 → 다시 찍기, 승인 → 리워드 보기)', (t) async {
+    t.view.physicalSize = const Size(390, 844);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    final g = gateway as MockGateway;
+    g.demoRegistrationNotice(approved: true);
+    g.demoRegistrationNotice(approved: false);
+    await t.pumpWidget(const AipApp());
+    await settle(t);
+    await t.tap(find.byKey(const Key('inbox')).first);
+    await settle(t);
+
+    await t.tap(find.text('등록하지 못했어요 · 예시 핸드크림 50ml'));
+    await settle(t);
+    expect(find.text('사진으로 제품을 확인하지 못했어요. 제품 앞면이 잘 보이게 다시 찍어 주세요.'), findsOneWidget);
+    await t.tap(find.byKey(const Key('notice-retake')));
+    await settle(t);
+    expect(find.text('카메라 열기'), findsOneWidget); // 찍기 화면 (테스트엔 카메라가 없어 찍는 법 화면)
+    await t.pageBack();
+    await settle(t);
+
+    await t.tap(find.byKey(const Key('inbox')).first);
+    await settle(t);
+    await t.tap(find.text('확인됐어요 · 예시 핸드크림 50ml'));
+    await settle(t);
+    expect(find.byKey(const Key('notice-body')), findsOneWidget);
+    await t.tap(find.byKey(const Key('notice-rewards')));
+    await settle(t);
+    expect(homeTab.value, 2);
+  });
+
+  testWidgets('리워드를 받을 수 있으면 앱을 열 때 콕이 축하 토스트로 춤추고 사라진다 (한 번만)', (t) async {
+    t.view.physicalSize = const Size(390, 844);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    final g = gateway as MockGateway;
+    await t.pumpWidget(const AipApp()); // 출금이 안 열려 있으면 안 나온다
+    await settle(t);
+    expect(find.byKey(const Key('kok-cheer')), findsNothing);
+
+    (g.policy['reward'] as Map)['payout'] = {'bank_withdraw': true, 'in_app_spend': false, 'min_withdraw': 500};
+    await g.registrationCreate(
+      images: [PhotoInput(kind: 'front', fingerprint: 'fp-cheer')],
+      barcode: '8804444555566',
+      repurchaseIntent: 'yes',
+      idempotencyKey: 'k-cheer-0000000',
+    );
+    await g.demoAdvanceDays(8); // 확인 기간이 지나 500원 확정
+    KokCheer.shown = false;
+    await t.pumpWidget(const SizedBox());
+    await t.pumpWidget(const AipApp());
+    await settle(t);
+    expect(find.byKey(const Key('kok-cheer')), findsOneWidget);
+    expect(find.text('500원 받을 수 있어요'), findsOneWidget);
+    await t.pump(const Duration(seconds: 2));
+    expect(find.byKey(const Key('kok-cheer')), findsNothing); // 3초 춤추고 사라짐
+
+    await t.pumpWidget(const SizedBox()); // 같은 실행에서 다시 열어도 또 나오지 않는다
+    await t.pumpWidget(const AipApp());
+    await settle(t);
+    expect(find.byKey(const Key('kok-cheer')), findsNothing);
+  });
+
+  test('받을 수 있는 리워드: 출금이 열려 있고 최소 금액 이상일 때만', () {
+    Json l(int balance, {bool open = true}) => {
+          'balance': {'amount': balance},
+          'program': {
+            'payout': {'bank_withdraw': open, 'in_app_spend': false, 'min_withdraw': 5000},
+          },
+        };
+    expect(KokCheer.withdrawable(l(12000)), 12000);
+    expect(KokCheer.withdrawable(l(4999)), isNull);
+    expect(KokCheer.withdrawable(l(12000, open: false)), isNull);
   });
 }
 

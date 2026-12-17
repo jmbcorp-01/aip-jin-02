@@ -5,6 +5,8 @@ import '../api/aip_api.dart';
 import '../main.dart';
 import '../push.dart';
 import '../ui/kit.dart';
+import 'home.dart' show homeTab;
+import 'register.dart' show startRegistration;
 import 'reorder.dart';
 
 /// 재구매 알림 화면 (시안: UserNotifyLock·UserReorderAsk·UserAutoOrderAsk·UserNotifySettings).
@@ -34,7 +36,11 @@ String hourText(int h) =>
     h < 12 ? '오전 $h:00' : (h == 12 ? '오후 12:00' : '오후 ${h - 12}:00');
 
 void _open(BuildContext context, Json n) {
-  if (n['kind'] == 'registration' || n['product_id'] == null) return; // 등록 확인 결과: 알림 글만으로 충분 (재구매 화면 없음)
+  // 등록 확인 결과 등 재구매 화면이 없는 알림: 글 전체와 다음 할 일을 보여 주는 화면
+  if (n['kind'] == 'registration' || n['product_id'] == null) {
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => NoticeDetailPage(notice: n)));
+    return;
+  }
   final page = n['kind'] == 'auto_order_heads_up'
       ? AutoOrderAskPage(productId: n['product_id'] as String)
       : ReorderAskPage(productId: n['product_id'] as String);
@@ -132,7 +138,7 @@ class _InboxPageState extends State<InboxPage> {
                   children: [
                     for (final n in items)
                       Row2(
-                        key: Key('ntf-${n['product_id']}'),
+                        key: Key('ntf-${n['product_id'] ?? n['notification_id']}'),
                         dot: n['read_at'] == null ? context.nod.red : null,
                         title: n['title'] as String,
                         sub: n['body'] as String,
@@ -145,6 +151,58 @@ class _InboxPageState extends State<InboxPage> {
             ],
           );
         },
+      ),
+    );
+  }
+}
+
+/// 알림 한 건 (등록 확인 결과처럼 따로 갈 화면이 없는 알림).
+/// 목록에서는 두 줄로 잘리니 글 전체를 보여 주고, 다음 할 일 버튼을 하나 둔다.
+class NoticeDetailPage extends StatelessWidget {
+  const NoticeDetailPage({super.key, required this.notice});
+  final Json notice;
+
+  @override
+  Widget build(BuildContext context) {
+    final title = notice['title'] as String? ?? '알림';
+    final body = notice['body'] as String? ?? '';
+    final created = notice['created_at'] as String?;
+    final registration = notice['kind'] == 'registration';
+    final rejected = registration && title.startsWith('등록하지 못했어요');
+    // 알림함·이 화면을 닫고 홈 탭으로 (이 화면의 context는 닫힌 뒤 못 쓰니 Navigator를 먼저 잡아 둔다)
+    NavigatorState home(int tab) {
+      final nav = Navigator.of(context)..popUntil((r) => r.isFirst);
+      homeTab.value = tab;
+      return nav;
+    }
+
+    return Scaffold(
+      appBar: AppBar(),
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            if (created != null)
+              Text(dayAgo(created), style: TextStyle(fontSize: 13, color: context.nod.mute)),
+            const SizedBox(height: 6),
+            Text(title, key: const Key('notice-title'), style: Theme.of(context).textTheme.headlineSmall),
+            const SizedBox(height: 14),
+            Text(body, key: const Key('notice-body'), style: const TextStyle(fontSize: 16, height: 1.5)),
+            const Spacer(),
+            if (rejected)
+              FilledButton(
+                key: const Key('notice-retake'),
+                onPressed: () => startRegistration(home(0).context),
+                child: const Text('다시 찍기'),
+              )
+            else if (registration)
+              FilledButton(
+                key: const Key('notice-rewards'),
+                onPressed: () => home(2),
+                child: const Text('리워드 보기'),
+              ),
+          ]),
+        ),
       ),
     );
   }

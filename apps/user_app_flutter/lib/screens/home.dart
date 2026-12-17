@@ -8,6 +8,7 @@ import '../main.dart';
 import '../push.dart';
 import '../track.dart';
 import '../ui/kit.dart';
+import '../ui/kok_cheer.dart';
 import 'agent.dart';
 import 'invite.dart';
 import 'me.dart';
@@ -27,8 +28,22 @@ final kokTodo = ValueNotifier<int>(0);
 /// 말풍선을 눌러 넘긴 할 일 개수. 개수가 바뀌면 콕이 다시 말한다.
 final kokBubbleSeen = ValueNotifier<int>(0);
 
-class HomeShell extends StatelessWidget {
+class HomeShell extends StatefulWidget {
   const HomeShell({super.key});
+
+  @override
+  State<HomeShell> createState() => _HomeShellState();
+}
+
+class _HomeShellState extends State<HomeShell> {
+  @override
+  void initState() {
+    super.initState();
+    // 리워드를 받을 수 있으면 콕이 축하 토스트로 알려 준다 (앱을 켤 때 한 번)
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) KokCheer.maybeShow(context, onOpen: () => homeTab.value = 2);
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
