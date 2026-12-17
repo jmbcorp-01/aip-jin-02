@@ -3,7 +3,7 @@ from datetime import timedelta
 
 import pytest
 
-from aip_demo import billing
+from aip_demo import billing, schemas
 from aip_demo.admin import Admin
 from aip_demo.gateway import GatewayError
 
@@ -149,3 +149,22 @@ def test_month_helpers():
     assert billing._prev_month("2027-01") == "2026-12"
     assert billing._month_last_day("2026-02").isoformat() == "2026-02-28"
     assert billing._month_last_day("2026-12").isoformat() == "2026-12-31"
+
+
+def test_responses_match_schema(gw):
+    billing.update_settings(gw, {"free_period": False})
+    c = new_customer(gw, enterprise_monthly=10000)
+    billing.record_call(gw, grant("u1"))
+    billing.record_call(gw, grant("u2", host="x.example"))
+    a = adm(gw)
+    month = billing.current_month(gw)
+    out = {"admin.billing.overview": a.call("admin.billing.overview", {})}
+    gw.clock.advance(int(timedelta(days=40).total_seconds()))
+    out["admin.billing.invoice.issue"] = a.call("admin.billing.invoice.issue", {
+        "customer_id": c["customer_id"], "month": month, "idempotency_key": "iss-schema1"})
+    out["admin.billing.overview:closed"] = a.call("admin.billing.overview", {"month": month})
+    out["admin.billing.export"] = a.call("admin.billing.export", {"month": month})
+    out["admin.billing.settings.update"] = a.call("admin.billing.settings.update", {
+        "values": {"vat_bps": 1000}, "reason": "r", "idempotency_key": "set-schema1"})
+    for key, body in out.items():
+        assert not schemas.errors_def("admin", key.split(":")[0], body), key
