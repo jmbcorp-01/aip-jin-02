@@ -244,3 +244,17 @@ def test_reorder_list_needs_share_consent_and_app_can_toggle(client):
 
 def test_old_grants_without_share_keep_reorder():
     assert agent_oauth.share_of({})["reorder"] is True
+
+
+def test_connected_calls_are_metered_for_billing(client):
+    from aip_demo import billing
+    gw, c = client
+    h = mcp_session(c)
+    call(c, h, "catalog_search", {"query": "유산균"})  # 로그인 없는 검색은 세지 않는다
+    tok = connect(c, register(c))
+    h = mcp_session(c, tok["access_token"])
+    call(c, h, "reorder_list")
+    call(c, h, "mandate_check", {"amount": 5000, "category": "household/laundry"})
+    row = gw.billing["usage"][billing.current_month(gw)]["agent.example"]
+    assert row["calls"] == 2 and len(row["households"]) == 1
+    assert list(row["households"].values())[0]["shared"] is True

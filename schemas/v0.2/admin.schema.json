@@ -3978,6 +3978,534 @@
         }
       },
       "additionalProperties": false
+    },
+    "billing_settings": {
+      "type": "object",
+      "required": [
+        "free_period",
+        "price_per_household",
+        "included_calls_per_household",
+        "overage_per_1000_calls",
+        "vat_bps",
+        "payment_days"
+      ],
+      "properties": {
+        "free_period": {
+          "type": "boolean"
+        },
+        "price_per_household": {
+          "type": "integer"
+        },
+        "included_calls_per_household": {
+          "type": "integer"
+        },
+        "overage_per_1000_calls": {
+          "type": "integer"
+        },
+        "vat_bps": {
+          "type": "integer"
+        },
+        "payment_days": {
+          "type": "integer"
+        }
+      },
+      "additionalProperties": false
+    },
+    "billing_customer": {
+      "type": "object",
+      "required": [
+        "customer_id",
+        "name",
+        "domains",
+        "status",
+        "enterprise_monthly"
+      ],
+      "properties": {
+        "customer_id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "biz_no": {
+          "type": "string"
+        },
+        "ceo_name": {
+          "type": "string"
+        },
+        "address": {
+          "type": "string"
+        },
+        "contact_email": {
+          "type": "string"
+        },
+        "domains": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "enterprise_monthly": {
+          "type": "integer"
+        },
+        "enterprise_note": {
+          "type": "string"
+        },
+        "free_until": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "status": {
+          "enum": [
+            "active",
+            "paused"
+          ]
+        },
+        "memo": {
+          "type": "string"
+        },
+        "created_at": {
+          "type": "string"
+        },
+        "created_by": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "billing_invoice": {
+      "type": "object",
+      "required": [
+        "invoice_id",
+        "number",
+        "status",
+        "customer_id",
+        "month",
+        "lines",
+        "gross",
+        "free",
+        "supply",
+        "vat",
+        "total",
+        "usage"
+      ],
+      "properties": {
+        "invoice_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "number": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "status": {
+          "enum": [
+            "preview",
+            "issued",
+            "paid",
+            "void"
+          ]
+        },
+        "customer_id": {
+          "type": "string"
+        },
+        "customer_name": {
+          "type": "string"
+        },
+        "month": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}$"
+        },
+        "lines": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "kind",
+              "label",
+              "quantity",
+              "unit",
+              "unit_price",
+              "amount"
+            ],
+            "properties": {
+              "kind": {
+                "enum": [
+                  "households",
+                  "overage",
+                  "enterprise",
+                  "free"
+                ]
+              },
+              "label": {
+                "type": "string"
+              },
+              "quantity": {
+                "type": "integer"
+              },
+              "unit": {
+                "type": "string"
+              },
+              "unit_price": {
+                "type": "integer"
+              },
+              "amount": {
+                "type": "integer"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "gross": {
+          "type": "integer"
+        },
+        "free": {
+          "type": "boolean"
+        },
+        "free_reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "supply": {
+          "type": "integer"
+        },
+        "vat": {
+          "type": "integer"
+        },
+        "total": {
+          "type": "integer"
+        },
+        "usage": {
+          "type": "object",
+          "required": [
+            "billable_households",
+            "connected_households",
+            "calls"
+          ],
+          "properties": {
+            "billable_households": {
+              "type": "integer"
+            },
+            "connected_households": {
+              "type": "integer"
+            },
+            "calls": {
+              "type": "integer"
+            },
+            "included_calls": {
+              "type": "integer"
+            },
+            "overage_calls": {
+              "type": "integer"
+            },
+            "hosts": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "additionalProperties": false
+        },
+        "bill_to": {
+          "type": "object"
+        },
+        "settings": {
+          "type": "object"
+        },
+        "issued_at": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "issued_by": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "issued_on": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "due_on": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "paid_at": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "paid_on": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "paid_note": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "void_at": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "void_reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "patternProperties": {
+        "_money$": {
+          "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/money"
+        }
+      },
+      "additionalProperties": false
+    },
+    "admin.billing.overview": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "month",
+        "current_month",
+        "closed",
+        "months",
+        "settings",
+        "settings_spec",
+        "rows",
+        "unassigned",
+        "totals"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "month": {
+          "type": "string"
+        },
+        "current_month": {
+          "type": "string"
+        },
+        "closed": {
+          "type": "boolean"
+        },
+        "months": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "settings": {
+          "$ref": "#/$defs/billing_settings"
+        },
+        "settings_spec": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "customer",
+              "invoice"
+            ],
+            "properties": {
+              "customer": {
+                "$ref": "#/$defs/billing_customer"
+              },
+              "invoice": {
+                "$ref": "#/$defs/billing_invoice"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "unassigned": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "host",
+              "calls",
+              "billable_households",
+              "connected_households",
+              "last_at"
+            ],
+            "properties": {
+              "host": {
+                "type": "string"
+              },
+              "calls": {
+                "type": "integer"
+              },
+              "billable_households": {
+                "type": "integer"
+              },
+              "connected_households": {
+                "type": "integer"
+              },
+              "last_at": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "totals": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "admin.billing.settings.update": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "settings",
+        "changed"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "settings": {
+          "$ref": "#/$defs/billing_settings"
+        },
+        "changed": {
+          "type": "object"
+        }
+      },
+      "additionalProperties": false
+    },
+    "admin.billing.customer.save": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "customer"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "customer": {
+          "$ref": "#/$defs/billing_customer"
+        }
+      },
+      "additionalProperties": false
+    },
+    "admin.billing.invoice.get": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "invoice"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "invoice": {
+          "$ref": "#/$defs/billing_invoice"
+        }
+      },
+      "additionalProperties": false
+    },
+    "admin.billing.invoice.issue": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "invoice"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "invoice": {
+          "$ref": "#/$defs/billing_invoice"
+        }
+      },
+      "additionalProperties": false
+    },
+    "admin.billing.invoice.paid": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "invoice"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "invoice": {
+          "$ref": "#/$defs/billing_invoice"
+        }
+      },
+      "additionalProperties": false
+    },
+    "admin.billing.invoice.void": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "invoice"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "invoice": {
+          "$ref": "#/$defs/billing_invoice"
+        }
+      },
+      "additionalProperties": false
+    },
+    "admin.billing.export": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "filename",
+        "csv"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "filename": {
+          "type": "string"
+        },
+        "csv": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
     }
   }
 }

@@ -6760,5 +6760,503 @@
     }
    }
   }
+ },
+ "admin.billing.overview": {
+  "spec_version": "0.2",
+  "month": "2026-12",
+  "current_month": "2026-12",
+  "closed": false,
+  "months": [
+   "2026-12",
+   "2026-11"
+  ],
+  "settings": {
+   "free_period": true,
+   "price_per_household": 300,
+   "included_calls_per_household": 1000,
+   "overage_per_1000_calls": 500,
+   "vat_bps": 1000,
+   "payment_days": 14
+  },
+  "settings_spec": [
+   {
+    "key": "free_period",
+    "type": "bool",
+    "min": null,
+    "max": null,
+    "label": "무료 기간 (켜면 측정만, 청구 0원)"
+   },
+   {
+    "key": "price_per_household",
+    "type": "int",
+    "min": 0,
+    "max": 100000,
+    "label": "가구당 월 단가(원)"
+   },
+   {
+    "key": "included_calls_per_household",
+    "type": "int",
+    "min": 0,
+    "max": 1000000,
+    "label": "가구당 포함 호출 수(월)"
+   },
+   {
+    "key": "overage_per_1000_calls",
+    "type": "int",
+    "min": 0,
+    "max": 1000000,
+    "label": "초과 호출 1,000회당(원)"
+   },
+   {
+    "key": "vat_bps",
+    "type": "int",
+    "min": 0,
+    "max": 2000,
+    "label": "부가세(bp, 1000=10%)"
+   },
+   {
+    "key": "payment_days",
+    "type": "int",
+    "min": 0,
+    "max": 90,
+    "label": "지급 기한(청구일부터 며칠)"
+   }
+  ],
+  "rows": [
+   {
+    "customer": {
+     "customer_id": "cus_21XGNKHNRT2JQ3TJ",
+     "name": "에이아이챗 주식회사",
+     "biz_no": "220-88-12345",
+     "ceo_name": "박지윤",
+     "address": "서울시 강남구 테헤란로 1",
+     "contact_email": "billing@aichat.example",
+     "domains": [
+      "aichat.example"
+     ],
+     "enterprise_monthly": 500000,
+     "enterprise_note": "익명 집계 리포트",
+     "free_until": null,
+     "status": "active",
+     "memo": "",
+     "created_at": "2026-12-09T11:00:00+09:00",
+     "created_by": "opr_ALICE00001"
+    },
+    "invoice": {
+     "invoice_id": null,
+     "number": null,
+     "status": "preview",
+     "customer_id": "cus_21XGNKHNRT2JQ3TJ",
+     "customer_name": "에이아이챗 주식회사",
+     "month": "2026-12",
+     "lines": [
+      {
+       "kind": "households",
+       "label": "AI 비서 연결 이용료 (2026-12)",
+       "quantity": 287,
+       "unit": "가구",
+       "unit_price": 300,
+       "amount": 86100
+      },
+      {
+       "kind": "enterprise",
+       "label": "기업 계약 월 고정액 (익명 집계 리포트)",
+       "quantity": 1,
+       "unit": "월",
+       "unit_price": 500000,
+       "amount": 500000
+      },
+      {
+       "kind": "free",
+       "label": "무료 기간 (전체)",
+       "quantity": 1,
+       "unit": "",
+       "unit_price": -586100,
+       "amount": -586100
+      }
+     ],
+     "gross": 586100,
+     "free": true,
+     "free_reason": "무료 기간 (전체)",
+     "supply": 0,
+     "vat": 0,
+     "total": 0,
+     "usage": {
+      "billable_households": 287,
+      "connected_households": 860,
+      "calls": 1720,
+      "included_calls": 287000,
+      "overage_calls": 0,
+      "hosts": [
+       "app.aichat.example"
+      ]
+     },
+     "supply_money": {
+      "amount": 0,
+      "currency": "KRW"
+     },
+     "vat_money": {
+      "amount": 0,
+      "currency": "KRW"
+     },
+     "total_money": {
+      "amount": 0,
+      "currency": "KRW"
+     },
+     "gross_money": {
+      "amount": 586100,
+      "currency": "KRW"
+     }
+    }
+   },
+   {
+    "customer": {
+     "customer_id": "cus_9SXKWPYJK5AFSZ7J",
+     "name": "홈비서랩",
+     "biz_no": "105-88-77777",
+     "ceo_name": "이도현",
+     "address": "",
+     "contact_email": "pay@homebot.example",
+     "domains": [
+      "homebot.example"
+     ],
+     "enterprise_monthly": 0,
+     "enterprise_note": "",
+     "free_until": "2027-03-31",
+     "status": "active",
+     "memo": "",
+     "created_at": "2026-12-09T11:00:00+09:00",
+     "created_by": "opr_ALICE00001"
+    },
+    "invoice": {
+     "invoice_id": null,
+     "number": null,
+     "status": "preview",
+     "customer_id": "cus_9SXKWPYJK5AFSZ7J",
+     "customer_name": "홈비서랩",
+     "month": "2026-12",
+     "lines": [
+      {
+       "kind": "households",
+       "label": "AI 비서 연결 이용료 (2026-12)",
+       "quantity": 95,
+       "unit": "가구",
+       "unit_price": 300,
+       "amount": 28500
+      },
+      {
+       "kind": "free",
+       "label": "무료 기간 (전체)",
+       "quantity": 1,
+       "unit": "",
+       "unit_price": -28500,
+       "amount": -28500
+      }
+     ],
+     "gross": 28500,
+     "free": true,
+     "free_reason": "무료 기간 (전체)",
+     "supply": 0,
+     "vat": 0,
+     "total": 0,
+     "usage": {
+      "billable_households": 95,
+      "connected_households": 95,
+      "calls": 380,
+      "included_calls": 95000,
+      "overage_calls": 0,
+      "hosts": [
+       "homebot.example"
+      ]
+     },
+     "supply_money": {
+      "amount": 0,
+      "currency": "KRW"
+     },
+     "vat_money": {
+      "amount": 0,
+      "currency": "KRW"
+     },
+     "total_money": {
+      "amount": 0,
+      "currency": "KRW"
+     },
+     "gross_money": {
+      "amount": 28500,
+      "currency": "KRW"
+     }
+    }
+   }
+  ],
+  "unassigned": [
+   {
+    "host": "assistant.newcomer.example",
+    "calls": 210,
+    "billable_households": 21,
+    "connected_households": 42,
+    "last_at": "2026-12-09T11:00:00+09:00"
+   }
+  ],
+  "totals": {
+   "gross": 614600,
+   "supply": 0,
+   "vat": 0,
+   "total": 0,
+   "billable_households": 382,
+   "calls": 2100
+  }
+ },
+ "admin.billing.overview:2026-11": {
+  "spec_version": "0.2",
+  "month": "2026-11",
+  "current_month": "2026-12",
+  "closed": true,
+  "months": [
+   "2026-12",
+   "2026-11"
+  ],
+  "settings": {
+   "free_period": true,
+   "price_per_household": 300,
+   "included_calls_per_household": 1000,
+   "overage_per_1000_calls": 500,
+   "vat_bps": 1000,
+   "payment_days": 14
+  },
+  "settings_spec": [
+   {
+    "key": "free_period",
+    "type": "bool",
+    "min": null,
+    "max": null,
+    "label": "무료 기간 (켜면 측정만, 청구 0원)"
+   },
+   {
+    "key": "price_per_household",
+    "type": "int",
+    "min": 0,
+    "max": 100000,
+    "label": "가구당 월 단가(원)"
+   },
+   {
+    "key": "included_calls_per_household",
+    "type": "int",
+    "min": 0,
+    "max": 1000000,
+    "label": "가구당 포함 호출 수(월)"
+   },
+   {
+    "key": "overage_per_1000_calls",
+    "type": "int",
+    "min": 0,
+    "max": 1000000,
+    "label": "초과 호출 1,000회당(원)"
+   },
+   {
+    "key": "vat_bps",
+    "type": "int",
+    "min": 0,
+    "max": 2000,
+    "label": "부가세(bp, 1000=10%)"
+   },
+   {
+    "key": "payment_days",
+    "type": "int",
+    "min": 0,
+    "max": 90,
+    "label": "지급 기한(청구일부터 며칠)"
+   }
+  ],
+  "rows": [
+   {
+    "customer": {
+     "customer_id": "cus_21XGNKHNRT2JQ3TJ",
+     "name": "에이아이챗 주식회사",
+     "biz_no": "220-88-12345",
+     "ceo_name": "박지윤",
+     "address": "서울시 강남구 테헤란로 1",
+     "contact_email": "billing@aichat.example",
+     "domains": [
+      "aichat.example"
+     ],
+     "enterprise_monthly": 500000,
+     "enterprise_note": "익명 집계 리포트",
+     "free_until": null,
+     "status": "active",
+     "memo": "",
+     "created_at": "2026-12-09T11:00:00+09:00",
+     "created_by": "opr_ALICE00001"
+    },
+    "invoice": {
+     "invoice_id": "inv_BCFDWXKZZNRQ19H3",
+     "number": "NOD-202611-001",
+     "status": "issued",
+     "customer_id": "cus_21XGNKHNRT2JQ3TJ",
+     "customer_name": "에이아이챗 주식회사",
+     "month": "2026-11",
+     "bill_to": {
+      "name": "에이아이챗 주식회사",
+      "biz_no": "220-88-12345",
+      "ceo_name": "박지윤",
+      "address": "서울시 강남구 테헤란로 1",
+      "contact_email": "billing@aichat.example"
+     },
+     "settings": {
+      "free_period": false,
+      "price_per_household": 300,
+      "included_calls_per_household": 1000,
+      "overage_per_1000_calls": 500,
+      "vat_bps": 1000,
+      "payment_days": 14
+     },
+     "lines": [
+      {
+       "kind": "households",
+       "label": "AI 비서 연결 이용료 (2026-11)",
+       "quantity": 310,
+       "unit": "가구",
+       "unit_price": 300,
+       "amount": 93000
+      },
+      {
+       "kind": "enterprise",
+       "label": "기업 계약 월 고정액 (익명 집계 리포트)",
+       "quantity": 1,
+       "unit": "월",
+       "unit_price": 500000,
+       "amount": 500000
+      }
+     ],
+     "gross": 593000,
+     "free": false,
+     "free_reason": null,
+     "supply": 593000,
+     "vat": 59300,
+     "total": 652300,
+     "usage": {
+      "billable_households": 310,
+      "connected_households": 1240,
+      "calls": 3720,
+      "included_calls": 310000,
+      "overage_calls": 0,
+      "hosts": [
+       "app.aichat.example"
+      ]
+     },
+     "issued_at": "2026-12-09T11:00:00+09:00",
+     "issued_by": "opr_ALICE00001",
+     "issued_on": "2026-12-09",
+     "due_on": "2026-12-23",
+     "paid_at": null,
+     "paid_on": null,
+     "paid_note": null,
+     "void_at": null,
+     "void_reason": null,
+     "supply_money": {
+      "amount": 593000,
+      "currency": "KRW"
+     },
+     "vat_money": {
+      "amount": 59300,
+      "currency": "KRW"
+     },
+     "total_money": {
+      "amount": 652300,
+      "currency": "KRW"
+     },
+     "gross_money": {
+      "amount": 593000,
+      "currency": "KRW"
+     }
+    }
+   },
+   {
+    "customer": {
+     "customer_id": "cus_9SXKWPYJK5AFSZ7J",
+     "name": "홈비서랩",
+     "biz_no": "105-88-77777",
+     "ceo_name": "이도현",
+     "address": "",
+     "contact_email": "pay@homebot.example",
+     "domains": [
+      "homebot.example"
+     ],
+     "enterprise_monthly": 0,
+     "enterprise_note": "",
+     "free_until": "2027-03-31",
+     "status": "active",
+     "memo": "",
+     "created_at": "2026-12-09T11:00:00+09:00",
+     "created_by": "opr_ALICE00001"
+    },
+    "invoice": {
+     "invoice_id": null,
+     "number": null,
+     "status": "preview",
+     "customer_id": "cus_9SXKWPYJK5AFSZ7J",
+     "customer_name": "홈비서랩",
+     "month": "2026-11",
+     "lines": [
+      {
+       "kind": "households",
+       "label": "AI 비서 연결 이용료 (2026-11)",
+       "quantity": 180,
+       "unit": "가구",
+       "unit_price": 300,
+       "amount": 54000
+      },
+      {
+       "kind": "free",
+       "label": "무료 기간 (전체)",
+       "quantity": 1,
+       "unit": "",
+       "unit_price": -54000,
+       "amount": -54000
+      }
+     ],
+     "gross": 54000,
+     "free": true,
+     "free_reason": "무료 기간 (전체)",
+     "supply": 0,
+     "vat": 0,
+     "total": 0,
+     "usage": {
+      "billable_households": 180,
+      "connected_households": 180,
+      "calls": 360,
+      "included_calls": 180000,
+      "overage_calls": 0,
+      "hosts": [
+       "homebot.example"
+      ]
+     },
+     "supply_money": {
+      "amount": 0,
+      "currency": "KRW"
+     },
+     "vat_money": {
+      "amount": 0,
+      "currency": "KRW"
+     },
+     "total_money": {
+      "amount": 0,
+      "currency": "KRW"
+     },
+     "gross_money": {
+      "amount": 54000,
+      "currency": "KRW"
+     }
+    }
+   }
+  ],
+  "unassigned": [],
+  "totals": {
+   "gross": 647000,
+   "supply": 593000,
+   "vat": 59300,
+   "total": 652300,
+   "billable_households": 490,
+   "calls": 4080
+  }
  }
 }
