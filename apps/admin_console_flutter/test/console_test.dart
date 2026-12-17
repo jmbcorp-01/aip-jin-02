@@ -465,25 +465,28 @@ void main() {
     ]);
   });
 
-  testWidgets('설정: 리워드 확인 기간을 사유와 함께 바로 바꾼다', (t) async {
+  testWidgets('설정: 리워드 금액·확인 기간을 사유와 함께 바로 바꾼다', (t) async {
+    t.view.physicalSize = const Size(1600, 2000);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
     final b = _Recording(samples());
     final api = AdminApi(b);
     await api.login();
     await t.pumpWidget(MaterialApp(home: Scaffold(body: SettingsPage(api: api))));
     await t.pumpAndSettle();
-    expect(find.text('지금 7일'), findsOneWidget);
     expect(find.text('12건 · 8,400원'), findsOneWidget);
-    await t.enterText(find.byKey(const Key('settings-days')), '3');
-    await t.enterText(find.byKey(const Key('settings-reason')), '초기 사용자 빠른 지급');
+    await t.enterText(find.byKey(const Key('settings-first_registration.amount')), '300');
+    await t.enterText(find.byKey(const Key('settings-pending_days')), '3');
+    await t.enterText(find.byKey(const Key('settings-reason')), '오픈 이벤트');
     await t.tap(find.byKey(const Key('settings-apply')));
     await t.tap(find.byKey(const Key('settings-save')));
     await t.pumpAndSettle();
     expect(b.writes.single.$1, 'admin.settings.update');
-    expect(b.writes.single.$2, containsPair('pending_days', 3));
+    expect(b.writes.single.$2['values'], {'first_registration.amount': 300, 'pending_days': 3});
     expect(b.writes.single.$2, containsPair('apply_to_pending', true));
-    expect(b.writes.single.$2, containsPair('reason', '초기 사용자 빠른 지급'));
-    // 범위를 벗어나면 보내지 않는다
-    await t.enterText(find.byKey(const Key('settings-days')), '45');
+    expect(b.writes.single.$2, containsPair('reason', '오픈 이벤트'));
+    // 숫자가 아니면 보내지 않는다
+    await t.enterText(find.byKey(const Key('settings-referral_bonus.amount')), '이천');
     await t.tap(find.byKey(const Key('settings-save')));
     await t.pumpAndSettle();
     expect(b.writes.length, 1);

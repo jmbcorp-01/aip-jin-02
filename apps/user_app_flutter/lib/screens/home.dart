@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:nod_ui/nod_ui.dart';
@@ -38,10 +39,126 @@ class HomeShell extends StatelessWidget {
         track.setBase(_tabScreens[tab]);
         return Scaffold(
           extendBody: true,
-          body: SafeArea(bottom: false, child: const [HomeTab(), ReorderTab(), RewardsTab(), MeTab()][tab]),
+          body: Stack(children: [
+            SafeArea(bottom: false, child: const [HomeTab(), ReorderTab(), RewardsTab(), MeTab()][tab]),
+            const KokCelebrate(),
+          ]),
           bottomNavigationBar: NodTabBar(selected: tab, onSelect: (i) => homeTab.value = i, onKok: () => startRegistration(context)),
         );
       },
+    );
+  }
+}
+
+/// 받을 수 있는 리워드가 있으면 앱을 열 때 콕이 위에서 내려와 알려 주고 3초 춤춘다.
+/// 조건: 계좌로 받기가 열려 있고(payout.bank_withdraw), 쓸 수 있는 리워드가 최소 금액 이상. 앱을 켤 때 한 번.
+class KokCelebrate extends StatefulWidget {
+  const KokCelebrate({super.key});
+
+  /// 이번 실행에서 이미 보여 줬는지 (탭을 바꿔도 다시 나오지 않게)
+  static bool shown = false;
+
+  @override
+  State<KokCelebrate> createState() => _KokCelebrateState();
+}
+
+class _KokCelebrateState extends State<KokCelebrate> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 3600));
+  int? _amount;
+
+  @override
+  void initState() {
+    super.initState();
+    if (!KokCelebrate.shown) _check();
+  }
+
+  Future<void> _check() async {
+    try {
+      final l = await gateway.rewardLedger();
+      final payout = ((l['program'] as Map?)?['payout'] as Map?) ?? gateway.reward('payout');
+      final balance = ((l['balance'] as Map?)?['amount'] as num? ?? 0).toInt();
+      final min = (payout['min_withdraw'] as num? ?? 0).toInt();
+      if (payout['bank_withdraw'] != true || balance <= 0 || balance < min || !mounted || KokCelebrate.shown) return;
+      KokCelebrate.shown = true;
+      setState(() => _amount = balance);
+      await _c.forward();
+      if (mounted) setState(() => _amount = null);
+    } catch (_) {
+      // 축하는 덤: 못 불러와도 조용히 넘어간다
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final amount = _amount;
+    if (amount == null) return const SizedBox.shrink();
+    final nod = context.nod;
+    final on = Theme.of(context).colorScheme.surface;
+    return Positioned(
+      left: 16,
+      right: 16,
+      top: MediaQuery.paddingOf(context).top + 8,
+      child: AnimatedBuilder(
+        animation: _c,
+        builder: (context, child) {
+          final t = _c.value * 3.6; // 초
+          // 0.3초 내려오고, 3초 춤추고, 0.3초 올라간다
+          final slide = t < 0.3 ? t / 0.3 : (t > 3.3 ? (3.6 - t) / 0.3 : 1.0);
+          final dance = t >= 0.3 && t <= 3.3;
+          final beat = dance ? math.sin((t - 0.3) * math.pi * 4) : 0.0; // 초당 두 번
+          return Opacity(
+            opacity: slide.clamp(0.0, 1.0),
+            child: Transform.translate(
+              offset: Offset(0, -80 * (1 - slide)),
+              child: Material(
+                key: const Key('kok-celebrate'),
+                color: on,
+                borderRadius: BorderRadius.circular(20),
+                elevation: 10,
+                shadowColor: Colors.black54,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(20),
+                  onTap: () {
+                    _c.stop();
+                    setState(() => _amount = null);
+                    homeTab.value = 2;
+                  },
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(8, 8, 16, 8),
+                    child: Row(children: [
+                      Transform.translate(
+                        offset: Offset(0, -6 * beat.abs()),
+                        child: Transform.rotate(angle: 0.18 * beat, child: const Jelly(JellyPose.reward, size: 64)),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                          Text.rich(
+                            TextSpan(children: [
+                              const TextSpan(text: '축하해요! '),
+                              TextSpan(text: won(amount), style: TextStyle(color: nod.red)),
+                              const TextSpan(text: ' 받을 수 있어요'),
+                            ]),
+                            style: TextStyle(color: nod.ink, fontSize: 16, fontWeight: NodType.strong),
+                          ),
+                          const SizedBox(height: 2),
+                          Text('눌러서 리워드 받으러 가기', style: TextStyle(color: nod.mute, fontSize: 13)),
+                        ]),
+                      ),
+                    ]),
+                  ),
+                ),
+              ),
+            ),
+          );
+        },
+      ),
     );
   }
 }

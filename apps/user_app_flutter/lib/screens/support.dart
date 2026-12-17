@@ -302,9 +302,15 @@ class RewardGuidePage extends StatelessWidget {
         const SectionTitle('이렇게 쌓여요', small: true),
         ListGroup(children: [
           row('처음 ${st['count']}개 등록', won(st['amount'] as num), '${st['count']}개가 모두 확인되면 한 번에'),
-          row('아무도 안 올린 제품', '개당 ${won(first)}', '바코드 기준으로 처음 올린 사람에게'),
+          row('아무도 안 올린 제품', '개당 ${won(first)}', '그 제품을 처음 올린 사람에게'),
           row('${ex['from']}~${ex['to']}번째 등록', '개당 ${won(ex['amount'] as num)}', '${ex['to']}개 넘게 등록하면 더 쌓이지 않아요'),
-          row('내가 올린 제품이 팔리면', '${_pct(((gateway.policy['reward'] as Map)['sale_share_bps'] as num?) ?? 0)}%', 'nod.에서 팔릴 때마다'),
+          row(
+            '내가 올린 제품이 팔리면',
+            (gateway.policy['reward'] as Map)['sale_share_confirmed'] == true
+                ? '${_pct(((gateway.policy['reward'] as Map)['sale_share_bps'] as num?) ?? 0)}%'
+                : '곧 알려 드려요',
+            'nod.에서 팔릴 때마다 나눠 드려요',
+          ),
           row('가족·친구 초대', '둘 다 ${won(ref['amount'] as num)}', '초대받은 사람이 처음 ${st['count']}개를 마치면 · 최대 ${ref['max_referrals']}명'),
         ]),
         const SectionTitle('확인과 지급', small: true),

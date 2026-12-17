@@ -3547,6 +3547,20 @@
         },
         "pending_amount": {
           "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/money"
+        },
+        "values": {
+          "type": "object",
+          "description": "operational.reward 경로별 지금 값 (금액은 원, sale_share_bps는 1/100 %)",
+          "additionalProperties": {
+            "type": [
+              "integer",
+              "boolean"
+            ]
+          }
+        },
+        "payout": {
+          "type": "object",
+          "description": "받는 방법 스위치 (읽기 전용: 법률 검토 뒤 정책 버전으로 켠다)"
         }
       },
       "additionalProperties": false

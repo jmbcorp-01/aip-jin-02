@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import copy
 import html
 import json
 import logging
@@ -403,7 +404,11 @@ def build_app(gw: Gateway | None = None, mcp: bool = False, store: Store | None 
 
     async def policy(_: Request) -> JSONResponse:
         """앱 문구용 운영 정책(리워드 금액 등). 로그인 전에도 읽는다."""
-        return JSONResponse({"operational": gw.current_policy()["operational"]})
+        # 관제 '설정'에서 바꾼 값·기간별 금액까지 반영한 지금 값. 정책에 없는 항목은 기본값으로 채운다.
+        op = copy.deepcopy(gw.current_policy()["operational"])
+        eff = {k: v for k, v in gw.reward_policy().items() if not k.startswith("_")}
+        op["reward"] = {**copy.deepcopy(referral.DEFAULT_PROGRAM), **eff}
+        return JSONResponse({"operational": op})
 
     async def invite_peek(request: Request) -> JSONResponse:
         """초대 링크를 연 사람에게(로그인 전) 초대한 사람 이름과 리워드만."""

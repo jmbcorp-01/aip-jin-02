@@ -185,7 +185,7 @@ void main() {
     await settle(t);
     expect(gateway.callLog.first, 'auth.agents.share ✓');
     expect(((await gateway.agentsList())['items'] as List).first['share']['reorder'], true);
-    await t.pageBack();
+    await t.tap(find.byType(BackButton).last);
     await settle(t);
 
     await t.tap(find.byKey(const Key('me-region')));
@@ -436,7 +436,7 @@ void main() {
     expect(find.text('9개 더 찍으면 +5,000원'), findsOneWidget);
     await t.tap(find.byKey(const Key('scan-done')));
     await settle(t);
-    await t.pageBack();
+    await t.tap(find.byType(BackButton).last);
     await settle(t);
 
     await t.tap(find.text('내 정보'));
@@ -461,7 +461,7 @@ void main() {
     await settle(t);
     expect(find.text('진호 님과 연결했어요'), findsOneWidget);
     expect(find.byKey(const Key('invite-enter-code')), findsNothing); // 한 번 넣으면 끝
-    await t.pageBack();
+    await t.tap(find.byType(BackButton).last);
     await settle(t);
 
     // 엄마가 초대로 가입했다고 치고 → 재구매 탭에 엄마네 목록
@@ -511,7 +511,7 @@ void main() {
     await settle(t);
     expect(find.text('리워드 이용 안내'), findsOneWidget);
     expect(find.text('5,000원'), findsOneWidget);
-    expect(find.text('0.5%'), findsOneWidget);
+    expect(find.text('곧 알려 드려요'), findsOneWidget); // 비율이 정해지기 전엔 숫자를 숨김
     await t.scrollUntilVisible(find.textContaining('유효기간'), 200, scrollable: find.byType(Scrollable).last);
     expect(find.textContaining('유효기간'), findsOneWidget);
   });
@@ -542,6 +542,60 @@ void main() {
     expect(versionBelow('1.2.0+5', '1.2.0'), false);
     expect(versionBelow('1.2', '1.2.1'), true);
   });
+
+  testWidgets('알림함: 등록 결과 알림을 누르면 전체 글과 다음 할 일 버튼이 나온다', (t) async {
+    t.view.physicalSize = const Size(390, 844);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    final g = gateway as MockGateway;
+    g.demoRegistrationNotice(approved: true);
+    g.demoRegistrationNotice(approved: false, title: '예시 주방세제');
+    await t.pumpWidget(const AipApp());
+    await settle(t);
+    await t.tap(find.byKey(const Key('inbox')));
+    await settle(t);
+    await t.tap(find.text('확인됐어요 · 예시 섬유유연제'));
+    await settle(t);
+    expect(find.byKey(const Key('notice-detail')), findsOneWidget);
+    expect(find.textContaining('원이 쌓였어요'), findsOneWidget);
+    await t.tap(find.text('리워드 보기'));
+    await settle(t);
+    expect(homeTab.value, 2);
+
+    homeTab.value = 0;
+    await settle(t);
+    await t.tap(find.byKey(const Key('inbox')));
+    await settle(t);
+    await t.tap(find.text('등록하지 못했어요 · 예시 주방세제'));
+    await settle(t);
+    expect(find.text('다시 찍기'), findsOneWidget);
+  });
+
+  testWidgets('리워드를 받을 수 있으면 앱을 열 때 콕이 알려 주고 3초 춤춘 뒤 사라진다', (t) async {
+    t.view.physicalSize = const Size(390, 844);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    KokCelebrate.shown = false;
+    final g = gateway as MockGateway;
+    ((g.policy['reward'] as Map)['payout'] as Map)['bank_withdraw'] = true;
+    g.demoGrant(6000);
+    await t.pumpWidget(const AipApp());
+    await t.pump(const Duration(milliseconds: 500));
+    expect(find.byKey(const Key('kok-celebrate')), findsOneWidget);
+    expect(find.textContaining('6,000원', findRichText: true), findsWidgets);
+    await t.pump(const Duration(seconds: 4));
+    await t.pump();
+    expect(find.byKey(const Key('kok-celebrate')), findsNothing);
+  });
+
+  testWidgets('받기가 아직 안 열렸으면 콕 축하는 나오지 않는다', (t) async {
+    KokCelebrate.shown = false;
+    (gateway as MockGateway).demoGrant(6000);
+    await t.pumpWidget(const AipApp());
+    await settle(t);
+    expect(find.byKey(const Key('kok-celebrate')), findsNothing);
+  });
+
 }
 
 /// 로그인이 필요한 서버를 흉내 (애플·구글 가입자는 휴대폰 확인 화면부터)

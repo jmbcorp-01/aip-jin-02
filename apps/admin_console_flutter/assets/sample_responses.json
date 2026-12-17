@@ -6578,6 +6578,25 @@
    "pending_amount": {
     "amount": 8400,
     "currency": "KRW"
+   },
+   "values": {
+    "pending_days": 7,
+    "daily_registration_limit": 20,
+    "starter_bonus.count": 10,
+    "starter_bonus.amount": 5000,
+    "first_registration.amount": 500,
+    "extra_registration.from": 11,
+    "extra_registration.to": 20,
+    "extra_registration.amount": 50,
+    "referral_bonus.amount": 2000,
+    "referral_bonus.max_referrals": 5,
+    "sale_share_bps": 50,
+    "sale_share_confirmed": false
+   },
+   "payout": {
+    "bank_withdraw": false,
+    "in_app_spend": false,
+    "min_withdraw": 5000
    }
   }
  }

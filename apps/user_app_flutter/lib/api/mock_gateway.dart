@@ -115,6 +115,7 @@ class MockGateway extends AipApi {
       'extra_registration': reward('extra_registration'),
       'referral_bonus': {'amount': reward('referral_bonus')['amount']},
       'sale_share_bps': r['sale_share_bps'] ?? 50,
+      'sale_share_confirmed': r['sale_share_confirmed'] == true,
       'payout': reward('payout'),
     };
   }
@@ -511,6 +512,36 @@ class MockGateway extends AipApi {
       }
       _reorder.insert(0, item);
     }
+  }
+
+  /// 데모·테스트: 검수 결과 알림 한 건 (서버 notify.registration_decided 와 같은 모양)
+  void demoRegistrationNotice({required bool approved, String title = '예시 섬유유연제'}) {
+    _inbox.add({
+      'notification_id': _id('ntf'),
+      'kind': 'registration',
+      'registration_id': _id('reg'),
+      'status': approved ? 'approved' : 'rejected',
+      'title': approved ? '확인됐어요 · $title' : '등록하지 못했어요 · $title',
+      'body': approved
+          ? '처음 올린 제품이라 ${rewardAmount('first_registration')}원이 쌓였어요. $pendingDays일 뒤 쓸 수 있어요.'
+          : '사진으로 제품을 확인하지 못했어요. 제품 앞면이 잘 보이게 다시 찍어 주세요.',
+      'created_at': _iso(now),
+      'read_at': null,
+    });
+    notifyListeners();
+  }
+
+  /// 데모·테스트: 쓸 수 있는 리워드 [amount]원을 바로 넣는다
+  void demoGrant(int amount) {
+    _ledger.insert(0, {
+      'entry_id': _id('rwd'),
+      'type': 'starter_bonus',
+      'amount': {'amount': amount, 'currency': 'KRW'},
+      'status': 'granted',
+      'available_at': _iso(now),
+      'created_at': _iso(now),
+    });
+    notifyListeners();
   }
 
   Json _addReward(String type, String productId, String registrationId, {int? amount}) {
