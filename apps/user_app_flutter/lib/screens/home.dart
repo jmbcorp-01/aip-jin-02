@@ -339,15 +339,7 @@ class NodTabBar extends StatelessWidget {
               child: SizedBox(
                 width: 80,
                 child: Column(children: [
-                  ValueListenableBuilder<int>(
-                    valueListenable: kokTodo,
-                    builder: (context, todo, _) => Jelly(
-                      todo > 0 ? JellyPose.hello : JellyPose.sleep,
-                      key: const Key('shoot'),
-                      size: 66,
-                      onTap: onKok,
-                    ),
-                  ),
+                  TabKok(onTap: onKok),
                   const Spacer(),
                   GestureDetector(
                     onTap: onKok,
@@ -364,6 +356,50 @@ class NodTabBar extends StatelessWidget {
       ]),
     );
   }
+}
+
+/// 하단 메뉴 가운데 콕. 앱에 들어오면 반갑게 신나서 끄덕이고(3초), 그다음엔 눈 뜨고 기다린다.
+/// 메뉴의 콕은 자지 않는다(사용자 결정 2026-12-17: 들어왔을 때 반겨야 기분이 좋다).
+class TabKok extends StatefulWidget {
+  const TabKok({super.key, required this.onTap});
+  final VoidCallback onTap;
+
+  /// 앱을 켜고 한 번만 반긴다(탭을 오가도 다시 하지 않음). 테스트에서 되돌림.
+  static bool greeted = false;
+
+  @override
+  State<TabKok> createState() => _TabKokState();
+}
+
+class _TabKokState extends State<TabKok> {
+  bool _greeting = false;
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    if (!TabKok.greeted && Jelly.motion) {
+      TabKok.greeted = true;
+      _greeting = true;
+      _timer = Timer(const Duration(seconds: 3), () {
+        if (mounted) setState(() => _greeting = false);
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Jelly(
+        _greeting ? JellyPose.nod : JellyPose.hello,
+        key: const Key('shoot'),
+        size: 66,
+        onTap: widget.onTap,
+      );
 }
 
 class _Tail extends CustomPainter {
