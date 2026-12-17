@@ -100,7 +100,7 @@ jobs:
           chmod 600 ~/.ssh/id_lightsail
           printf 'Host *\n  IdentityFile ~/.ssh/id_lightsail\n  CertificateFile ~/.ssh/id_lightsail-cert.pub\n  StrictHostKeyChecking yes\n' > ~/.ssh/config
       - name: Upload
-        run: rsync -az --delete --exclude .env bundle/ "$SSH_USER@$HOST:/opt/noddot/"
+        run: rsync -az --delete --exclude .env --exclude .caddy.applied bundle/ "$SSH_USER@$HOST:/opt/noddot/"
       - name: Write .env and start
         run: |
           aws secretsmanager get-secret-value --secret-id noddot/alpha/app-tokens --query SecretString --output text > tokens.json
@@ -152,7 +152,7 @@ jobs:
           PY
           rm tokens.json login.json
           scp -q env.txt "$SSH_USER@$HOST:/opt/noddot/.env" && rm env.txt
-          ssh "$SSH_USER@$HOST" 'cd /opt/noddot && chmod 600 .env && docker compose up -d --build --remove-orphans && docker image prune -f'
+          ssh "$SSH_USER@$HOST" 'cd /opt/noddot && chmod 600 .env && docker compose up -d --build --remove-orphans && docker image prune -f && { cmp -s deploy/Caddyfile .caddy.applied || { docker compose restart caddy && cp deploy/Caddyfile .caddy.applied; }; }'
       - name: Health check
         run: |
           for i in $(seq 1 30); do

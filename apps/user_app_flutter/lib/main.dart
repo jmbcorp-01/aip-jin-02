@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart' show PlatformDispatcher, kIsWeb;
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'api/aip_api.dart';
 import 'api/mock_gateway.dart';
@@ -66,6 +67,10 @@ class AipApp extends StatelessWidget {
     return MaterialApp(
       title: 'nod.',
       debugShowCheckedModeBanner: false,
+      // 기본 화면 글(라이선스·뒤로 가기 안내 등)을 한국어로
+      locale: const Locale('ko'),
+      supportedLocales: const [Locale('ko')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
       theme: buildTheme(Brightness.light),
       darkTheme: buildTheme(Brightness.dark),
       home: ListenableBuilder(

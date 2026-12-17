@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:aip_admin_console/api/admin_api.dart';
 import 'package:aip_admin_console/main.dart';
 import 'package:aip_admin_console/screens/policy.dart';
+import 'package:aip_admin_console/screens/content.dart';
 import 'package:aip_admin_console/screens/settings.dart';
 import 'package:aip_admin_console/ui/kit.dart' show themeMode;
 import 'package:flutter/material.dart';
@@ -465,27 +466,66 @@ void main() {
     ]);
   });
 
-  testWidgets('설정: 리워드 확인 기간을 사유와 함께 바로 바꾼다', (t) async {
+  testWidgets('설정: 리워드 금액·확인 기간을 사유와 함께 바로 바꾼다', (t) async {
+    t.view.physicalSize = const Size(1600, 2000);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
     final b = _Recording(samples());
     final api = AdminApi(b);
     await api.login();
     await t.pumpWidget(MaterialApp(home: Scaffold(body: SettingsPage(api: api))));
     await t.pumpAndSettle();
-    expect(find.text('지금 7일'), findsOneWidget);
     expect(find.text('12건 · 8,400원'), findsOneWidget);
-    await t.enterText(find.byKey(const Key('settings-days')), '3');
-    await t.enterText(find.byKey(const Key('settings-reason')), '초기 사용자 빠른 지급');
+    await t.enterText(find.byKey(const Key('settings-first_registration.amount')), '300');
+    await t.enterText(find.byKey(const Key('settings-pending_days')), '3');
+    await t.enterText(find.byKey(const Key('settings-reason')), '오픈 이벤트');
     await t.tap(find.byKey(const Key('settings-apply')));
     await t.tap(find.byKey(const Key('settings-save')));
     await t.pumpAndSettle();
     expect(b.writes.single.$1, 'admin.settings.update');
-    expect(b.writes.single.$2, containsPair('pending_days', 3));
+    expect(b.writes.single.$2['values'], {'first_registration.amount': 300, 'pending_days': 3});
     expect(b.writes.single.$2, containsPair('apply_to_pending', true));
-    expect(b.writes.single.$2, containsPair('reason', '초기 사용자 빠른 지급'));
-    // 범위를 벗어나면 보내지 않는다
-    await t.enterText(find.byKey(const Key('settings-days')), '45');
+    expect(b.writes.single.$2, containsPair('reason', '오픈 이벤트'));
+    // 숫자가 아니면 보내지 않는다
+    await t.enterText(find.byKey(const Key('settings-referral_bonus.amount')), '이천');
     await t.tap(find.byKey(const Key('settings-save')));
     await t.pumpAndSettle();
     expect(b.writes.length, 1);
+  });
+
+  testWidgets('안내 글: FAQ를 고치고, 약관을 새 버전으로 올리며 회원에게 알린다', (t) async {
+    t.view.physicalSize = const Size(1600, 2400);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    final b = _Recording(samples());
+    final api = AdminApi(b);
+    await api.login();
+    await t.pumpWidget(MaterialApp(home: Scaffold(body: ContentPage(api: api))));
+    await t.pumpAndSettle();
+    expect(find.text('{pending_days} 리워드 확인 기간(일)'), findsOneWidget);
+    await t.enterText(find.byKey(const Key('faq-q-0')), '리워드는 언제 들어와요?');
+    await t.tap(find.byKey(const Key('faq-del-1')));
+    await t.pumpAndSettle();
+    await t.enterText(find.byKey(const Key('faq-reason')), '문구 정리');
+    await t.tap(find.byKey(const Key('faq-save')));
+    await t.pumpAndSettle();
+    expect(b.writes.single.$1, 'admin.content.faq.save');
+    final items = (b.writes.single.$2['items'] as List).cast<Json>();
+    expect(items.first['q'], '리워드는 언제 들어와요?');
+    expect(items.length, 5);
+
+    await t.tap(find.byKey(const Key('content-tab-3')));
+    await t.pumpAndSettle();
+    expect(find.textContaining('지금 시행 v1'), findsOneWidget);
+    await t.enterText(find.byKey(const Key('doc-summary')), '보관 기간 표 정리');
+    await t.enterText(find.byKey(const Key('doc-effective')), '2026-12-24');
+    await t.enterText(find.byKey(const Key('doc-reason')), '법률 검토 반영');
+    await t.tap(find.byKey(const Key('doc-save')));
+    await t.pumpAndSettle();
+    expect(b.writes.last.$1, 'admin.content.doc.publish');
+    expect(b.writes.last.$2, containsPair('doc', 'privacy'));
+    expect(b.writes.last.$2, containsPair('effective_at', '2026-12-24T00:00:00+09:00'));
+    expect(b.writes.last.$2, containsPair('notify', true));
+    expect((b.writes.last.$2['body'] as String), contains('<h2>'));
   });
 }

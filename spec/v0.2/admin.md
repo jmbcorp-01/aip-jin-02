@@ -32,8 +32,14 @@
 | `admin.policy.list`, `admin.policy.get` | | 정책 버전과 상태, 지금 적용 중인 정책과의 차이(`changes`), 기간별 리워드 금액과 상태(`reward_periods`: past·active·scheduled) |
 | `admin.policy.propose` | policy_admin | 새 버전 제안. 스키마 검증, 지난 시각 적용 금지, 리워드 기간 겹침 금지. 상태 `pending_approval` |
 | `admin.policy.decide` | policy_admin | **제안자와 다른 운영자**만 승인·반려. 승인되면 `effective_from`부터 새 홀드에 적용 |
-| `admin.settings.get` | | 관제 설정 값: 리워드 확인 기간(`pending_days`, 승인 뒤 지급까지 일수), 지금 정책 버전, 확인 중 리워드 건수·금액 |
-| `admin.settings.update` | policy_admin | 리워드 확인 기간(0~30일)을 **한 사람이 바로** 바꿈(사유 필수). 지금 정책을 복사한 새 버전(`…-sN`)이 지금부터 적용되고 감사 로그에 남음. `apply_to_pending`이면 확인 중 리워드의 지급일도 (적립일 + 새 기간)으로 다시 잡고, 이미 지났으면 바로 확정. 금액·수수료는 여기서 못 바꾸고 정책 제안·승인으로만 |
+| `admin.settings.get` | | 관제 설정 값: 리워드 금액(`values`: 처음 등록 보너스 금액·개수, 최초 등록, 추가 등록 금액·구간, 초대 금액·최대 인원, 판매 나눔 bp·앱 표시 여부), 확인 기간(`pending_days`), 하루 등록 한도, 지금 정책 버전, 확인 중 리워드 건수·금액, 받는 방법(`payout`, 읽기 전용) |
+| `admin.settings.update` | policy_admin | 위 값(`values`, `pending_days`)을 **한 사람이 바로** 바꿈(사유 필수, 범위 검사, 추가 등록 구간은 from ≤ to). 지금 정책을 복사한 새 버전(`…-sN`)이 지금부터 적용되고, 바꾼 항목마다 이전 → 이후가 감사 로그와 정책 메모에 남음. 이미 쌓인 리워드 금액은 그대로. `apply_to_pending`이면 확인 중 리워드의 지급일도 (적립일 + 새 기간)으로 다시 잡고, 이미 지났으면 바로 확정. 받는 방법(`payout`)·수수료는 여기서 못 바꾸고 정책 제안·승인으로만 |
+| `admin.content.get` | | 안내 글 전체: FAQ(+ 쓸 수 있는 자리 `faq_tokens`), 공지, 사업자 정보, 약관·방침 버전 목록과 최신 본문 |
+| `admin.content.faq.save` | policy_admin | FAQ 목록을 통째로 바꿈(순서 그대로, 100개까지, 사유 필수) |
+| `admin.content.notice.save` | policy_admin | 공지 쓰기(`notice_id` 없음) 또는 고치기. `pinned`면 앱에서 맨 위 "중요" |
+| `admin.content.notice.delete` | policy_admin | 공지 내리기 |
+| `admin.content.company.save` | policy_admin | 사업자 정보(상호·대표자·사업자등록번호·통신판매업 신고·주소·문의 메일) 바꾸기. 앱과 약관 웹 페이지 아래에 나옴 |
+| `admin.content.doc.publish` | policy_admin | 이용약관·개인정보처리방침 새 버전(본문 HTML은 허용 태그만 남김, 바뀌는 내용 한 줄, 시행일). `notify`면 공지를 자동으로 올리고, 개정 전에 가입한 회원에게 앱 팝업(`legal.pending`). 지난 버전은 남고 웹(`/legal/<doc>?v=N`)에서 볼 수 있음 |
 | `admin.block.list` | | 차단 기록 |
 | `admin.block.create` | trust_safety | 긴급 차단 (아래 표). 즉시 효력 |
 | `admin.block.lift` | trust_safety | 차단 해제. 차단 때 멈춘 판매 조건만 되살림 |

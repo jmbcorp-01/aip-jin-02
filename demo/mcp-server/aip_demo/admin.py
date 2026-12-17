@@ -11,7 +11,7 @@ import re
 from datetime import datetime, timedelta
 from typing import Any, Callable
 
-from . import accounts, analytics, categories, notify, referral, schemas, seed
+from . import accounts, analytics, categories, content, notify, referral, schemas, seed
 from .catalog_admin import CatalogOps
 from .maker_admin import MakerOps
 from .proxy import ProxyOps
@@ -54,6 +54,13 @@ ROLES: dict[str, str | None] = {
     "admin.review.recognize": "reviewer",
     "admin.settings.get": None,
     "admin.settings.update": "policy_admin",
+    # 앱 안내 글 (aip_demo/content.py)
+    "admin.content.get": None,
+    "admin.content.faq.save": "policy_admin",
+    "admin.content.notice.save": "policy_admin",
+    "admin.content.notice.delete": "policy_admin",
+    "admin.content.company.save": "policy_admin",
+    "admin.content.doc.publish": "policy_admin",
     "admin.operator.list": None,
     "admin.operator.create": "policy_admin",
     "admin.operator.update": "policy_admin",
@@ -563,32 +570,80 @@ class Admin(ProxyOps, CatalogOps, MakerOps):
     # 금액·수수료처럼 돈이 바뀌는 값은 정책 버전(제안 → 다른 운영자 승인)으로만 바꾼다.
     # 여기 값은 운영 속도 조절이라 policy_admin 한 사람이 사유를 남기고 바로 바꾼다 (새 정책 버전 + 감사 로그).
 
+    # 키: operational.reward 안의 경로, 종류, 최소, 최대, 이름. 금액은 원.
+    SETTINGS = [
+        ("pending_days", int, 0, 30, "리워드 확인 기간(일)"),
+        ("daily_registration_limit", int, 1, 200, "하루 등록 한도(개)"),
+        ("starter_bonus.count", int, 1, 50, "처음 등록 보너스 개수"),
+        ("starter_bonus.amount", int, 0, 100_000, "처음 등록 보너스(원)"),
+        ("first_registration.amount", int, 0, 10_000, "아무도 안 올린 제품(원)"),
+        ("extra_registration.from", int, 1, 1000, "추가 등록 시작(번째)"),
+        ("extra_registration.to", int, 1, 1000, "추가 등록 끝(번째)"),
+        ("extra_registration.amount", int, 0, 10_000, "추가 등록(원)"),
+        ("referral_bonus.amount", int, 0, 100_000, "초대 보너스(원)"),
+        ("referral_bonus.max_referrals", int, 0, 100, "초대 최대 인원"),
+        ("sale_share_bps", int, 0, 2000, "판매 나눔 비율(bp, 100=1%)"),
+        ("sale_share_confirmed", bool, None, None, "판매 나눔 비율을 앱에 보이기"),
+    ]
     SETTINGS_RANGE = {"pending_days": (0, 30)}
+
+    @staticmethod
+    def _reward_get(reward: dict, key: str):
+        from . import referral
+        node: Any = reward
+        for part in key.split("."):
+            node = node.get(part) if isinstance(node, dict) else None
+        if node is None:  # 정책에 없으면 프로그램 기본값 (예전 정책 버전)
+            node = referral.DEFAULT_PROGRAM
+            for part in key.split("."):
+                node = node.get(part) if isinstance(node, dict) else None
+        if node is None:
+            node = 7 if key == "pending_days" else 20 if key == "daily_registration_limit" else 0
+        return node
 
     def _settings_view(self) -> dict:
         gw = self.gw
         cur = gw.current_policy()
+        reward = (cur.get("operational") or {}).get("reward") or {}
         pending = [e for e in gw.rewards if e["status"] == "pending"]
-        return {"pending_days": int(((cur.get("operational") or {}).get("reward") or {}).get("pending_days", 7)),
+        values = {k: (bool if t is bool else int)(self._reward_get(reward, k)) for k, t, *_ in self.SETTINGS}
+        return {"pending_days": values["pending_days"], "values": values,
                 "policy_version": cur["version"], "pending_rewards": len(pending),
-                "pending_amount": money(sum(e["amount"] for e in pending))}
+                "pending_amount": money(sum(e["amount"] for e in pending)),
+                "payout": copy.deepcopy(reward.get("payout") or {})}
 
     def m_settings_get(self) -> dict:
         return self._env(settings=self._settings_view())
 
-    def m_settings_update(self, pending_days: int, reason: str, idempotency_key: str,
-                          apply_to_pending: bool = False) -> dict:
-        """리워드 확인 기간(일). apply_to_pending이면 지금 확인 중인 리워드의 지급일도 (적립일 + 새 기간)으로 다시 잡는다."""
+    def m_settings_update(self, reason: str, idempotency_key: str, pending_days: int | None = None,
+                          values: dict | None = None, apply_to_pending: bool = False) -> dict:
+        """리워드 금액·조건을 바로 바꾼다 (policy_admin 한 사람, 사유 필수, 새 정책 버전 + 감사 로그).
+        apply_to_pending이면 지금 확인 중인 리워드의 지급일도 (적립일 + 확인 기간)으로 다시 잡는다."""
         def run():
             why = self._need_reason(reason)
-            lo, hi = self.SETTINGS_RANGE["pending_days"]
-            if isinstance(pending_days, bool) or not isinstance(pending_days, int) or not lo <= pending_days <= hi:
-                raise invalid(f"리워드 확인 기간은 {lo}~{hi}일입니다.")
+            spec = {k: (t, lo, hi, label) for k, t, lo, hi, label in self.SETTINGS}
+            want = dict(values or {})
+            if not isinstance(values, (dict, type(None))):
+                raise invalid("values는 객체입니다.")
+            if pending_days is not None:
+                want["pending_days"] = pending_days
+            for k, v in want.items():
+                if k not in spec:
+                    raise invalid(f"바꿀 수 없는 설정입니다: {k}")
+                t, lo, hi, label = spec[k]
+                if t is bool:
+                    if not isinstance(v, bool):
+                        raise invalid(f"{label}은(는) 켜기/끄기입니다.")
+                elif isinstance(v, bool) or not isinstance(v, int) or not lo <= v <= hi:
+                    raise invalid(f"{label}은(는) {lo}~{hi} 사이 숫자입니다.")
             gw = self.gw
             cur = gw.current_policy()
-            before = int(((cur.get("operational") or {}).get("reward") or {}).get("pending_days", 7))
-            moved = 0
-            if pending_days != before:
+            before = self._settings_view()["values"]
+            merged = {**before, **want}
+            if merged["extra_registration.from"] > merged["extra_registration.to"]:
+                raise invalid("추가 등록 시작 번째가 끝 번째보다 클 수 없습니다.")
+            changed = {k: {"before": before[k], "after": v} for k, v in want.items() if before[k] != v}
+            if changed:
                 now = gw.clock.now()
                 p = copy.deepcopy(cur)
                 base = re.sub(r"-s\d+$", "", cur["version"])
@@ -598,21 +653,108 @@ class Admin(ProxyOps, CatalogOps, MakerOps):
                 p["version"] = f"{base}-s{n}"
                 p["effective_from"] = now.isoformat(timespec="seconds")
                 p["approved_by"] = self.op["operator_id"]
-                p.setdefault("operational", {}).setdefault("reward", {})["pending_days"] = pending_days
+                reward = p.setdefault("operational", {}).setdefault("reward", {})
+                for k in changed:
+                    *path, last = k.split(".")
+                    node = reward
+                    for part in path:
+                        if not isinstance(node.get(part), dict):
+                            from . import referral
+                            node[part] = copy.deepcopy(referral.DEFAULT_PROGRAM.get(part) or {})
+                        node = node[part]
+                        if part != "payout":
+                            node.setdefault("currency", "KRW")
+                    node[last] = want[k]
                 gw.set_fee_policy(p, status="approved", proposed_by=self.op["operator_id"])
-                gw.policy_meta[p["version"]]["note"] = f"설정: 리워드 확인 기간 {before}일 → {pending_days}일 ({why})"
+                spec_label = {k: spec[k][3] for k in changed}
+                gw.policy_meta[p["version"]]["note"] = "설정: " + ", ".join(
+                    f"{spec_label[k]} {c['before']} → {c['after']}" for k, c in changed.items()) + f" ({why})"
+            moved = 0
+            days = merged["pending_days"]
             if apply_to_pending:
                 for e in gw.rewards:
                     if e["status"] == "pending":
-                        e["available_at"] = e["created_at"] + timedelta(days=pending_days)
+                        e["available_at"] = e["created_at"] + timedelta(days=days)
                         moved += 1
                 gw._sweep()  # 새 지급일이 이미 지났으면 바로 확정
+            detail = {k: c for k, c in changed.items()}
+            if "pending_days" in changed:
+                detail["pending_days"] = changed["pending_days"]
             self._log("settings.update", "policy", gw.current_policy()["version"], why,
-                      pending_days={"before": before, "after": pending_days}, rescheduled=moved)
+                      changed=detail, rescheduled=moved)
             return self._env(settings=self._settings_view(), rescheduled=moved)
 
         return self._write("admin.settings.update", idempotency_key,
-                           {"pending_days": pending_days, "reason": reason, "apply_to_pending": apply_to_pending}, run)
+                           {"pending_days": pending_days, "values": values, "reason": reason,
+                            "apply_to_pending": apply_to_pending}, run)
+
+    # ------------------------------------------------------------ 앱 안내 글 (FAQ·공지·사업자 정보·약관)
+
+    def m_content_get(self) -> dict:
+        return self._env(content=content.admin_view(self.gw))
+
+    def _content_write(self, method: str, key: str | None, params: dict, fn: Callable[[], dict]) -> dict:
+        return self._write(method, key, params, fn) if key else fn()
+
+    def m_content_faq_save(self, items: list, reason: str, idempotency_key: str | None = None) -> dict:
+        why = self._need_reason(reason)
+
+        def run() -> dict:
+            r = content.faq_save(self.gw, items)
+            self._log("content.faq.save", "content", "faq", why, **r)
+            return self._env(content=content.admin_view(self.gw))
+        return self._content_write("admin.content.faq.save", idempotency_key, {"items": items, "reason": reason}, run)
+
+    def m_content_notice_save(self, title: str, body: str, reason: str, notice_id: str | None = None,
+                              pinned: bool = False, idempotency_key: str | None = None) -> dict:
+        why = self._need_reason(reason)
+
+        def run() -> dict:
+            n = content.notice_save(self.gw, notice_id, title, body, pinned)
+            self._log("content.notice.save", "notice", n["notice_id"], why, title=n["title"], new=notice_id is None)
+            return self._env(notice=dict(n), content=content.admin_view(self.gw))
+        return self._content_write("admin.content.notice.save", idempotency_key,
+                                   {"title": title, "body": body, "notice_id": notice_id, "pinned": pinned,
+                                    "reason": reason}, run)
+
+    def m_content_notice_delete(self, notice_id: str, reason: str, idempotency_key: str | None = None) -> dict:
+        why = self._need_reason(reason)
+
+        def run() -> dict:
+            n = content.notice_delete(self.gw, notice_id)
+            self._log("content.notice.delete", "notice", notice_id, why, title=n["title"])
+            return self._env(content=content.admin_view(self.gw))
+        return self._content_write("admin.content.notice.delete", idempotency_key,
+                                   {"notice_id": notice_id, "reason": reason}, run)
+
+    def m_content_company_save(self, values: dict, reason: str, idempotency_key: str | None = None) -> dict:
+        why = self._need_reason(reason)
+
+        def run() -> dict:
+            changed = content.company_save(self.gw, values)
+            if not changed:
+                raise invalid("바뀐 값이 없습니다.")
+            self._log("content.company.save", "content", "company", why, changed=changed)
+            return self._env(content=content.admin_view(self.gw))
+        return self._content_write("admin.content.company.save", idempotency_key,
+                                   {"values": values, "reason": reason}, run)
+
+    def m_content_doc_publish(self, doc: str, body: str, summary: str, reason: str,
+                              effective_at: str | None = None, notify: bool = False,
+                              idempotency_key: str | None = None) -> dict:
+        why = self._need_reason(reason)
+
+        def run() -> dict:
+            r = content.doc_publish(self.gw, doc, body, summary, effective_at, notify, self.op["name"])
+            v = r["version"]
+            self._log("content.doc.publish", "legal", f"{doc}-v{v['version']}", why, summary=v["summary"],
+                      effective_at=v["effective_at"], notify=v["notify"])
+            return self._env(published={k: v[k] for k in ("version", "effective_at", "published_at", "summary",
+                                                             "notify")},
+                             notice=r["notice"], content=content.admin_view(self.gw))
+        return self._content_write("admin.content.doc.publish", idempotency_key,
+                                   {"doc": doc, "body": body, "summary": summary, "effective_at": effective_at,
+                                    "notify": notify, "reason": reason}, run)
 
     # ------------------------------------------------------------ 긴급 차단
 

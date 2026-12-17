@@ -386,3 +386,25 @@ def test_settings_apply_to_pending_grants_past_due(admin, gw):
     assert res["rescheduled"] >= 1
     assert e["status"] == "granted"  # 새 지급일(적립 + 1일)이 이미 지나서 바로 확정
     assert res["settings"]["pending_rewards"] == sum(1 for x in gw.rewards if x["status"] == "pending")
+
+
+def test_settings_reward_amounts(admin, gw):
+    v = admin("admin.settings.get")["result"]["settings"]["values"]
+    assert v["first_registration.amount"] == 500 and v["starter_bonus.amount"] == 5000
+    res = admin("admin.settings.update", values={"first_registration.amount": 300, "referral_bonus.amount": 1000,
+                                                  "sale_share_confirmed": True},
+                reason="오픈 이벤트", idempotency_key="set-key-0201")["result"]
+    assert res["settings"]["values"]["first_registration.amount"] == 300
+    r = gw.reward_policy()
+    assert r["first_registration"]["amount"] == 300 and r["referral_bonus"]["amount"] == 1000
+    assert r["sale_share_confirmed"] is True and r["referral_bonus"]["max_referrals"] == 5  # 다른 값은 그대로
+    assert "초대 보너스(원) 2000 → 1000" in gw.policy_meta[gw.current_policy()["version"]]["note"]
+    bad = admin("admin.settings.update", values={"first_registration.amount": -1}, reason="x",
+                idempotency_key="set-key-0202")
+    assert reason(bad) == "INVALID_REQUEST"
+    bad = admin("admin.settings.update", values={"payout.bank_withdraw": True}, reason="x",
+                idempotency_key="set-key-0203")
+    assert reason(bad) == "INVALID_REQUEST"  # 받는 방법은 여기서 못 켠다
+    bad = admin("admin.settings.update", values={"extra_registration.from": 30}, reason="x",
+                idempotency_key="set-key-0204")
+    assert reason(bad) == "INVALID_REQUEST"

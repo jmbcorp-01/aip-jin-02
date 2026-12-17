@@ -155,7 +155,7 @@ gw.clock.offset = timedelta(0)
 
 out = {}
 for m in ["admin.me", "admin.dashboard", "admin.review.list", "admin.claim.list", "admin.abuse.list",
-          "admin.dispute.list", "admin.policy.list", "admin.block.list", "admin.audit.list", "admin.settings.get",
+          "admin.dispute.list", "admin.policy.list", "admin.block.list", "admin.audit.list", "admin.settings.get", "admin.content.get",
           "admin.proxy.queue", "admin.proxy.stores", "admin.job.list", "admin.operator.list", "admin.seller.list",
           "admin.seller.key.list", "admin.maker.candidates", "admin.maker.offer.list",
           "admin.stats.usage", "admin.stats.data"]:

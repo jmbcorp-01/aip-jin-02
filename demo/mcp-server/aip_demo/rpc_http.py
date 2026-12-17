@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import copy
 import html
 import json
 import logging
@@ -30,7 +31,7 @@ from starlette.requests import Request
 from starlette.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from starlette.routing import Route
 
-from . import accounts, analytics, notify, referral
+from . import accounts, analytics, content, notify, referral
 from .admin import Admin, operator_for
 from .seller import Seller, seller_for
 from . import agent_oauth, auth, categories, mailer, maker, maker_admin, nts, photos, seed, seller_signup, vision
@@ -117,6 +118,10 @@ METHODS: dict[str, Callable[[Gateway, Params], dict]] = {
     "notify.device.register": lambda gw, p: notify.register_device(gw, gw.user_id, p["token"], p["platform"]),
     "notify.inbox.list": lambda gw, p: notify.inbox_list(gw, gw.user_id),
     "notify.inbox.read": lambda gw, p: notify.inbox_read(gw, gw.user_id, p.get("ids")),
+    # 앱 안내 글·약관 개정 확인 (aip_demo/content.py)
+    "content.get": lambda gw, p: content.content_get(gw),
+    "legal.pending": lambda gw, p: content.legal_pending(gw, gw.user_id),
+    "legal.ack": lambda gw, p: content.legal_ack(gw, gw.user_id, p["doc"], p["version"]),
     # 내 동네 (시·구, 사용자가 직접 고름. aip_demo/analytics.py)
     "profile.region.get": lambda gw, p: analytics.region_get(gw, gw.user_id),
     "profile.region.set": lambda gw, p: analytics.region_set(gw, gw.user_id, p.get("sido"), p.get("sigungu")),
@@ -403,7 +408,21 @@ def build_app(gw: Gateway | None = None, mcp: bool = False, store: Store | None 
 
     async def policy(_: Request) -> JSONResponse:
         """앱 문구용 운영 정책(리워드 금액 등). 로그인 전에도 읽는다."""
-        return JSONResponse({"operational": gw.current_policy()["operational"]})
+        # 관제 '설정'에서 바꾼 값·기간별 금액까지 반영한 지금 값. 정책에 없는 항목은 기본값으로 채운다.
+        op = copy.deepcopy(gw.current_policy()["operational"])
+        eff = {k: v for k, v in gw.reward_policy().items() if not k.startswith("_")}
+        op["reward"] = {**copy.deepcopy(referral.DEFAULT_PROGRAM), **eff}
+        return JSONResponse({"operational": op})
+
+    async def legal_page(request: Request) -> Response:
+        """noddot.app/terms·/privacy (Caddy가 /legal/<doc>로 넘김): 관제에서 고친 지금 버전, ?v=N은 지난 버전."""
+        v = request.query_params.get("v")
+        try:
+            with GW_LOCK:
+                body = content.page(gw, request.path_params["doc"], int(v) if v and v.isdigit() else None)
+        except GatewayError:
+            return HTMLResponse("<p>문서를 찾을 수 없습니다.</p>", status_code=404)
+        return HTMLResponse(body, headers={"Cache-Control": "no-cache"})
 
     async def invite_peek(request: Request) -> JSONResponse:
         """초대 링크를 연 사람에게(로그인 전) 초대한 사람 이름과 리워드만."""
@@ -848,6 +867,7 @@ def build_app(gw: Gateway | None = None, mcp: bool = False, store: Store | None 
     routes = [Route("/rpc", rpc, methods=["POST"]), Route("/upload", upload, methods=["POST"]),
               Route("/events", events_in, methods=["POST"]),
               Route("/policy", policy, methods=["GET"]),
+              Route("/legal/{doc}", legal_page, methods=["GET"]),
               Route("/auth/providers", auth_providers, methods=["GET"]),
               Route("/auth/exchange", auth_exchange, methods=["POST"]),
               Route("/auth/kakao/unlink", kakao_unlink, methods=["GET", "POST"]),

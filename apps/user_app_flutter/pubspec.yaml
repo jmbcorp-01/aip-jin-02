@@ -9,6 +9,8 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  flutter_localizations:
+    sdk: flutter
   nod_ui:
     path: ../../packages/nod_ui
   image_picker: ^1.1.2

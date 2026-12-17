@@ -4,7 +4,10 @@ import 'package:nod_ui/nod_ui.dart';
 import '../api/aip_api.dart';
 import '../main.dart';
 import '../push.dart';
+import '../track.dart';
 import '../ui/kit.dart';
+import 'home.dart';
+import 'register.dart';
 import 'reorder.dart';
 
 /// 재구매 알림 화면 (시안: UserNotifyLock·UserReorderAsk·UserAutoOrderAsk·UserNotifySettings).
@@ -34,11 +37,69 @@ String hourText(int h) =>
     h < 12 ? '오전 $h:00' : (h == 12 ? '오후 12:00' : '오후 ${h - 12}:00');
 
 void _open(BuildContext context, Json n) {
-  if (n['kind'] == 'registration' || n['product_id'] == null) return; // 등록 확인 결과: 알림 글만으로 충분 (재구매 화면 없음)
+  if (n['kind'] == 'registration' || n['product_id'] == null) {
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => NoticeDetailPage(item: n)));
+    return;
+  }
   final page = n['kind'] == 'auto_order_heads_up'
       ? AutoOrderAskPage(productId: n['product_id'] as String)
       : ReorderAskPage(productId: n['product_id'] as String);
   Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
+}
+
+/// 등록 확인 결과 같은 글 알림: 전체 글 + 다음에 할 일 버튼 하나
+class NoticeDetailPage extends StatelessWidget {
+  const NoticeDetailPage({super.key, required this.item});
+  final Json item;
+
+  String get _status {
+    final s = item['status'] as String?;
+    if (s != null) return s;
+    final t = item['title'] as String? ?? '';
+    if (t.startsWith('등록하지 못했어요')) return 'rejected';
+    if (t.startsWith('확인됐어요')) return 'approved';
+    return '';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final status = _status;
+    final rewarded = status == 'approved' && (item['body'] as String? ?? '').contains('원');
+    void toTab(int i) {
+      Navigator.of(context).popUntil((r) => r.isFirst);
+      homeTab.value = i;
+    }
+
+    final created = item['created_at'] as String?;
+    return StepPage(
+      key: const Key('notice-detail'),
+      title: item['title'] as String? ?? '알림',
+      subtitle: item['body'] as String?,
+      child: created == null
+          ? null
+          : Align(
+              alignment: Alignment.topLeft,
+              child: Text(dayAgo(created), style: TextStyle(color: context.nod.mute)),
+            ),
+      primaryLabel: switch (status) {
+        'rejected' => '다시 찍기',
+        'approved' => rewarded ? '리워드 보기' : '재구매 목록 보기',
+        _ => '확인',
+      },
+      onPrimary: () {
+        switch (status) {
+          case 'rejected':
+            final nav = Navigator.of(context);
+            nav.popUntil((r) => r.isFirst);
+            nav.push(MaterialPageRoute(builder: (_) => const TrackScreen('scan', child: ScanPage())));
+          case 'approved':
+            toTab(rewarded ? 2 : 1);
+          default:
+            Navigator.of(context).pop();
+        }
+      },
+    );
+  }
 }
 
 /// 화면을 닫고 아래에 한 줄 알림
@@ -132,7 +193,7 @@ class _InboxPageState extends State<InboxPage> {
                   children: [
                     for (final n in items)
                       Row2(
-                        key: Key('ntf-${n['product_id']}'),
+                        key: Key('ntf-${n['product_id'] ?? n['notification_id']}'),
                         dot: n['read_at'] == null ? context.nod.red : null,
                         title: n['title'] as String,
                         sub: n['body'] as String,

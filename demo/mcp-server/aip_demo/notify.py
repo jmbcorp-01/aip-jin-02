@@ -140,7 +140,9 @@ def registration_decided(gw: Gateway, r: dict) -> None:
     if r["status"] == "approved":
         amount = (r.get("reward") or {}).get("amount", {}).get("amount")
         title = f"확인됐어요 · {title_}"
-        body = (f"처음 올린 제품이라 {amount:,}원이 쌓였어요. 7일 뒤 쓸 수 있어요." if amount
+        days = gw.reward_policy(gw.clock.now()).get("pending_days", 7)
+        when = "바로 쓸 수 있어요." if days <= 0 else f"{days}일 뒤 쓸 수 있어요."
+        body = (f"처음 올린 제품이라 {amount:,}원이 쌓였어요. {when}" if amount
                 else "재구매 목록에 넣어 뒀어요.")
     elif r["status"] == "rejected":
         title = f"등록하지 못했어요 · {title_}"
@@ -148,7 +150,7 @@ def registration_decided(gw: Gateway, r: dict) -> None:
     else:
         return
     item = {"notification_id": new_id("ntf"), "kind": "registration", "registration_id": r["registration_id"],
-            "title": title, "body": body, "created_at": ts(gw.clock.now()), "read_at": None}
+            "status": r["status"], "title": title, "body": body, "created_at": ts(gw.clock.now()), "read_at": None}
     if r.get("product_id"):
         item["product_id"] = r["product_id"]
     box = gw.inbox.setdefault(uid, [])

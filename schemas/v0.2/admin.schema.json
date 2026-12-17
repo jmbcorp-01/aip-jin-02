@@ -3547,6 +3547,20 @@
         },
         "pending_amount": {
           "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/money"
+        },
+        "values": {
+          "type": "object",
+          "description": "operational.reward 경로별 지금 값 (금액은 원, sale_share_bps는 1/100 %)",
+          "additionalProperties": {
+            "type": [
+              "integer",
+              "boolean"
+            ]
+          }
+        },
+        "payout": {
+          "type": "object",
+          "description": "받는 방법 스위치 (읽기 전용: 법률 검토 뒤 정책 버전으로 켠다)"
         }
       },
       "additionalProperties": false
@@ -3585,6 +3599,382 @@
           "type": "integer",
           "minimum": 0,
           "description": "지급일을 다시 잡은 확인 중 리워드 건수"
+        }
+      },
+      "additionalProperties": false
+    },
+    "content_notice": {
+      "type": "object",
+      "required": [
+        "notice_id",
+        "title",
+        "body",
+        "created_at",
+        "pinned"
+      ],
+      "properties": {
+        "notice_id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "body": {
+          "type": "string"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "pinned": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "content": {
+      "type": "object",
+      "description": "관제에서 고치는 앱 안내 글 (aip_demo/content.py)",
+      "required": [
+        "faq",
+        "faq_tokens",
+        "notices",
+        "company",
+        "docs"
+      ],
+      "properties": {
+        "faq": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "faq_id",
+              "q",
+              "a"
+            ],
+            "properties": {
+              "faq_id": {
+                "type": "string"
+              },
+              "q": {
+                "type": "string"
+              },
+              "a": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "faq_tokens": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "token",
+              "label"
+            ],
+            "properties": {
+              "token": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "notices": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/content_notice"
+          }
+        },
+        "company": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "key",
+              "label",
+              "value"
+            ],
+            "properties": {
+              "key": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "value": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "docs": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "required": [
+              "doc",
+              "title",
+              "url",
+              "current_version",
+              "latest",
+              "versions"
+            ],
+            "properties": {
+              "doc": {
+                "enum": [
+                  "terms",
+                  "privacy"
+                ]
+              },
+              "title": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string"
+              },
+              "current_version": {
+                "type": "integer"
+              },
+              "latest": {
+                "type": "object",
+                "required": [
+                  "version",
+                  "effective_at",
+                  "published_at",
+                  "summary",
+                  "notify"
+                ],
+                "properties": {
+                  "version": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "effective_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "published_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "summary": {
+                    "type": "string"
+                  },
+                  "notify": {
+                    "type": "boolean"
+                  },
+                  "operator": {
+                    "type": "string"
+                  },
+                  "body": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "versions": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "version",
+                    "effective_at",
+                    "published_at",
+                    "summary",
+                    "notify"
+                  ],
+                  "properties": {
+                    "version": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "effective_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "published_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "summary": {
+                      "type": "string"
+                    },
+                    "notify": {
+                      "type": "boolean"
+                    },
+                    "operator": {
+                      "type": "string"
+                    },
+                    "body": {
+                      "type": "string"
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "admin.content.get": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "content"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "content": {
+          "$ref": "#/$defs/content"
+        }
+      },
+      "additionalProperties": false
+    },
+    "admin.content.faq.save": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "content"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "content": {
+          "$ref": "#/$defs/content"
+        }
+      },
+      "additionalProperties": false
+    },
+    "admin.content.notice.delete": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "content"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "content": {
+          "$ref": "#/$defs/content"
+        }
+      },
+      "additionalProperties": false
+    },
+    "admin.content.company.save": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "content"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "content": {
+          "$ref": "#/$defs/content"
+        }
+      },
+      "additionalProperties": false
+    },
+    "admin.content.notice.save": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "notice",
+        "content"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "notice": {
+          "$ref": "#/$defs/content_notice"
+        },
+        "content": {
+          "$ref": "#/$defs/content"
+        }
+      },
+      "additionalProperties": false
+    },
+    "admin.content.doc.publish": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "published",
+        "notice",
+        "content"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "published": {
+          "type": "object",
+          "required": [
+            "version",
+            "effective_at",
+            "published_at",
+            "summary",
+            "notify"
+          ],
+          "properties": {
+            "version": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "effective_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "published_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "summary": {
+              "type": "string"
+            },
+            "notify": {
+              "type": "boolean"
+            },
+            "operator": {
+              "type": "string"
+            },
+            "body": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        },
+        "notice": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/content_notice"
+            }
+          ]
+        },
+        "content": {
+          "$ref": "#/$defs/content"
         }
       },
       "additionalProperties": false
