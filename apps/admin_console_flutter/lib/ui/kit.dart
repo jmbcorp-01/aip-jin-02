@@ -328,3 +328,57 @@ Future<Json?> formDialog(
     ),
   );
 }
+
+/// 표를 화면 폭에 맞춰 늘리고, 좁으면 가로로 스크롤한다.
+class WideTable extends StatelessWidget {
+  const WideTable({super.key, required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, c) => SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: ConstrainedBox(constraints: BoxConstraints(minWidth: c.maxWidth.isFinite ? c.maxWidth : 0), child: child),
+    ),
+  );
+}
+
+/// CardRow 안의 한 칸. flex는 넓은 화면에서 차지하는 비율.
+class CardCol extends StatelessWidget {
+  const CardCol({super.key, this.flex = 1, required this.child});
+  final int flex;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => child;
+}
+
+/// 상세 화면 카드 줄: 넓으면 폭을 나눠 가로로 채우고, 좁으면 세로로 쌓는다.
+class CardRow extends StatelessWidget {
+  const CardRow({super.key, required this.children, this.breakpoint = 900});
+  final List<CardCol> children;
+  final double breakpoint;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, c) {
+      if (c.maxWidth < breakpoint) {
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (var i = 0; i < children.length; i++) ...[if (i > 0) const SizedBox(height: 16), children[i]],
+          ],
+        );
+      }
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (var i = 0; i < children.length; i++) ...[
+            if (i > 0) const SizedBox(width: 16),
+            Expanded(flex: children[i].flex, child: children[i]),
+          ],
+        ],
+      );
+    },
+  );
+}

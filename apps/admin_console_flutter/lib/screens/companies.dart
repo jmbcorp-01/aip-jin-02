@@ -4,6 +4,7 @@ import 'package:nod_ui/nod_ui.dart';
 
 import '../api/admin_api.dart';
 import '../ui/kit.dart';
+import 'maker.dart' show offerStages;
 
 /// 제조사 관리 (`admin.company.*`, 시안 AdminMakers·AdminMakerDetail).
 /// '제조사 후보'에서 확정한 회사를 제안 → 가입 → 판매까지 따라간다.
@@ -162,8 +163,7 @@ class _CompaniesPageState extends State<CompaniesPage> {
         if (items.isEmpty)
           const EmptyState('조건에 맞는 회사가 없습니다.')
         else
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
+          WideTable(
             child: DataTable(
               columns: const [
                 DataColumn(label: Text('회사')),
@@ -284,12 +284,10 @@ class CompanyDetail extends StatelessWidget {
             ],
           ),
         const SizedBox(height: 16),
-        Wrap(
-          spacing: 16,
-          runSpacing: 16,
+        CardRow(
           children: [
-            SizedBox(
-              width: 400,
+            CardCol(
+              flex: 20,
               child: Section(
                 title: '회사',
                 child: Column(
@@ -303,8 +301,8 @@ class CompanyDetail extends StatelessWidget {
                 ),
               ),
             ),
-            SizedBox(
-              width: 520,
+            CardCol(
+              flex: 26,
               child: Section(
                 title: '판매자 계정',
                 child: sellers.isEmpty
@@ -319,8 +317,7 @@ class CompanyDetail extends StatelessWidget {
           title: '연결된 제품',
           child: products.isEmpty
               ? const EmptyState('확정한 제품 묶음이 없습니다.')
-              : SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
+              : WideTable(
                   child: DataTable(
                     columns: const [
                       DataColumn(label: Text('제품')),
@@ -353,7 +350,7 @@ class CompanyDetail extends StatelessWidget {
                   dense: true,
                   contentPadding: EdgeInsets.zero,
                   title: Text('제안 ${o['attempt']}번째 · ${o['channel'] == 'email' ? '메일' : '전화·문자'} ${o['to'] ?? ''}'),
-                  subtitle: Text('${o['days']}일 전 보냄 · ${stageText[o['stage']] ?? o['stage']}'),
+                  subtitle: Text('${o['days']}일 전 보냄 · ${offerStages[o['stage']] ?? stageText[o['stage']] ?? o['stage']}'),
                 ),
               for (final n in notes.reversed)
                 ListTile(dense: true, contentPadding: EdgeInsets.zero, title: Text('메모 · ${n['text']}'), subtitle: Text('${when(n['at'])} · ${n['by_name']}')),
