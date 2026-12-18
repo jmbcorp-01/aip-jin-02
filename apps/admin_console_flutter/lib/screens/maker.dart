@@ -32,6 +32,24 @@ String makerSource(Object? s) {
 
 List<Json> makerProducts(Json g) => [for (final p in g['products'] as List) p as Json];
 
+/// 찾을 대상: 바코드가 있으면 번호, 없으면 브랜드 묶음 키 (서버가 사진 AI가 읽은 포장 글자로 찾는다)
+String? makerTarget(Json pr) {
+  final g = pr['gtin'] as String;
+  if (g.isNotEmpty) return g;
+  return (pr['maker'] as Json)['brand_key'] as String?;
+}
+
+/// 포장 뒷면에서 읽은 표시 사항: "판매원 ○○ · 고객센터 080-… · 품목보고 1987…"
+String makerPackage(Json? pk) {
+  if (pk == null) return '';
+  return [
+    if (pk['seller'] != null) '판매원 ${pk['seller']}',
+    if (pk['importer'] != null) '수입원 ${pk['importer']}',
+    if (pk['contact_phone'] != null) '고객센터 ${pk['contact_phone']}',
+    if (pk['report_no'] != null) '품목보고 ${pk['report_no']}',
+  ].join(' · ');
+}
+
 /// 묶음 안 제품들의 출처를 "식약처 2 · 구글 검색 AI 10" 처럼 센다.
 String makerSources(Json g) {
   final n = <String, int>{};
@@ -56,10 +74,16 @@ class _MakerPageState extends State<MakerPage> {
   MakerView view = MakerView.ready;
   String? selected;
 
-  Future<void> _lookup(BuildContext context, List<String> gtins, {bool force = false}) async {
+  /// 바코드는 번호로, 바코드 없는 묶음(brand:...)은 사진 AI가 읽은 포장 글자로 찾는다. 합쳐 20개까지.
+  Future<void> _lookup(BuildContext context, List<String> targets, {bool force = false}) async {
+    final pick = targets.take(20).toList();
     await runAction(
       context,
-      () => widget.api.write('admin.maker.lookup', {'gtins': gtins.take(20).toList(), 'force': force}),
+      () => widget.api.write('admin.maker.lookup', {
+        'gtins': [for (final t in pick) if (!t.startsWith('brand:')) t],
+        'brand_keys': [for (final t in pick) if (t.startsWith('brand:')) t],
+        'force': force,
+      }),
       done: '회사 찾기를 마쳤습니다. 결과는 추정이라 확인 후 확정해 주세요.',
     );
   }
@@ -80,11 +104,11 @@ class _MakerPageState extends State<MakerPage> {
         final lookupOn = d['lookup_enabled'] == true;
         final rows = groups.where((g) => makerInView(g, view)).toList();
         final current = rows.where((g) => g['group_key'] == selected).firstOrNull ?? rows.firstOrNull;
-        final unknownGtins = [
+        final unknownGtins = <String>{
           for (final g in rows)
             for (final pr in makerProducts(g))
-              if ((pr['maker'] as Json)['status'] == 'unknown' && (pr['gtin'] as String).isNotEmpty) pr['gtin'] as String,
-        ];
+              if ((pr['maker'] as Json)['status'] == 'unknown') ?makerTarget(pr),
+        }.toList();
         final offers = d['offers'] as Json;
         int count(MakerView v) =>
             v == MakerView.sent ? (offers['items'] as List).length : groups.where((g) => makerInView(g, v)).length;
@@ -119,11 +143,11 @@ class _MakerPageState extends State<MakerPage> {
                         api,
                         'reviewer',
                         (ok) => Tooltip(
-                          message: lookupOn ? '이 목록의 회사 모르는 바코드를 많이 등록된 순으로 20개까지 찾습니다' : '서버에 회사 찾기 키(식약처·Gemini)가 없습니다',
+                          message: lookupOn ? '이 목록의 회사 모르는 제품을 많이 등록된 순으로 20개까지 찾습니다 (바코드 없는 제품은 포장 글자로)' : '서버에 회사 찾기 키(식약처·Gemini)가 없습니다',
                           child: OutlinedButton(
                             key: const Key('maker-lookup-unknown'),
                             onPressed: ok && lookupOn && unknownGtins.isNotEmpty ? () => _lookup(context, unknownGtins) : null,
-                            child: Text('회사 모르는 바코드 찾기${unknownGtins.isEmpty ? '' : ' (${unknownGtins.length > 20 ? 20 : unknownGtins.length})'}'),
+                            child: Text('회사 모르는 제품 찾기${unknownGtins.isEmpty ? '' : ' (${unknownGtins.length > 20 ? 20 : unknownGtins.length})'}'),
                           ),
                         ),
                       ),
@@ -329,6 +353,9 @@ class _GroupTable extends StatelessWidget {
   static String _sub(Json g) {
     final label = g['photo_label'] as String?;
     if (g['company'] == null) return label != null ? '사진 AI: $label · 바코드 앞자리로 묶음' : '바코드 앞자리로 묶음';
+    if ('${g['group_key']}'.startsWith('brand:') && g['status'] == 'unknown') {
+      return label != null ? '바코드 없음 · 사진 AI: $label' : '바코드 없음 · 브랜드로 묶음';
+    }
     final first = makerProducts(g).map((p) => p['maker'] as Json).firstWhere((m) => m['role'] != 'unknown', orElse: () => const {});
     final role = makerRoles[first['role']] ?? '역할 모름';
     final mf = first['manufacturer'] as String?;
@@ -351,7 +378,8 @@ class _Detail extends StatefulWidget {
 class _DetailState extends State<_Detail> {
   // 회사를 모르면 사진 AI가 포장에서 읽은 제조원을 첫 후보로 넣어 둔다 (확정은 사람이 확인하고 누른다)
   late final company = TextEditingController(text: widget.g['company'] as String? ?? widget.g['photo_label'] as String? ?? '');
-  late final contact = TextEditingController(text: widget.g['contact'] as String? ?? '');
+  // 연락처도 검색 AI가 찾은 것(확인 전)을 첫 후보로
+  late final contact = TextEditingController(text: widget.g['contact'] as String? ?? widget.g['contact_hint'] as String? ?? '');
   final reason = TextEditingController();
   late String role = _guessRole();
   bool all = false;
@@ -461,7 +489,7 @@ class _DetailState extends State<_Detail> {
             Padding(
               key: const Key('maker-photo-label'),
               padding: const EdgeInsets.only(top: 6),
-              child: Text('사진 AI가 포장에서 읽은 제조원: ${g['photo_label']} (확인 전)', style: TextStyle(color: p.mute, fontSize: 12)),
+              child: Text('사진 AI가 포장에서 읽은 회사: ${g['photo_label']} (확인 전)', style: TextStyle(color: p.mute, fontSize: 12)),
             ),
           const SizedBox(height: 10),
           Row(
@@ -506,11 +534,9 @@ class _DetailState extends State<_Detail> {
                   child: const Text('확정'),
                 ),
                 OutlinedButton(
+                  key: const Key('maker-relookup'),
                   onPressed: ok && widget.lookupOn && !confirmed
-                      ? () => widget.onLookup([
-                          for (final pr in products)
-                            if ((pr['gtin'] as String).isNotEmpty) pr['gtin'] as String, // 바코드 없는 제품은 찾을 번호가 없다
-                        ])
+                      ? () => widget.onLookup({for (final pr in products) ?makerTarget(pr)}.toList())
                       : null,
                   child: const Text('다시 찾기'),
                 ),
@@ -594,6 +620,8 @@ class _ProductLine extends StatelessWidget {
                     ],
                   ),
                 ),
+                if (makerPackage(pr['package'] as Json?).isNotEmpty)
+                  Text('포장 표기: ${makerPackage(pr['package'] as Json?)}', style: TextStyle(color: p.mute, fontSize: 11)),
               ],
             ),
           ),

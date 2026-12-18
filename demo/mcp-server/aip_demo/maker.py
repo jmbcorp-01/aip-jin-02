@@ -12,6 +12,12 @@
    시험에서 검색 없이 모델 기억만 쓰면 확신 0.9로 틀린 회사를 댔다 → 검색 없는 호출은 하지 않는다.
 결과는 항상 status=estimated(추정). 입점 제안 전에 운영자가 admin.maker.confirm으로 확정한다(자동 발송 없음).
 
+바코드 없는 제품(사진만): 바코드 대신 사진 AI가 포장에서 읽은 실마리(clues)로 찾는다. 브랜드 묶음 1개당 한 번.
+1) 식약처 I1250 품목제조보고: 품목보고번호가 보이면 그 번호로 (식품, 바코드만큼 정확)
+2) 식약처 I1250 제품명 검색: 나온 회사가 포장의 제조원·판매원과 맞을 때만 쓴다 (이름만 같은 다른 회사 방지)
+3) 구글 검색을 붙인 Gemini: 제품명·브랜드·포장의 제조원·판매원·고객센터 번호·주소. 검색 근거가 없으면 버린다.
+   포장 글자만 보낸다. 사진·사용자 정보는 보내지 않는다.
+
 회사 묶기: 회사가 정해지면 회사 이름으로, 아직 모르면 바코드 앞자리(GS1 회사 코드 추정)로 묶는다.
 제안 기준: 같은 회사 제품을 등록한 가구 수 >= AIP_MAKER_MIN_HOUSEHOLDS (기본 30).
 """
@@ -84,6 +90,41 @@ def _result(gtin: str, **kw) -> dict:
     return out
 
 
+def _product_result(key: str, **kw) -> dict:
+    """바코드 없는 묶음(key=brand:...)의 찾기 결과. 모양은 바코드 결과와 같고 gtin·prefix만 빈칸."""
+    out = _result("0" * 13, **kw)
+    out.update({"gtin": "", "prefix": "", "key": key})
+    return out
+
+
+CLUE_KEYS = ("title", "brand", "manufacturer", "seller", "importer", "report_no", "contact_phone", "company_address")
+
+
+def clean_clues(clues: dict | None) -> dict:
+    """찾기에 쓸 포장 글자만 남긴다(사진·사용자 정보 없음)."""
+    out = {}
+    for k in CLUE_KEYS:
+        v = (clues or {}).get(k)
+        if isinstance(v, str) and v.strip():
+            out[k] = v.strip()[:200]
+    return out
+
+
+def product_name_query(title: str | None) -> str | None:
+    """'핫케이크 시럽 200g' → '핫케이크 시럽' (용량·수량은 식약처 품목명에 없는 경우가 많다)."""
+    if not title:
+        return None
+    t = re.sub(r"\(?\s*\d+(\.\d+)?\s*(ml|mL|l|L|g|kg|KG|매|개|입|포|정|캡슐|봉|팩|롤|x|X|×)\s*\)?", " ", title)
+    t = re.sub(r"\s+", " ", t).strip(" -·,")
+    return t or None
+
+
+def same_company(a: str | None, b: str | None) -> bool:
+    """'(주)농심'과 '농심 안양공장'처럼 표기가 달라도 같은 회사인지 (한쪽이 다른 쪽을 품으면 같다고 본다)."""
+    x, y = normalize_company(a), normalize_company(b)
+    return bool(x and y and len(min(x, y, key=len)) >= 2 and (x in y or y in x))
+
+
 class Source(Protocol):
     name: str
 
@@ -127,6 +168,39 @@ class FoodSafetySource:
                                    evidence=[f"식품안전나라 {svc}"])
         return None
 
+    def _rows(self, svc: str, cond: str, n: int = 5) -> list[dict]:
+        url = f"{self.BASE}/{urllib.parse.quote(self.key)}/{svc}/json/1/{n}/{cond}"
+        try:
+            data = self.fetch(url, None, None, self.timeout)
+        except Exception as e:
+            log.warning("maker: 식약처 %s 실패 (%s)", svc, type(e).__name__)
+            return []
+        return ((data or {}).get(svc) or {}).get("row") or []
+
+    def lookup_product(self, key: str, clues: dict) -> dict | None:
+        """바코드 없는 제품: 품목보고번호 → 제품명(+포장 회사명 일치 확인). I1250 = 식품(첨가물)품목제조보고."""
+        no = "".join(c for c in clues.get("report_no", "") if c.isdigit())
+        if no:
+            for row in self._rows("I1250", f"PRDLST_REPORT_NO={no}"):
+                company = self._pick(row, self.COMPANY)
+                if company:
+                    return _product_result(key, company=company, role="manufacturer", manufacturer=company,
+                                           product=self._pick(row, self.PRODUCT), source="foodsafety:I1250",
+                                           confidence=0.95, status="estimated",
+                                           evidence=[f"식품안전나라 I1250 품목보고번호 {no}"])
+        name = product_name_query(clues.get("title"))
+        labels = [clues.get(k) for k in ("seller", "manufacturer", "importer", "brand") if clues.get(k)]
+        if not name or not labels:
+            return None  # 포장의 회사명과 맞춰 볼 수 없으면 이름만으로는 쓰지 않는다
+        for row in self._rows("I1250", f"PRDLST_NM={urllib.parse.quote(name)}", 20):
+            company = self._pick(row, self.COMPANY)
+            if company and any(same_company(company, lb) for lb in labels):
+                return _product_result(key, company=company, role="manufacturer", manufacturer=company,
+                                       product=self._pick(row, self.PRODUCT), source="foodsafety:I1250",
+                                       confidence=0.85, status="estimated",
+                                       evidence=[f"식품안전나라 I1250 제품명 '{name}' · 포장 표기와 일치"])
+        return None
+
 
 class GeminiSearchSource:
     """구글 검색을 붙인 Gemini. tools/maker_eval과 같은 질문."""
@@ -139,12 +213,35 @@ class GeminiSearchSource:
               '"brand_owner|manufacturer|importer|distributor|unknown", "manufacturer": 제조사|null, '
               '"product": 제품명|null, "confidence": 0~1}}')
 
+    PRODUCT_PROMPT = ("바코드가 없는 한국 상품의 브랜드 소유 회사(판매원)와 실제 제조사를 찾아라. 포장에 적힌 글자는 다음과 같다.\n"
+                      "{facts}\n"
+                      "포장의 판매원·제조원 표기, 고객센터 번호, 주소가 검색 결과의 회사와 맞는지 확인해라. "
+                      "판매원이 있으면 보통 그 회사가 브랜드 소유자다.\n"
+                      "확실하지 않으면 지어내지 말고 company를 null로 둬라.\n"
+                      '마지막 줄에 JSON 한 줄만 출력: {{"company": 회사명|null, "role": '
+                      '"brand_owner|manufacturer|importer|distributor|unknown", "manufacturer": 제조사|null, '
+                      '"product": 제품명|null, "contact": 회사 대표 연락처·홈페이지|null, "confidence": 0~1}}')
+    FACT_NAMES = {"title": "제품명", "brand": "브랜드", "seller": "판매원", "manufacturer": "제조원",
+                  "importer": "수입원", "report_no": "품목보고번호", "contact_phone": "고객센터", "company_address": "주소"}
+
     def __init__(self, key: str, model: str | None = None, fetch: Fetch = _http_json, timeout: float = 90):
         self.key, self.fetch, self.timeout = key, fetch, timeout
         self.model = model or os.environ.get("AIP_MAKER_MODEL", "").strip() or GEMINI_MODEL
 
     def lookup(self, gtin: str) -> dict | None:
-        body = json.dumps({"contents": [{"parts": [{"text": self.PROMPT.format(g=gtin)}]}],
+        out = self._ask(self.PROMPT.format(g=gtin))
+        return _result(gtin, **out) if out else None
+
+    def lookup_product(self, key: str, clues: dict) -> dict | None:
+        if not (clues.get("title") or clues.get("brand")):
+            return None
+        facts = "\n".join(f"- {n}: {clues[k]}" for k, n in self.FACT_NAMES.items() if clues.get(k))
+        out = self._ask(self.PRODUCT_PROMPT.format(facts=facts))
+        return _product_result(key, **out) if out else None
+
+    def _ask(self, prompt: str) -> dict | None:
+        """질문 → 회사 결과 칸(company·role·...). 검색 근거가 없으면 None."""
+        body = json.dumps({"contents": [{"parts": [{"text": prompt}]}],
                            "tools": [{"google_search": {}}]}).encode()
         try:
             data = self.fetch(self.URL.format(model=self.model),
@@ -172,9 +269,13 @@ class GeminiSearchSource:
             conf = max(0.0, min(1.0, float(out.get("confidence") or 0)))
         except (TypeError, ValueError):
             conf = 0.0
-        return _result(gtin, company=company, role=role, manufacturer=(out.get("manufacturer") or None),
-                       product=(out.get("product") or None), source=f"web_ai:{self.model}",
-                       confidence=min(conf, 0.9), status="estimated", evidence=[e for e in evidence if e])
+        res = dict(company=company, role=role, manufacturer=(out.get("manufacturer") or None),
+                   product=(out.get("product") or None), source=f"web_ai:{self.model}",
+                   confidence=min(conf, 0.9), status="estimated", evidence=[e for e in evidence if e])
+        contact = out.get("contact")
+        if isinstance(contact, str) and contact.strip():
+            res["contact_hint"] = contact.strip()[:300]
+        return res
 
 
 class Resolver:
@@ -187,6 +288,16 @@ class Resolver:
             if r:
                 return r
         return _result(gtin, source=",".join(s.name for s in self.sources) or None)
+
+    def resolve_product(self, key: str, clues: dict) -> dict:
+        """바코드 없는 묶음(key=brand:...)의 회사를 포장 글자로 찾는다."""
+        clues = clean_clues(clues)
+        for s in self.sources:
+            fn = getattr(s, "lookup_product", None)
+            r = fn(key, clues) if fn and clues else None
+            if r:
+                return r
+        return _product_result(key, source=",".join(s.name for s in self.sources) or None)
 
 
 def resolver_from_env() -> Resolver | None:

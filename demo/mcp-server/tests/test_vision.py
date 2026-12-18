@@ -254,7 +254,7 @@ def test_recognizer_from_env(monkeypatch):
 
 SYRUP = {"category": {"internal": "food/sauce/syrup", "confidence": 0.9},
          "category_names": ["식품", "소스·시럽", "시럽"], "title": "핫케이크 시럽 200g", "brand": "모리나가",
-         "manufacturer": "모리나가제과"}
+         "manufacturer": "모리나가제과", "package": {"seller": "모리나가코리아", "report_no": "19870123456123"}}
 
 
 def _op(gw, roles=("reviewer",)):
@@ -277,6 +277,7 @@ def test_new_category_is_created_on_approval_with_ai_names(make):
     assert reg_["food/sauce/syrup"]["name"] == "시럽" and reg_["food/sauce/syrup"]["created_by"] == "photo_ai"
     p = gw.products[item["product_id"]]
     assert p["title"] == "핫케이크 시럽 200g" and p["manufacturer_label"] == "모리나가제과"
+    assert p["package_label"] == {"seller": "모리나가코리아", "report_no": "19870123456123"}  # 바코드 없이 찾는 실마리
     assert gw.reorders[gw.registrations[rid]["user_id"]][-1]["cycle_days"] == 30  # 식품 주기
     assert "food/sauce/syrup" in categories.known_paths(gw)
 
@@ -395,3 +396,11 @@ def test_novelty_known_barcode_and_new_barcode(gw):
                                  barcode="8802222333344")["registration"]
     assert old["novelty"] == "known"
     assert schemas.errors("registration", new) == [] and schemas.errors("registration", old) == []
+
+
+def test_package_label_is_read_for_maker_lookup():
+    out = vision.normalize(_reading_model(seller=" (주)한빛식품 ", importer="", report_no="품목보고 1987-0123456-123",
+                                          contact_phone="080-000-0000", company_address="서울 어딘가"), "m")
+    assert out["package"] == {"seller": "(주)한빛식품", "contact_phone": "080-000-0000",
+                              "company_address": "서울 어딘가", "report_no": "19870123456123"}
+    assert vision.normalize(_reading_model(report_no="12"), "m")["package"] == {}  # 너무 짧은 번호는 버린다

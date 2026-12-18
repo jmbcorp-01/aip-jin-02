@@ -227,7 +227,7 @@ class Admin(ProxyOps, CatalogOps, MakerOps):
             v["rejection_reason"] = r["rejection_reason"]
         if r.get("vision"):  # 사진 인식이 읽은 값 그대로 (extracted는 검수자가 고칠 수 있는 값)
             v["photo_ai"] = {k: copy.deepcopy(r["vision"].get(k)) for k in
-                             ("is_product", "gtin", "gtin_unreadable", "title", "brand", "manufacturer",
+                             ("is_product", "gtin", "gtin_unreadable", "title", "brand", "manufacturer", "package",
                               "category", "category_names", "model")}
         path = ((r.get("extracted") or {}).get("category") or {}).get("internal")
         if path and r["status"] == "pending_review":

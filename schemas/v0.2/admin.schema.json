@@ -2360,6 +2360,10 @@
         "brand_key": {
           "type": "string",
           "description": "바코드 없는 제품의 브랜드 묶음 키 (brand:<이름>)"
+        },
+        "contact_hint": {
+          "type": "string",
+          "description": "검색 AI가 찾은 회사 연락처·홈페이지 (확인 전)"
         }
       },
       "additionalProperties": false
@@ -2445,7 +2449,29 @@
               },
               "photo_label": {
                 "type": "string",
-                "description": "사진 AI가 포장에서 읽은 제조원 (확인 전 실마리)"
+                "description": "사진 AI가 포장에서 읽은 회사 (판매원, 없으면 제조원. 확인 전 실마리)"
+              },
+              "package": {
+                "type": "object",
+                "description": "사진 AI가 포장 뒷면·옆면에서 읽은 표시 사항 (확인 전). 바코드 없이 제조사를 찾는 실마리",
+                "properties": {
+                  "seller": {
+                    "type": "string"
+                  },
+                  "importer": {
+                    "type": "string"
+                  },
+                  "report_no": {
+                    "type": "string"
+                  },
+                  "contact_phone": {
+                    "type": "string"
+                  },
+                  "company_address": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false
               }
             },
             "additionalProperties": false
@@ -2459,7 +2485,11 @@
         },
         "photo_label": {
           "type": "string",
-          "description": "묶음 제품들의 사진 AI 제조원 중 가장 많은 것 (가구 수 가중)"
+          "description": "묶음 제품들의 사진 AI 회사 표기 중 가장 많은 것. 판매원이 보이면 판매원, 없으면 제조원"
+        },
+        "contact_hint": {
+          "type": "string",
+          "description": "검색 AI가 찾은 회사 연락처 (확인 전). 확정 칸 연락처의 첫 후보"
         }
       },
       "additionalProperties": false

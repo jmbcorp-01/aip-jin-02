@@ -548,16 +548,25 @@ def build_app(gw: Gateway | None = None, mcp: bool = False, store: Store | None 
             return
         op = operator_for(token, gw)
         params = msg.get("params") if isinstance(msg.get("params"), dict) else {}
-        if not op or "reviewer" not in op["roles"] or not isinstance(params.get("gtins"), list):
+        asked = [x for k in ("gtins", "brand_keys") if isinstance(params.get(k), list) for x in params[k]]
+        if not op or "reviewer" not in op["roles"] or not asked:
             return
-        targets = maker_admin.lookup_targets(gw, params["gtins"], bool(params.get("force")))
+        targets = maker_admin.lookup_targets(gw, asked, bool(params.get("force")))
+        maker_admin.maker_put(gw, await resolve_all(targets, "회사 찾기 실패"))
+
+    async def resolve_all(targets: list[str], fail: str) -> list[dict]:
+        """바코드는 번호로, 바코드 없는 묶음(brand:...)은 포장 글자(제품명·판매원·품목보고번호 등)로 찾는다."""
         results = []
-        for g in targets:
+        for t in targets:
             try:
-                results.append(await asyncio.to_thread(maker_resolver.resolve, g))
-            except Exception:  # 찾기는 덤: 실패한 바코드는 다음에 다시
-                logging.getLogger("aip.maker").exception("회사 찾기 실패")
-        maker_admin.maker_put(gw, results)
+                if maker_admin.is_brand_key(t):
+                    clues = maker_admin.clues_for(gw, t)
+                    results.append(await asyncio.to_thread(maker_resolver.resolve_product, t, clues))
+                else:
+                    results.append(await asyncio.to_thread(maker_resolver.resolve, t))
+            except Exception:  # 찾기는 덤: 실패한 것은 다음에 다시
+                logging.getLogger("aip.maker").exception(fail)
+        return results
 
     auto_running = {"on": False}
 
@@ -568,13 +577,7 @@ def build_app(gw: Gateway | None = None, mcp: bool = False, store: Store | None 
             return
         auto_running["on"] = True
         try:
-            targets = maker_admin.auto_lookup_targets(gw)
-            results = []
-            for g in targets:
-                try:
-                    results.append(await asyncio.to_thread(maker_resolver.resolve, g))
-                except Exception:
-                    logging.getLogger("aip.maker").exception("자동 회사 찾기 실패")
+            results = await resolve_all(maker_admin.auto_lookup_targets(gw), "자동 회사 찾기 실패")
             if results:
                 maker_admin.maker_put(gw, results)
                 logging.getLogger("aip.maker").info("자동 회사 찾기 %d개", len(results))
