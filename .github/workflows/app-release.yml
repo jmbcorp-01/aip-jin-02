@@ -137,6 +137,11 @@ jobs:
           flutter build ios --release --config-only --build-number "$NUM" --dart-define=AIP_GATEWAY_URL="$GATEWAY_URL" --dart-define-from-file=build/fcm.json
           # 플러그인을 Swift Package Manager로 받으면 Podfile이 없다. 있을 때만 CocoaPods를 돌린다.
           if [ -f ios/Podfile ]; then pod install --project-directory=ios; else echo "Podfile 없음: Swift Package Manager 사용, pod install 건너뜀"; fi
+      # 실행마다 생기는 'Created via API' 개발 인증서가 쌓여 애플 한도에 걸리지 않게 앞뒤로 정리 (tool/asc_cert_cleanup.py)
+      - name: Clean old build certificates
+        run: |
+          python3 -m venv "$RUNNER_TEMP/ascvenv" && "$RUNNER_TEMP/ascvenv/bin/pip" -q install pyjwt cryptography
+          "$RUNNER_TEMP/ascvenv/bin/python" tool/asc_cert_cleanup.py
       - name: Archive (자동 서명)
         run: |
           xcodebuild -workspace ios/Runner.xcworkspace -scheme Runner -configuration Release \
@@ -174,6 +179,10 @@ jobs:
           name: nod-ios-ipa
           path: ${{ runner.temp }}/ipa/*.ipa
           retention-days: 30
+      - name: Clean build certificate
+        if: always() && env.ASC_KEY_PATH != ''
+        run: |
+          [ -x "$RUNNER_TEMP/ascvenv/bin/python" ] && "$RUNNER_TEMP/ascvenv/bin/python" tool/asc_cert_cleanup.py || true
       - name: Clean key
         if: always()
         run: rm -rf ~/.appstoreconnect
