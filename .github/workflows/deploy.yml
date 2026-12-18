@@ -133,7 +133,9 @@ jobs:
                     # 입점 제안 메일 제목의 (광고) 표시: 기본 켜짐, "0"이면 끔 (aip_demo/maker_offer.py)
                     "AIP_OFFER_AD_LABEL",
                     # 앱 점검 안내 문구·최소 앱 버전 (GET / 의 app, 앱이 점검·업데이트 화면을 띄움)
-                    "AIP_MAINTENANCE", "AIP_MIN_APP_VERSION"):
+                    "AIP_MAINTENANCE", "AIP_MIN_APP_VERSION",
+                    # 나라별 통화 환율(aip_demo/fx.py): 한국수출입은행 환율 키. 없으면 보조 API만 쓴다. AIP_FX="0"이면 환율 받기 끔.
+                    "AIP_EXIM_KEY", "AIP_FX"):
               if login.get(k):
                   print(f"{k}={str(login[k]).strip()}")
           # 재구매 알림 푸시(aip_demo/notify.py): Firebase 서비스 계정 JSON을 통째로 넣은 값 → .env 한 줄(base64)
