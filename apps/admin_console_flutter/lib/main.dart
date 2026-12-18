@@ -10,7 +10,9 @@ import 'api/admin_api.dart';
 import 'api/session_store.dart';
 import 'screens/abuse.dart';
 import 'screens/accounts.dart';
+import 'screens/companies.dart';
 import 'screens/maker.dart';
+import 'screens/members.dart';
 import 'screens/missions.dart';
 import 'screens/audit.dart';
 import 'screens/blocks.dart';
@@ -260,11 +262,12 @@ class Shell extends StatefulWidget {
   State<Shell> createState() => _ShellState();
 }
 
-enum Area { dashboard, stats, catalog, review, missions, claims, abuse, disputes, proxy, makers, billing, policy, settings, content, blocks, accounts, audit }
+enum Area { dashboard, stats, members, catalog, review, missions, makers, companies, claims, proxy, disputes, billing, abuse, blocks, policy, settings, content, accounts, audit }
 
 const tabMeta = {
   Area.dashboard: ('대시보드', Icons.space_dashboard_outlined),
   Area.stats: ('통계', Icons.insights_outlined),
+  Area.members: ('회원 관리', Icons.people_outline),
   Area.catalog: ('상품 조회', Icons.inventory_2_outlined),
   Area.review: ('등록 검수', Icons.fact_check_outlined),
   Area.missions: ('사용기 검수', Icons.rate_review_outlined),
@@ -273,12 +276,13 @@ const tabMeta = {
   Area.disputes: ('분쟁', Icons.balance_outlined),
   Area.proxy: ('역주문', Icons.shopping_bag_outlined),
   Area.makers: ('제조사 후보', Icons.factory_outlined),
+  Area.companies: ('제조사 관리', Icons.business_outlined),
   Area.billing: ('비서 이용료', Icons.receipt_long_outlined),
   Area.policy: ('정책 버전', Icons.tune),
   Area.settings: ('설정', Icons.settings_outlined),
   Area.content: ('안내 글', Icons.article_outlined),
   Area.blocks: ('긴급 차단', Icons.block),
-  Area.accounts: ('계정', Icons.badge_outlined),
+  Area.accounts: ('운영자 계정', Icons.badge_outlined),
   Area.audit: ('감사 로그', Icons.history),
 };
 
@@ -293,14 +297,25 @@ const areaCount = {
   Area.makers: 'makers_ready',
   Area.policy: 'policies_pending',
   Area.blocks: 'blocks_active',
-  Area.accounts: 'sellers_pending',
+  Area.companies: 'sellers_pending',
 };
 
 /// 숫자를 레드로 보여 줄 곳(사람·돈이 걸린 일).
 const urgentAreas = {Area.abuse, Area.disputes};
 
+/// 메뉴 묶음 (시안 AdminMenu, 2026-12-18). 설정 묶음은 흐리게.
+const areaGroups = [
+  ('운영', [Area.dashboard, Area.stats]),
+  ('회원', [Area.members]),
+  ('상품', [Area.catalog, Area.review, Area.missions]),
+  ('제조사·판매자', [Area.makers, Area.companies, Area.claims]),
+  ('거래', [Area.proxy, Area.disputes, Area.billing]),
+  ('위험', [Area.abuse, Area.blocks]),
+  ('설정', [Area.policy, Area.settings, Area.content, Area.accounts, Area.audit]),
+];
+
 /// 아래쪽에 흐리게 두는 관리 메뉴.
-const adminAreas = {Area.billing, Area.policy, Area.settings, Area.content, Area.blocks, Area.accounts, Area.audit};
+const adminAreas = {Area.policy, Area.settings, Area.content, Area.accounts, Area.audit};
 
 class _ShellState extends State<Shell> {
   Area tab = Area.dashboard;
@@ -338,6 +353,7 @@ class _ShellState extends State<Shell> {
     final page = switch (tab) {
       Area.dashboard => DashboardPage(api: api, open: (t) => setState(() => tab = t)),
       Area.stats => StatsPage(api: api),
+      Area.members => MembersPage(api: api),
       Area.catalog => CatalogPage(api: api),
       Area.review => ReviewPage(api: api),
       Area.missions => MissionReviewPage(api: api),
@@ -346,6 +362,7 @@ class _ShellState extends State<Shell> {
       Area.disputes => DisputesPage(api: api),
       Area.proxy => ProxyPage(api: api),
       Area.makers => MakerPage(api: api),
+      Area.companies => CompaniesPage(api: api, openMakers: () => setState(() => tab = Area.makers)),
       Area.billing => BillingPage(api: api),
       Area.policy => PolicyPage(api: api),
       Area.settings => SettingsPage(api: api),
@@ -429,7 +446,7 @@ class Sidebar extends StatelessWidget {
       return InkWell(
         onTap: () => onSelect(a),
         child: Container(
-          height: 38,
+          height: 34,
           padding: const EdgeInsets.only(left: 16, right: 16),
           decoration: BoxDecoration(
             color: on ? const Color(0xFF1E1E1E) : null,
@@ -483,13 +500,21 @@ class Sidebar extends StatelessWidget {
               ],
             ),
           ),
-          for (final a in Area.values.where((a) => !adminAreas.contains(a))) item(a),
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 12),
-            child: Divider(height: 1, color: Color(0xFF2A2A2A)),
+          Expanded(
+            child: ListView(
+              padding: EdgeInsets.zero,
+              children: [
+                for (final (name, areas) in areaGroups) ...[
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(18, 10, 18, 4),
+                    child: Text(name, style: const TextStyle(color: dim, fontSize: 11, height: 1.0)),
+                  ),
+                  for (final a in areas) item(a),
+                ],
+              ],
+            ),
           ),
-          for (final a in Area.values.where(adminAreas.contains)) item(a),
-          const Spacer(),
+          const SizedBox(height: 8),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 18),
             child: Text('$operator\n$roles', style: const TextStyle(color: dim, fontSize: 12, height: 1.5)),

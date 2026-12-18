@@ -117,6 +117,9 @@ class SampleBackend extends AdminBackend {
     final key = switch (method) {
       'admin.policy.get' => '$method:${params['version']}',
       'admin.maker.offer.preview' => '$method:${params['group_key']}',
+      'admin.member.get' => '$method:${params['user_id']}',
+      'admin.company.get' => '$method:${params['key']}',
+      'admin.company.list' when params['stage'] != null => '$method:${params['stage']}',
       'admin.billing.overview' when params['month'] != null => '$method:${params['month']}',
       'admin.proxy.queue' || 'admin.seller.list' || 'admin.mission.review.list' when params['status'] != null => '$method:${params['status']}',
       _ => method,

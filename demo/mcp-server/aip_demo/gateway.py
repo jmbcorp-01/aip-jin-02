@@ -333,6 +333,9 @@ class Gateway:
                 c["status"] = "expired"
         for r in self.rewards:
             if r["status"] == "pending" and r["available_at"] <= now:
+                u = self.users.get(r["user_id"]) or {}
+                if u.get("reward_hold") or u.get("status") == "suspended":
+                    continue  # 관제 '회원 관리'에서 보류했거나 정지된 회원: 풀릴 때까지 대기
                 r["status"] = "granted"
         if not getattr(self, "_barcode_optional_migrated", False):
             self._barcode_optional_migrated = True

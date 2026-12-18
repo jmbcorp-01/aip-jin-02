@@ -142,3 +142,4 @@ MCP 데모 서버를 만들며 찾은 빈 곳과, 사용자 앱이 쓸 메서드
 | 바뀜 | `photo_label`은 판매원이 보이면 판매원(보통 브랜드 주인), 없으면 제조원 |
 | 추가 | 판매자 `seller.catalog.search`(이름·브랜드 검색, 바코드 없는 제품 포함), `seller.catalog.lookup`에 `product_id` |
 | 추가 | 입점 제안 링크가 바코드 없는 제품도 담음(`product_id`), `seller.me`·관제 판매자에 `invited_product_ids` |
+| 추가 | 관제 회원 관리 `admin.member.search`·`get`·`hold`·`suspend`·`note`·`export`, 제조사 관리 `admin.company.list`·`get`·`owner`·`note`·`pause` ([admin.md](admin.md)). 리워드 보류·정지 회원은 대기 리워드가 지급되지 않음 |

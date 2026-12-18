@@ -75,6 +75,17 @@
 | `admin.billing.invoice.issue` | policy_admin | 끝난 달의 청구서 확정: 숫자 고정, 번호 `NOD-YYYYMM-NNN`, 지급 기한. 고객사·달마다 하나(취소하면 다시). 사업자번호·대표자·메일 필요 |
 | `admin.billing.invoice.paid` · `.void` · `.get` | policy_admin(조회는 누구나) | 입금 확인(입금일·메모), 취소(사유), 한 장 보기. 실결제·PG 없음 |
 | `admin.billing.export` | policy_admin | 그 달 확정·입금 청구서(0원 제외) CSV, 세금계산서 발행 준비용. 감사 로그 `billing.export` |
+| `admin.member.search` | — | 회원 목록: `q`(회원 키·전화 뒤 4자리), `status`(active·suspended·withdrawn·all, 기본 active), `provider`, `joined_days`, `signal`(any·shared_device·phone_unverified·many_rejected·reward_hold), `region`, `sort`(joined·active·approved·reward), `offset`·`limit`(최대 200). 전화는 뒤 4자리만, 이름·주소 없음 |
+| `admin.member.get` | — | 회원 상세: 같은 기기 다른 계정(`related`), 리워드(한 제품 한 줄 합계 `rewards[].parts`), 등록, 로그인 수단·세션 수, 초대, 메모, 조치 기록 |
+| `admin.member.hold` | trust_safety | 리워드 보류/해제(`hold`), 사유 필수. 보류 중·정지된 회원의 대기 리워드는 날짜가 지나도 지급 안 됨. 감사 로그 `member.hold`·`member.unhold` |
+| `admin.member.suspend` | trust_safety | 여러 명 정지/해제. 한 명씩 긴급 차단(`user`)과 같은 기록 |
+| `admin.member.note` | reviewer | 회원 메모 |
+| `admin.member.export` | policy_admin | 지금 조건의 회원 CSV(최대 1만), 사유 필수, 감사 로그 `member.export` |
+| `admin.company.list` | — | 제조사 관리: 확정한 회사(`company:…`)와 제안 없이 들어온 판매자(`seller:…`). 단계 `confirmed`→`sent`→`opened`→`joining`→`pending`(가입 확인 대기)→`selling`, `stopped`·`opted_out`. 다음 할 일·담당·마지막 연락. `stale_days`로 오래 연락 없는 곳 |
+| `admin.company.get` | — | 회사 상세: 연결 제품(가구·판매가), 보낸 제안, 판매자(가입 확인은 `admin.seller.approve`), API 키, 메모, 기록 |
+| `admin.company.owner` | reviewer | 담당 운영자 정하기 |
+| `admin.company.note` | reviewer | 회사 메모 |
+| `admin.company.pause` | trust_safety | 판매 멈춤/다시 켜기(사유 필수). 그 회사 판매자를 긴급 차단(`seller`)과 같은 기록으로 |
 | `admin.proxy.*` | proxy_ops | 역주문 대기열, 맡기, 구매 기록, 취소, 송장, 판매처와 가입 권유 ([proxy.md](proxy.md)) |
 
 ## 긴급 차단 대상
