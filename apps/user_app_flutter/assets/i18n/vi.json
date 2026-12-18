@@ -407,6 +407,7 @@
 "앱 버전": "Phiên bản app",
 "앱 안 알림함에서 볼 수 있어요. 다음 업데이트에서 켜져요": "Xem trong hộp thông báo của app. Sẽ bật ở bản cập nhật sau",
 "앱 접근 권한 안내": "Quyền truy cập của app",
+"앱 화면과 알림·메일이 이 언어로 나와요. 약관은 한국어 원문이 기준이에요.": "Ứng dụng, thông báo và email sẽ dùng ngôn ngữ này. Điều khoản lấy bản gốc tiếng Hàn làm chuẩn.",
 "앱 화면에 이용자 이름 표시": "Hiện tên người dùng trong app",
 "약관 및 정보": "Điều khoản và thông tin",
 "어느 지역에 어떤 제품이 많은지 알아보는 통계에만 써요. 시·구까지만 받고, 위치(GPS)는 쓰지 않아요. 5명보다 적게 모인 지역은 통계에서도 숨겨요. 안 골라도 앱은 그대로 쓸 수 있어요.": "Chỉ dùng thống kê khu vực nào có nhiều sản phẩm gì. Chỉ lấy đến quận/huyện, không dùng GPS. Khu vực dưới 5 người được ẩn khỏi thống kê. Không chọn vẫn dùng app bình thường.",
@@ -696,5 +697,6 @@
 "휴대폰 번호를 확인할게요": "Xác minh số điện thoại",
 "휴대폰 설정 > 알림 > nod.에서 켜 주세요. 그동안은 앱 안 알림함에서 볼 수 있어요": "Hãy bật ở Cài đặt điện thoại > Thông báo > nod. Trong lúc chờ, xem trong hộp thông báo của app",
 "휴대폰 알림을 켜지 못했어요": "Không bật được thông báo điện thoại",
-"휴대폰 알림이 꺼져 있어요": "Thông báo điện thoại đang tắt"
+"휴대폰 알림이 꺼져 있어요": "Thông báo điện thoại đang tắt",
+"휴대폰 언어 따르기": "Theo ngôn ngữ điện thoại"
 }

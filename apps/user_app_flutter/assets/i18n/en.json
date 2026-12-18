@@ -407,6 +407,7 @@
 "앱 버전": "App version",
 "앱 안 알림함에서 볼 수 있어요. 다음 업데이트에서 켜져요": "See it in the in-app inbox. Turns on in the next update",
 "앱 접근 권한 안내": "App permissions",
+"앱 화면과 알림·메일이 이 언어로 나와요. 약관은 한국어 원문이 기준이에요.": "The app, notifications and emails will use this language. The Korean original of the terms prevails.",
 "앱 화면에 이용자 이름 표시": "Show user name in the app",
 "약관 및 정보": "Terms & info",
 "어느 지역에 어떤 제품이 많은지 알아보는 통계에만 써요. 시·구까지만 받고, 위치(GPS)는 쓰지 않아요. 5명보다 적게 모인 지역은 통계에서도 숨겨요. 안 골라도 앱은 그대로 쓸 수 있어요.": "Used only for stats on which products are common where. We take city/district only, never GPS. Areas with fewer than 5 people are hidden. The app works fine if you skip this.",
@@ -696,5 +697,6 @@
 "휴대폰 번호를 확인할게요": "Let's verify your phone number",
 "휴대폰 설정 > 알림 > nod.에서 켜 주세요. 그동안은 앱 안 알림함에서 볼 수 있어요": "Turn on in phone Settings > Notifications > nod. Meanwhile, see them in the in-app inbox",
 "휴대폰 알림을 켜지 못했어요": "Couldn't turn on phone notifications",
-"휴대폰 알림이 꺼져 있어요": "Phone notifications are off"
+"휴대폰 알림이 꺼져 있어요": "Phone notifications are off",
+"휴대폰 언어 따르기": "Use phone language"
 }

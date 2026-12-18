@@ -677,7 +677,8 @@ void main() {
     homeTab.value = 3;
     await settle(t);
     await t.scrollUntilVisible(find.byKey(const Key('me-notice')), 200, scrollable: find.byType(Scrollable).last);
-    await t.drag(find.byType(Scrollable).last, const Offset(0, -200)); // 아래 탭 막대에 가리지 않게
+    // 아래 탭 막대에 가리지 않게 화면 가운데로
+    await Scrollable.ensureVisible(t.element(find.byKey(const Key('me-notice'))), alignment: 0.5);
     await settle(t);
     await t.tap(find.byKey(const Key('me-notice')));
     await settle(t);
@@ -691,6 +692,8 @@ void main() {
     await t.tap(find.byType(BackButton).last);
     await settle(t);
     await t.scrollUntilVisible(find.byKey(const Key('me-company')), 200, scrollable: find.byType(Scrollable).last);
+    await Scrollable.ensureVisible(t.element(find.byKey(const Key('me-company'))), alignment: 0.5);
+    await settle(t);
     await t.tap(find.byKey(const Key('me-company')));
     await settle(t);
     expect(find.text('109-87-02378'), findsOneWidget);
