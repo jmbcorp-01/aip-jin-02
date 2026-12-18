@@ -39,11 +39,12 @@ Future<void> main() async {
     final q = Uri.base.queryParameters;
     gateway.loginError = q['login_error'];
     // 데모(웹 미리보기) 전용: ?demo_fill=20 이면 승인된 등록 20개로 시작해 사용기 미션 화면을 바로 본다
+    // (&demo_first=N 이면 그중 N개를 '아무도 안 올린 제품'으로)
     final fill = int.tryParse(q['demo_fill'] ?? '');
     final g = gateway;
     if (fill != null && g is MockGateway) {
       g.verifyAccount('01012345678');
-      g.demoFillRegistrations(fill.clamp(0, 200));
+      g.demoFillRegistrations(fill.clamp(0, 200), first: int.tryParse(q['demo_first'] ?? '') ?? 0);
     }
     if (q['login_reason'] == 'ACCOUNT_SUSPENDED') gateway.suspendedMessage = q['login_error'];
     final code = q['login_code'];
