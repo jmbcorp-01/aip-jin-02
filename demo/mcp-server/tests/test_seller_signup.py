@@ -209,3 +209,67 @@ def test_deployed_demo_server_never_returns_link(client, monkeypatch):
     monkeypatch.setenv("AIP_PUBLIC_API", "https://api.example")
     r = c.post("/auth/seller/start", json={"email": "a@b.example"})
     assert r.status_code == 503 and "dev_link" not in r.text
+
+
+# ------------------------------------------------------------ 바코드 없는 제품(사진만으로 등록)도 판매자에게 이어진다
+
+def _photo_only_product(gw, n=3):
+    from datetime import datetime, timezone
+    now = datetime(2026, 12, 18, tzinfo=timezone.utc)
+    gw.products["prd_SYRUP01"] = {"product_id": "prd_SYRUP01", "gtins": [], "title": "한빛 핫케이크 시럽 200g",
+                                "brand": "한빛", "category": {"internal": "food/sauce/syrup", "confidence": 0.9},
+                                "attributes": {}, "demand": {"verified_owners": n}, "manufacturer_verified": False,
+                                "catalog_status": "approved"}
+    for i in range(n):
+        gw.registrations[f"reg_SY{i}"] = {"registration_id": f"reg_SY{i}", "user_id": f"usr_SY{i}",
+                                          "status": "approved", "product_id": "prd_SYRUP01", "images": [],
+                                          "reward": {"status": "none"}, "created_at": now, "updated_at": now}
+
+
+def test_barcode_less_product_reaches_seller(client):
+    gw, c = client
+    _photo_only_product(gw)
+    # 관제: 브랜드 묶음 확정 → 제안 링크에 바코드 없는 제품이 상품 ID로 담긴다
+    st, res = rpc(c, "/admin/rpc", "demo-op-alice", "admin.maker.confirm",
+                  {"group_key": "brand:한빛", "company": "(주)한빛식품", "role": "brand_owner",
+                   "reason": "라벨 판매원 표기", "idempotency_key": "key-mk-1001"})
+    assert st == 200, res
+    st, res = rpc(c, "/admin/rpc", "demo-op-alice", "admin.maker.invite",
+                  {"group_key": "company:한빛식품", "idempotency_key": "key-mk-1002"})
+    inv = res["result"]["invite_url"].split("invite=")[1]
+    s = c.post("/auth/seller/invite", json={"invite": inv}).json()
+    assert s["households"] == 3
+    assert s["products"] == [{"gtin": "", "product_id": "prd_SYRUP01", "title": "한빛 핫케이크 시럽 200g",
+                              "households": 3, "repurchase_households": 0}]
+    assert "usr_" not in str(s)
+    # 가입하면 홈에 제안 제품으로 이어진다
+    _, _, done = signup(c, email="sales@hanbit.example", inv=inv)
+    tok = done["token"]
+    st, res = rpc(c, "/seller/rpc", tok, "seller.me")
+    me = res["result"]["seller"]
+    assert me["invited_gtins"] == [] and me["invited_product_ids"] == ["prd_SYRUP01"]
+    # 이름으로 찾고, 상품 ID로 열어 가격을 건다
+    st, res = rpc(c, "/seller/rpc", tok, "seller.catalog.search", {"query": "핫케이크 시럽"})
+    assert not schemas.errors_def("seller", "seller.catalog.search", res["result"])
+    item = res["result"]["items"][0]
+    assert item["product_id"] == "prd_SYRUP01" and item["gtin"] == "" and item["verified_owners"] == 3
+    assert item["my_offer"] is False
+    st, res = rpc(c, "/seller/rpc", tok, "seller.catalog.lookup", {"product_id": "prd_SYRUP01"})
+    assert not schemas.errors_def("seller", "seller.catalog.lookup", res["result"])
+    assert res["result"]["found"] is True and res["result"]["gtin"] == ""
+    st, res = rpc(c, "/seller/rpc", tok, "seller.offer.upsert",
+                  {"product_id": "prd_SYRUP01", "item_price": 4900, "shipping": 3000, "stock": 50,
+                   "ship_days": [1, 2], "idempotency_key": "slr-key-0001"})
+    assert st == 200 and "result" in res, res
+    st, res = rpc(c, "/seller/rpc", tok, "seller.catalog.search", {"query": "한빛"})
+    assert res["result"]["items"][0]["my_offer"] is True
+
+
+def test_catalog_search_validation(client):
+    gw, c = client
+    st, res = rpc(c, "/seller/rpc", "demo-seller-newshop", "seller.catalog.search", {"query": "a"})
+    assert res["error"]["data"]["reason"] == "INVALID_REQUEST"
+    st, res = rpc(c, "/seller/rpc", "demo-seller-newshop", "seller.catalog.lookup", {})
+    assert res["error"]["data"]["reason"] == "INVALID_REQUEST"
+    st, res = rpc(c, "/seller/rpc", "demo-seller-newshop", "seller.catalog.lookup", {"product_id": "prd_NOPE0001"})
+    assert res["error"]["data"]["reason"] == "NOT_FOUND"

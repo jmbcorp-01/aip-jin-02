@@ -79,7 +79,9 @@ def create_invite(gw: Gateway, group: dict, by: str) -> dict:
     exp = NOW() + INVITE_SECONDS
     gw.seller_invites[_h(gw, "inv", token)] = {
         "group_key": group["group_key"], "company": group["company"], "by": by, "exp": exp,
-        "gtins": [p["gtin"] for p in group["products"]]}
+        "gtins": [p["gtin"] for p in group["products"] if p["gtin"]],
+        # 바코드 없는 제품(사진만으로 등록)은 상품 ID로 담는다
+        "product_ids": [p["product_id"] for p in group["products"] if not p["gtin"] and p.get("product_id")]}
     return {"invite_url": f"{seller_origin()}/?invite={token}", "expires_at": int(exp)}
 
 
@@ -100,14 +102,14 @@ def invite_summary(gw: Gateway, token: str) -> dict:
         raise not_found("제안 링크가 없거나 기간이 지났습니다. nod. 운영팀에 새 링크를 요청해 주세요.")
     inv.setdefault("opened_at", int(NOW()))  # 보낸 제안 따라가기: 링크를 연 것만 센다(메일 열람 픽셀 없음)
     from .maker_admin import registration_gtin  # 순환 import 피하기
-    want = set(inv["gtins"])
+    want = set(inv["gtins"]) | {f"pid:{p}" for p in inv.get("product_ids") or []}
     homes: dict[str, set] = {g: set() for g in want}
     again: dict[str, set] = {g: set() for g in want}
     titles: dict[str, str | None] = {}
     for r in gw.registrations.values():
         if r.get("status") not in ("approved", "pending_review", "processing", "needs_photo"):
             continue
-        g = registration_gtin(gw, r)
+        g = registration_gtin(gw, r) or (f"pid:{r['product_id']}" if r.get("product_id") else None)
         if g not in want:
             continue
         homes[g].add(r["user_id"])
@@ -116,9 +118,10 @@ def invite_summary(gw: Gateway, token: str) -> dict:
         if not titles.get(g):
             p = gw.products.get(r.get("product_id") or "")
             titles[g] = (p or {}).get("title")
-    products = sorted(({"gtin": g, "title": titles.get(g), "households": len(homes[g]),
-                        "repurchase_households": len(again[g])} for g in want),
-                      key=lambda p: (-p["households"], p["gtin"]))
+    products = sorted(({"gtin": "" if g.startswith("pid:") else g, "title": titles.get(g),
+                        "households": len(homes[g]), "repurchase_households": len(again[g]),
+                        **({"product_id": g[4:]} if g.startswith("pid:") else {})} for g in want),
+                      key=lambda p: (-p["households"], p["gtin"], p.get("product_id", "")))
     all_homes = set().union(*homes.values()) if homes else set()
     return {"company": inv["company"], "households": len(all_homes), "products": products,
             "expires_at": int(inv["exp"])}
@@ -253,6 +256,7 @@ def otp(gw: Gateway, ticket: str, code: str) -> dict:
         gw.sellers[sid] = {"name": b["company"], "status": "pending_review", "joined_at": gw.clock.now(),
                            "joined_days_ago": 0, "trust": dict(NEW_SELLER_TRUST), "email": e, "business": b,
                            "invited_gtins": list(inv["gtins"]) if inv else [],
+                           "invited_product_ids": list(inv.get("product_ids") or []) if inv else [],
                            "invite_company": inv["company"] if inv else None}
         if inv is not None:
             inv["seller_id"] = sid

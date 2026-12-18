@@ -957,6 +957,7 @@ class Admin(ProxyOps, CatalogOps, MakerOps):
             b = s.get("business") or {}
             v.update(email=s["email"], joined_at=ts(s["joined_at"]), invite_company=s.get("invite_company"),
                      invited_gtins=list(s.get("invited_gtins") or []),
+                     invited_product_ids=list(s.get("invited_product_ids") or []),
                      business={k: b.get(k) for k in ("brn", "company", "ceo", "cs_phone", "mail_order_no", "nts")})
         return v
 

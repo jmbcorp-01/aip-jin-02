@@ -230,6 +230,13 @@
                 "string",
                 "null"
               ]
+            },
+            "invited_product_ids": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "제안받은 바코드 없는 제품(사진만으로 등록)의 상품 ID"
             }
           },
           "additionalProperties": false
@@ -252,7 +259,15 @@
           "type": "boolean"
         },
         "gtin": {
-          "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/gtin"
+          "anyOf": [
+            {
+              "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/gtin"
+            },
+            {
+              "const": ""
+            }
+          ],
+          "description": "바코드 없는 제품(product_id로 찾음)은 빈 문자열"
         },
         "product_request_pending": {
           "type": "boolean"
@@ -1174,6 +1189,65 @@
             },
             "additionalProperties": false
           }
+        }
+      },
+      "additionalProperties": false
+    },
+    "seller.catalog.search": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "items",
+        "total"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "product_id",
+              "gtin",
+              "title",
+              "brand",
+              "category",
+              "verified_owners",
+              "my_offer"
+            ],
+            "properties": {
+              "product_id": {
+                "type": "string"
+              },
+              "gtin": {
+                "type": "string",
+                "description": "바코드 없는 제품은 빈 문자열"
+              },
+              "title": {
+                "type": "string"
+              },
+              "brand": {
+                "type": "string"
+              },
+              "category": {
+                "type": "string"
+              },
+              "verified_owners": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "my_offer": {
+                "type": "boolean"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 0
         }
       },
       "additionalProperties": false

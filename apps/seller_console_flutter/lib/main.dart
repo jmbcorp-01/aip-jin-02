@@ -201,11 +201,13 @@ class Shell extends StatefulWidget {
 class _ShellState extends State<Shell> {
   Area area = Area.home;
   String? gtin; // 홈에서 '판매 시작'으로 넘긴 바코드
+  String? productId; // 바코드 없는 제안 제품 (사진만으로 등록된 제품)
   int visit = 0; // 같은 화면을 다시 열 때도 새로 그리도록
 
-  void go(Area a, {String? gtin}) => setState(() {
+  void go(Area a, {String? gtin, String? productId}) => setState(() {
     area = a;
     this.gtin = gtin;
+    this.productId = productId;
     visit++;
   });
 
@@ -217,7 +219,7 @@ class _ShellState extends State<Shell> {
       key: ValueKey('$area-$visit'),
       child: switch (area) {
         Area.home => HomePage(api: api, go: go),
-        Area.list => ListProductPage(api: api, gtin: gtin),
+        Area.list => ListProductPage(api: api, gtin: gtin, productId: productId),
         Area.bulk => BulkPage(api: api),
         Area.offers => OffersPage(api: api),
         Area.orders => OrdersPage(api: api),
