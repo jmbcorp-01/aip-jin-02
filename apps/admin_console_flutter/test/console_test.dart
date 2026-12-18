@@ -343,19 +343,42 @@ void main() {
       expect(find.text('policy.propose'), findsOneWidget);
     });
 
-    testWidgets('계정: OTP 운영자 목록, 판매자를 고르면 발급한 키가 보인다', (t) async {
+    testWidgets('운영자 계정: OTP 운영자 목록 (판매자 키는 제조사 관리로 옮김)', (t) async {
       await pumpConsole(t, await previewApi());
-      await openTab(t, '계정');
+      await openTab(t, '운영자 계정');
       expect(find.text('검수 담당 C'), findsOneWidget);
-      expect(find.text('왼쪽에서 판매자를 고르세요.'), findsOneWidget);
+      expect(find.text('판매자 API 키'), findsNothing);
+    });
+
+    testWidgets('제조사 관리: 판매자 회사를 열면 발급한 키가 보이고 새로 발급할 수 있다', (t) async {
+      await pumpConsole(t, await previewApi());
+      await openTab(t, '제조사 관리');
       await t.tap(find.text('새로 온 생활용품점'));
       await t.pumpAndSettle();
-      expect(find.text('사무실 PC'), findsOneWidget);
-      await t.tap(find.widgetWithText(FilledButton, '키 발급'));
+      expect(find.textContaining('사무실 PC'), findsOneWidget);
+      final issue = find.widgetWithText(TextButton, '키 발급');
+      await t.ensureVisible(issue);
+      await t.tap(issue);
       await t.pumpAndSettle();
       await t.tap(find.widgetWithText(FilledButton, '발급'));
       await t.pumpAndSettle();
       expect(find.textContaining('미리보기라 저장되지 않습니다'), findsOneWidget);
+    });
+
+    testWidgets('회원 관리: 신호, 상세의 같은 기기 계정과 보류 표시', (t) async {
+      await pumpConsole(t, await previewApi());
+      await openTab(t, '회원 관리');
+      expect(find.text('같은 기기 다른 계정'), findsWidgets);
+      await t.ensureVisible(find.text('…0005'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('…0005'));
+      await t.pumpAndSettle();
+      expect(find.text('회원 …0005'), findsOneWidget);
+      expect(find.textContaining('같은 기기에 다른 계정 1개'), findsOneWidget);
+      expect(find.widgetWithText(OutlinedButton, '리워드 보류 풀기'), findsOneWidget);
+      await t.tap(find.text('메모 1'));
+      await t.pumpAndSettle();
+      expect(find.textContaining('가족이 같은 폰'), findsOneWidget);
     });
 
     testWidgets('역주문: 구매 후보와 부담 한도, 판매처 실적', (t) async {
@@ -454,19 +477,18 @@ void main() {
       expect(find.textContaining('AI 75점'), findsWidgets);
     });
 
-    testWidgets('계정: 스스로 가입한 판매자는 사업자 정보를 보고 확인한다', (t) async {
+    testWidgets('제조사 관리: 가입 확인 대기 회사의 사업자 정보를 보고 확인한다', (t) async {
       await pumpConsole(t, await previewApi());
       final side = find.descendant(of: find.byKey(const Key('sidebar')), matching: find.text('1'));
       expect(side, findsWidgets);
-      await openTab(t, '계정');
-      expect(find.text('가입 확인 대기'), findsOneWidget);
-      final row = find.byWidgetPredicate((w) => w is DataTable && w.rows.any((r) => '${r.key}'.contains('pending-')));
-      expect(row, findsOneWidget);
-      expect(find.descendant(of: row, matching: find.text('해태제과식품(주)')), findsOneWidget);
-      expect(find.descendant(of: row, matching: find.text('123-45-67800')), findsOneWidget);
-      expect(find.descendant(of: row, matching: find.text('계속사업자')), findsOneWidget);
-      expect(find.descendant(of: row, matching: find.textContaining('제품 ')), findsOneWidget);
-      final ok = find.descendant(of: row, matching: find.widgetWithText(FilledButton, '확인'));
+      await openTab(t, '제조사 관리');
+      expect(find.text('가입 확인 대기'), findsWidgets);
+      await t.tap(find.text('해태제과식품(주)').first);
+      await t.pumpAndSettle();
+      expect(find.text('123-45-67800'), findsWidgets);
+      expect(find.text('계속사업자'), findsOneWidget);
+      expect(find.textContaining('전화로 입점 담당자 확인'), findsOneWidget);
+      final ok = find.widgetWithText(FilledButton, '가입 확인');
       await t.ensureVisible(ok);
       await t.pumpAndSettle();
       await t.tap(ok);

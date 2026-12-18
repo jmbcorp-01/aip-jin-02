@@ -7583,5 +7583,2169 @@
     "currency": "KRW"
    }
   }
+ },
+ "admin.member.search": {
+  "spec_version": "0.2",
+  "total": 46,
+  "offset": 0,
+  "items": [
+   {
+    "user_id": "usr_SAMPLE000000",
+    "status": "active",
+    "joined_at": "2026-12-09T11:00:00+09:00",
+    "providers": [
+     "kakao"
+    ],
+    "phone_last4": "0000",
+    "phone_verified": true,
+    "region": null,
+    "approved": 10,
+    "pending_review": 0,
+    "rejected": 0,
+    "reward_pending": 0,
+    "reward_granted": 0,
+    "last_active_at": "2026-12-09T11:00:00+09:00",
+    "signals": [],
+    "reward_hold": false
+   },
+   {
+    "user_id": "usr_SAMPLE000009",
+    "status": "active",
+    "joined_at": "2026-12-09T02:00:00+09:00",
+    "providers": [
+     "naver"
+    ],
+    "phone_last4": "2357",
+    "phone_verified": true,
+    "region": "경기도 성남시 분당구",
+    "approved": 7,
+    "pending_review": 0,
+    "rejected": 0,
+    "reward_pending": 0,
+    "reward_granted": 0,
+    "last_active_at": "2026-12-09T11:00:00+09:00",
+    "signals": [],
+    "reward_hold": false
+   },
+   {
+    "user_id": "usr_SAMPLE000018",
+    "status": "active",
+    "joined_at": "2026-12-08T17:00:00+09:00",
+    "providers": [
+     "apple"
+    ],
+    "phone_last4": null,
+    "phone_verified": false,
+    "region": "서울특별시 강남구",
+    "approved": 5,
+    "pending_review": 0,
+    "rejected": 0,
+    "reward_pending": 0,
+    "reward_granted": 0,
+    "last_active_at": "2026-12-09T11:00:00+09:00",
+    "signals": [
+     "phone_unverified"
+    ],
+    "reward_hold": false
+   },
+   {
+    "user_id": "usr_SAMPLE000001",
+    "status": "active",
+    "joined_at": "2026-12-08T10:00:00+09:00",
+    "providers": [
+     "naver"
+    ],
+    "phone_last4": "1373",
+    "phone_verified": true,
+    "region": "서울특별시 마포구",
+    "approved": 10,
+    "pending_review": 0,
+    "rejected": 0,
+    "reward_pending": 0,
+    "reward_granted": 0,
+    "last_active_at": "2026-12-09T11:00:00+09:00",
+    "signals": [],
+    "reward_hold": false
+   },
+   {
+    "user_id": "usr_SAMPLE000027",
+    "status": "active",
+    "joined_at": "2026-12-08T08:00:00+09:00",
+    "providers": [
+     "google",
+     "kakao"
+    ],
+    "phone_last4": "7071",
+    "phone_verified": true,
+    "region": "경기도 성남시 분당구",
+    "approved": 3,
+    "pending_review": 0,
+    "rejected": 0,
+    "reward_pending": 0,
+    "reward_granted": 0,
+    "last_active_at": "2026-12-09T11:00:00+09:00",
+    "signals": [],
+    "reward_hold": false
+   },
+   {
+    "user_id": "usr_SAMPLE000010",
+    "status": "active",
+    "joined_at": "2026-12-08T01:00:00+09:00",
+    "providers": [
+     "apple"
+    ],
+    "phone_last4": "3730",
+    "phone_verified": true,
+    "region": null,
+    "approved": 7,
+    "pending_review": 0,
+    "rejected": 0,
+    "reward_pending": 0,
+    "reward_granted": 0,
+    "last_active_at": "2026-12-09T11:00:00+09:00",
+    "signals": [],
+    "reward_hold": false
+   },
+   {
+    "user_id": "usr_SAMPLE000036",
+    "status": "active",
+    "joined_at": "2026-12-07T23:00:00+09:00",
+    "providers": [
+     "kakao"
+    ],
+    "phone_last4": "9428",
+    "phone_verified": true,
+    "region": "서울특별시 강남구",
+    "approved": 2,
+    "pending_review": 0,
+    "rejected": 0,
+    "reward_pending": 0,
+    "reward_granted": 0,
+    "last_active_at": "2026-12-09T11:00:00+09:00",
+    "signals": [],
+    "reward_hold": false
+   },
+   {
+    "user_id": "usr_SAMPLE000019",
+    "status": "active",
+    "joined_at": "2026-12-07T16:00:00+09:00",
+    "providers": [
+     "google",
+     "kakao"
+    ],
+    "phone_last4": "6087",
+    "phone_verified": true,
+    "region": "서울특별시 마포구",
+    "approved": 5,
+    "pending_review": 0,
+    "rejected": 0,
+    "reward_pending": 0,
+    "reward_granted": 0,
+    "last_active_at": "2026-12-09T11:00:00+09:00",
+    "signals": [],
+    "reward_hold": false
+   },
+   {
+    "user_id": "usr_SAMPLE000002",
+    "status": "active",
+    "joined_at": "2026-12-07T09:00:00+09:00",
+    "providers": [
+     "apple"
+    ],
+    "phone_last4": "2746",
+    "phone_verified": true,
+    "region": "경기도 고양시 일산동구",
+    "approved": 10,
+    "pending_review": 0,
+    "rejected": 0,
+    "reward_pending": 0,
+    "reward_granted": 0,
+    "last_active_at": "2026-12-09T11:00:00+09:00",
+    "signals": [],
+    "reward_hold": false
+   },
+   {
+    "user_id": "usr_SAMPLE000028",
+    "status": "active",
+    "joined_at": "2026-12-07T07:00:00+09:00",
+    "providers": [
+     "kakao"
+    ],
+    "phone_last4": "8444",
+    "phone_verified": true,
+    "region": "부산광역시 해운대구",
+    "approved": 3,
+    "pending_review": 0,
+    "rejected": 0,
+    "reward_pending": 0,
+    "reward_granted": 0,
+    "last_active_at": "2026-12-09T11:00:00+09:00",
+    "signals": [],
+    "reward_hold": false
+   },
+   {
+    "user_id": "usr_SAMPLE000011",
+    "status": "active",
+    "joined_at": "2026-12-07T00:00:00+09:00",
+    "providers": [
+     "google",
+     "kakao"
+    ],
+    "phone_last4": "5103",
+    "phone_verified": true,
+    "region": "인천광역시",
+    "approved": 7,
+    "pending_review": 0,
+    "rejected": 0,
+    "reward_pending": 0,
+    "reward_granted": 0,
+    "last_active_at": "2026-12-09T11:00:00+09:00",
+    "signals": [],
+    "reward_hold": false
+   },
+   {
+    "user_id": "usr_SAMPLE000037",
+    "status": "active",
+    "joined_at": "2026-12-06T22:00:00+09:00",
+    "providers": [
+     "kakao"
+    ],
+    "phone_last4": "0801",
+    "phone_verified": true,
+    "region": "서울특별시 마포구",
+    "approved": 2,
+    "pending_review": 0,
+    "rejected": 0,
+    "reward_pending": 0,
+    "reward_granted": 0,
+    "last_active_at": "2026-12-09T11:00:00+09:00",
+    "signals": [],
+    "reward_hold": false
+   },
+   {
+    "user_id": "usr_SAMPLE000020",
+    "status": "active",
+    "joined_at": "2026-12-06T15:00:00+09:00",
+    "providers": [
+     "kakao"
+    ],
+    "phone_last4": "7460",
+    "phone_verified": true,
+    "region": null,
+    "approved": 4,
+    "pending_review": 0,
+    "rejected": 0,
+    "reward_pending": 0,
+    "reward_granted": 0,
+    "last_active_at": "2026-12-09T11:00:00+09:00",
+    "signals": [],
+    "reward_hold": false
+   },
+   {
+    "user_id": "usr_SAMPLE000003",
+    "status": "active",
+    "joined_at": "2026-12-06T08:00:00+09:00",
+    "providers": [
+     "google",
+     "kakao"
+    ],
+    "phone_last4": "4119",
+    "phone_verified": true,
+    "region": "경기도 성남시 분당구",
+    "approved": 10,
+    "pending_review": 0,
+    "rejected": 0,
+    "reward_pending": 0,
+    "reward_granted": 0,
+    "last_active_at": "2026-12-09T11:00:00+09:00",
+    "signals": [],
+    "reward_hold": false
+   },
+   {
+    "user_id": "usr_SAMPLE000029",
+    "status": "active",
+    "joined_at": "2026-12-06T06:00:00+09:00",
+    "providers": [
+     "kakao"
+    ],
+    "phone_last4": null,
+    "phone_verified": false,
+    "region": "인천광역시",
+    "approved": 3,
+    "pending_review": 0,
+    "rejected": 0,
+    "reward_pending": 0,
+    "reward_granted": 0,
+    "last_active_at": "2026-12-09T11:00:00+09:00",
+    "signals": [
+     "phone_unverified"
+    ],
+    "reward_hold": false
+   },
+   {
+    "user_id": "usr_SAMPLE000012",
+    "status": "active",
+    "joined_at": "2026-12-05T23:00:00+09:00",
+    "providers": [
+     "kakao"
+    ],
+    "phone_last4": "6476",
+    "phone_verified": true,
+    "region": "서울특별시 강남구",
+    "approved": 6,
+    "pending_review": 0,
+    "rejected": 0,
+    "reward_pending": 0,
+    "reward_granted": 0,
+    "last_active_at": "2026-12-09T11:00:00+09:00",
+    "signals": [],
+    "reward_hold": false
+   },
+   {
+    "user_id": "usr_SAMPLE000038",
+    "status": "active",
+    "joined_at": "2026-12-05T21:00:00+09:00",
+    "providers": [
+     "naver"
+    ],
+    "phone_last4": "2174",
+    "phone_verified": true,
+    "region": "경기도 고양시 일산동구",
+    "approved": 2,
+    "pending_review": 0,
+    "rejected": 0,
+    "reward_pending": 0,
+    "reward_granted": 0,
+    "last_active_at": "2026-12-09T11:00:00+09:00",
+    "signals": [],
+    "reward_hold": false
+   },
+   {
+    "user_id": "usr_SAMPLE000021",
+    "status": "active",
+    "joined_at": "2026-12-05T14:00:00+09:00",
+    "providers": [
+     "kakao"
+    ],
+    "phone_last4": "8833",
+    "phone_verified": true,
+    "region": "경기도 성남시 분당구",
+    "approved": 4,
+    "pending_review": 0,
+    "rejected": 0,
+    "reward_pending": 0,
+    "reward_granted": 0,
+    "last_active_at": "2026-12-09T11:00:00+09:00",
+    "signals": [],
+    "reward_hold": false
+   },
+   {
+    "user_id": "usr_SAMPLE000004",
+    "status": "active",
+    "joined_at": "2026-12-05T07:00:00+09:00",
+    "providers": [
+     "kakao"
+    ],
+    "phone_last4": "5492",
+    "phone_verified": true,
+    "region": "부산광역시 해운대구",
+    "approved": 9,
+    "pending_review": 0,
+    "rejected": 0,
+    "reward_pending": 0,
+    "reward_granted": 0,
+    "last_active_at": "2026-12-09T11:00:00+09:00",
+    "signals": [],
+    "reward_hold": false
+   },
+   {
+    "user_id": "usr_SAMPLE000030",
+    "status": "active",
+    "joined_at": "2026-12-05T05:00:00+09:00",
+    "providers": [
+     "naver"
+    ],
+    "phone_last4": "1190",
+    "phone_verified": true,
+    "region": null,
+    "approved": 3,
+    "pending_review": 0,
+    "rejected": 0,
+    "reward_pending": 0,
+    "reward_granted": 0,
+    "last_active_at": "2026-12-09T11:00:00+09:00",
+    "signals": [],
+    "reward_hold": false
+   },
+   {
+    "user_id": "usr_SAMPLE000013",
+    "status": "active",
+    "joined_at": "2026-12-04T22:00:00+09:00",
+    "providers": [
+     "kakao"
+    ],
+    "phone_last4": "7849",
+    "phone_verified": true,
+    "region": "서울특별시 마포구",
+    "approved": 6,
+    "pending_review": 0,
+    "rejected": 0,
+    "reward_pending": 0,
+    "reward_granted": 0,
+    "last_active_at": "2026-12-09T11:00:00+09:00",
+    "signals": [],
+    "reward_hold": false
+   },
+   {
+    "user_id": "usr_SAMPLE000039",
+    "status": "active",
+    "joined_at": "2026-12-04T20:00:00+09:00",
+    "providers": [
+     "apple"
+    ],
+    "phone_last4": "3547",
+    "phone_verified": true,
+    "region": "경기도 성남시 분당구",
+    "approved": 2,
+    "pending_review": 0,
+    "rejected": 0,
+    "reward_pending": 0,
+    "reward_granted": 0,
+    "last_active_at": "2026-12-09T11:00:00+09:00",
+    "signals": [],
+    "reward_hold": false
+   },
+   {
+    "user_id": "usr_SAMPLE000022",
+    "status": "active",
+    "joined_at": "2026-12-04T13:00:00+09:00",
+    "providers": [
+     "naver"
+    ],
+    "phone_last4": "0206",
+    "phone_verified": true,
+    "region": "부산광역시 해운대구",
+    "approved": 4,
+    "pending_review": 0,
+    "rejected": 0,
+    "reward_pending": 0,
+    "reward_granted": 0,
+    "last_active_at": "2026-12-09T11:00:00+09:00",
+    "signals": [],
+    "reward_hold": false
+   },
+   {
+    "user_id": "usr_SAMPLE000005",
+    "status": "active",
+    "joined_at": "2026-12-04T06:00:00+09:00",
+    "providers": [
+     "kakao"
+    ],
+    "phone_last4": "6865",
+    "phone_verified": true,
+    "region": null,
+    "approved": 9,
+    "pending_review": 0,
+    "rejected": 0,
+    "reward_pending": 0,
+    "reward_granted": 0,
+    "last_active_at": "2026-12-09T11:00:00+09:00",
+    "signals": [
+     "shared_device",
+     "reward_hold"
+    ],
+    "reward_hold": true
+   },
+   {
+    "user_id": "usr_SAMPLE000031",
+    "status": "active",
+    "joined_at": "2026-12-04T04:00:00+09:00",
+    "providers": [
+     "apple"
+    ],
+    "phone_last4": "2563",
+    "phone_verified": true,
+    "region": "서울특별시 마포구",
+    "approved": 3,
+    "pending_review": 0,
+    "rejected": 0,
+    "reward_pending": 0,
+    "reward_granted": 0,
+    "last_active_at": "2026-12-09T11:00:00+09:00",
+    "signals": [],
+    "reward_hold": false
+   },
+   {
+    "user_id": "usr_SAMPLE000014",
+    "status": "active",
+    "joined_at": "2026-12-03T21:00:00+09:00",
+    "providers": [
+     "naver"
+    ],
+    "phone_last4": "9222",
+    "phone_verified": true,
+    "region": "경기도 고양시 일산동구",
+    "approved": 6,
+    "pending_review": 0,
+    "rejected": 0,
+    "reward_pending": 0,
+    "reward_granted": 0,
+    "last_active_at": "2026-12-09T11:00:00+09:00",
+    "signals": [],
+    "reward_hold": false
+   },
+   {
+    "user_id": "usr_SAMPLE000023",
+    "status": "active",
+    "joined_at": "2026-12-03T12:00:00+09:00",
+    "providers": [
+     "apple"
+    ],
+    "phone_last4": "1579",
+    "phone_verified": true,
+    "region": "인천광역시",
+    "approved": 4,
+    "pending_review": 0,
+    "rejected": 0,
+    "reward_pending": 0,
+    "reward_granted": 0,
+    "last_active_at": "2026-12-09T11:00:00+09:00",
+    "signals": [],
+    "reward_hold": false
+   },
+   {
+    "user_id": "usr_SAMPLE000006",
+    "status": "active",
+    "joined_at": "2026-12-03T05:00:00+09:00",
+    "providers": [
+     "naver"
+    ],
+    "phone_last4": "8238",
+    "phone_verified": true,
+    "region": "서울특별시 강남구",
+    "approved": 9,
+    "pending_review": 0,
+    "rejected": 0,
+    "reward_pending": 0,
+    "reward_granted": 0,
+    "last_active_at": "2026-12-09T11:00:00+09:00",
+    "signals": [
+     "shared_device"
+    ],
+    "reward_hold": false
+   },
+   {
+    "user_id": "usr_SAMPLE000032",
+    "status": "active",
+    "joined_at": "2026-12-03T03:00:00+09:00",
+    "providers": [
+     "kakao"
+    ],
+    "phone_last4": "3936",
+    "phone_verified": true,
+    "region": "경기도 고양시 일산동구",
+    "approved": 3,
+    "pending_review": 0,
+    "rejected": 0,
+    "reward_pending": 0,
+    "reward_granted": 0,
+    "last_active_at": "2026-12-09T11:00:00+09:00",
+    "signals": [],
+    "reward_hold": false
+   },
+   {
+    "user_id": "usr_SAMPLE000015",
+    "status": "active",
+    "joined_at": "2026-12-02T20:00:00+09:00",
+    "providers": [
+     "apple"
+    ],
+    "phone_last4": "0595",
+    "phone_verified": true,
+    "region": null,
+    "approved": 6,
+    "pending_review": 0,
+    "rejected": 0,
+    "reward_pending": 0,
+    "reward_granted": 0,
+    "last_active_at": "2026-12-09T11:00:00+09:00",
+    "signals": [],
+    "reward_hold": false
+   },
+   {
+    "user_id": "usr_SAMPLE000024",
+    "status": "active",
+    "joined_at": "2026-12-02T11:00:00+09:00",
+    "providers": [
+     "kakao"
+    ],
+    "phone_last4": "2952",
+    "phone_verified": true,
+    "region": "서울특별시 강남구",
+    "approved": 4,
+    "pending_review": 0,
+    "rejected": 0,
+    "reward_pending": 0,
+    "reward_granted": 0,
+    "last_active_at": "2026-12-09T11:00:00+09:00",
+    "signals": [],
+    "reward_hold": false
+   },
+   {
+    "user_id": "usr_SAMPLE000007",
+    "status": "active",
+    "joined_at": "2026-12-02T04:00:00+09:00",
+    "providers": [
+     "apple"
+    ],
+    "phone_last4": null,
+    "phone_verified": false,
+    "region": "서울특별시 마포구",
+    "approved": 8,
+    "pending_review": 0,
+    "rejected": 0,
+    "reward_pending": 0,
+    "reward_granted": 0,
+    "last_active_at": "2026-12-09T11:00:00+09:00",
+    "signals": [
+     "phone_unverified"
+    ],
+    "reward_hold": false
+   },
+   {
+    "user_id": "usr_SAMPLE000033",
+    "status": "active",
+    "joined_at": "2026-12-02T02:00:00+09:00",
+    "providers": [
+     "naver"
+    ],
+    "phone_last4": "5309",
+    "phone_verified": true,
+    "region": "경기도 성남시 분당구",
+    "approved": 2,
+    "pending_review": 0,
+    "rejected": 0,
+    "reward_pending": 0,
+    "reward_granted": 0,
+    "last_active_at": "2026-12-09T11:00:00+09:00",
+    "signals": [],
+    "reward_hold": false
+   },
+   {
+    "user_id": "usr_SAMPLE000016",
+    "status": "active",
+    "joined_at": "2026-12-01T19:00:00+09:00",
+    "providers": [
+     "kakao"
+    ],
+    "phone_last4": "1968",
+    "phone_verified": true,
+    "region": "부산광역시 해운대구",
+    "approved": 6,
+    "pending_review": 0,
+    "rejected": 0,
+    "reward_pending": 0,
+    "reward_granted": 0,
+    "last_active_at": "2026-12-09T11:00:00+09:00",
+    "signals": [],
+    "reward_hold": false
+   },
+   {
+    "user_id": "usr_SAMPLE000025",
+    "status": "active",
+    "joined_at": "2026-12-01T10:00:00+09:00",
+    "providers": [
+     "naver"
+    ],
+    "phone_last4": "4325",
+    "phone_verified": true,
+    "region": null,
+    "approved": 4,
+    "pending_review": 0,
+    "rejected": 0,
+    "reward_pending": 0,
+    "reward_granted": 0,
+    "last_active_at": "2026-12-09T11:00:00+09:00",
+    "signals": [],
+    "reward_hold": false
+   },
+   {
+    "user_id": "usr_SAMPLE000008",
+    "status": "active",
+    "joined_at": "2026-12-01T03:00:00+09:00",
+    "providers": [
+     "kakao"
+    ],
+    "phone_last4": "0984",
+    "phone_verified": true,
+    "region": "경기도 고양시 일산동구",
+    "approved": 8,
+    "pending_review": 0,
+    "rejected": 0,
+    "reward_pending": 0,
+    "reward_granted": 0,
+    "last_active_at": "2026-12-09T11:00:00+09:00",
+    "signals": [],
+    "reward_hold": false
+   },
+   {
+    "user_id": "usr_SAMPLE000034",
+    "status": "active",
+    "joined_at": "2026-12-01T01:00:00+09:00",
+    "providers": [
+     "apple"
+    ],
+    "phone_last4": "6682",
+    "phone_verified": true,
+    "region": "부산광역시 해운대구",
+    "approved": 2,
+    "pending_review": 0,
+    "rejected": 0,
+    "reward_pending": 0,
+    "reward_granted": 0,
+    "last_active_at": "2026-12-09T11:00:00+09:00",
+    "signals": [],
+    "reward_hold": false
+   },
+   {
+    "user_id": "usr_SAMPLE000017",
+    "status": "active",
+    "joined_at": "2026-11-30T18:00:00+09:00",
+    "providers": [
+     "naver"
+    ],
+    "phone_last4": "3341",
+    "phone_verified": true,
+    "region": "인천광역시",
+    "approved": 6,
+    "pending_review": 0,
+    "rejected": 0,
+    "reward_pending": 0,
+    "reward_granted": 0,
+    "last_active_at": "2026-12-09T11:00:00+09:00",
+    "signals": [],
+    "reward_hold": false
+   },
+   {
+    "user_id": "usr_SAMPLE000026",
+    "status": "active",
+    "joined_at": "2026-11-30T09:00:00+09:00",
+    "providers": [
+     "apple"
+    ],
+    "phone_last4": "5698",
+    "phone_verified": true,
+    "region": "경기도 고양시 일산동구",
+    "approved": 4,
+    "pending_review": 0,
+    "rejected": 0,
+    "reward_pending": 0,
+    "reward_granted": 0,
+    "last_active_at": "2026-12-09T11:00:00+09:00",
+    "signals": [],
+    "reward_hold": false
+   },
+   {
+    "user_id": "usr_SAMPLE000035",
+    "status": "active",
+    "joined_at": "2026-11-30T00:00:00+09:00",
+    "providers": [
+     "google",
+     "kakao"
+    ],
+    "phone_last4": "8055",
+    "phone_verified": true,
+    "region": null,
+    "approved": 2,
+    "pending_review": 0,
+    "rejected": 0,
+    "reward_pending": 0,
+    "reward_granted": 0,
+    "last_active_at": "2026-12-09T11:00:00+09:00",
+    "signals": [],
+    "reward_hold": false
+   },
+   {
+    "user_id": "usr_DEMOUSER01",
+    "status": "active",
+    "joined_at": null,
+    "providers": [],
+    "phone_last4": null,
+    "phone_verified": false,
+    "region": null,
+    "approved": 3,
+    "pending_review": 0,
+    "rejected": 0,
+    "reward_pending": 0,
+    "reward_granted": 0,
+    "last_active_at": "2026-11-19T11:00:00+09:00",
+    "signals": [
+     "phone_unverified"
+    ],
+    "reward_hold": false
+   },
+   {
+    "user_id": "usr_OTHERUSER01",
+    "status": "active",
+    "joined_at": null,
+    "providers": [],
+    "phone_last4": null,
+    "phone_verified": false,
+    "region": null,
+    "approved": 0,
+    "pending_review": 0,
+    "rejected": 0,
+    "reward_pending": 223,
+    "reward_granted": 0,
+    "last_active_at": null,
+    "signals": [
+     "phone_unverified"
+    ],
+    "reward_hold": false
+   },
+   {
+    "user_id": "usr_KIMREGIST01",
+    "status": "active",
+    "joined_at": null,
+    "providers": [],
+    "phone_last4": null,
+    "phone_verified": false,
+    "region": null,
+    "approved": 0,
+    "pending_review": 1,
+    "rejected": 0,
+    "reward_pending": 0,
+    "reward_granted": 0,
+    "last_active_at": "2026-12-09T09:30:00+09:00",
+    "signals": [
+     "phone_unverified"
+    ],
+    "reward_hold": false
+   },
+   {
+    "user_id": "usr_FARMACCT001",
+    "status": "active",
+    "joined_at": null,
+    "providers": [],
+    "phone_last4": null,
+    "phone_verified": false,
+    "region": null,
+    "approved": 1,
+    "pending_review": 0,
+    "rejected": 0,
+    "reward_pending": 500,
+    "reward_granted": 0,
+    "last_active_at": "2026-12-09T08:00:00+09:00",
+    "signals": [
+     "shared_device",
+     "phone_unverified"
+    ],
+    "reward_hold": false
+   },
+   {
+    "user_id": "usr_FARMACCT002",
+    "status": "active",
+    "joined_at": null,
+    "providers": [],
+    "phone_last4": null,
+    "phone_verified": false,
+    "region": null,
+    "approved": 0,
+    "pending_review": 0,
+    "rejected": 1,
+    "reward_pending": 0,
+    "reward_granted": 0,
+    "last_active_at": "2026-12-09T08:10:00+09:00",
+    "signals": [
+     "shared_device",
+     "phone_unverified"
+    ],
+    "reward_hold": false
+   },
+   {
+    "user_id": "usr_FARMACCT003",
+    "status": "active",
+    "joined_at": null,
+    "providers": [],
+    "phone_last4": null,
+    "phone_verified": false,
+    "region": null,
+    "approved": 0,
+    "pending_review": 1,
+    "rejected": 0,
+    "reward_pending": 0,
+    "reward_granted": 0,
+    "last_active_at": "2026-12-09T08:20:00+09:00",
+    "signals": [
+     "shared_device",
+     "phone_unverified"
+    ],
+    "reward_hold": false
+   }
+  ],
+  "signal_counts": {
+   "all": 46,
+   "shared_device": 5,
+   "phone_unverified": 9,
+   "many_rejected": 0,
+   "reward_hold": 1
+  },
+  "signal_labels": {
+   "shared_device": "같은 기기에 다른 계정",
+   "phone_unverified": "전화 확인 전",
+   "many_rejected": "검수 반려 3번 이상",
+   "reward_hold": "리워드 보류 중"
+  }
+ },
+ "admin.member.get:usr_SAMPLE000005": {
+  "spec_version": "0.2",
+  "member": {
+   "user_id": "usr_SAMPLE000005",
+   "status": "active",
+   "joined_at": "2026-12-04T06:00:00+09:00",
+   "providers": [
+    "kakao"
+   ],
+   "phone_last4": "6865",
+   "phone_verified": true,
+   "region": null,
+   "approved": 9,
+   "pending_review": 0,
+   "rejected": 0,
+   "reward_pending": 0,
+   "reward_granted": 0,
+   "last_active_at": "2026-12-09T11:00:00+09:00",
+   "signals": [
+    "shared_device",
+    "reward_hold"
+   ],
+   "reward_hold": true
+  },
+  "related": [
+   {
+    "user_id": "usr_SAMPLE000006",
+    "status": "active",
+    "joined_at": "2026-12-03T05:00:00+09:00",
+    "providers": [
+     "naver"
+    ],
+    "phone_last4": "8238",
+    "phone_verified": true,
+    "region": "서울특별시 강남구",
+    "approved": 9,
+    "pending_review": 0,
+    "rejected": 0,
+    "reward_pending": 0,
+    "reward_granted": 0,
+    "last_active_at": "2026-12-09T11:00:00+09:00",
+    "signals": [
+     "shared_device"
+    ],
+    "reward_hold": false,
+    "why": "shared_device"
+   }
+  ],
+  "rewards": [],
+  "registrations": [
+   {
+    "registration_id": "reg_SAMPLE00000006",
+    "status": "approved",
+    "title": "예시 브랜드 수분 크림 50ml",
+    "product_id": "prd_SYN000000000",
+    "created_at": "2026-12-09T11:00:00+09:00",
+    "first_registrant": false,
+    "signals": []
+   },
+   {
+    "registration_id": "reg_SAMPLE00000098",
+    "status": "approved",
+    "title": "예시 그린 마스크팩 5매",
+    "product_id": "prd_SYN000000001",
+    "created_at": "2026-12-09T11:00:00+09:00",
+    "first_registrant": false,
+    "signals": []
+   },
+   {
+    "registration_id": "reg_SAMPLE00000139",
+    "status": "approved",
+    "title": "예시 데일리 선크림 50ml",
+    "product_id": "prd_SYN000000002",
+    "created_at": "2026-12-09T11:00:00+09:00",
+    "first_registrant": false,
+    "signals": []
+   },
+   {
+    "registration_id": "reg_SAMPLE00000166",
+    "status": "approved",
+    "title": "예시 랩 샴푸 500ml",
+    "product_id": "prd_SYN000000003",
+    "created_at": "2026-12-09T11:00:00+09:00",
+    "first_registrant": false,
+    "signals": []
+   },
+   {
+    "registration_id": "reg_SAMPLE00000178",
+    "status": "approved",
+    "title": "예시 키친 바디워시 500ml",
+    "product_id": "prd_SYN000000004",
+    "created_at": "2026-12-09T11:00:00+09:00",
+    "first_registrant": false,
+    "signals": []
+   },
+   {
+    "registration_id": "reg_SAMPLE00000211",
+    "status": "approved",
+    "title": "예시 생활 주방세제 500ml",
+    "product_id": "prd_SYN000000005",
+    "created_at": "2026-12-09T11:00:00+09:00",
+    "first_registrant": false,
+    "signals": []
+   },
+   {
+    "registration_id": "reg_SAMPLE00000231",
+    "status": "approved",
+    "title": "예시 헬스 섬유유연제 2L",
+    "product_id": "prd_SYN000000006",
+    "created_at": "2026-12-09T11:00:00+09:00",
+    "first_registrant": false,
+    "signals": []
+   },
+   {
+    "registration_id": "reg_SAMPLE00000240",
+    "status": "approved",
+    "title": "예시 헤어 물티슈 70매",
+    "product_id": "prd_SYN000000007",
+    "created_at": "2026-12-09T11:00:00+09:00",
+    "first_registrant": false,
+    "signals": []
+   },
+   {
+    "registration_id": "reg_SAMPLE00000258",
+    "status": "approved",
+    "title": "예시 브랜드 비타민D 60정",
+    "product_id": "prd_SYN000000008",
+    "created_at": "2026-12-09T11:00:00+09:00",
+    "first_registrant": false,
+    "signals": []
+   }
+  ],
+  "login": {
+   "providers": [
+    "kakao"
+   ],
+   "device_known": true,
+   "sessions": 0,
+   "agents": 0
+  },
+  "referral": {
+   "referred_by": null,
+   "invited": [],
+   "blocked": null
+  },
+  "notes": [
+   {
+    "at": "2026-12-09T11:00:00+09:00",
+    "by": "opr_ALICE00001",
+    "by_name": "운영자 A",
+    "text": "12/18 고객센터 문의: 가족이 같은 폰을 같이 씀"
+   }
+  ],
+  "actions": [
+   {
+    "audit_id": "aud_EA7ZDCXWFGE22J3P",
+    "at": "2026-12-09T11:00:00+09:00",
+    "operator_id": "opr_ALICE00001",
+    "operator_name": "운영자 A",
+    "action": "member.note",
+    "target_type": "user",
+    "target_id": "usr_SAMPLE000005",
+    "reason": null,
+    "detail": {}
+   },
+   {
+    "audit_id": "aud_G4C5KTDGPZTYD0JE",
+    "at": "2026-12-09T11:00:00+09:00",
+    "operator_id": "opr_ALICE00001",
+    "operator_name": "운영자 A",
+    "action": "member.hold",
+    "target_type": "user",
+    "target_id": "usr_SAMPLE000005",
+    "reason": "같은 기기 두 계정, 확인 중",
+    "detail": {
+     "user_ids": [
+      "usr_SAMPLE000005"
+     ]
+    }
+   }
+  ],
+  "withdraw_reason": null
+ },
+ "admin.member.get:usr_SAMPLE000000": {
+  "spec_version": "0.2",
+  "member": {
+   "user_id": "usr_SAMPLE000000",
+   "status": "active",
+   "joined_at": "2026-12-09T11:00:00+09:00",
+   "providers": [
+    "kakao"
+   ],
+   "phone_last4": "0000",
+   "phone_verified": true,
+   "region": null,
+   "approved": 10,
+   "pending_review": 0,
+   "rejected": 0,
+   "reward_pending": 0,
+   "reward_granted": 0,
+   "last_active_at": "2026-12-09T11:00:00+09:00",
+   "signals": [],
+   "reward_hold": false
+  },
+  "related": [],
+  "rewards": [],
+  "registrations": [
+   {
+    "registration_id": "reg_SAMPLE00000001",
+    "status": "approved",
+    "title": "예시 브랜드 수분 크림 50ml",
+    "product_id": "prd_SYN000000000",
+    "created_at": "2026-12-09T11:00:00+09:00",
+    "first_registrant": true,
+    "signals": []
+   },
+   {
+    "registration_id": "reg_SAMPLE00000093",
+    "status": "approved",
+    "title": "예시 그린 마스크팩 5매",
+    "product_id": "prd_SYN000000001",
+    "created_at": "2026-12-09T11:00:00+09:00",
+    "first_registrant": true,
+    "signals": []
+   },
+   {
+    "registration_id": "reg_SAMPLE00000134",
+    "status": "approved",
+    "title": "예시 데일리 선크림 50ml",
+    "product_id": "prd_SYN000000002",
+    "created_at": "2026-12-09T11:00:00+09:00",
+    "first_registrant": true,
+    "signals": []
+   },
+   {
+    "registration_id": "reg_SAMPLE00000161",
+    "status": "approved",
+    "title": "예시 랩 샴푸 500ml",
+    "product_id": "prd_SYN000000003",
+    "created_at": "2026-12-09T11:00:00+09:00",
+    "first_registrant": true,
+    "signals": []
+   },
+   {
+    "registration_id": "reg_SAMPLE00000173",
+    "status": "approved",
+    "title": "예시 키친 바디워시 500ml",
+    "product_id": "prd_SYN000000004",
+    "created_at": "2026-12-09T11:00:00+09:00",
+    "first_registrant": true,
+    "signals": []
+   },
+   {
+    "registration_id": "reg_SAMPLE00000206",
+    "status": "approved",
+    "title": "예시 생활 주방세제 500ml",
+    "product_id": "prd_SYN000000005",
+    "created_at": "2026-12-09T11:00:00+09:00",
+    "first_registrant": true,
+    "signals": []
+   },
+   {
+    "registration_id": "reg_SAMPLE00000226",
+    "status": "approved",
+    "title": "예시 헬스 섬유유연제 2L",
+    "product_id": "prd_SYN000000006",
+    "created_at": "2026-12-09T11:00:00+09:00",
+    "first_registrant": true,
+    "signals": []
+   },
+   {
+    "registration_id": "reg_SAMPLE00000235",
+    "status": "approved",
+    "title": "예시 헤어 물티슈 70매",
+    "product_id": "prd_SYN000000007",
+    "created_at": "2026-12-09T11:00:00+09:00",
+    "first_registrant": true,
+    "signals": []
+   },
+   {
+    "registration_id": "reg_SAMPLE00000253",
+    "status": "approved",
+    "title": "예시 브랜드 비타민D 60정",
+    "product_id": "prd_SYN000000008",
+    "created_at": "2026-12-09T11:00:00+09:00",
+    "first_registrant": true,
+    "signals": []
+   },
+   {
+    "registration_id": "reg_SAMPLE00000260",
+    "status": "approved",
+    "title": "예시 그린 유산균 30포",
+    "product_id": "prd_SYN000000009",
+    "created_at": "2026-12-09T11:00:00+09:00",
+    "first_registrant": true,
+    "signals": []
+   }
+  ],
+  "login": {
+   "providers": [
+    "kakao"
+   ],
+   "device_known": true,
+   "sessions": 0,
+   "agents": 0
+  },
+  "referral": {
+   "referred_by": null,
+   "invited": [],
+   "blocked": null
+  },
+  "notes": [],
+  "actions": [],
+  "withdraw_reason": null
+ },
+ "admin.member.get": {
+  "spec_version": "0.2",
+  "member": {
+   "user_id": "usr_SAMPLE000005",
+   "status": "active",
+   "joined_at": "2026-12-04T06:00:00+09:00",
+   "providers": [
+    "kakao"
+   ],
+   "phone_last4": "6865",
+   "phone_verified": true,
+   "region": null,
+   "approved": 9,
+   "pending_review": 0,
+   "rejected": 0,
+   "reward_pending": 0,
+   "reward_granted": 0,
+   "last_active_at": "2026-12-09T11:00:00+09:00",
+   "signals": [
+    "shared_device",
+    "reward_hold"
+   ],
+   "reward_hold": true
+  },
+  "related": [
+   {
+    "user_id": "usr_SAMPLE000006",
+    "status": "active",
+    "joined_at": "2026-12-03T05:00:00+09:00",
+    "providers": [
+     "naver"
+    ],
+    "phone_last4": "8238",
+    "phone_verified": true,
+    "region": "서울특별시 강남구",
+    "approved": 9,
+    "pending_review": 0,
+    "rejected": 0,
+    "reward_pending": 0,
+    "reward_granted": 0,
+    "last_active_at": "2026-12-09T11:00:00+09:00",
+    "signals": [
+     "shared_device"
+    ],
+    "reward_hold": false,
+    "why": "shared_device"
+   }
+  ],
+  "rewards": [],
+  "registrations": [
+   {
+    "registration_id": "reg_SAMPLE00000006",
+    "status": "approved",
+    "title": "예시 브랜드 수분 크림 50ml",
+    "product_id": "prd_SYN000000000",
+    "created_at": "2026-12-09T11:00:00+09:00",
+    "first_registrant": false,
+    "signals": []
+   },
+   {
+    "registration_id": "reg_SAMPLE00000098",
+    "status": "approved",
+    "title": "예시 그린 마스크팩 5매",
+    "product_id": "prd_SYN000000001",
+    "created_at": "2026-12-09T11:00:00+09:00",
+    "first_registrant": false,
+    "signals": []
+   },
+   {
+    "registration_id": "reg_SAMPLE00000139",
+    "status": "approved",
+    "title": "예시 데일리 선크림 50ml",
+    "product_id": "prd_SYN000000002",
+    "created_at": "2026-12-09T11:00:00+09:00",
+    "first_registrant": false,
+    "signals": []
+   },
+   {
+    "registration_id": "reg_SAMPLE00000166",
+    "status": "approved",
+    "title": "예시 랩 샴푸 500ml",
+    "product_id": "prd_SYN000000003",
+    "created_at": "2026-12-09T11:00:00+09:00",
+    "first_registrant": false,
+    "signals": []
+   },
+   {
+    "registration_id": "reg_SAMPLE00000178",
+    "status": "approved",
+    "title": "예시 키친 바디워시 500ml",
+    "product_id": "prd_SYN000000004",
+    "created_at": "2026-12-09T11:00:00+09:00",
+    "first_registrant": false,
+    "signals": []
+   },
+   {
+    "registration_id": "reg_SAMPLE00000211",
+    "status": "approved",
+    "title": "예시 생활 주방세제 500ml",
+    "product_id": "prd_SYN000000005",
+    "created_at": "2026-12-09T11:00:00+09:00",
+    "first_registrant": false,
+    "signals": []
+   },
+   {
+    "registration_id": "reg_SAMPLE00000231",
+    "status": "approved",
+    "title": "예시 헬스 섬유유연제 2L",
+    "product_id": "prd_SYN000000006",
+    "created_at": "2026-12-09T11:00:00+09:00",
+    "first_registrant": false,
+    "signals": []
+   },
+   {
+    "registration_id": "reg_SAMPLE00000240",
+    "status": "approved",
+    "title": "예시 헤어 물티슈 70매",
+    "product_id": "prd_SYN000000007",
+    "created_at": "2026-12-09T11:00:00+09:00",
+    "first_registrant": false,
+    "signals": []
+   },
+   {
+    "registration_id": "reg_SAMPLE00000258",
+    "status": "approved",
+    "title": "예시 브랜드 비타민D 60정",
+    "product_id": "prd_SYN000000008",
+    "created_at": "2026-12-09T11:00:00+09:00",
+    "first_registrant": false,
+    "signals": []
+   }
+  ],
+  "login": {
+   "providers": [
+    "kakao"
+   ],
+   "device_known": true,
+   "sessions": 0,
+   "agents": 0
+  },
+  "referral": {
+   "referred_by": null,
+   "invited": [],
+   "blocked": null
+  },
+  "notes": [
+   {
+    "at": "2026-12-09T11:00:00+09:00",
+    "by": "opr_ALICE00001",
+    "by_name": "운영자 A",
+    "text": "12/18 고객센터 문의: 가족이 같은 폰을 같이 씀"
+   }
+  ],
+  "actions": [
+   {
+    "audit_id": "aud_EA7ZDCXWFGE22J3P",
+    "at": "2026-12-09T11:00:00+09:00",
+    "operator_id": "opr_ALICE00001",
+    "operator_name": "운영자 A",
+    "action": "member.note",
+    "target_type": "user",
+    "target_id": "usr_SAMPLE000005",
+    "reason": null,
+    "detail": {}
+   },
+   {
+    "audit_id": "aud_G4C5KTDGPZTYD0JE",
+    "at": "2026-12-09T11:00:00+09:00",
+    "operator_id": "opr_ALICE00001",
+    "operator_name": "운영자 A",
+    "action": "member.hold",
+    "target_type": "user",
+    "target_id": "usr_SAMPLE000005",
+    "reason": "같은 기기 두 계정, 확인 중",
+    "detail": {
+     "user_ids": [
+      "usr_SAMPLE000005"
+     ]
+    }
+   }
+  ],
+  "withdraw_reason": null
+ },
+ "admin.company.list": {
+  "spec_version": "0.2",
+  "total": 5,
+  "offset": 0,
+  "items": [
+   {
+    "key": "company:해태제과식품",
+    "company": "해태제과식품(주)",
+    "stage": "pending",
+    "stage_label": "가입 확인 대기",
+    "role": "brand_owner",
+    "contact": "080-000-0000 (고객센터, 라벨)",
+    "households": 9,
+    "repurchase_households": 6,
+    "products": 1,
+    "offers_sent": 1,
+    "confirmed_at": "2026-12-09T11:00:00+09:00",
+    "last_contact_at": "2026-12-09T11:00:00+09:00",
+    "next_action": "사업자·국세청 확인 뒤 가입 확인",
+    "owner": "opr_ALICE00001",
+    "owner_name": "운영자 A",
+    "seller_ids": [
+     "slr_4YR8RNBNZG0CMP69"
+    ],
+    "brn": "1234567800",
+    "live_offers": 0
+   },
+   {
+    "key": "company:예시생활",
+    "company": "예시생활(주)",
+    "stage": "sent",
+    "stage_label": "제안 보냄",
+    "role": "distributor",
+    "contact": "입점 문의 partner@yesilife.example · 1588-0000",
+    "households": 33,
+    "repurchase_households": 22,
+    "products": 2,
+    "offers_sent": 1,
+    "confirmed_at": "2026-12-09T11:00:00+09:00",
+    "last_contact_at": "2026-12-09T11:00:00+09:00",
+    "next_action": "보낸 지 7일이 지나야 다시 보낼 수 있습니다(7일 남음).",
+    "owner": null,
+    "owner_name": null,
+    "seller_ids": [],
+    "brn": null,
+    "live_offers": 0
+   },
+   {
+    "key": "seller:slr_NEWSHOP0001",
+    "company": "새로 온 생활용품점",
+    "stage": "selling",
+    "stage_label": "판매 중",
+    "role": null,
+    "contact": null,
+    "households": 0,
+    "repurchase_households": 0,
+    "products": 0,
+    "offers_sent": 0,
+    "confirmed_at": null,
+    "last_contact_at": "2026-11-27T11:00:00+09:00",
+    "next_action": "",
+    "owner": null,
+    "owner_name": null,
+    "seller_ids": [
+     "slr_NEWSHOP0001"
+    ],
+    "brn": null,
+    "live_offers": 2
+   },
+   {
+    "key": "seller:slr_GADGETMALL01",
+    "company": "예시 가전몰",
+    "stage": "selling",
+    "stage_label": "판매 중",
+    "role": null,
+    "contact": null,
+    "households": 0,
+    "repurchase_households": 0,
+    "products": 0,
+    "offers_sent": 0,
+    "confirmed_at": null,
+    "last_contact_at": "2026-05-13T11:00:00+09:00",
+    "next_action": "",
+    "owner": null,
+    "owner_name": null,
+    "seller_ids": [
+     "slr_GADGETMALL01"
+    ],
+    "brn": null,
+    "live_offers": 1
+   },
+   {
+    "key": "seller:slr_BEAUTYSHOP01",
+    "company": "예시 화장품 상점",
+    "stage": "selling",
+    "stage_label": "판매 중",
+    "role": null,
+    "contact": null,
+    "households": 0,
+    "repurchase_households": 0,
+    "products": 0,
+    "offers_sent": 0,
+    "confirmed_at": null,
+    "last_contact_at": "2025-11-04T11:00:00+09:00",
+    "next_action": "",
+    "owner": null,
+    "owner_name": null,
+    "seller_ids": [
+     "slr_BEAUTYSHOP01"
+    ],
+    "brn": null,
+    "live_offers": 1
+   }
+  ],
+  "stage_counts": {
+   "confirmed": 0,
+   "sent": 1,
+   "opened": 0,
+   "joining": 0,
+   "pending": 1,
+   "selling": 3,
+   "stopped": 0,
+   "opted_out": 0
+  },
+  "stage_labels": {
+   "confirmed": "확정",
+   "sent": "제안 보냄",
+   "opened": "열어 봄",
+   "joining": "가입 중",
+   "pending": "가입 확인 대기",
+   "selling": "판매 중",
+   "stopped": "멈춤",
+   "opted_out": "수신 거부"
+  }
+ },
+ "admin.company.list:pending": {
+  "spec_version": "0.2",
+  "total": 1,
+  "offset": 0,
+  "items": [
+   {
+    "key": "company:해태제과식품",
+    "company": "해태제과식품(주)",
+    "stage": "pending",
+    "stage_label": "가입 확인 대기",
+    "role": "brand_owner",
+    "contact": "080-000-0000 (고객센터, 라벨)",
+    "households": 9,
+    "repurchase_households": 6,
+    "products": 1,
+    "offers_sent": 1,
+    "confirmed_at": "2026-12-09T11:00:00+09:00",
+    "last_contact_at": "2026-12-09T11:00:00+09:00",
+    "next_action": "사업자·국세청 확인 뒤 가입 확인",
+    "owner": "opr_ALICE00001",
+    "owner_name": "운영자 A",
+    "seller_ids": [
+     "slr_4YR8RNBNZG0CMP69"
+    ],
+    "brn": "1234567800",
+    "live_offers": 0
+   }
+  ],
+  "stage_counts": {
+   "confirmed": 0,
+   "sent": 1,
+   "opened": 0,
+   "joining": 0,
+   "pending": 1,
+   "selling": 3,
+   "stopped": 0,
+   "opted_out": 0
+  },
+  "stage_labels": {
+   "confirmed": "확정",
+   "sent": "제안 보냄",
+   "opened": "열어 봄",
+   "joining": "가입 중",
+   "pending": "가입 확인 대기",
+   "selling": "판매 중",
+   "stopped": "멈춤",
+   "opted_out": "수신 거부"
+  }
+ },
+ "admin.company.list:sent": {
+  "spec_version": "0.2",
+  "total": 1,
+  "offset": 0,
+  "items": [
+   {
+    "key": "company:예시생활",
+    "company": "예시생활(주)",
+    "stage": "sent",
+    "stage_label": "제안 보냄",
+    "role": "distributor",
+    "contact": "입점 문의 partner@yesilife.example · 1588-0000",
+    "households": 33,
+    "repurchase_households": 22,
+    "products": 2,
+    "offers_sent": 1,
+    "confirmed_at": "2026-12-09T11:00:00+09:00",
+    "last_contact_at": "2026-12-09T11:00:00+09:00",
+    "next_action": "보낸 지 7일이 지나야 다시 보낼 수 있습니다(7일 남음).",
+    "owner": null,
+    "owner_name": null,
+    "seller_ids": [],
+    "brn": null,
+    "live_offers": 0
+   }
+  ],
+  "stage_counts": {
+   "confirmed": 0,
+   "sent": 1,
+   "opened": 0,
+   "joining": 0,
+   "pending": 1,
+   "selling": 3,
+   "stopped": 0,
+   "opted_out": 0
+  },
+  "stage_labels": {
+   "confirmed": "확정",
+   "sent": "제안 보냄",
+   "opened": "열어 봄",
+   "joining": "가입 중",
+   "pending": "가입 확인 대기",
+   "selling": "판매 중",
+   "stopped": "멈춤",
+   "opted_out": "수신 거부"
+  }
+ },
+ "admin.company.list:selling": {
+  "spec_version": "0.2",
+  "total": 3,
+  "offset": 0,
+  "items": [
+   {
+    "key": "seller:slr_NEWSHOP0001",
+    "company": "새로 온 생활용품점",
+    "stage": "selling",
+    "stage_label": "판매 중",
+    "role": null,
+    "contact": null,
+    "households": 0,
+    "repurchase_households": 0,
+    "products": 0,
+    "offers_sent": 0,
+    "confirmed_at": null,
+    "last_contact_at": "2026-11-27T11:00:00+09:00",
+    "next_action": "",
+    "owner": null,
+    "owner_name": null,
+    "seller_ids": [
+     "slr_NEWSHOP0001"
+    ],
+    "brn": null,
+    "live_offers": 2
+   },
+   {
+    "key": "seller:slr_GADGETMALL01",
+    "company": "예시 가전몰",
+    "stage": "selling",
+    "stage_label": "판매 중",
+    "role": null,
+    "contact": null,
+    "households": 0,
+    "repurchase_households": 0,
+    "products": 0,
+    "offers_sent": 0,
+    "confirmed_at": null,
+    "last_contact_at": "2026-05-13T11:00:00+09:00",
+    "next_action": "",
+    "owner": null,
+    "owner_name": null,
+    "seller_ids": [
+     "slr_GADGETMALL01"
+    ],
+    "brn": null,
+    "live_offers": 1
+   },
+   {
+    "key": "seller:slr_BEAUTYSHOP01",
+    "company": "예시 화장품 상점",
+    "stage": "selling",
+    "stage_label": "판매 중",
+    "role": null,
+    "contact": null,
+    "households": 0,
+    "repurchase_households": 0,
+    "products": 0,
+    "offers_sent": 0,
+    "confirmed_at": null,
+    "last_contact_at": "2025-11-04T11:00:00+09:00",
+    "next_action": "",
+    "owner": null,
+    "owner_name": null,
+    "seller_ids": [
+     "slr_BEAUTYSHOP01"
+    ],
+    "brn": null,
+    "live_offers": 1
+   }
+  ],
+  "stage_counts": {
+   "confirmed": 0,
+   "sent": 1,
+   "opened": 0,
+   "joining": 0,
+   "pending": 1,
+   "selling": 3,
+   "stopped": 0,
+   "opted_out": 0
+  },
+  "stage_labels": {
+   "confirmed": "확정",
+   "sent": "제안 보냄",
+   "opened": "열어 봄",
+   "joining": "가입 중",
+   "pending": "가입 확인 대기",
+   "selling": "판매 중",
+   "stopped": "멈춤",
+   "opted_out": "수신 거부"
+  }
+ },
+ "admin.company.list:confirmed": {
+  "spec_version": "0.2",
+  "total": 0,
+  "offset": 0,
+  "items": [],
+  "stage_counts": {
+   "confirmed": 0,
+   "sent": 1,
+   "opened": 0,
+   "joining": 0,
+   "pending": 1,
+   "selling": 3,
+   "stopped": 0,
+   "opted_out": 0
+  },
+  "stage_labels": {
+   "confirmed": "확정",
+   "sent": "제안 보냄",
+   "opened": "열어 봄",
+   "joining": "가입 중",
+   "pending": "가입 확인 대기",
+   "selling": "판매 중",
+   "stopped": "멈춤",
+   "opted_out": "수신 거부"
+  }
+ },
+ "admin.company.get:company:해태제과식품": {
+  "spec_version": "0.2",
+  "company": {
+   "key": "company:해태제과식품",
+   "company": "해태제과식품(주)",
+   "stage": "pending",
+   "stage_label": "가입 확인 대기",
+   "role": "brand_owner",
+   "contact": "080-000-0000 (고객센터, 라벨)",
+   "households": 9,
+   "repurchase_households": 6,
+   "products": 1,
+   "offers_sent": 1,
+   "confirmed_at": "2026-12-09T11:00:00+09:00",
+   "last_contact_at": "2026-12-09T11:00:00+09:00",
+   "next_action": "사업자·국세청 확인 뒤 가입 확인",
+   "owner": "opr_ALICE00001",
+   "owner_name": "운영자 A",
+   "seller_ids": [
+    "slr_4YR8RNBNZG0CMP69"
+   ],
+   "brn": "1234567800",
+   "live_offers": 0
+  },
+  "products": [
+   {
+    "product_id": "prd_SYN000000006",
+    "gtin": "8800050000065",
+    "title": "예시 헬스 섬유유연제 2L",
+    "households": 9,
+    "price": null,
+    "offer_status": null
+   }
+  ],
+  "offers": [
+   {
+    "offer_id": "ofr_FYN91ENZF42SKP4F",
+    "group_key": "company:해태제과식품",
+    "company": "해태제과식품(주)",
+    "channel": "email",
+    "to": "partner@haitai.example",
+    "sent_at": 1796781600.0,
+    "sent_by": "opr_ALICE00001",
+    "expires_at": 1799373600,
+    "attempt": 1,
+    "households": 9,
+    "repurchase_households": 6,
+    "subject": "(광고) [nod.] 해태제과식품(주) 제품을 다시 사려는 6가구가 기다리고 있습니다",
+    "opened_at": 1796781600,
+    "joining_at": 1796781600,
+    "seller_id": "slr_4YR8RNBNZG0CMP69",
+    "selling": false,
+    "seller_status": "pending_review",
+    "offers": 0,
+    "stage": "joined",
+    "days": 0,
+    "can_resend": false
+   }
+  ],
+  "sellers": [
+   {
+    "seller_id": "slr_4YR8RNBNZG0CMP69",
+    "name": "해태제과식품(주)",
+    "status": "pending_review",
+    "active_keys": 0,
+    "email": "partner@haitai.example",
+    "joined_at": "2026-12-09T11:00:00+09:00",
+    "invite_company": "해태제과식품(주)",
+    "invited_gtins": [
+     "8800050000065"
+    ],
+    "invited_product_ids": [],
+    "business": {
+     "brn": "1234567800",
+     "company": "해태제과식품(주)",
+     "ceo": "홍길동",
+     "cs_phone": "080-000-0000",
+     "mail_order_no": "2026-서울용산-0000",
+     "nts": {
+      "status": "계속사업자",
+      "code": "01",
+      "tax_type": null,
+      "checked_at": 1796781600
+     }
+    }
+   }
+  ],
+  "keys": [],
+  "notes": [
+   {
+    "at": "2026-12-09T11:00:00+09:00",
+    "by": "opr_ALICE00001",
+    "by_name": "운영자 A",
+    "text": "전화로 입점 담당자 확인, 가입 확인 뒤 가격 입력 예정"
+   }
+  ],
+  "history": [
+   {
+    "audit_id": "aud_KT1NYWM739HHYWTE",
+    "at": "2026-12-09T11:00:00+09:00",
+    "operator_id": "opr_ALICE00001",
+    "operator_name": "운영자 A",
+    "action": "company.owner",
+    "target_type": "maker",
+    "target_id": "company:해태제과식품",
+    "reason": null,
+    "detail": {
+     "owner": "opr_ALICE00001"
+    }
+   },
+   {
+    "audit_id": "aud_KPTKNTN74AVCJAY4",
+    "at": "2026-12-09T11:00:00+09:00",
+    "operator_id": "opr_ALICE00001",
+    "operator_name": "운영자 A",
+    "action": "company.note",
+    "target_type": "maker",
+    "target_id": "company:해태제과식품",
+    "reason": null,
+    "detail": {}
+   },
+   {
+    "audit_id": "aud_3RVJERFVF5X4SRWR",
+    "at": "2026-12-09T11:00:00+09:00",
+    "operator_id": "opr_ALICE00001",
+    "operator_name": "운영자 A",
+    "action": "maker.offer.send",
+    "target_type": "maker",
+    "target_id": "company:해태제과식품",
+    "reason": null,
+    "detail": {
+     "company": "해태제과식품(주)",
+     "channel": "email",
+     "to": "partner@haitai.example",
+     "offer_id": "ofr_FYN91ENZF42SKP4F"
+    }
+   },
+   {
+    "audit_id": "aud_CV87PX0B6Q8RJFHS",
+    "at": "2026-12-09T11:00:00+09:00",
+    "operator_id": "opr_ALICE00001",
+    "operator_name": "운영자 A",
+    "action": "maker.confirm",
+    "target_type": "maker",
+    "target_id": "company:해태제과식품",
+    "reason": "제품 뒷면 라벨 판매원 표기와 일치",
+    "detail": {
+     "company": "해태제과식품(주)",
+     "role": "brand_owner",
+     "gtins": [
+      "8800050000065"
+     ],
+     "products": []
+    }
+   }
+  ]
+ },
+ "admin.company.get:company:예시생활": {
+  "spec_version": "0.2",
+  "company": {
+   "key": "company:예시생활",
+   "company": "예시생활(주)",
+   "stage": "sent",
+   "stage_label": "제안 보냄",
+   "role": "distributor",
+   "contact": "입점 문의 partner@yesilife.example · 1588-0000",
+   "households": 33,
+   "repurchase_households": 22,
+   "products": 2,
+   "offers_sent": 1,
+   "confirmed_at": "2026-12-09T11:00:00+09:00",
+   "last_contact_at": "2026-12-09T11:00:00+09:00",
+   "next_action": "보낸 지 7일이 지나야 다시 보낼 수 있습니다(7일 남음).",
+   "owner": null,
+   "owner_name": null,
+   "seller_ids": [],
+   "brn": null,
+   "live_offers": 0
+  },
+  "products": [
+   {
+    "product_id": "prd_SYN000000004",
+    "gtin": "8800050000041",
+    "title": "예시 키친 바디워시 500ml",
+    "households": 33,
+    "price": null,
+    "offer_status": null
+   },
+   {
+    "product_id": "prd_SYN000000005",
+    "gtin": "8800050000058",
+    "title": "예시 생활 주방세제 500ml",
+    "households": 20,
+    "price": null,
+    "offer_status": null
+   }
+  ],
+  "offers": [
+   {
+    "offer_id": "ofr_BJVHYK3SEQB0914A",
+    "group_key": "company:예시생활",
+    "company": "예시생활(주)",
+    "channel": "email",
+    "to": "partner@yesilife.example",
+    "sent_at": 1796781600.0,
+    "sent_by": "opr_ALICE00001",
+    "expires_at": 1799373600,
+    "attempt": 1,
+    "households": 33,
+    "repurchase_households": 22,
+    "subject": "(광고) [nod.] 예시생활(주) 제품을 다시 사려는 22가구가 기다리고 있습니다",
+    "opened_at": null,
+    "joining_at": null,
+    "seller_id": null,
+    "selling": false,
+    "stage": "sent",
+    "days": 0,
+    "can_resend": false
+   }
+  ],
+  "sellers": [],
+  "keys": [],
+  "notes": [],
+  "history": [
+   {
+    "audit_id": "aud_63WVE49PA933RQV9",
+    "at": "2026-12-09T11:00:00+09:00",
+    "operator_id": "opr_ALICE00001",
+    "operator_name": "운영자 A",
+    "action": "maker.offer.send",
+    "target_type": "maker",
+    "target_id": "company:예시생활",
+    "reason": null,
+    "detail": {
+     "company": "예시생활(주)",
+     "channel": "email",
+     "to": "partner@yesilife.example",
+     "offer_id": "ofr_BJVHYK3SEQB0914A"
+    }
+   },
+   {
+    "audit_id": "aud_S72SB08SPKT5DNPY",
+    "at": "2026-12-09T11:00:00+09:00",
+    "operator_id": "opr_ALICE00001",
+    "operator_name": "운영자 A",
+    "action": "maker.confirm",
+    "target_type": "maker",
+    "target_id": "company:예시생활",
+    "reason": "홈페이지 회사 소개와 일치",
+    "detail": {
+     "company": "예시생활(주)",
+     "role": "distributor",
+     "gtins": [
+      "8800050000041",
+      "8800050000058"
+     ],
+     "products": []
+    }
+   }
+  ]
+ },
+ "admin.company.get:seller:slr_NEWSHOP0001": {
+  "spec_version": "0.2",
+  "company": {
+   "key": "seller:slr_NEWSHOP0001",
+   "company": "새로 온 생활용품점",
+   "stage": "selling",
+   "stage_label": "판매 중",
+   "role": null,
+   "contact": null,
+   "households": 0,
+   "repurchase_households": 0,
+   "products": 0,
+   "offers_sent": 0,
+   "confirmed_at": null,
+   "last_contact_at": "2026-11-27T11:00:00+09:00",
+   "next_action": "",
+   "owner": null,
+   "owner_name": null,
+   "seller_ids": [
+    "slr_NEWSHOP0001"
+   ],
+   "brn": null,
+   "live_offers": 2
+  },
+  "products": [],
+  "offers": [],
+  "sellers": [
+   {
+    "seller_id": "slr_NEWSHOP0001",
+    "name": "새로 온 생활용품점",
+    "status": "active",
+    "active_keys": 1
+   }
+  ],
+  "keys": [
+   {
+    "key_id": "key_BTSXNCGZ4Q70515A",
+    "seller_id": "slr_NEWSHOP0001",
+    "label": "사무실 PC",
+    "prefix": "nod_sk_Wv_8b",
+    "created_at": 1797593741,
+    "created_by": "opr_ALICE00001",
+    "last_used_at": null,
+    "revoked_at": null,
+    "revoked_by": null,
+    "status": "active"
+   }
+  ],
+  "notes": [],
+  "history": [
+   {
+    "audit_id": "aud_ZQ4FVD51CT6VPTA6",
+    "at": "2026-12-09T11:00:00+09:00",
+    "operator_id": "opr_ALICE00001",
+    "operator_name": "운영자 A",
+    "action": "seller.key.issue",
+    "target_type": "seller",
+    "target_id": "slr_NEWSHOP0001",
+    "reason": null,
+    "detail": {
+     "key_id": "key_BTSXNCGZ4Q70515A",
+     "label": "사무실 PC"
+    }
+   }
+  ]
+ },
+ "admin.company.get:seller:slr_GADGETMALL01": {
+  "spec_version": "0.2",
+  "company": {
+   "key": "seller:slr_GADGETMALL01",
+   "company": "예시 가전몰",
+   "stage": "selling",
+   "stage_label": "판매 중",
+   "role": null,
+   "contact": null,
+   "households": 0,
+   "repurchase_households": 0,
+   "products": 0,
+   "offers_sent": 0,
+   "confirmed_at": null,
+   "last_contact_at": "2026-05-13T11:00:00+09:00",
+   "next_action": "",
+   "owner": null,
+   "owner_name": null,
+   "seller_ids": [
+    "slr_GADGETMALL01"
+   ],
+   "brn": null,
+   "live_offers": 1
+  },
+  "products": [],
+  "offers": [],
+  "sellers": [
+   {
+    "seller_id": "slr_GADGETMALL01",
+    "name": "예시 가전몰",
+    "status": "active",
+    "active_keys": 0
+   }
+  ],
+  "keys": [],
+  "notes": [],
+  "history": []
+ },
+ "admin.company.get:seller:slr_BEAUTYSHOP01": {
+  "spec_version": "0.2",
+  "company": {
+   "key": "seller:slr_BEAUTYSHOP01",
+   "company": "예시 화장품 상점",
+   "stage": "selling",
+   "stage_label": "판매 중",
+   "role": null,
+   "contact": null,
+   "households": 0,
+   "repurchase_households": 0,
+   "products": 0,
+   "offers_sent": 0,
+   "confirmed_at": null,
+   "last_contact_at": "2025-11-04T11:00:00+09:00",
+   "next_action": "",
+   "owner": null,
+   "owner_name": null,
+   "seller_ids": [
+    "slr_BEAUTYSHOP01"
+   ],
+   "brn": null,
+   "live_offers": 1
+  },
+  "products": [],
+  "offers": [],
+  "sellers": [
+   {
+    "seller_id": "slr_BEAUTYSHOP01",
+    "name": "예시 화장품 상점",
+    "status": "active",
+    "active_keys": 0
+   }
+  ],
+  "keys": [],
+  "notes": [],
+  "history": []
  }
 }

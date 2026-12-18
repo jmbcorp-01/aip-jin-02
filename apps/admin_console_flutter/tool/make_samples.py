@@ -186,6 +186,24 @@ _bill_calls("homebot.example", 95, 4)
 _bill_calls("assistant.newcomer.example", 42, 5, shared_every=2)
 billing.update_settings(gw, {"free_period": True})
 
+# 회원 관리 화면: 샘플 등록자 몇 명을 가입한 회원처럼 꾸민다 (가명 키, 전화 뒤 4자리만, 실제 사람 없음).
+from aip_demo import member_admin  # noqa: E402
+
+provs = [["kakao"], ["naver"], ["apple"], ["google", "kakao"], ["kakao"], ["kakao"], ["naver"], ["apple"]]
+for h in range(40):
+    uid = f"usr_SAMPLE{h:06d}"
+    gw.users.setdefault(uid, {"user_id": uid, "status": "active", "display": "사용자"})
+    gw.users[uid].update(providers=provs[h % len(provs)], joined_at=START - timedelta(days=h % 9, hours=h),
+                         phone_hash=None if h % 11 == 7 else f"ph{h}", phone_last4=None if h % 11 == 7 else f"{(h * 1373) % 10000:04d}",
+                         device_id=f"dev_S{h if h not in (5, 6) else 5}")
+alice.call("admin.member.hold", {"user_ids": ["usr_SAMPLE000005"], "hold": True, "reason": "같은 기기 두 계정, 확인 중",
+                                 "idempotency_key": "sample-mem-1"})
+alice.call("admin.member.note", {"user_id": "usr_SAMPLE000005", "text": "12/18 고객센터 문의: 가족이 같은 폰을 같이 씀",
+                                 "idempotency_key": "sample-mem-2"})
+alice.call("admin.company.note", {"key": "company:해태제과식품", "text": "전화로 입점 담당자 확인, 가입 확인 뒤 가격 입력 예정",
+                                  "idempotency_key": "sample-com-1"})
+alice.call("admin.company.owner", {"key": "company:해태제과식품", "operator_id": "opr_ALICE00001", "idempotency_key": "sample-com-2"})
+
 out = {}
 for m in ["admin.me", "admin.dashboard", "admin.review.list", "admin.claim.list", "admin.abuse.list",
           "admin.dispute.list", "admin.policy.list", "admin.block.list", "admin.audit.list", "admin.settings.get", "admin.content.get",
@@ -195,6 +213,15 @@ for m in ["admin.me", "admin.dashboard", "admin.review.list", "admin.claim.list"
     out[m] = alice.call(m, {})
 for gk in ("company:해태제과식품", "company:예시생활"):
     out["admin.maker.offer.preview:" + gk] = alice.call("admin.maker.offer.preview", {"group_key": gk})
+out["admin.member.search"] = alice.call("admin.member.search", {})
+for uid in ("usr_SAMPLE000005", "usr_SAMPLE000000"):
+    out["admin.member.get:" + uid] = alice.call("admin.member.get", {"user_id": uid})
+out["admin.member.get"] = out["admin.member.get:usr_SAMPLE000005"]
+out["admin.company.list"] = alice.call("admin.company.list", {})
+for st in ("pending", "sent", "selling", "confirmed"):
+    out["admin.company.list:" + st] = alice.call("admin.company.list", {"stage": st})
+for row in out["admin.company.list"]["items"]:
+    out["admin.company.get:" + row["key"]] = alice.call("admin.company.get", {"key": row["key"]})
 out["admin.billing.overview"] = alice.call("admin.billing.overview", {})
 out["admin.billing.overview:2026-11"] = alice.call("admin.billing.overview", {"month": "2026-11"})
 out["admin.stats.regional"] = alice.call("admin.stats.regional", {"days": 365})
