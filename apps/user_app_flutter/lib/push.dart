@@ -5,6 +5,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 
 import 'main.dart';
+import 'screens/celebrate.dart';
 
 /// 휴대폰 푸시 (Firebase Cloud Messaging). 서버는 notify.device.register로 받은 토큰에 보낸다 (aip_demo/notify.py).
 ///
@@ -73,6 +74,8 @@ class Push {
         m.onTokenRefresh.listen((t) => gateway.deviceRegister(token: t, platform: _platform!).catchError((_) => <String, dynamic>{}));
         // 앱을 보고 있을 때 온 알림: 알림함 숫자를 새로 그린다
         FirebaseMessaging.onMessage.listen((_) => gateway.refresh());
+        // 알림을 눌러 앱으로 들어옴: 승인 축하가 있으면 보여 준다 (꺼진 상태에서 눌렀으면 홈이 처음 뜰 때 확인)
+        FirebaseMessaging.onMessageOpenedApp.listen((_) => ApprovalCelebrate.recheck.value++);
       }
       state.value = 'on';
     } catch (e) {

@@ -6605,7 +6605,9 @@
     "missions.ai_reject": 40,
     "missions.sample_pct": 5,
     "missions.daily_reviews": 10,
-    "missions.monthly_budget": 0
+    "missions.monthly_budget": 0,
+    "celebrate.enabled": true,
+    "celebrate.daily_full": 1
    },
    "payout": {
     "bank_withdraw": false,

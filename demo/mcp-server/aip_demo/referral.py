@@ -32,6 +32,7 @@ DEFAULT_PROGRAM = {
     "sale_share_confirmed": False,  # 비율이 정해지면 정책에서 true → 앱이 숫자를 보임
     "payout": {"bank_withdraw": False, "in_app_spend": False, "min_withdraw": 5000},
     "missions": dict(_missions.DEFAULT),  # 미션·레벨과 사용기 (aip_demo/missions.py)
+    "celebrate": {"enabled": True, "daily_full": 1},  # 승인 축하 화면 (aip_demo/celebrate.py)
 }
 INVITE_BASE = "https://app.noddot.app/i/"
 

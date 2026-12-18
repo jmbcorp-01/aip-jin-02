@@ -320,6 +320,11 @@ class RpcGateway extends AipApi {
   @override
   Future<Json> legalAck(String doc, int version) => _rpc('legal.ack', {'doc': doc, 'version': version}, write: true);
   @override
+  Future<Json> celebratePending() => _rpc('celebrate.pending', {});
+  @override
+  Future<Json> celebrateSeen(String? asOf, {bool full = true}) =>
+      _rpc('celebrate.seen', {if (asOf != null) 'as_of': asOf, 'full': full}, write: true);
+  @override
   Future<Json> reorderSnooze(String productId, {int days = 7}) => _rpc('reorder.snooze', {'product_id': productId, 'days': days}, write: true);
   @override
   Future<Json> reorderSkipNext(String productId) => _rpc('reorder.skipNext', {'product_id': productId}, write: true);

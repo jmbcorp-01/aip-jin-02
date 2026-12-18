@@ -1293,6 +1293,7 @@ class Gateway:
         r["product_id"] = pid
         r["is_first_registrant"] = first
         r["updated_at"] = self.clock.now()
+        r["approved_at"] = r["updated_at"]  # 승인 축하(celebrate.py)가 "마지막으로 본 뒤 승인된 것"을 고를 때
         if r.get("source") == "seller":
             return  # 판매자의 상품 등록 요청은 실수요가 아니다: 보유자 수·재구매 목록·리워드에 넣지 않는다
         d = self.products[pid]["demand"]

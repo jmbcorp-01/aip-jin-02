@@ -81,6 +81,10 @@ class MockGateway extends AipApi {
     _sentKeys.clear();
     _region = null;
     _approved = 0;
+    _approvedLog.clear();
+    _celebrateSeenCount = 0;
+    _celebrateSeenLevel = 1;
+    _celebrateFullDay = null;
     _reviews.clear();
     _referredBy = null;
     _family.clear();
@@ -123,6 +127,7 @@ class MockGateway extends AipApi {
 
   void _countApproved(Json reg, String pid) {
     _approved++;
+    _approvedLog.add(reg['registration_id'] as String);
     final st = reward('starter_bonus'), ex = reward('extra_registration');
     final id = reg['registration_id'] as String;
     if (_approved == (st['count'] as num).toInt()) {
@@ -402,6 +407,70 @@ class MockGateway extends AipApi {
         };
       });
 
+  // ---------- 승인 축하 (서버 aip_demo/celebrate.py와 같은 모양) ----------
+  final List<String> _approvedLog = []; // 승인된 순서대로 등록 id
+  int _celebrateSeenCount = 0;
+  int _celebrateSeenLevel = 1;
+  String? _celebrateFullDay;
+
+  /// 데모·테스트: 전체 화면 축하를 오늘 이미 본 것처럼 (다음은 토스트)
+  void demoCelebrateFullUsed() => _celebrateFullDay = _date(now);
+
+  Json _celebrateView() {
+    final regs = [for (final id in _approvedLog.skip(_celebrateSeenCount)) _regs[id]].whereType<Json>().toList();
+    final ids = {for (final r in regs) r['registration_id']};
+    final entries = _ledger.where((e) => ids.contains(e['registration_id'])).toList();
+    int amt(Json e) => ((e['amount'] as Map)['amount'] as num).toInt();
+    final starter = entries.where((e) => e['type'] == 'starter_bonus').firstOrNull;
+    final m = _mission();
+    final level = m['enabled'] == true ? (m['level'] as int) : 0;
+    final levelUp = level >= 2 && level > _celebrateSeenLevel
+        ? {'level': level, 'level_name': m['level_name'], 'slots_per_review': m['slots_per_review']}
+        : null;
+    final big = starter != null || levelUp != null;
+    final kind = big ? 'big' : regs.length >= 2 ? 'many' : regs.length == 1 ? 'one' : null;
+    final items = [
+      for (final r in regs.length > 20 ? regs.sublist(regs.length - 20) : regs)
+        {
+          'registration_id': r['registration_id'], 'product_id': r['product_id'],
+          'title': (r['extracted'] as Map?)?['title'] ?? '등록한 제품',
+          'category': ((r['extracted'] as Map?)?['category'] as Map?)?['internal'],
+          'first': r['is_first_registrant'] == true,
+          'amount': {
+            'amount': entries
+                .where((e) => e['registration_id'] == r['registration_id'] && e['type'] != 'starter_bonus')
+                .fold<int>(0, (a, e) => a + amt(e)),
+            'currency': 'KRW'
+          },
+        },
+    ];
+    final waiting = entries.where((e) => e['status'] == 'pending').map((e) => e['available_at'] as String).toList()..sort();
+    return {
+      'enabled': true, 'show': kind != null, 'kind': kind,
+      'full': big || _celebrateFullDay != _date(now),
+      'count': regs.length, 'first_count': regs.where((r) => r['is_first_registrant'] == true).length,
+      'items': items, 'more': regs.length > 20 ? regs.length - 20 : 0,
+      'total': {'amount': entries.fold<int>(0, (a, e) => a + amt(e)), 'currency': 'KRW'},
+      'available_from': waiting.isEmpty ? null : waiting.first,
+      'bonus': starter == null ? null : {'amount': starter['amount'], 'count': reward('starter_bonus')['count']},
+      'level_up': levelUp,
+      'as_of': '${_approvedLog.length}',
+    };
+  }
+
+  @override
+  Future<Json> celebratePending() => _call('celebrate.pending', _celebrateView);
+
+  @override
+  Future<Json> celebrateSeen(String? asOf, {bool full = true}) => _call('celebrate.seen', () {
+        final n = int.tryParse(asOf ?? '') ?? _approvedLog.length;
+        _celebrateSeenCount = n.clamp(_celebrateSeenCount, _approvedLog.length);
+        final m = _mission();
+        if (m['enabled'] == true) _celebrateSeenLevel = m['level'] as int;
+        if (full) _celebrateFullDay = _date(now);
+        return {'seen': true};
+      });
+
   @override
   Future<Json> legalPending() => _call('legal.pending', () => {'items': [for (final i in _legalPending) _copy(i)]});
 
@@ -524,7 +593,7 @@ class MockGateway extends AipApi {
   Json _copy(Object o) => jsonDecode(jsonEncode(o)) as Json;
   int get _dailyLimit => ((policy['reward'] as Map)['daily_registration_limit'] as num).toInt();
 
-  static const _reads = {'registration.list', 'reward.ledger', 'reorder.list', 'mandate.get', 'confirmation.list', 'auth.agents.list', 'notify.prefs.get', 'notify.inbox.list', 'invite.get', 'mission.get', 'review.list', 'family.list', 'family.items', 'profile.region.get', 'content.get', 'legal.pending'};
+  static const _reads = {'registration.list', 'reward.ledger', 'reorder.list', 'mandate.get', 'confirmation.list', 'auth.agents.list', 'notify.prefs.get', 'notify.inbox.list', 'invite.get', 'mission.get', 'review.list', 'family.list', 'family.items', 'profile.region.get', 'content.get', 'legal.pending', 'celebrate.pending'};
 
   Future<Json> _call(String method, Json Function() fn, {String? idempotencyKey}) async {
     final key = idempotencyKey == null ? null : '$method|$idempotencyKey';
@@ -699,7 +768,7 @@ class MockGateway extends AipApi {
   }
 
   /// 데모·테스트: 승인된 등록 [n]개를 한 번에 (미션·레벨 화면 미리보기용)
-  void demoFillRegistrations(int n) {
+  void demoFillRegistrations(int n, {int first = 0}) {
     const names = ['주방세제 1L', '섬유유연제 2.5L', '키친타월 6롤', '물티슈 100매', '샴푸 500ml', '바디워시 900ml', '치약 120g', '세탁세제 3L',
       '두루마리 휴지 30롤', '종량제 봉투 20L', '식기세척기 세제', '고무장갑 M', '수세미 3입', '랩 30m', '지퍼백 대', '핸드워시 리필',
       '유아 로션 300ml', '기저귀 4단계', '분유 800g', '보리차 티백', '김 도시락 16봉', '참기름 320ml', '간장 1.8L', '두유 24팩'];
@@ -712,7 +781,7 @@ class MockGateway extends AipApi {
         'extracted': {'title': names[i % names.length], 'category': {'internal': 'household/kitchen/detergent', 'confidence': 0.9}},
       };
       _regs[id] = reg;
-      _approve(reg, pid, first: false);
+      _approve(reg, pid, first: i < first);
     }
     notifyListeners();
   }

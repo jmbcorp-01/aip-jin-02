@@ -349,6 +349,23 @@
                           }
                         },
                         "additionalProperties": false
+                      },
+                      "celebrate": {
+                        "type": "object",
+                        "description": "승인 축하 화면 (aip_demo/celebrate.py)",
+                        "properties": {
+                          "enabled": {
+                            "type": "boolean"
+                          },
+                          "daily_full": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "currency": {
+                            "type": "string"
+                          }
+                        },
+                        "additionalProperties": false
                       }
                     }
                   }
@@ -412,6 +429,23 @@
                 },
                 "currency": {
                   "const": "KRW"
+                }
+              },
+              "additionalProperties": false
+            },
+            "celebrate": {
+              "type": "object",
+              "description": "승인 축하 화면 (aip_demo/celebrate.py)",
+              "properties": {
+                "enabled": {
+                  "type": "boolean"
+                },
+                "daily_full": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "currency": {
+                  "type": "string"
                 }
               },
               "additionalProperties": false

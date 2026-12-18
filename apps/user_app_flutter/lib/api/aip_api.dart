@@ -218,6 +218,12 @@ abstract class AipApi extends ChangeNotifier {
   /// 가입 뒤 개정돼 아직 확인하지 않은 약관·방침 {items:[{doc,title,version,effective_at,summary,url}]}
   Future<Json> legalPending();
   Future<Json> legalAck(String doc, int version);
+  /// 승인 축하(서버 aip_demo/celebrate.py): 마지막으로 본 뒤 승인된 것 묶음.
+  /// {show, kind(one|many|big), full, count, first_count, items[{registration_id, title, category, first, amount}], more,
+  ///  total, referral, available_from, bonus{amount, count}, level_up{level, level_name, slots_per_review}, as_of}
+  Future<Json> celebratePending();
+  /// 축하를 봤다고 적는다 (as_of: pending이 준 시각, full: 전체 화면으로 보였는지)
+  Future<Json> celebrateSeen(String? asOf, {bool full = true});
   /// 아직 남았어요(7일 미룸) · 이번엔 건너뛰기(다음 주기) · 이제 안 써요
   Future<Json> reorderSnooze(String productId, {int days = 7});
   Future<Json> reorderSkipNext(String productId);
