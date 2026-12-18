@@ -615,6 +615,9 @@ class Admin(ProxyOps, CatalogOps, MakerOps):
         ("missions.sample_pct", int, 0, 100, "무작위 사람 검수(%)"),
         ("missions.daily_reviews", int, 1, 200, "하루 사용기 한도(개)"),
         ("missions.monthly_budget", int, 0, 1_000_000_000, "월 연구 감사 리워드 예산(원, 0=없음)"),
+        # 승인 축하 화면 (aip_demo/celebrate.py)
+        ("celebrate.enabled", bool, None, None, "승인 축하 화면 켜기"),
+        ("celebrate.daily_full", int, 0, 20, "하루 전체 화면 축하(번)"),
     ]
     SETTINGS_RANGE = {"pending_days": (0, 30)}
 

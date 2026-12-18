@@ -11,6 +11,7 @@ import '../push.dart';
 import '../track.dart';
 import '../ui/kit.dart';
 import 'agent.dart';
+import 'celebrate.dart';
 import 'invite.dart';
 import 'me.dart';
 import 'mission.dart';
@@ -43,6 +44,7 @@ class HomeShell extends StatelessWidget {
           extendBody: true,
           body: Stack(children: [
             SafeArea(bottom: false, child: const [HomeTab(), ReorderTab(), RewardsTab(), MeTab()][tab]),
+            const ApprovalCelebrate(),
             const KokCelebrate(),
             const LegalRevisionNotice(),
           ]),
@@ -148,6 +150,7 @@ class _KokCelebrateState extends State<KokCelebrate> with SingleTickerProviderSt
 
   Future<void> _check() async {
     try {
+      await ApprovalCelebrate.idle(); // 승인 축하가 먼저, 끝난 뒤에
       final l = await gateway.rewardLedger();
       final payout = ((l['program'] as Map?)?['payout'] as Map?) ?? gateway.reward('payout');
       final balance = ((l['balance'] as Map?)?['amount'] as num? ?? 0).toInt();

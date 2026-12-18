@@ -31,7 +31,7 @@ from starlette.requests import Request
 from starlette.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from starlette.routing import Route
 
-from . import accounts, analytics, content, missions, notify, referral, review_check
+from . import accounts, analytics, celebrate, content, missions, notify, referral, review_check
 from .admin import Admin, operator_for
 from .seller import Seller, seller_for
 from . import agent_oauth, auth, categories, mailer, maker, maker_admin, nts, photos, seed, seller_signup, vision
@@ -127,6 +127,9 @@ METHODS: dict[str, Callable[[Gateway, Params], dict]] = {
     "content.get": lambda gw, p: content.content_get(gw),
     "legal.pending": lambda gw, p: content.legal_pending(gw, gw.user_id),
     "legal.ack": lambda gw, p: content.legal_ack(gw, gw.user_id, p["doc"], p["version"]),
+    # 승인 축하: 아직 안 본 승인 묶음 · 봤다고 적기 (aip_demo/celebrate.py)
+    "celebrate.pending": lambda gw, p: celebrate.pending(gw, gw.user_id),
+    "celebrate.seen": lambda gw, p: celebrate.seen(gw, gw.user_id, p.get("as_of"), bool(p.get("full", True))),
     # 내 동네 (시·구, 사용자가 직접 고름. aip_demo/analytics.py)
     "profile.region.get": lambda gw, p: analytics.region_get(gw, gw.user_id),
     "profile.region.set": lambda gw, p: analytics.region_set(gw, gw.user_id, p.get("sido"), p.get("sigungu")),
@@ -220,6 +223,7 @@ def _withdraw(gw: Gateway, p: Params) -> dict:
     notify.forget_user(gw, gw.user_id)
     referral.forget_user(gw, gw.user_id)
     missions.forget_user(gw, gw.user_id)  # 사용기 원문을 지운다
+    celebrate.forget_user(gw, gw.user_id)
     analytics.forget_user(gw, gw.user_id)  # 가명 키 연결을 끊어 옛 사용 로그를 누구 것인지 모르게
     links = auth.withdraw(gw, gw.user_id, "user_request")
     for provider, subject in links:

@@ -54,6 +54,11 @@ const _missions = <_Field>[
   ('missions.sample_pct', '무작위 사람 검수', '%', '자동 통과 중 이 비율을 사람이 한 번 더'),
 ];
 
+/// 승인 축하 화면 (aip_demo/celebrate.py)
+const _celebrate = <_Field>[
+  ('celebrate.daily_full', '하루 전체 화면 축하', '번', '넘으면 위에 뜨는 한 줄 알림으로. 보너스·레벨업은 늘 전체 화면'),
+];
+
 const _rules = <_Field>[
   ('pending_days', '리워드 확인 기간', '일', '승인 뒤 "모은 리워드"로 넘어가기까지. 0이면 바로'),
   ('daily_registration_limit', '하루 등록 한도', '개', '한 사람이 하루에 등록할 수 있는 개수'),
@@ -71,10 +76,11 @@ class _RewardSettings extends StatefulWidget {
 class _RewardSettingsState extends State<_RewardSettings> {
   late Json values = Map.of(widget.settings['values'] as Json? ?? {'pending_days': widget.settings['pending_days']});
   late final controllers = {
-    for (final f in [..._amounts, ..._missions, ..._rules]) f.$1: TextEditingController(text: '${values[f.$1] ?? ''}'),
+    for (final f in [..._amounts, ..._missions, ..._celebrate, ..._rules]) f.$1: TextEditingController(text: '${values[f.$1] ?? ''}'),
   };
   late bool showShare = values['sale_share_confirmed'] == true;
   late bool missionsOn = values['missions.enabled'] == true;
+  late bool celebrateOn = values['celebrate.enabled'] != false;
   final reason = TextEditingController();
   bool applyToPending = false;
 
@@ -90,7 +96,7 @@ class _RewardSettingsState extends State<_RewardSettings> {
   Future<void> _save() async {
     final changed = <String, Object>{};
     String? bad;
-    for (final f in [..._amounts, ..._missions, ..._rules]) {
+    for (final f in [..._amounts, ..._missions, ..._celebrate, ..._rules]) {
       final n = int.tryParse(controllers[f.$1]!.text.trim().replaceAll(',', ''));
       if (n == null) {
         bad = '${f.$2.replaceAll('└ ', '')}에 숫자를 적어 주세요.';
@@ -100,6 +106,7 @@ class _RewardSettingsState extends State<_RewardSettings> {
     }
     if (showShare != (values['sale_share_confirmed'] == true)) changed['sale_share_confirmed'] = showShare;
     if (missionsOn != (values['missions.enabled'] == true)) changed['missions.enabled'] = missionsOn;
+    if (celebrateOn != (values['celebrate.enabled'] != false)) changed['celebrate.enabled'] = celebrateOn;
     final ok = await runAction(
       context,
       () async {
@@ -172,6 +179,29 @@ class _RewardSettingsState extends State<_RewardSettings> {
                 ),
                 const SizedBox(height: 8),
                 for (final f in _missions) _row(f, ok),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          Section(
+            title: '승인 축하 화면',
+            trailing: celebrateOn ? Pill.ok('켜짐') : Pill.mute('꺼짐'),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('등록이 승인되면 사용자가 앱을 켜거나 알림을 눌러 들어올 때 콕이 전체 화면으로 축하하고 들어올 리워드를 알려 줘요. '
+                    '여러 개를 한꺼번에 승인해도 한 화면에 묶어요. 금액은 위 리워드 설정을 그대로 따라요.', style: mute),
+                CheckboxListTile(
+                  key: const Key('settings-celebrate-on'),
+                  contentPadding: EdgeInsets.zero,
+                  controlAffinity: ListTileControlAffinity.leading,
+                  value: celebrateOn,
+                  onChanged: ok ? (v) => setState(() => celebrateOn = v ?? false) : null,
+                  title: const Text('승인 축하 화면 켜기', style: TextStyle(fontSize: 14)),
+                  subtitle: Text('끄면 앱에 아무것도 띄우지 않아요. 알림함의 승인 알림은 그대로예요.', style: mute),
+                ),
+                const SizedBox(height: 8),
+                for (final f in _celebrate) _row(f, ok),
               ],
             ),
           ),

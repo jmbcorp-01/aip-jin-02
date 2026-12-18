@@ -6,6 +6,7 @@ import 'package:aip_user_app/main.dart';
 import 'package:aip_user_app/ui/jelly.dart';
 import 'package:aip_user_app/ui/parts.dart';
 import 'package:aip_user_app/screens/agent.dart';
+import 'package:aip_user_app/screens/celebrate.dart';
 import 'package:aip_user_app/screens/home.dart';
 import 'package:aip_user_app/screens/register.dart';
 import 'package:aip_user_app/track.dart';
@@ -52,6 +53,8 @@ void main() {
     kokBubbleSeen.value = 0;
     LegalRevisionNotice.checked = false;
     KokCelebrate.shown = false;
+    ApprovalCelebrate.enabled = false; // 승인 축하는 아래 전용 테스트에서
+    ApprovalCelebrate.reset();
   });
 
   testWidgets('할 일이 있으면 콕이 말풍선으로 말하고, 누르면 홈으로 가며 접힌다', (t) async {
@@ -689,6 +692,71 @@ void main() {
     await t.tap(find.byKey(const Key('me-company')));
     await settle(t);
     expect(find.text('109-87-02378'), findsOneWidget);
+  });
+
+  group('승인 축하', () {
+    setUp(() => ApprovalCelebrate.enabled = true);
+    tearDown(() => ApprovalCelebrate.enabled = false);
+    Future<void> open(WidgetTester t) async {
+      t.view.physicalSize = const Size(390, 844);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      await t.pumpWidget(const AipApp());
+      await t.pump(const Duration(milliseconds: 300));
+      await t.pump(const Duration(milliseconds: 300));
+    }
+
+    testWidgets('한 개: 콕과 들어올 리워드, 4초 뒤 닫히고 다시 안 뜬다', (t) async {
+      final g = gateway as MockGateway;
+      g.demoFillRegistrations(1, first: 1);
+      await open(t);
+      expect(find.byKey(const Key('celebrate-one')), findsOneWidget);
+      expect(find.text('확인됐어요!'), findsOneWidget);
+      expect(find.text('처음 올린 제품이에요'), findsOneWidget);
+      expect(find.textContaining('+500', findRichText: true), findsOneWidget);
+      expect(find.textContaining('쓸 수 있어요'), findsOneWidget);
+      await t.pump(const Duration(seconds: 5));
+      await t.pump(const Duration(milliseconds: 500));
+      expect(find.byKey(const Key('celebrate-one')), findsNothing);
+      expect((await g.celebratePending())['show'], false);
+    });
+
+    testWidgets('여러 개: 한 화면에 묶고 처음 올린 제품을 나눠 보여 준다', (t) async {
+      final g = gateway as MockGateway;
+      g.demoFillRegistrations(4, first: 2);
+      await open(t);
+      expect(find.byKey(const Key('celebrate-many')), findsOneWidget);
+      expect(find.textContaining('확인됐어요 4개', findRichText: true), findsOneWidget);
+      expect(find.text('처음 올린 제품 2개'), findsOneWidget);
+      expect(find.text('다른 제품 2개'), findsOneWidget);
+      await t.tap(find.byKey(const Key('celebrate-history')));
+      await t.pump(const Duration(milliseconds: 500));
+      expect(homeTab.value, 2);
+    });
+
+    testWidgets('처음 등록 보너스: 검은 특별판에 관제 설정 금액·개수', (t) async {
+      final g = gateway as MockGateway;
+      final st = g.reward('starter_bonus');
+      g.demoFillRegistrations((st['count'] as num).toInt());
+      await open(t);
+      expect(find.byKey(const Key('celebrate-big')), findsOneWidget);
+      expect(find.text('${st['count']}개를 다 채웠어요!'), findsOneWidget);
+      expect(find.textContaining(won(st['amount'] as num).replaceAll('원', ''), findRichText: true), findsWidgets);
+      await t.tap(find.byKey(const Key('celebrate-close')));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 500));
+      expect(find.byKey(const Key('celebrate-big')), findsNothing);
+    });
+
+    testWidgets('오늘 이미 전체 화면을 봤으면 토스트 한 줄로', (t) async {
+      final g = gateway as MockGateway;
+      g.demoCelebrateFullUsed();
+      g.demoFillRegistrations(2, first: 1);
+      await open(t);
+      expect(find.byKey(const Key('celebrate-many')), findsNothing);
+      expect(find.byKey(const Key('celebrate-toast')), findsOneWidget);
+      await t.pump(const Duration(seconds: 3));
+    });
   });
 
   testWidgets('받기가 아직 안 열렸으면 콕 축하는 나오지 않는다', (t) async {

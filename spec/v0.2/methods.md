@@ -69,6 +69,8 @@
 | `content.get` | 아니요 | 관제에서 고치는 안내 글: 자주 묻는 질문(답변의 `{pending_days}` 같은 자리는 지금 정책 값으로 채움), 공지사항(고정 글 먼저), 사업자 정보, 약관·방침 최신 버전 요약 | → `faq`, `notices`, `company`, `docs` |
 | `legal.pending` | 아니요 | 알림을 켜고 개정한 약관·방침 중 가입 뒤에 나와 아직 확인하지 않은 최신 버전. 앱이 열릴 때 팝업으로 한 번 | → `items[]`(`doc`, `title`, `version`, `effective_at`, `summary`, `url`) |
 | `legal.ack` | 예 | 팝업 확인 기록. 같은 문서의 그 버전 이하는 다시 안 뜸 | `doc`(terms\|privacy), `version` → `acked` |
+| `celebrate.pending` | 아니요 | 승인 축하: 마지막으로 축하를 본 뒤 승인된 내 등록 묶음과 그 사이 쌓인 리워드(대기 포함). 처음 등록 보너스·레벨업이 끼면 `kind`=big. 오늘 전체 화면을 관제 설정 횟수만큼 봤으면 `full`=false(앱은 토스트). 관제에서 끄면 `enabled`=false | → `show`, `kind`(one\|many\|big), `full`, `count`, `first_count`, `items[]`(`registration_id`, `title`, `category`, `first`, `amount`), `more`, `total`, `available_from`, `bonus`, `level_up`, `as_of` |
+| `celebrate.seen` | 예 | 축하를 봤다고 적음. `as_of`(pending이 준 시각) 뒤에 승인된 것은 다음에 보여 줌 | `as_of`, `full` → `seen` |
 | `profile.region.get` | 아니요 | 내 동네(시·도, 시·군·구). 선택 항목, GPS 없음 | → `region`(없으면 null), `sido_list` |
 | `profile.region.set` | 예 | 내 동네 고르기. `sido`가 없으면 지움. `sigungu`는 "강남구", "고양시 일산동구" 꼴만 | `sido`, `sigungu`(선택) → `profile.region.get`과 같음 |
 | `auth.agents.share` | 예 | 연결한 AI 비서에게 주는 정보 항목별 켜고 끄기. 바꾼 시각(`changed_at`)을 동의·철회 기록으로 남김. 지금 항목: `reorder`(내 집 제품과 재구매 주기) | `grant_id`, `changes` → `grant_id`, `share` |
