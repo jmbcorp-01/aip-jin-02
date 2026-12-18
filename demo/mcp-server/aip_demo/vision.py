@@ -51,6 +51,12 @@ class Reading(BaseModel):
     title: str | None = Field(description="포장에 적힌 한국어 상품명. 용량·수량 포함 (예: '○○ 주방세제 1L')")
     brand: str | None = Field(description="브랜드명. 안 보이면 null")
     manufacturer: str | None = Field(description="포장에 적힌 제조원·제조사(또는 수입원·판매원) 회사명. 안 보이면 null")
+    # 바코드 없이 제조사를 찾는 실마리 (뒷면·옆면 표시 사항). 안 보이면 null
+    seller: str | None = Field(default=None, description="판매원·유통전문판매원·책임판매업자(화장품) 회사명. 안 보이면 null")
+    importer: str | None = Field(default=None, description="수입원·수입판매원 회사명. 안 보이면 null")
+    report_no: str | None = Field(default=None, description="식품 품목보고번호(품목제조보고번호) 숫자. 안 보이면 null. 추측 금지")
+    contact_phone: str | None = Field(default=None, description="소비자상담실·고객센터 전화번호. 안 보이면 null")
+    company_address: str | None = Field(default=None, description="판매원(없으면 제조원) 주소. 안 보이면 null")
     volume_value: float | None = Field(description="용량·중량 숫자. 없으면 null")
     volume_unit: Literal["ml", "l", "g", "kg"] | None
     count_value: int | None = Field(description="개수(매·포·정·개 등). 없으면 null")
@@ -65,6 +71,8 @@ PROMPT = """한국 소비자가 집에 있는 상품을 등록하려고 찍은 �
 - 바코드 숫자는 사진에 인쇄된 숫자를 그대로 옮기고, 가려지거나 흐린 자리가 있으면 gtin은 null로 둡니다. 추측한 번호는 엉뚱한 상품에 연결되므로 쓰지 않습니다.
 - 상품명은 포장의 한국어 표기를 따르고, 용량·수량을 붙입니다.
 - 제조원·제조사(없으면 수입원·판매원) 회사명이 보이면 manufacturer에 옮깁니다.
+- 뒷면·옆면 표시 사항이 보이면 판매원(seller), 수입원(importer), 품목보고번호(report_no), 소비자상담·고객센터 번호(contact_phone),
+  주소(company_address)도 그대로 옮깁니다. 바코드가 없는 제품의 제조사를 찾는 데 씁니다. 안 보이면 null입니다.
 - 카테고리는 3단계 영문 경로입니다. 아래 기존 분류 중 맞는 것이 있으면 그 경로를 그대로 씁니다.
   맞는 것이 없으면 새 경로를 만들고(영문 소문자, 단계마다 한 낱말), category_names에 단계별 한국어 이름을 적습니다.
   최상위는 되도록 기존 것({tops})을 쓰고, 정말 어디에도 안 맞을 때만 새 최상위를 만듭니다.
@@ -80,6 +88,19 @@ def gtin_check_ok(code: str | None) -> bool:
     body, check = digits[:-1], digits[-1]
     total = sum(d * (3 if i % 2 == 0 else 1) for i, d in enumerate(reversed(body)))
     return (10 - total % 10) % 10 == check
+
+
+def package_label(reading: Reading) -> dict:
+    """포장 표시 사항(판매원·수입원·품목보고번호·고객센터·주소). 보인 것만. 사진·사용자 정보는 넣지 않는다."""
+    out: dict = {}
+    for k, n in (("seller", 100), ("importer", 100), ("contact_phone", 40), ("company_address", 200)):
+        v = (getattr(reading, k, None) or "").strip()[:n]
+        if v:
+            out[k] = v
+    no = "".join(c for c in (reading.report_no or "") if c.isdigit())
+    if 8 <= len(no) <= 20:  # 품목보고번호는 보통 10~16자리 숫자
+        out["report_no"] = no
+    return out
 
 
 def normalize(reading: Reading, model: str) -> dict:
@@ -110,6 +131,7 @@ def normalize(reading: Reading, model: str) -> dict:
         "title": (reading.title or "").strip() or None,
         "brand": (reading.brand or "").strip() or None,
         "manufacturer": (reading.manufacturer or "").strip()[:100] or None,
+        "package": package_label(reading),
         "category": {"internal": path, "confidence": round(max(0.0, min(1.0, reading.confidence)), 2)},
         "category_names": names,
         "attributes": attrs,

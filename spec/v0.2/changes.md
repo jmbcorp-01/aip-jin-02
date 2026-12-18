@@ -131,3 +131,12 @@ MCP 데모 서버를 만들며 찾은 빈 곳과, 사용자 앱이 쓸 메서드
 | --- | --- |
 | 추가 | 관제 `admin.billing.overview`, `admin.billing.settings.update`, `admin.billing.customer.save`, `admin.billing.invoice.issue`·`paid`·`void`·`get`, `admin.billing.export` ([admin.md](admin.md)) |
 | 추가 | 로그인 연결로 부른 `/mcp` 도구마다 그 달 비서 도메인별 호출 수와 쓴 가구(가명)를 셈. 기본은 무료 기간(측정만, 청구 0원) |
+
+## 바코드 없이 사진만으로 제조사 찾기 (v0.2 안에서)
+
+| 종류 | 내용 |
+|---|---|
+| 추가 | `admin.maker.lookup`에 `brand_keys`(바코드 없는 브랜드 묶음 `brand:…`). `gtins`는 선택이 됨(둘 합쳐 1~20개) |
+| 추가 | 사진 인식이 포장의 판매원·수입원·품목보고번호·고객센터 번호·주소를 읽음(`photo_ai.package`, 상품 `package_label`) |
+| 추가 | `admin.maker.candidates` 제품에 `package`, 묶음에 `contact_hint`(검색 AI가 찾은 회사 연락처, 확인 전). 바코드 없는 묶음도 찾은 회사(`estimated`)를 보여 주고 기준을 넘으면 자동으로 찾음 |
+| 바뀜 | `photo_label`은 판매원이 보이면 판매원(보통 브랜드 주인), 없으면 제조원 |

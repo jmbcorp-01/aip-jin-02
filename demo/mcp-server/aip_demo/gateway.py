@@ -1230,7 +1230,7 @@ class Gateway:
     @staticmethod
     def _extracted_from_vision(v: dict, gtin: str | None) -> dict:
         ex = {"gtin": gtin, "title": v.get("title") or "", "brand": v.get("brand") or "",
-              "manufacturer": v.get("manufacturer") or "",
+              "manufacturer": v.get("manufacturer") or "", "package": copy.deepcopy(v.get("package") or {}),
               "category": copy.deepcopy(v["category"]), "category_names": list(v.get("category_names") or []),
               "attributes": copy.deepcopy(v.get("attributes", {})), "source": "photo_ai"}
         return ex if gtin else {k: x for k, x in ex.items() if k != "gtin"}
@@ -1281,6 +1281,8 @@ class Gateway:
         }
         if ex.get("manufacturer"):  # 포장에 적힌 제조원 (확인 전). 제조사 찾기·입점 제안의 실마리
             self.products[pid]["manufacturer_label"] = ex["manufacturer"]
+        if ex.get("package"):  # 판매원·품목보고번호·고객센터 등 (바코드 없이 제조사를 찾는 실마리)
+            self.products[pid]["package_label"] = copy.deepcopy(ex["package"])
         by_seller = r.get("source") == "seller"
         if not by_seller:  # 판매자가 요청한 상품에는 최초 등록자(리워드 대상)가 없다
             self.first_registrant[pid] = r["user_id"]

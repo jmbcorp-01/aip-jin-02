@@ -201,3 +201,116 @@ def test_auto_lookup_runs_after_approval(setup, monkeypatch):
     assert fake.seen == []
     call("admin.maker.candidates")
     assert fake.seen == [NONGSHIM, NONGSHIM2]
+
+
+# ------------------------------------------------------------ 바코드 없이 사진만: 포장 글자로 회사 찾기
+
+def test_product_lookup_report_no_then_name_match_then_gemini():
+    calls = []
+
+    def fetch(url, headers, body, timeout):
+        calls.append(url)
+        if "/I1250/" in url and "PRDLST_REPORT_NO=19870123456123" in url:
+            return {"I1250": {"row": [{"PRDLST_REPORT_NO": "19870123456123", "BSSH_NM": "모리나가제과(주)",
+                                       "PRDLST_NM": "핫케이크 시럽"}]}}
+        if "/I1250/" in url and "PRDLST_NM=" in url:
+            return {"I1250": {"row": [{"BSSH_NM": "다른식품(주)", "PRDLST_NM": "핫케이크 시럽"},
+                                      {"BSSH_NM": "(주)한빛식품 제2공장", "PRDLST_NM": "핫케이크 시럽"}]}}
+        if "foodsafetykorea" in url:
+            return {}
+        return gemini_reply("주식회사 이그니스")
+
+    r = maker.Resolver([maker.FoodSafetySource("k", fetch=fetch), maker.GeminiSearchSource("g", fetch=fetch)])
+    # 1) 품목보고번호가 보이면 그 번호로 (바코드만큼 정확)
+    a = r.resolve_product("brand:모리나가", {"title": "핫케이크 시럽 200g", "report_no": "19870123456123"})
+    assert a["company"] == "모리나가제과(주)" and a["source"] == "foodsafety:I1250" and a["key"] == "brand:모리나가"
+    assert a["gtin"] == "" and a["confidence"] == 0.95
+    # 2) 제품명 검색은 포장의 회사명과 맞는 줄만 쓴다
+    b = r.resolve_product("brand:한빛", {"title": "핫케이크 시럽 200g", "seller": "한빛식품"})
+    assert b["company"] == "(주)한빛식품 제2공장" and "포장 표기와 일치" in b["evidence"][0]
+    assert any("PRDLST_NM=" in u and "200g" not in u for u in calls)  # 용량은 떼고 검색
+    # 3) 식약처에 없으면 검색 AI: 사진·사용자 정보 없이 포장 글자만 보낸다
+    calls.clear()
+    c = r.resolve_product("brand:클룹", {"title": "클룹 물티슈 100매", "brand": "클룹", "seller": "이그니스",
+                                         "contact_phone": "1588-0000", "user_id": "u1"})
+    assert c["company"] == "주식회사 이그니스" and c["source"].startswith("web_ai:")
+    sent = [u for u in calls if "googleapis" in u]
+    assert sent  # Gemini를 불렀다
+    # 포장 글자가 하나도 없으면 아무것도 부르지 않는다
+    calls.clear()
+    assert r.resolve_product("brand:x", {})["status"] == "not_found" and calls == []
+
+
+def test_product_lookup_prompt_has_package_text_only():
+    seen = {}
+
+    def fetch(url, headers, body, timeout):
+        seen["body"] = json.loads(body)
+        return gemini_reply("(주)한빛식품")
+    src = maker.GeminiSearchSource("g", fetch=fetch)
+    out = src.lookup_product("brand:한빛", maker.clean_clues({"title": "시럽", "seller": "한빛식품",
+                                                             "contact_phone": "080-000-0000", "user_id": "u1"}))
+    text = seen["body"]["contents"][0]["parts"][0]["text"]
+    assert "판매원: 한빛식품" in text and "고객센터: 080-000-0000" in text and "u1" not in text
+    assert seen["body"]["tools"] == [{"google_search": {}}]
+    assert out["company"] == "(주)한빛식품"
+
+
+class FakeProductResolver(FakeResolver):
+    def resolve_product(self, key, clues):
+        self.seen.append((key, clues))
+        return maker._product_result(key, company="(주)한빛식품", role="brand_owner", status="estimated",
+                                     source="web_ai:fake", confidence=0.8, evidence=["hanbit.co.kr"],
+                                     contact_hint="고객센터 080-000-0000")
+
+
+def _photo_only(gw, n_households):
+    """바코드 없는 같은 상품을 n가구가 등록하고 검수 승인한 상태."""
+    gw.products["prd_SYRUP"] = {"product_id": "prd_SYRUP", "gtins": [], "title": "핫케이크 시럽 200g", "brand": "한빛",
+                                "category": {"internal": "food/sauce/syrup", "confidence": 0.9}, "attributes": {},
+                                "demand": {"verified_owners": n_households}, "manufacturer_verified": False,
+                                "catalog_status": "approved", "manufacturer_label": "(주)한빛식품 제2공장",
+                                "package_label": {"seller": "(주)한빛식품", "contact_phone": "080-000-0000"}}
+    for i in range(n_households):
+        gw.registrations[f"reg_P{i}"] = {"registration_id": f"reg_P{i}", "user_id": f"p{i}", "status": "approved",
+                                         "product_id": "prd_SYRUP", "images": [], "reward": {"status": "none"},
+                                         "created_at": START, "updated_at": START}
+
+
+def test_photo_only_group_is_found_automatically_and_confirmed_by_person(monkeypatch):
+    monkeypatch.setenv("AIP_MAKER_MIN_HOUSEHOLDS", "2")
+    gw = Gateway(clock=Clock(START))
+    _photo_only(gw, 2)
+    fake = FakeProductResolver()
+    client = TestClient(build_app(gw, store=False, photo_store=False, maker_resolver=fake))
+    n = iter(range(1, 1000))
+
+    def call(method, **params):
+        res = client.post("/admin/rpc", headers={"Authorization": f"Bearer {ALICE}"},
+                          json={"jsonrpc": "2.0", "id": next(n), "method": method, "params": params}).json()
+        if "result" in res:
+            assert not schemas.errors_def("admin", method, res["result"])
+        return res
+
+    g = {x["group_key"]: x for x in call("admin.maker.candidates")["result"]["groups"]}["brand:한빛"]
+    assert g["photo_label"] == "(주)한빛식품"  # 판매원이 보이면 판매원(브랜드 주인)
+    assert g["products"][0]["package"]["contact_phone"] == "080-000-0000"
+    # 조회 뒤 자동 찾기: 바코드 없는 묶음도 포장 글자로
+    key, clues = fake.seen[0]
+    assert key == "brand:한빛" and clues["title"] == "핫케이크 시럽 200g" and clues["seller"] == "(주)한빛식품"
+    assert "user_id" not in clues
+    g = {x["group_key"]: x for x in call("admin.maker.candidates")["result"]["groups"]}["brand:한빛"]
+    assert g["status"] == "estimated" and g["company"] == "(주)한빛식품"
+    assert g["contact_hint"] == "고객센터 080-000-0000" and g["products"][0]["maker"]["source"] == "web_ai:fake"
+    assert len(fake.seen) == 1  # 이미 찾은 묶음은 다시 부르지 않는다
+    # 사람이 누르는 다시 찾기 (force)
+    out = call("admin.maker.lookup", brand_keys=["brand:한빛"], force=True, idempotency_key="k-brand-1")["result"]
+    assert out["items"][0]["brand_key"] == "brand:한빛" and out["items"][0]["company"] == "(주)한빛식품"
+    assert len(fake.seen) == 2
+    bad = call("admin.maker.lookup", brand_keys=["한빛"], idempotency_key="k-brand-2")
+    assert bad["error"]["data"]["reason"] == "INVALID_REQUEST"
+    assert call("admin.maker.lookup", idempotency_key="k-brand-3")["error"]["data"]["reason"] == "INVALID_REQUEST"
+    # 확정은 사람이: 바코드 없는 묶음도 회사 묶음으로
+    res = call("admin.maker.confirm", group_key="brand:한빛", company="(주)한빛식품", role="brand_owner",
+               reason="라벨 판매원 표기와 일치", idempotency_key="k-brand-confirm")["result"]
+    assert res["group"]["status"] == "confirmed" and res["group"]["group_key"] == "company:한빛식품"
