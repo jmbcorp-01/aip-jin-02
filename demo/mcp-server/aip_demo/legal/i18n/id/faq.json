@@ -1,0 +1,30 @@
+[
+ {
+  "q": "Kapan reward akan diterima?",
+  "a": "Setelah Anda mendaftarkan produk, reward akan ditambahkan {pending_days} hari kemudian setelah melalui proses verifikasi. Pendaftaran yang sedang diverifikasi dapat dilihat di menu \"Tugas\" di Beranda. Jika Anda mendaftarkan {starter_count} produk pertama, kami akan memberikan {starter_amount}."
+ },
+ {
+  "q": "Bolehkah saya memotret produk yang sama beberapa kali?",
+  "a": "Foto yang sama atau produk yang sudah didaftarkan tidak akan mendapatkan reward lagi."
+ },
+ {
+  "q": "Mengapa nomor ponsel diperlukan?",
+  "a": "Untuk mencegah satu orang membuat banyak akun guna mendapatkan reward, satu nomor ponsel hanya dapat digunakan untuk satu akun. Kami hanya menyimpan nilai yang telah diubah secara ireversibel dan empat digit terakhir dari nomor tersebut."
+ },
+ {
+  "q": "Untuk apa foto yang diambil digunakan?",
+  "a": "Foto hanya digunakan untuk membaca nama produk, kapasitas, dan barcode. Informasi tambahan seperti lokasi pengambilan foto akan langsung dihapus setelah diterima. Informasi lebih lanjut dapat ditemukan di Kebijakan Privasi."
+ },
+ {
+  "q": "Apa itu koneksi Asisten AI?",
+  "a": "Asisten AI yang Anda izinkan akan melihat produk yang telah didaftarkan dan mengingatkan Anda kapan waktunya untuk membeli kembali. Batas pembayaran dan pemutusan koneksi dapat diubah di menu \"Informasi Saya\"."
+ },
+ {
+  "q": "Muncul pesan bahwa slot pendaftaran sudah penuh.",
+  "a": "Setelah Anda mendaftarkan {base_slots} produk pertama, misi ulasan penggunaan akan terbuka. Setiap kali Anda menulis 1 ulasan untuk produk yang didaftarkan, kami akan memberikan {review_amount} dan {slots_per_review} slot pendaftaran. Jika Anda menulis semua {base_slots} ulasan, {level3_slots} slot akan terbuka sekaligus. Ulasan akan dikumpulkan secara anonim dan diteruskan kepada produsen serta Asisten AI, sedangkan teks aslinya hanya akan dikirimkan ke Asisten AI yang Anda aktifkan."
+ },
+ {
+  "q": "Apa yang terjadi jika saya menghapus akun?",
+  "a": "Informasi akun dan foto yang diunggah akan langsung dihapus, dan reward yang tersisa akan hangus. Untuk mencegah pendaftaran ulang secara curang, kami hanya menyimpan nilai hash nomor ponsel selama 6 bulan."
+ }
+]

@@ -19,6 +19,7 @@ import 'notify.dart';
 import 'register.dart';
 import 'reorder.dart';
 import 'rewards.dart';
+import 'support.dart' show legalUrl;
 
 /// 아래 탭. 다른 화면에서 탭을 바꿀 때도 씀 (홈의 "전체 14개 ›" 등)
 final homeTab = ValueNotifier<int>(0);
@@ -99,21 +100,21 @@ class _LegalRevisionNoticeState extends State<LegalRevisionNotice> {
           final nod = ctx.nod;
           return AlertDialog(
             key: Key('legal-${it['doc']}'),
-            title: Text('${it['title']}이 바뀌어요'),
+            title: Text(tr('{0}이 바뀌어요', [tr(it['title'] as String)])),
             content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('${eff.month}월 ${eff.day}일부터 시행돼요', style: TextStyle(color: nod.mute, fontSize: 14)),
+              Text(tr('{0}월 {1}일부터 시행돼요', [eff.month, eff.day]), style: TextStyle(color: nod.mute, fontSize: 14)),
               const SizedBox(height: 12),
               Text(it['summary'] as String, style: const TextStyle(height: 1.5)),
             ]),
             actions: [
-              TextButton(onPressed: () => launchUrl(Uri.parse(it['url'] as String)), child: const Text('전문 보기')),
+              TextButton(onPressed: () => launchUrl(Uri.parse(legalUrl(it['doc'] as String))), child: Text(tr('전문 보기'))),
               FilledButton(
                 key: const Key('legal-ok'),
                 onPressed: () {
                   gateway.legalAck(it['doc'] as String, (it['version'] as num).toInt()).catchError((_) => <String, dynamic>{});
                   Navigator.of(ctx).pop();
                 },
-                child: const Text('확인했어요'),
+                child: Text(tr('확인했어요')),
               ),
             ],
           );
@@ -218,14 +219,14 @@ class _KokCelebrateState extends State<KokCelebrate> with SingleTickerProviderSt
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                           Text.rich(
                             TextSpan(children: [
-                              const TextSpan(text: '축하해요! '),
+                              TextSpan(text: tr('축하해요! ')),
                               TextSpan(text: won(amount), style: TextStyle(color: nod.red)),
-                              const TextSpan(text: ' 받을 수 있어요'),
+                              TextSpan(text: tr(' 받을 수 있어요')),
                             ]),
                             style: TextStyle(color: nod.ink, fontSize: 16, fontWeight: NodType.strong),
                           ),
                           const SizedBox(height: 2),
-                          Text('눌러서 리워드 받으러 가기', style: TextStyle(color: nod.mute, fontSize: 13)),
+                          Text(tr('눌러서 리워드 받으러 가기'), style: TextStyle(color: nod.mute, fontSize: 13)),
                         ]),
                       ),
                     ]),
@@ -248,7 +249,7 @@ class NodTabBar extends StatelessWidget {
   final ValueChanged<int> onSelect;
   final VoidCallback onKok;
 
-  static const _items = [('홈', NodGlyph.home), ('재구매', NodGlyph.reorder), ('리워드', NodGlyph.coins), ('내 정보', NodGlyph.person)];
+  static List<(String, NodGlyph)> get _items => [(tr('홈'), NodGlyph.home), (tr('재구매'), NodGlyph.reorder), (tr('리워드'), NodGlyph.coins), (tr('내 정보'), NodGlyph.person)];
 
   @override
   Widget build(BuildContext context) {
@@ -271,7 +272,11 @@ class NodTabBar extends StatelessWidget {
             child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
               NodIcon(glyph, color: color),
               const SizedBox(height: 3),
-              Text(label, style: TextStyle(fontSize: 11, height: 1.25, color: color, fontWeight: on ? NodType.strong : FontWeight.w400)),
+              // 긴 언어(몽골어 등)도 한 줄: 칸보다 길면 글자를 조금 줄인다
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(label, maxLines: 1, softWrap: false, style: TextStyle(fontSize: 11, height: 1.25, color: color, fontWeight: on ? NodType.strong : FontWeight.w400)),
+              ),
               const SizedBox(height: 3),
               Container(width: 4, height: 4, decoration: BoxDecoration(shape: BoxShape.circle, color: on ? nod.red : Colors.transparent)),
             ]),
@@ -287,7 +292,7 @@ class NodTabBar extends StatelessWidget {
         final todo = kokTodo.value;
         final talk = todo > 0 && todo != kokBubbleSeen.value;
         final b = talk ? 40.0 : 0.0;
-        return _bar(context, item, bottom, b, talk ? '할 일 $todo개, 같이 볼까요?' : null);
+        return _bar(context, item, bottom, b, talk ? tr('할 일 {0}개, 같이 볼까요?', [todo]) : null);
       },
     );
   }
@@ -349,7 +354,7 @@ class NodTabBar extends StatelessWidget {
           child: Center(
             child: Semantics(
               button: true,
-              label: '콕 찍기, 제품 찍기',
+              label: tr('콕 찍기, 제품 찍기'),
               onTap: onKok,
               child: SizedBox(
                 width: 80,
@@ -360,7 +365,10 @@ class NodTabBar extends StatelessWidget {
                     onTap: onKok,
                     child: Padding(
                       padding: const EdgeInsets.only(bottom: 10),
-                      child: Text('콕 찍기', style: TextStyle(fontSize: 11, height: 1.25, fontWeight: NodType.strong, color: nod.ink)),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(tr('콕 찍기'), maxLines: 1, softWrap: false, style: TextStyle(fontSize: 11, height: 1.25, fontWeight: NodType.strong, color: nod.ink)),
+                      ),
                     ),
                   ),
                 ]),
@@ -445,8 +453,8 @@ Future<Json> _loadHome() async {
 String dueText(String due, {DateTime? today}) {
   final t = today ?? DateTime.now();
   final d = DateTime.parse(due).difference(DateTime(t.year, t.month, t.day)).inDays;
-  if (d == 0) return '오늘';
-  return d > 0 ? '$d일 뒤' : '${-d}일 지남';
+  if (d == 0) return tr('오늘');
+  return d > 0 ? tr('{0}일 뒤', [d]) : tr('{0}일 지남', [-d]);
 }
 
 class HomeTab extends StatelessWidget {
@@ -501,7 +509,7 @@ class HomeTab extends StatelessWidget {
                   const SizedBox(width: 14),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, fontWeight: NodType.strong)),
+                      Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, fontWeight: NodType.strong, height: 1.3)), // 외국어는 길어서 두 줄까지
                       const SizedBox(height: 2),
                       Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, color: nod.mute)),
                     ]),
@@ -524,9 +532,9 @@ class HomeTab extends StatelessWidget {
             task(
               key: const Key('home-first-scan'),
               icon: const Icon(Icons.photo_camera_outlined),
-              title: '첫 제품을 찍어 볼까요?',
-              sub: '$count개 찍으면 ${won(st['amount'] as num)}',
-              action: '찍기',
+              title: tr('첫 제품을 찍어 볼까요?'),
+              sub: tr('{0}개 찍으면 {1}', [count, won(st['amount'] as num)]),
+              action: tr('찍기'),
               primary: true,
               onTap: () => startRegistration(context),
             )
@@ -534,9 +542,9 @@ class HomeTab extends StatelessWidget {
             task(
               key: const Key('home-more-scan'),
               icon: const Icon(Icons.photo_camera_outlined),
-              title: '제품 ${count - done}개 더 찍기',
-              sub: '다 찍으면 ${won(st['amount'] as num)}',
-              action: '찍기',
+              title: tr('제품 {0}개 더 찍기', [count - done]),
+              sub: tr('다 찍으면 {0}', [won(st['amount'] as num)]),
+              action: tr('찍기'),
               primary: true,
               onTap: () => startRegistration(context),
             ),
@@ -544,36 +552,36 @@ class HomeTab extends StatelessWidget {
             task(
               key: const Key('home-review'),
               icon: const Icon(Icons.edit_note),
-              title: '사용기 쓰고 등록 칸 +${mission['slots_per_review']}',
-              sub: '1개마다 ${won(((mission['review_amount'] as Map?)?['amount'] as num?) ?? 0)} · ${mission['reviews_done']}/${mission['reviews_needed']}',
-              action: '쓰기',
+              title: tr('사용기 쓰고 등록 칸 +{0}', [mission['slots_per_review']]),
+              sub: tr('1개마다 {0} · {1}/{2}', [won(((mission['review_amount'] as Map?)?['amount'] as num?) ?? 0), mission['reviews_done'], mission['reviews_needed']]),
+              action: tr('쓰기'),
               primary: (mission['remaining'] as num? ?? 0) <= 0,
               onTap: () => openReviews(context),
             ),
           for (final c in confirms)
             task(
               icon: const Icon(Icons.shopping_cart_outlined),
-              title: '비서가 사도 되냐고 물어요',
+              title: tr('비서가 사도 되냐고 물어요'),
               sub: '${c['product_title']} · ${won(c['amount']['amount'] as int)}',
-              action: '확인',
+              action: tr('확인'),
               primary: true,
               onTap: () => open(ConfirmPage(confirmation: c)),
             ),
           for (final r in needPhoto)
             task(
               icon: const Icon(Icons.refresh),
-              title: '${(r['extracted']?['title'] as String?) ?? '제품'} 다시 찍기',
-              sub: ((r['requested_photos'] as List?) ?? const []).contains('front') ? '앞면 이름이 잘 안 보였어요' : '바코드가 잘 안 보였어요',
-              action: '보기',
+              title: tr('{0} 다시 찍기', [(r['extracted']?['title'] as String?) ?? tr('제품')]),
+              sub: ((r['requested_photos'] as List?) ?? const []).contains('front') ? tr('앞면 이름이 잘 안 보였어요') : tr('바코드가 잘 안 보였어요'),
+              action: tr('보기'),
               onTap: () => open(ResultPage(registration: r, shot: Shot(fingerprint: 'home-${r['registration_id']}'))),
             ),
           if (reviewing > 0)
             task(
               key: const Key('home-reviewing'),
               icon: const Icon(Icons.hourglass_empty),
-              title: '확인 중인 등록 $reviewing건',
-              sub: '확인되면 처음 등록한 제품만 쌓여요',
-              action: '보기',
+              title: tr('확인 중인 등록 {0}건', [reviewing]),
+              sub: tr('확인되면 처음 등록한 제품만 쌓여요'),
+              action: tr('보기'),
               onTap: () => homeTab.value = 2,
             ),
         ];
@@ -591,8 +599,8 @@ class HomeTab extends StatelessWidget {
               margin: const EdgeInsets.fromLTRB(20, 4, 20, 0),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Row(children: [
-                  Expanded(child: Text('모은 리워드', style: TextStyle(fontSize: 15, color: mute))),
-                  Text('내역 ›', style: TextStyle(fontSize: 14, color: mute)),
+                  Expanded(child: Text(tr('모은 리워드'), style: TextStyle(fontSize: 15, color: mute))),
+                  Text(tr('내역 ›'), style: TextStyle(fontSize: 14, color: mute)),
                 ]),
                 const SizedBox(height: 6),
                 FittedBox(
@@ -603,9 +611,9 @@ class HomeTab extends StatelessWidget {
                 if (pendingAmount > 0) ...[
                   const SizedBox(height: 4),
                   Text(
-                    kw('들어올 리워드 ${won(pendingAmount)}${nextPay == null ? '' : ' · ${nextPay.month}월 ${nextPay.day}일부터'}'),
+                    kw(tr('들어올 리워드 {0}{1}', [won(pendingAmount), nextPay == null ? '' : tr(' · {0}월 {1}일부터', [nextPay.month, nextPay.day])])),
                     key: const Key('home-pending'),
-                    semanticsLabel: '들어올 리워드 ${won(pendingAmount)}',
+                    semanticsLabel: tr('들어올 리워드 {0}', [won(pendingAmount)]),
                     style: TextStyle(fontSize: 14, color: mute, fontFeatures: NodType.tabular),
                   ),
                 ],
@@ -614,22 +622,22 @@ class HomeTab extends StatelessWidget {
                   _StarterBar(done: done, total: count),
                   const SizedBox(height: 10),
                   Row(children: [
-                    Expanded(child: Text('첫 $count개 $done/$count', style: TextStyle(fontSize: 13, color: mute, fontFeatures: NodType.tabular))),
-                    Text('${count - done}개 더 찍으면 +${won(st['amount'] as num)}', style: const TextStyle(fontSize: 13, fontWeight: NodType.strong)),
+                    Expanded(child: Text(tr('첫 {0}개 {1}/{2}', [count, done, count]), style: TextStyle(fontSize: 13, color: mute, fontFeatures: NodType.tabular))),
+                    Text(tr('{0}개 더 찍으면 +{1}', [count - done, won(st['amount'] as num)]), style: const TextStyle(fontSize: 13, fontWeight: NodType.strong)),
                   ]),
                 ],
               ]),
             ),
             if (mission['enabled'] == true && (mission['level'] as num? ?? 1) >= 2) MissionCard(mission: mission),
-            SectionTitle(tasks.isEmpty ? '할 일 없음' : '할 일', count: regs.isEmpty ? 1 : todo + missionTodo),
+            SectionTitle(tasks.isEmpty ? tr('할 일 없음') : tr('할 일'), count: regs.isEmpty ? 1 : todo + missionTodo),
             if (tasks.isEmpty)
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
-                child: Text('새로 할 일이 생기면 콕이 알려 드려요.', style: TextStyle(fontSize: 15, color: nod.mute)),
+                child: Text(tr('새로 할 일이 생기면 콕이 알려 드려요.'), style: TextStyle(fontSize: 15, color: nod.mute)),
               )
             else
               NodCard(padding: const EdgeInsets.symmetric(vertical: 8), child: Column(children: tasks)),
-            SectionTitle('곧 떨어져요', action: reorder.isEmpty ? null : '전체 ${reorder.length} ›', onAction: () => homeTab.value = 1),
+            SectionTitle(tr('곧 떨어져요'), action: reorder.isEmpty ? null : tr('전체 {0} ›', [reorder.length]), onAction: () => homeTab.value = 1),
             if (due.isEmpty)
               NodCard(
                 key: const Key('home-due-empty'),
@@ -637,7 +645,7 @@ class HomeTab extends StatelessWidget {
                   const SizedBox(width: 52, height: 52, child: FittedBox(child: Jelly(JellyPose.sleep, size: 52))),
                   const SizedBox(width: 14),
                   Expanded(
-                    child: Text(kw('제품에 주기를 정하면 떨어지기 전에 알려 드려요'),
+                    child: Text(kw(tr('제품에 주기를 정하면 떨어지기 전에 알려 드려요')),
                         style: TextStyle(fontSize: 15, color: nod.mute, height: 1.4)),
                   ),
                   const SizedBox(width: 12),
@@ -649,7 +657,7 @@ class HomeTab extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(horizontal: 14),
                       alignment: Alignment.center,
                       decoration: BoxDecoration(color: nod.fill, borderRadius: BorderRadius.circular(NodRadius.smallButton)),
-                      child: const Text('주기 정하기', style: TextStyle(fontSize: 14, fontWeight: NodType.strong)),
+                      child: Text(tr('주기 정하기'), style: TextStyle(fontSize: 14, fontWeight: NodType.strong)),
                     ),
                   ),
                 ]),
@@ -706,7 +714,7 @@ class _DueRow extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
             decoration: BoxDecoration(color: context.nod.ink, borderRadius: BorderRadius.circular(NodRadius.chip)),
-            child: Text('비서', style: TextStyle(fontSize: 11, fontWeight: NodType.strong, color: Theme.of(context).colorScheme.surface)),
+            child: Text(tr('비서'), style: TextStyle(fontSize: 11, fontWeight: NodType.strong, color: Theme.of(context).colorScheme.surface)),
           ),
           const SizedBox(width: 8),
         ],

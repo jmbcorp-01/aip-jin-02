@@ -11062,5 +11062,8 @@
    }
   ],
   "min_people": 5
+ },
+ "seller.fx.view": {
+  "enabled": false
  }
 }

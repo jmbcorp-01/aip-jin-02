@@ -34,6 +34,7 @@ from dataclasses import dataclass
 from datetime import timedelta
 from typing import Callable
 
+from . import i18n
 from .gateway import Gateway, GatewayError, invalid, new_id
 
 SESSION_DAYS = 30
@@ -330,7 +331,23 @@ def me(gw: Gateway, uid: str) -> dict:
             "phone_verified": bool(u.get("phone_hash")), "phone_last4": u.get("phone_last4"),
             # 가입 동의 전: 이 로그인으로 새로 만들어진 계정. 앱은 가입 동의 화면을 보여 주고 auth.consent를 부른다.
             # 키가 없는 옛 계정은 동의를 마친 것으로 본다.
-            "consent_needed": "signup_consent_at" in u and u["signup_consent_at"] is None}
+            "consent_needed": "signup_consent_at" in u and u["signup_consent_at"] is None,
+            # 고른 화면 언어 (없으면 휴대폰 언어를 따름). 알림·푸시도 이 언어로 (i18n.py)
+            "lang": u.get("lang"),
+            # 사는 나라 (가입 휴대폰 번호 나라). 통화는 이 나라를 따른다 (fx.py). 지금은 한국 번호만 받는다.
+            "country": u.get("country", "KR")}
+
+
+def language_set(gw: Gateway, uid: str, lang: str | None) -> dict:
+    """화면 언어를 계정에 저장한다. None 이면 '휴대폰 언어 따르기'(서버 글은 한국어)."""
+    if lang is not None and lang not in i18n.LANGS:
+        raise invalid("지원하지 않는 언어예요.")
+    u = gw.users.setdefault(uid, {"user_id": uid, "status": "active"})
+    if lang is None:
+        u.pop("lang", None)
+    else:
+        u["lang"] = lang
+    return {"lang": u.get("lang")}
 
 
 def consent(gw: Gateway, uid: str) -> dict:

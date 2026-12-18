@@ -16,7 +16,7 @@ class ReturnsPage extends StatelessWidget {
       load: () => api.read('seller.order.list', {'status': 'disputed'}),
       builder: (context, d) {
         final orders = [for (final o in d['orders'] as List) o as Json];
-        if (orders.isEmpty) return const EmptyState('반품 요청이 없습니다.');
+        if (orders.isEmpty) return EmptyState(tr('반품 요청이 없습니다.'));
         return ListView.separated(
           padding: const EdgeInsets.all(20),
           itemCount: orders.length,
@@ -31,12 +31,12 @@ class ReturnsPage extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  KV('요청 사유', o['return_reason']),
-                  KV('결제 총액', won(order['total'])),
-                  KV('주문', '${order['order_id']} · ${when(order['created_at'])}'),
+                  KV(tr('요청 사유'), o['return_reason']),
+                  KV(tr('결제 총액'), won(order['total'])),
+                  KV(tr('주문'), '${order['order_id']} · ${when(order['created_at'])}'),
                   const SizedBox(height: 10),
                   if (resp != null)
-                    Text('반품을 거절했습니다 (${resp['note']}). 운영팀이 중재 중입니다.', style: TextStyle(color: context.nod.mute))
+                    Text(tr('반품을 거절했습니다 ({0}). 운영팀이 중재 중입니다.', [resp['note']]), style: TextStyle(color: context.nod.mute))
                   else
                     Wrap(
                       spacing: 8,
@@ -47,23 +47,23 @@ class ReturnsPage extends StatelessWidget {
                               : () => runAction(
                                   context,
                                   () => api.write('seller.return.respond', {'order_id': order['order_id'], 'accept': true}),
-                                  done: '반품을 받았습니다. 환불이 진행됩니다.',
+                                  done: tr('반품을 받았습니다. 환불이 진행됩니다.'),
                                 ),
-                          child: const Text('반품 받기 (환불)'),
+                          child: Text(tr('반품 받기 (환불)')),
                         ),
                         OutlinedButton(
                           onPressed: api.suspended
                               ? null
                               : () async {
-                                  final why = await askReason(context, title: '반품 거절 사유', hint: '운영팀이 중재할 때 봅니다', action: '거절');
+                                  final why = await askReason(context, title: tr('반품 거절 사유'), hint: tr('운영팀이 중재할 때 봅니다'), action: tr('거절'));
                                   if (why == null || !context.mounted) return;
                                   await runAction(
                                     context,
                                     () => api.write('seller.return.respond', {'order_id': order['order_id'], 'accept': false, 'note': why}),
-                                    done: '거절했습니다. 운영팀이 중재합니다.',
+                                    done: tr('거절했습니다. 운영팀이 중재합니다.'),
                                   );
                                 },
-                          child: const Text('거절'),
+                          child: Text(tr('거절')),
                         ),
                       ],
                     ),

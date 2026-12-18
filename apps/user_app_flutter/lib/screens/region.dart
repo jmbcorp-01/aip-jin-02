@@ -53,17 +53,16 @@ class _RegionPageState extends State<RegionPage> {
   Widget build(BuildContext context) {
     final mute = TextStyle(fontSize: 14, color: context.nod.mute);
     return Scaffold(
-      appBar: AppBar(title: const Text('내 동네')),
+      appBar: AppBar(title: Text(tr('내 동네'))),
       body: !_loaded
           ? const NodSkeleton(card: false, lines: 6)
           : ListView(padding: const EdgeInsets.fromLTRB(24, 8, 24, 32), children: [
-              Text('어느 지역에 어떤 제품이 많은지 알아보는 통계에만 써요. 시·구까지만 받고, 위치(GPS)는 쓰지 않아요. '
-                  '5명보다 적게 모인 지역은 통계에서도 숨겨요. 안 골라도 앱은 그대로 쓸 수 있어요.', style: mute),
+              Text(tr('어느 지역에 어떤 제품이 많은지 알아보는 통계에만 써요. 시·구까지만 받고, 위치(GPS)는 쓰지 않아요. 5명보다 적게 모인 지역은 통계에서도 숨겨요. 안 골라도 앱은 그대로 쓸 수 있어요.'), style: mute),
               const SizedBox(height: 24),
               DropdownButtonFormField<String>(
                 key: const Key('region-sido'),
                 initialValue: _sido,
-                decoration: const InputDecoration(labelText: '시·도'),
+                decoration: InputDecoration(labelText: tr('시·도')),
                 items: [for (final s in _list) DropdownMenuItem(value: s, child: Text(s))],
                 onChanged: (v) => setState(() => _sido = v),
               ),
@@ -71,16 +70,16 @@ class _RegionPageState extends State<RegionPage> {
               TextField(
                 key: const Key('region-gu'),
                 controller: _gu,
-                decoration: const InputDecoration(labelText: '시·군·구 (선택)', hintText: '예: 강남구, 고양시 일산동구'),
+                decoration: InputDecoration(labelText: tr('시·군·구 (선택)'), hintText: tr('예: 강남구, 고양시 일산동구')),
               ),
               const SizedBox(height: 28),
               FilledButton(
                 key: const Key('region-save'),
                 style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
                 onPressed: _sido == null ? null : _save,
-                child: const Text('저장'),
+                child: Text(tr('저장')),
               ),
-              TextButton(key: const Key('region-clear'), onPressed: () => _save(clear: true), child: Text('지우기', style: mute)),
+              TextButton(key: const Key('region-clear'), onPressed: () => _save(clear: true), child: Text(tr('지우기'), style: mute)),
             ]),
     );
   }

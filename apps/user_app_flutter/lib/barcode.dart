@@ -82,9 +82,9 @@ class _BarcodeScanPageState extends State<BarcodeScanPage> {
   @override
   Widget build(BuildContext context) {
     return StepPage(
-      title: '바코드를 비춰 주세요',
-      subtitle: '네모 안에 들어오면 저절로 읽혀요.',
-      secondaryLabel: widget.manualEntry != null ? '숫자로 적을게요' : null,
+      title: tr('바코드를 비춰 주세요'),
+      subtitle: tr('네모 안에 들어오면 저절로 읽혀요.'),
+      secondaryLabel: widget.manualEntry != null ? tr('숫자로 적을게요') : null,
       onSecondary: _manual,
       child: ClipRRect(
         borderRadius: BorderRadius.circular(4),
@@ -96,7 +96,7 @@ class _BarcodeScanPageState extends State<BarcodeScanPage> {
               color: context.nod.fill,
               alignment: Alignment.center,
               padding: const EdgeInsets.all(24),
-              child: Text('카메라를 쓸 수 없어요.\n아래 "숫자로 적을게요"를 눌러 주세요.', textAlign: TextAlign.center, style: TextStyle(color: context.nod.ink)),
+              child: Text(tr('카메라를 쓸 수 없어요.\n아래 "숫자로 적을게요"를 눌러 주세요.'), textAlign: TextAlign.center, style: TextStyle(color: context.nod.ink)),
             ),
           ),
           IgnorePointer(

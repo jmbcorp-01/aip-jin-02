@@ -93,6 +93,37 @@ void main() {
     expect(find.textContaining('미리보기라 저장되지 않습니다'), findsOneWidget);
   });
 
+  testWidgets('나라별 통화를 켜면 판매가 아래에 해외 구매자 가격 미리보기 (원화 정산)', (t) async {
+    final s = samples();
+    s['seller.fx.view'] = {
+      'enabled': true,
+      'margin': {'reward_pct': -1.0, 'sale_pct': 2.0},
+      'countries': {
+        'US': {'currency': 'USD', 'digits': 2, 'reward': false, 'sale': true, 'per_krw': 0.0007},
+        'VN': {'currency': 'VND', 'digits': 0, 'round': 100, 'reward': true, 'sale': true, 'per_krw': 18.0},
+      },
+    };
+    await pumpConsole(t, await previewApi(s));
+    await open(t, '상품 걸기');
+    await t.enterText(find.byType(TextField).first, '8802222333344');
+    await t.tap(find.widgetWithText(FilledButton, '찾기'));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('fx-preview')), findsOneWidget);
+    await t.enterText(find.byType(TextField).at(2), '3900');
+    await t.pump();
+    expect(find.text(r'$2.78'), findsOneWidget); // 3,900 × 0.0007 × 1.02
+    expect(find.text('≈ 71,600\u00A0₫'), findsOneWidget); // 3,900 × 18 × 1.02 → 100동 단위
+  });
+
+  testWidgets('나라별 통화가 꺼져 있으면 미리보기가 없다', (t) async {
+    await pumpConsole(t, await previewApi());
+    await open(t, '상품 걸기');
+    await t.enterText(find.byType(TextField).first, '8802222333344');
+    await t.tap(find.widgetWithText(FilledButton, '찾기'));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('fx-preview')), findsNothing);
+  });
+
   testWidgets('내 판매 조건, 주문, 반품, 정산', (t) async {
     await pumpConsole(t, await previewApi());
     await open(t, '내 판매 조건');

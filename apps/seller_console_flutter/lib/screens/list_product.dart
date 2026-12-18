@@ -84,7 +84,7 @@ class _ListProductPageState extends State<ListProductPage> {
       padding: const EdgeInsets.all(20),
       children: [
         Section(
-          title: '바코드로 상품 찾기',
+          title: tr('바코드로 상품 찾기'),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -94,17 +94,17 @@ class _ListProductPageState extends State<ListProductPage> {
                     child: TextField(
                       controller: gtin,
                       keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(labelText: '바코드 번호 (GTIN 8·12·13·14자리)', hintText: '8801111222233'),
+                      decoration: InputDecoration(labelText: tr('바코드 번호 (GTIN 8·12·13·14자리)'), hintText: '8801111222233'),
                       onSubmitted: (_) => _lookup(),
                     ),
                   ),
                   const SizedBox(width: 8),
-                  FilledButton(onPressed: busy ? null : _lookup, child: const Text('찾기')),
+                  FilledButton(onPressed: busy ? null : _lookup, child: Text(tr('찾기'))),
                 ],
               ),
               const SizedBox(height: 6),
               Text(
-                '데모 카탈로그: 8801111222233 비타민D(건강식품, 심사), 8802222333344 가습기, 8801234567893 수분 크림',
+                tr('데모 카탈로그: 8801111222233 비타민D(건강식품, 심사), 8802222333344 가습기, 8801234567893 수분 크림'),
                 style: TextStyle(fontSize: 12, color: context.nod.mute),
               ),
               if (error != null) ...[const SizedBox(height: 8), Text(error!, style: TextStyle(color: context.nod.red))],
@@ -113,8 +113,8 @@ class _ListProductPageState extends State<ListProductPage> {
         ),
         const SizedBox(height: 16),
         Section(
-          title: '이름으로 찾기',
-          trailing: Text('바코드가 없는 제품도 여기서 찾습니다', style: TextStyle(fontSize: 12, color: context.nod.mute)),
+          title: tr('이름으로 찾기'),
+          trailing: Text(tr('바코드가 없는 제품도 여기서 찾습니다'), style: TextStyle(fontSize: 12, color: context.nod.mute)),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -124,18 +124,18 @@ class _ListProductPageState extends State<ListProductPage> {
                     child: TextField(
                       key: const Key('name-query'),
                       controller: name,
-                      decoration: const InputDecoration(labelText: '상품명 또는 브랜드 (2자 이상)', hintText: '핫케이크 시럽'),
+                      decoration: InputDecoration(labelText: tr('상품명 또는 브랜드 (2자 이상)'), hintText: tr('핫케이크 시럽')),
                       onSubmitted: (_) => _search(),
                     ),
                   ),
                   const SizedBox(width: 8),
-                  FilledButton(key: const Key('name-search'), onPressed: busy ? null : _search, child: const Text('검색')),
+                  FilledButton(key: const Key('name-search'), onPressed: busy ? null : _search, child: Text(tr('검색'))),
                 ],
               ),
               if (results != null && results!.isEmpty)
                 Padding(
                   padding: const EdgeInsets.only(top: 10),
-                  child: Text('맞는 상품이 없습니다.', style: TextStyle(color: context.nod.mute)),
+                  child: Text(tr('맞는 상품이 없습니다.'), style: TextStyle(color: context.nod.mute)),
                 ),
               for (final r in results ?? const <Json>[])
                 InkWell(
@@ -152,13 +152,13 @@ class _ListProductPageState extends State<ListProductPage> {
                             children: [
                               Text('${r['title']}'),
                               Text(
-                                '${r['brand']} · ${'${r['gtin']}'.isEmpty ? '바코드 없음' : r['gtin']} · 가진 가구 ${r['verified_owners']}',
+                                tr('{0} · {1} · 가진 가구 {2}', [r['brand'], '${r['gtin']}'.isEmpty ? tr('바코드 없음') : r['gtin'], r['verified_owners']]),
                                 style: TextStyle(color: context.nod.mute, fontSize: 12),
                               ),
                             ],
                           ),
                         ),
-                        if (r['my_offer'] == true) Pill.ok('판매 중'),
+                        if (r['my_offer'] == true) Pill.ok(tr('판매 중')),
                         const SizedBox(width: 8),
                         Icon(Icons.chevron_right, color: context.nod.mute),
                       ],
@@ -195,12 +195,68 @@ class _OfferFormState extends State<OfferForm> {
   late final late_ = TextEditingController(text: '${(mine?['ship_days'] as List?)?[1] ?? 2}');
   String? result;
 
+  /// 나라별 통화 (관제에서 '판매 가격'을 켠 나라). 꺼져 있으면 null → 미리 보기를 안 보인다.
+  Json? fx;
+
+  @override
+  void initState() {
+    super.initState();
+    item.addListener(() => setState(() {}));
+    widget.api.read('seller.fx.view').then((v) {
+      if (mounted && v['enabled'] == true && (v['countries'] as Map?)?.isNotEmpty == true) setState(() => fx = v);
+    }, onError: (_) {});
+  }
+
   int? _n(TextEditingController c) => int.tryParse(c.text.replaceAll(',', '').trim());
+
+  static Map<String, String> get _countryNames => {
+        'US': tr('미국'), 'CN': tr('중국'), 'VN': tr('베트남'), 'TH': tr('태국'), 'MN': tr('몽골'), 'NP': tr('네팔'),
+        'ID': tr('인도네시아'), 'PH': tr('필리핀'), 'JP': tr('일본'), 'RU': tr('러시아'),
+      };
+
+  /// 해외 구매자에게 보이는 값: 판매가(원) × 오늘 환율 × (1 + 여유). 정산은 늘 원화.
+  Widget _fxPreview(BuildContext context) {
+    final f = fx!;
+    final krw = _n(item) ?? 0;
+    final pct = ((f['margin'] as Map?)?['sale_pct'] as num?) ?? 2;
+    final mute = TextStyle(fontSize: 12, color: context.nod.mute);
+    String local(Map c) {
+      num v = krw * (c['per_krw'] as num) * (1 + pct / 100);
+      final round = c['round'] as num?;
+      if (round != null) v = (v / round).round() * round;
+      final s = formatMoney(v, c['currency'] as String, digits: (c['digits'] as num?)?.toInt() ?? 0);
+      return round != null ? '≈ $s' : s;
+    }
+    return Container(
+      key: const Key('fx-preview'),
+      width: 420,
+      margin: const EdgeInsets.only(top: 12),
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
+      decoration: BoxDecoration(color: context.nod.fill),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Expanded(child: Text(tr('해외 구매자에게 보이는 값'), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700))),
+          Text(tr('오늘 환율 + 여유 {0}%', [pct]), style: mute),
+        ]),
+        const SizedBox(height: 6),
+        for (final e in (f['countries'] as Map).entries)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 5),
+            child: Row(children: [
+              Expanded(child: Text(_countryNames[e.key] ?? '${e.key}', style: const TextStyle(fontSize: 13))),
+              Text(local(e.value as Map), style: const TextStyle(fontSize: 13, fontFeatures: [FontFeature.tabularFigures()])),
+            ]),
+          ),
+        const SizedBox(height: 4),
+        Text(tr('정산은 어느 나라에서 팔려도 원화로 받아요. 주문 금액은 구매자가 결제하는 순간의 환율로 고정돼요.'), style: mute),
+      ]),
+    );
+  }
 
   Future<void> _submit() async {
     final values = [_n(item), _n(shipping), _n(stock), _n(early), _n(late_)];
     if (values.any((v) => v == null)) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('숫자를 모두 넣어 주세요.')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('숫자를 모두 넣어 주세요.'))));
       return;
     }
     Json? r;
@@ -216,9 +272,9 @@ class _OfferFormState extends State<OfferForm> {
     if (r != null) {
       setState(
         () => result = switch (r!['result']) {
-          'live' => '판매를 시작했습니다. 이제 AI 비서들이 이 조건으로 살 수 있어요.',
-          'updated' => '판매 조건을 바꿨습니다. 이미 비서가 잡아 둔 주문의 가격은 그대로입니다.',
-          _ => '심사 카테고리 상품이라 운영팀이 확인한 뒤 판매가 시작됩니다.',
+          'live' => tr('판매를 시작했습니다. 이제 AI 비서들이 이 조건으로 살 수 있어요.'),
+          'updated' => tr('판매 조건을 바꿨습니다. 이미 비서가 잡아 둔 주문의 가격은 그대로입니다.'),
+          _ => tr('심사 카테고리 상품이라 운영팀이 확인한 뒤 판매가 시작됩니다.'),
         },
       );
     }
@@ -237,41 +293,38 @@ class _OfferFormState extends State<OfferForm> {
       children: [
         Section(
           title: p['title'] as String,
-          trailing: p['manufacturer_verified'] == true ? Pill.ok('제조사 확인') : null,
+          trailing: p['manufacturer_verified'] == true ? Pill.ok(tr('제조사 확인')) : null,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              KV('브랜드 / 분류', '${p['brand']} · ${p['category']}'),
+              KV(tr('브랜드 / 분류'), '${p['brand']} · ${p['category']}'),
               for (final e in (p['attributes'] as Json).entries)
-                KV(e.key, '${e.value['value']}${e.value['unit'] ?? ''}${e.value['verified'] == true ? '' : ' (확인 전)'}'),
+                KV(e.key, '${e.value['value']}${e.value['unit'] ?? ''}${e.value['verified'] == true ? '' : tr(' (확인 전)')}'),
               const SizedBox(height: 8),
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(color: context.nod.fill),
                 child: Text(
-                  '이 상품을 실제로 가진 사람 ${d['verified_owners']}명'
-                  '${ratio == null ? '' : ', 다시 살 의향 ${(ratio * 100).round()}%'}. '
-                  '${m['proxy_only'] == true
-                      ? '아직 가입한 판매자가 없어 게이트웨이가 다른 곳에서 대신 사 주고 있어요.'
+                  tr('이 상품을 실제로 가진 사람 {0}명{1}. {2}', [d['verified_owners'], ratio == null ? '' : tr(', 다시 살 의향 {0}%', [(ratio * 100).round()]), m['proxy_only'] == true
+                      ? tr('아직 가입한 판매자가 없어 게이트웨이가 다른 곳에서 대신 사 주고 있어요.')
                       : m['offers'] == 0
-                      ? '아직 파는 곳이 없어요.'
-                      : '지금 ${m['offers']}곳이 팔고 있고 가장 싼 총액은 ${won(m['lowest_total'])}입니다.'}',
+                      ? tr('아직 파는 곳이 없어요.')
+                      : tr('지금 {0}곳이 팔고 있고 가장 싼 총액은 {1}입니다.', [m['offers'], won(m['lowest_total'])])]),
                 ),
               ),
               const SizedBox(height: 6),
-              Text('상품 정보는 산 사람들의 등록으로 만들어집니다. 틀린 값은 운영팀에 알려 주세요.', style: TextStyle(fontSize: 12, color: context.nod.mute)),
+              Text(tr('상품 정보는 산 사람들의 등록으로 만들어집니다. 틀린 값은 운영팀에 알려 주세요.'), style: TextStyle(fontSize: 12, color: context.nod.mute)),
             ],
           ),
         ),
         const SizedBox(height: 16),
         Section(
-          title: mine == null ? '판매 조건 걸기' : '내 판매 조건 바꾸기',
+          title: mine == null ? tr('판매 조건 걸기') : tr('내 판매 조건 바꾸기'),
           trailing: mine == null ? null : Pill.status((mine!['offer'] as Json)['status'] as String),
           child: claim != null
               ? Text(
-                  '심사 중인 신청이 있습니다: ${won((claim['terms'] as Json)['item'])}, 재고 ${(claim['terms'] as Json)['stock']}개 '
-                  '(${when(claim['submitted_at'])} 신청). 운영팀 확인을 기다려 주세요.',
+                  tr('심사 중인 신청이 있습니다: {0}, 재고 {1}개 ({2} 신청). 운영팀 확인을 기다려 주세요.', [won((claim['terms'] as Json)['item']), (claim['terms'] as Json)['stock'], when(claim['submitted_at'])]),
                 )
               : Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -279,21 +332,22 @@ class _OfferFormState extends State<OfferForm> {
                     if (l['review_required'] == true && mine == null)
                       Padding(
                         padding: EdgeInsets.only(bottom: 10),
-                        child: Text('이 카테고리는 운영팀 심사 뒤 판매가 시작됩니다 (판매업 신고증 등).', style: TextStyle(color: context.nod.red)),
+                        child: Text(tr('이 카테고리는 운영팀 심사 뒤 판매가 시작됩니다 (판매업 신고증 등).'), style: TextStyle(color: context.nod.red)),
                       ),
                     Wrap(
                       spacing: 12,
                       runSpacing: 12,
                       children: [
-                        _num(item, '판매가 (원)'),
-                        _num(shipping, '배송비 (원)'),
-                        _num(stock, '재고 (개)'),
-                        _num(early, '도착 빠르면 (일)'),
-                        _num(late_, '도착 늦으면 (일)'),
+                        _num(item, tr('판매가 (원)')),
+                        _num(shipping, tr('배송비 (원)')),
+                        _num(stock, tr('재고 (개)')),
+                        _num(early, tr('도착 빠르면 (일)')),
+                        _num(late_, tr('도착 늦으면 (일)')),
                       ],
                     ),
+                    if (fx != null) _fxPreview(context),
                     const SizedBox(height: 16),
-                    FilledButton(onPressed: widget.api.suspended ? null : _submit, child: Text(mine == null ? '이 조건으로 판매하기' : '바꾸기')),
+                    FilledButton(onPressed: widget.api.suspended ? null : _submit, child: Text(mine == null ? tr('이 조건으로 판매하기') : tr('바꾸기'))),
                     if (result != null) ...[const SizedBox(height: 10), Text(result!, style: TextStyle(color: context.nod.ink))],
                   ],
                 ),
@@ -331,25 +385,24 @@ class _RequestFormState extends State<RequestForm> {
   Widget build(BuildContext context) {
     final pending = widget.look['product_request_pending'] == true || sent;
     return Section(
-      title: '카탈로그에 없는 상품 (${widget.look['gtin']})',
+      title: tr('카탈로그에 없는 상품 ({0})', [widget.look['gtin']]),
       child: pending
-          ? const Text('등록 요청을 받았습니다. 운영팀 검수가 끝나면 이 바코드로 다시 찾아 판매 조건을 거세요.')
+          ? Text(tr('등록 요청을 받았습니다. 운영팀 검수가 끝나면 이 바코드로 다시 찾아 판매 조건을 거세요.'))
           : Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  '아직 이 상품을 등록한 사람이 없습니다. 등록을 요청하면 운영팀이 확인한 뒤 카탈로그에 올립니다. '
-                  '판매자 요청은 리워드와 보유자 수에 들어가지 않습니다.',
+                Text(
+                  tr('아직 이 상품을 등록한 사람이 없습니다. 등록을 요청하면 운영팀이 확인한 뒤 카탈로그에 올립니다. 판매자 요청은 리워드와 보유자 수에 들어가지 않습니다.'),
                 ),
                 const SizedBox(height: 12),
                 TextField(
                   controller: title,
-                  decoration: const InputDecoration(labelText: '상품명 (용량 포함)'),
+                  decoration: InputDecoration(labelText: tr('상품명 (용량 포함)')),
                 ),
                 const SizedBox(height: 8),
                 TextField(
                   controller: brand,
-                  decoration: const InputDecoration(labelText: '브랜드'),
+                  decoration: InputDecoration(labelText: tr('브랜드')),
                 ),
                 const SizedBox(height: 12),
                 FilledButton(
@@ -366,7 +419,7 @@ class _RequestFormState extends State<RequestForm> {
                           );
                           if (ok) setState(() => sent = true);
                         },
-                  child: const Text('등록 요청'),
+                  child: Text(tr('등록 요청')),
                 ),
               ],
             ),

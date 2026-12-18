@@ -15,9 +15,15 @@ from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any
 
+import json
+
+from . import i18n
 from .gateway import Gateway, invalid, new_id, not_found, ts
 
 LEGAL_DIR = Path(__file__).parent / "legal"
+# 번역본: legal/i18n/<lang>/{terms,privacy}.html, faq.json. 처음 버전(v1)과 기본 FAQ만 번역돼 있다.
+# 관제에서 고친 글은 번역이 없으므로 한국어 그대로 보인다.
+I18N_DIR = LEGAL_DIR / "i18n"
 SITE = "https://noddot.app"
 DOCS = {"terms": "이용약관", "privacy": "개인정보처리방침"}
 
@@ -169,17 +175,18 @@ def _text(s: Any, field: str, limit: int) -> str:
 
 # ------------------------------------------------------------------ 앱(사용자)
 
-def _faq_values(gw: Gateway) -> dict[str, str]:
+def _faq_values(gw: Gateway, lang: str = "ko") -> dict[str, str]:
     r = gw.reward_policy(gw.clock.now())
     st = r.get("starter_bonus") or {}
     first = (r.get("first_registration") or {}).get("amount", 0)
     ref = (r.get("referral_bonus") or {}).get("amount", 0)
     from . import missions
     mc = missions.cfg(gw)
-    return {"starter_count": f"{st.get('count', 10)}", "starter_amount": f"{st.get('amount', 0):,}원",
-            "first_amount": f"{first:,}원", "pending_days": f"{r.get('pending_days', 7)}",
-            "daily_limit": f"{r.get('daily_registration_limit', 20)}", "referral_amount": f"{ref:,}원",
-            "base_slots": f"{mc['base_slots']}", "review_amount": f"{mc['review_amount']:,}원",
+    w = lambda n: i18n.won(lang, n)  # noqa: E731
+    return {"starter_count": f"{st.get('count', 10)}", "starter_amount": w(st.get('amount', 0)),
+            "first_amount": w(first), "pending_days": f"{r.get('pending_days', 7)}",
+            "daily_limit": f"{r.get('daily_registration_limit', 20)}", "referral_amount": w(ref),
+            "base_slots": f"{mc['base_slots']}", "review_amount": w(mc['review_amount']),
             "slots_per_review": f"{mc['slots_per_review']}", "level3_slots": f"{mc['level3_slots']}"}
 
 
@@ -200,13 +207,29 @@ def current(gw: Gateway, doc: str, at: datetime | None = None) -> dict:
     return live[-1] if live else vs[0]
 
 
-def content_get(gw: Gateway) -> dict:
+def _translated_faq(lang: str) -> list[dict] | None:
+    f = I18N_DIR / lang / "faq.json"
+    return json.loads(f.read_text(encoding="utf-8")) if lang != "ko" and f.exists() else None
+
+
+def _faq_in(lang: str, f: dict, tr: list[dict] | None) -> tuple[str, str]:
+    """기본 FAQ를 그대로 쓰는 항목만 번역본으로. 관제에서 고치거나 새로 쓴 항목은 한국어."""
+    if tr:
+        for i, (q, a) in enumerate(DEFAULT_FAQ):
+            if f["q"] == q and f["a"] == a and i < len(tr):
+                return tr[i]["q"], tr[i]["a"]
+    return f["q"], f["a"]
+
+
+def content_get(gw: Gateway, lang: str | None = None) -> dict:
     c = _state(gw)
-    vals = _faq_values(gw)
+    lang = i18n.norm(lang)
+    vals = _faq_values(gw, lang)
+    tr = _translated_faq(lang)
     notices = sorted(c["notices"], key=lambda n: n["created_at"], reverse=True)
     notices = [n for n in notices if n.get("pinned")] + [n for n in notices if not n.get("pinned")]
     return {
-        "faq": [{"faq_id": f["faq_id"], "q": f["q"], "a": _fill(f["a"], vals)} for f in c["faq"]],
+        "faq": [{"faq_id": f["faq_id"], "q": q, "a": _fill(a, vals)} for f in c["faq"] for q, a in [_faq_in(lang, f, tr)]],
         "notices": [dict(n) for n in notices],
         "company": [{"key": k, "label": label, "value": c["company"].get(k, "")} for k, label in COMPANY_FIELDS],
         "docs": {doc: _doc_meta(doc, c["docs"][doc][-1]) for doc in DOCS},
@@ -244,8 +267,17 @@ def legal_ack(gw: Gateway, uid: str, doc: str, version: int) -> dict:
 
 # ------------------------------------------------------------------ 웹 페이지 (/legal/<doc>)
 
-def page(gw: Gateway, doc: str, version: int | None = None) -> str:
+def _translated_body(doc: str, v: dict, lang: str) -> str | None:
+    """번역본은 번역할 때 쓴 원문(legal/<doc>.html)과 지금 본문이 같을 때만 쓴다."""
+    f = I18N_DIR / lang / f"{doc}.html"
+    if lang == "ko" or not f.exists() or v["body"] != (LEGAL_DIR / f"{doc}.html").read_text(encoding="utf-8"):
+        return None
+    return f.read_text(encoding="utf-8")
+
+
+def page(gw: Gateway, doc: str, version: int | None = None, lang: str | None = None) -> str:
     c = _state(gw)
+    lang = i18n.norm(lang)
     if doc not in DOCS:
         raise not_found("문서를 찾을 수 없습니다.")
     vs = c["docs"][doc]
@@ -269,12 +301,26 @@ def page(gw: Gateway, doc: str, version: int | None = None) -> str:
         f'<li><a href="?v={x["version"]}">{_date_ko(x["effective_at"])} 시행</a> · {html.escape(x["summary"])}</li>'
         for x in reversed(vs))
     other = "privacy" if doc == "terms" else "terms"
+    body = v["body"]
+    past = f'<h2>지난 버전</h2>\n<ul class="sub">{history}</ul>' 
+    if lang != "ko":
+        # 번역본: 맨 위에 "참고용, 한국어 원문 우선" + 원문 링크. 번역이 없는 버전은 그 안내와 한국어 원문.
+        tr = _translated_body(doc, v, lang)
+        q = f"?v={v['version']}&lang=ko" if version else "?lang=ko"
+        note = i18n.legal_ui(lang, "banner") if tr else i18n.legal_ui(lang, "untranslated")
+        notice = (f'<p class="sub lang-note"><b>{html.escape(note)}</b> '
+                  f'<a href="{q}">{html.escape(i18n.legal_ui(lang, "original"))}</a></p>')
+        if tr:
+            body = tr
+            title = i18n.legal_ui(lang, doc)
+        sub = f"{html.escape(i18n.legal_ui(lang, 'effective'))}: {v['effective_at'][:10]}"
+        past = ""  # 지난 버전 목록은 한국어 페이지에서
     foot = (f'{html.escape(co.get("name", ""))} · 대표 {html.escape(co.get("ceo", ""))} · '
             f'사업자등록번호 {html.escape(co.get("biz_no", ""))} · 통신판매업 신고 {html.escape(co.get("mail_order_no", ""))}<br>'
             f'{html.escape(co.get("address", ""))} · {html.escape(co.get("email", ""))} · '
             f'<a href="/{other}">{DOCS[other]}</a>')
     return f"""<!DOCTYPE html>
-<html lang="ko">
+<html lang="{lang}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -289,10 +335,9 @@ def page(gw: Gateway, doc: str, version: int | None = None) -> str:
 <h1>{title}</h1>
 <p class="sub">{sub}</p>
 {notice}
-{v["body"]}
+{body}
 
-<h2>지난 버전</h2>
-<ul class="sub">{history}</ul>
+{past}
 
 <footer>
   {foot}

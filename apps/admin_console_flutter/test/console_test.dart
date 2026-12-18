@@ -566,6 +566,8 @@ void main() {
     await t.enterText(find.byKey(const Key('settings-first_registration.amount')), '300');
     await t.enterText(find.byKey(const Key('settings-pending_days')), '3');
     await t.enterText(find.byKey(const Key('settings-reason')), '오픈 이벤트');
+    await t.ensureVisible(find.byKey(const Key('settings-apply')));
+    await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('settings-apply')));
     await t.tap(find.byKey(const Key('settings-save')));
     await t.pumpAndSettle();
@@ -578,6 +580,41 @@ void main() {
     await t.tap(find.byKey(const Key('settings-save')));
     await t.pumpAndSettle();
     expect(b.writes.length, 1);
+  });
+
+  testWidgets('설정 > 나라별 통화: 꺼진 상태에서 켜고, 베트남 리워드를 켜고 사유와 함께 저장', (t) async {
+    t.view.physicalSize = const Size(1600, 2200);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    final b = _Recording(samples());
+    final api = AdminApi(b);
+    await api.login();
+    await t.pumpWidget(MaterialApp(home: Scaffold(body: SettingsPage(api: api))));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('settings-tab-1')));
+    await t.pumpAndSettle();
+    expect(find.text('꺼짐'), findsOneWidget);
+    expect(find.text('베트남'), findsOneWidget);
+    expect(find.text('국제 제재로 결제·송금 확인 필요'), findsOneWidget);
+    // 러시아는 켤 수 없다
+    expect(t.widget<Switch>(find.byKey(const Key('fx-RU-reward'))).onChanged, isNull);
+    await t.tap(find.byKey(const Key('fx-enabled')));
+    await t.pumpAndSettle();
+    await t.ensureVisible(find.byKey(const Key('fx-VN-reward')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('fx-VN-reward')));
+    await t.pumpAndSettle();
+    expect(find.text('켜짐'), findsOneWidget);
+    await t.enterText(find.byKey(const Key('fx-reason')), '베트남 시범');
+    await t.ensureVisible(find.byKey(const Key('fx-save')));
+    await t.tap(find.byKey(const Key('fx-save')));
+    await t.pumpAndSettle();
+    expect(b.writes.single.$1, 'admin.fx.update');
+    expect(b.writes.single.$2['changes'], {
+      'enabled': true,
+      'countries': {'VN': {'reward': true}},
+    });
+    expect(b.writes.single.$2, containsPair('reason', '베트남 시범'));
   });
 
   testWidgets('비서 이용료: 이번 달 미리보기(무료) → 지난달 확정본 → 입금 확인, 무료 기간 끄기', (t) async {

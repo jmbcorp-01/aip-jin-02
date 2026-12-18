@@ -10,7 +10,7 @@ import 'jelly.dart';
 /// 띄어쓰기에서만 줄이 바뀐다. 테스트는 글자 그대로 찾도록 끈다.
 bool keepKoreanWords = true;
 final _hangulPair = RegExp(r'(?<=[\uAC00-\uD7A3])(?=[\uAC00-\uD7A3])');
-String kw(String s) => keepKoreanWords ? s.replaceAll(_hangulPair, '\u2060') : s;
+String kw(String s) => keepKoreanWords && isKorean ? s.replaceAll(_hangulPair, '\u2060') : s;
 
 
 /// 2026-12 내부 화면 부품 (시안: 사용자 앱 내부 화면·하단 메뉴 2차).
@@ -347,11 +347,13 @@ class BigWon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final w = won(amount);
-    final n = w.endsWith('원') ? w.substring(0, w.length - 1) : w;
+    final (n, unit, unitFirst) = formatWonParts(amount);
+    final u = TextSpan(text: unitFirst ? unit : (isKorean ? unit : ' $unit'), style: TextStyle(fontSize: size * 0.56, fontWeight: NodType.strong, letterSpacing: 0));
     return Text.rich(
       TextSpan(children: [
+        if (unitFirst) u,
         TextSpan(text: n),
-        TextSpan(text: ' 원', style: TextStyle(fontSize: size * 0.56, fontWeight: NodType.strong, letterSpacing: 0)),
+        if (!unitFirst) u,
       ]),
       semanticsLabel: w,
       style: TextStyle(fontSize: size, fontWeight: NodType.bold, letterSpacing: -1.2, height: 1.2, color: color, fontFeatures: NodType.tabular),

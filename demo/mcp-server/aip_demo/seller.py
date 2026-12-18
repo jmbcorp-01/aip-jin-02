@@ -10,7 +10,7 @@ import copy
 from datetime import timedelta
 from typing import Callable
 
-from . import seed
+from . import fx, seed
 from .seller_bulk import SellerBulkOps
 from .gateway import (KST, SPEC_VERSION, Gateway, GatewayError, OfferState, OrderState, invalid, money, new_id,
                       not_found, ts)
@@ -25,6 +25,13 @@ class Seller(SellerBulkOps):
     def __init__(self, gw: Gateway, seller_id: str):
         self.gw = gw
         self.sid = seller_id
+
+    def m_fx_view(self) -> dict:
+        """해외 구매자에게 보일 가격 미리 보기용 환율 (관제에서 '판매 가격'을 켠 나라만). 정산은 늘 원화."""
+        v = fx.public_view(self.gw)
+        if v.get("enabled"):
+            v["countries"] = {k: c for k, c in v["countries"].items() if c["sale"] and c["currency"] != "KRW"}
+        return v
 
     def call(self, method: str, params: dict) -> dict:
         fn: Callable[..., dict] | None = getattr(self, "m_" + method.removeprefix("seller.").replace(".", "_"), None)

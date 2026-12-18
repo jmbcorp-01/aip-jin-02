@@ -130,14 +130,14 @@ class _ResultPageState extends State<ResultPage> {
     if (e != null) {
       return StepPage(
         showBack: false,
-        title: e.reason == 'ALREADY_REGISTERED' ? '이미 등록한 제품이에요' : '지금은 등록할 수 없어요',
-        primaryLabel: '확인',
+        title: e.reason == 'ALREADY_REGISTERED' ? tr('이미 등록한 제품이에요') : tr('지금은 등록할 수 없어요'),
+        primaryLabel: tr('확인'),
         onPrimary: _home,
         child: BigMessage(jelly: JellyPose.think, lines: [e.message]),
       );
     }
     final r = reg!;
-    final title = (r['extracted']?['title'] as String?) ?? '이 제품';
+    final title = (r['extracted']?['title'] as String?) ?? tr('이 제품');
     final first = gateway.rewardAmount('first_registration');
     final days = gateway.pendingDays;
     final sample = widget.shot.sample;
@@ -145,76 +145,76 @@ class _ResultPageState extends State<ResultPage> {
       case 'approved' when r['is_first_registrant'] == true:
         return StepPage(
           showBack: false,
-          title: '${won(first)} 적립됐어요',
-          subtitle: '$title · 처음 등록한 사람이에요',
-          primaryLabel: '확인',
+          title: tr('{0} 적립됐어요', [won(first)]),
+          subtitle: tr('{0} · 처음 등록한 사람이에요', [title]),
+          primaryLabel: tr('확인'),
           onPrimary: _home,
-          secondaryLabel: '하나 더 등록',
+          secondaryLabel: tr('하나 더 등록'),
           onSecondary: _again,
           child: _RewardSteps(days: days),
         );
       case 'approved':
         return StepPage(
           showBack: false,
-          title: '등록됐어요',
+          title: tr('등록됐어요'),
           subtitle: title,
-          primaryLabel: '확인',
+          primaryLabel: tr('확인'),
           onPrimary: _home,
-          secondaryLabel: '하나 더 등록',
+          secondaryLabel: tr('하나 더 등록'),
           onSecondary: _again,
-          child: BigMessage(jelly: JellyPose.nod, lines: ['다른 분이 먼저 등록한 제품이라 리워드는 없어요.', '내 재구매 목록에는 들어갔어요.']),
+          child: BigMessage(jelly: JellyPose.nod, lines: [tr('다른 분이 먼저 등록한 제품이라 리워드는 없어요.'), tr('내 재구매 목록에는 들어갔어요.')]),
         );
       case 'pending_review':
         return StepPage(
           showBack: false,
-          title: '확인 중이에요',
+          title: tr('확인 중이에요'),
           subtitle: title,
-          primaryLabel: '확인',
+          primaryLabel: tr('확인'),
           onPrimary: _home,
           // 바코드가 없으면 사람이 사진으로 확인한다. 박스가 있으면 바코드를 더해 바로 확인받을 수 있다 (선택)
-          secondaryLabel: r['extracted']?['gtin'] == null ? '바코드가 있으면 비추기' : null,
+          secondaryLabel: r['extracted']?['gtin'] == null ? tr('바코드가 있으면 비추기') : null,
           onSecondary: r['extracted']?['gtin'] == null ? _shootBarcode : null,
           child: BigMessage(
             jelly: JellyPose.think,
             lines: [
-              r['extracted']?['gtin'] == null ? '사진으로 어떤 제품인지 확인하고 있어요.' : '어떤 제품인지 한 번 더 보고 있어요.',
-              '처음 등록한 제품이면 확인될 때 ${won(first)}이 적립돼요. 결과는 알림으로 알려 드려요.',
+              r['extracted']?['gtin'] == null ? tr('사진으로 어떤 제품인지 확인하고 있어요.') : tr('어떤 제품인지 한 번 더 보고 있어요.'),
+              tr('처음 등록한 제품이면 확인될 때 {0}이 적립돼요. 결과는 알림으로 알려 드려요.', [won(first)]),
             ],
           ),
         );
       case 'needs_photo' when ((r['requested_photos'] as List?) ?? const []).contains('front'):
         return StepPage(
           showBack: false,
-          title: '앞면 사진이 필요해요',
-          subtitle: '제품 이름이 보이게 앞면을 찍어 주세요.',
-          primaryLabel: '다시 찍기',
+          title: tr('앞면 사진이 필요해요'),
+          subtitle: tr('제품 이름이 보이게 앞면을 찍어 주세요.'),
+          primaryLabel: tr('다시 찍기'),
           onPrimary: _again,
-          secondaryLabel: '홈으로',
+          secondaryLabel: tr('홈으로'),
           onSecondary: _home,
-          child: BigMessage(jelly: JellyPose.hello, lines: ['앞면 사진으로 어떤 제품인지 확인해요.', '바코드는 없어도 돼요.']),
+          child: BigMessage(jelly: JellyPose.hello, lines: [tr('앞면 사진으로 어떤 제품인지 확인해요.'), tr('바코드는 없어도 돼요.')]),
         );
       case 'needs_photo':
         return StepPage(
           showBack: false,
-          title: '바코드도 찍어 주세요',
-          subtitle: '바코드는 보통 뒷면이나 바닥에 있어요.',
-          primaryLabel: '바코드 비추기',
+          title: tr('바코드도 찍어 주세요'),
+          subtitle: tr('바코드는 보통 뒷면이나 바닥에 있어요.'),
+          primaryLabel: tr('바코드 비추기'),
           onPrimary: _shootBarcode,
-          secondaryLabel: sample?.barcodePhoto != null ? '샘플 바코드 사진 쓰기' : '나중에 할게요',
+          secondaryLabel: sample?.barcodePhoto != null ? tr('샘플 바코드 사진 쓰기') : tr('나중에 할게요'),
           onSecondary: sample?.barcodePhoto != null ? () => _addBarcode(barcode: sample!.barcodePhoto) : _home,
           child: _BigTarget(icon: Icons.qr_code_scanner, onTap: _shootBarcode),
         );
       default: // rejected
         return StepPage(
           showBack: false,
-          title: '등록하지 못했어요',
-          primaryLabel: '다시 찍기',
+          title: tr('등록하지 못했어요'),
+          primaryLabel: tr('다시 찍기'),
           onPrimary: _again,
-          secondaryLabel: '홈으로',
+          secondaryLabel: tr('홈으로'),
           onSecondary: _home,
           child: BigMessage(
             jelly: JellyPose.oops,
-            lines: [r['rejection_reason'] == 'duplicate_photo' ? '이미 등록에 쓰인 사진이에요. 직접 찍은 새 사진으로 해 주세요.' : '제품 사진이 맞는지 확인해 주세요.'],
+            lines: [r['rejection_reason'] == 'duplicate_photo' ? tr('이미 등록에 쓰인 사진이에요. 직접 찍은 새 사진으로 해 주세요.') : tr('제품 사진이 맞는지 확인해 주세요.')],
           ),
         );
     }
@@ -240,7 +240,7 @@ class _BarcodeNumberPageState extends State<BarcodeNumberPage> {
   void _done() {
     final v = _c.text.replaceAll(RegExp(r'\D'), '');
     if (!RegExp(r'^\d{8,14}$').hasMatch(v)) {
-      showError(context, RpcError('INVALID_REQUEST', '바코드 아래 숫자 8~14자리를 적어 주세요.'));
+      showError(context, RpcError('INVALID_REQUEST', tr('바코드 아래 숫자 8~14자리를 적어 주세요.')));
       return;
     }
     Navigator.of(context).pop(v);
@@ -249,9 +249,9 @@ class _BarcodeNumberPageState extends State<BarcodeNumberPage> {
   @override
   Widget build(BuildContext context) {
     return StepPage(
-      title: '바코드 아래 숫자를 적어 주세요',
-      subtitle: '바코드 줄무늬 아래에 있는 숫자예요.',
-      primaryLabel: '확인',
+      title: tr('바코드 아래 숫자를 적어 주세요'),
+      subtitle: tr('바코드 줄무늬 아래에 있는 숫자예요.'),
+      primaryLabel: tr('확인'),
       onPrimary: _done,
       child: Column(
         children: [
@@ -277,9 +277,9 @@ class _RewardSteps extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final rows = [
-      ('first_registration', '지금 적립', '$days일 뒤 들어와요'),
-      ('claim_bonus', '판매자가 연결되면', '이 제품을 파는 곳이 생기면'),
-      ('first_order_bonus', '첫 거래가 생기면', '누군가 이 제품을 사면'),
+      ('first_registration', tr('지금 적립'), tr('{0}일 뒤 들어와요', [days])),
+      ('claim_bonus', tr('판매자가 연결되면'), tr('이 제품을 파는 곳이 생기면')),
+      ('first_order_bonus', tr('첫 거래가 생기면'), tr('누군가 이 제품을 사면')),
     ];
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,

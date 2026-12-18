@@ -2,6 +2,8 @@ import 'package:flutter/foundation.dart' show PlatformDispatcher, kIsWeb;
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:nod_ui/nod_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'api/aip_api.dart';
 import 'api/mock_gateway.dart';
@@ -63,8 +65,25 @@ Future<void> main() async {
     // 서버에 못 붙어도 앱은 띄우고 "다시 시도" 화면을 보여 준다 (실서버 앱만. 데모는 서버가 없다)
     if (gatewayUrl.isNotEmpty) gateway.serverUnreachable = true;
   }
+  await loadLanguage();
   track.appOpened();
   runApp(const AipApp());
+}
+
+/// 화면 언어: 이 휴대폰에 고른 언어 → 계정에 저장된 언어 → 휴대폰 언어(지원 안 하면 영어).
+/// 바꾸면 휴대폰과 계정(로그인했으면)에 함께 저장한다.
+Future<void> loadLanguage() async {
+  final prefs = await SharedPreferences.getInstance();
+  final saved = prefs.getString('nod.lang') ?? gateway.me?['lang'] as String?;
+  await NodI18n.instance.use(saved);
+  NodI18n.instance.saver = (c) async {
+    if (c == null) {
+      await prefs.remove('nod.lang');
+    } else {
+      await prefs.setString('nod.lang', c);
+    }
+    await gateway.languageSet(c);
+  };
 }
 
 class AipApp extends StatelessWidget {
@@ -72,12 +91,21 @@ class AipApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // 언어를 바꾸면 앱 전체를 새 언어로 다시 그린다
+    return ListenableBuilder(
+      listenable: NodI18n.instance,
+      builder: (context, _) => _app(),
+    );
+  }
+
+  Widget _app() {
     return MaterialApp(
+      key: ValueKey(NodI18n.instance.code),
       title: 'nod.',
       debugShowCheckedModeBanner: false,
-      // 기본 화면 글(라이선스·뒤로 가기 안내 등)을 한국어로
-      locale: const Locale('ko'),
-      supportedLocales: const [Locale('ko')],
+      // 기본 화면 글(라이선스·뒤로 가기 안내 등)도 고른 언어로
+      locale: NodI18n.instance.lang.locale,
+      supportedLocales: [for (final l in nodLangs) l.locale],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       theme: buildTheme(Brightness.light),
       darkTheme: buildTheme(Brightness.dark),

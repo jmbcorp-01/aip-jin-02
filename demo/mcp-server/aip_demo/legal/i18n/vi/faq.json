@@ -1,0 +1,30 @@
+[
+ {
+  "q": "Khi nào tôi sẽ nhận được phần thưởng?",
+  "a": "Sau khi đăng ký sản phẩm, hệ thống sẽ xác nhận và tích lũy phần thưởng cho bạn sau {pending_days} ngày. Bạn có thể xem các đăng ký đang chờ xác nhận trong mục \"Việc cần làm\" ở Màn hình chính. Khi bạn đăng ký {starter_count} sản phẩm đầu tiên, chúng tôi sẽ tặng bạn {starter_amount}."
+ },
+ {
+  "q": "Tôi có thể chụp ảnh cùng một sản phẩm nhiều lần không?",
+  "a": "Bạn sẽ không nhận được thêm phần thưởng cho cùng một bức ảnh hoặc sản phẩm đã đăng ký."
+ },
+ {
+  "q": "Tại sao cần cung cấp số điện thoại di động?",
+  "a": "Để ngăn chặn việc một người tạo nhiều tài khoản để nhận phần thưởng, mỗi số điện thoại chỉ được sử dụng cho một tài khoản. Đối với số điện thoại, chúng tôi chỉ lưu trữ giá trị đã được chuyển đổi không thể đảo ngược và bốn chữ số cuối."
+ },
+ {
+  "q": "Những bức ảnh đã chụp được sử dụng để làm gì?",
+  "a": "Chúng chỉ được sử dụng để đọc tên sản phẩm, dung lượng và mã vạch. Các thông tin bổ sung như vị trí chụp ảnh sẽ bị xóa ngay khi nhận được. Thông tin chi tiết có trong Chính sách xử lý thông tin cá nhân."
+ },
+ {
+  "q": "Kết nối trợ lý AI là gì?",
+  "a": "Trợ lý AI mà bạn cho phép sẽ xem các sản phẩm đã đăng ký và nhắc nhở bạn khi nào cần mua lại. Bạn có thể thay đổi hạn mức thanh toán và ngắt kết nối trong mục \"Thông tin của tôi\"."
+ },
+ {
+  "q": "Hệ thống báo rằng các ô đăng ký đã đầy.",
+  "a": "Sau khi đăng ký {base_slots} sản phẩm đầu tiên, nhiệm vụ viết đánh giá sử dụng sẽ được mở. Mỗi khi bạn viết 1 đánh giá cho sản phẩm đã đăng ký, chúng tôi sẽ tặng bạn {review_amount} và {slots_per_review} ô đăng ký, và nếu bạn viết đủ {base_slots} đánh giá, {level3_slots} ô sẽ được mở cùng một lúc. Các đánh giá được thu thập ẩn danh và gửi cho nhà sản xuất cùng các trợ lý AI, và văn bản gốc chỉ được gửi đến trợ lý AI của riêng bạn mà bạn đã bật."
+ },
+ {
+  "q": "Điều gì xảy ra nếu tôi hủy tài khoản?",
+  "a": "Thông tin tài khoản và các bức ảnh đã tải lên sẽ bị xóa ngay lập tức, và phần thưởng còn lại sẽ bị mất. Để ngăn chặn việc đăng ký lại gian lận, chúng tôi chỉ lưu trữ giá trị băm của số điện thoại di động trong 6 tháng."
+ }
+]

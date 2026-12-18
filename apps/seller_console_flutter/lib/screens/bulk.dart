@@ -22,7 +22,7 @@ class BulkPage extends StatefulWidget {
 }
 
 const _required = ['gtin', 'item_price', 'shipping', 'stock'];
-const _filterNames = {'gtin': '바코드', 'item_price': '가격', 'stock': '재고', 'shipping': '배송비', 'ship_min': '도착일'};
+Map<String, String> get _filterNames => {'gtin': tr('바코드'), 'item_price': tr('가격'), 'stock': tr('재고'), 'shipping': tr('배송비'), 'ship_min': tr('도착일')};
 
 class _BulkPageState extends State<BulkPage> {
   BulkTable? table;
@@ -44,11 +44,11 @@ class _BulkPageState extends State<BulkPage> {
 
   Future<void> _load(String name, List<List<String>> all) async {
     if (all.length < 2) {
-      setState(() => error = '열 이름 줄과 상품 행이 한 줄 이상 있어야 합니다.');
+      setState(() => error = tr('열 이름 줄과 상품 행이 한 줄 이상 있어야 합니다.'));
       return;
     }
     if (all.length - 1 > bulkMaxRows) {
-      setState(() => error = '한 파일 최대 ${fmt(bulkMaxRows)}행입니다. 이 파일은 ${fmt(all.length - 1)}행이라 나눠 올려 주세요.');
+      setState(() => error = tr('한 파일 최대 {0}행입니다. 이 파일은 {1}행이라 나눠 올려 주세요.', [fmt(bulkMaxRows), fmt(all.length - 1)]));
       return;
     }
     final t = BulkTable(name, all);
@@ -92,11 +92,11 @@ class _BulkPageState extends State<BulkPage> {
       final rows = f.name.toLowerCase().endsWith('.xlsx') ? parseXlsx(bytes) : parseDelimited(utf8.decode(bytes, allowMalformed: true));
       await _load(f.name, rows);
     } catch (e) {
-      setState(() => error = '파일을 읽지 못했습니다. 엑셀(.xlsx)이나 CSV로 저장해 다시 올려 주세요.');
+      setState(() => error = tr('파일을 읽지 못했습니다. 엑셀(.xlsx)이나 CSV로 저장해 다시 올려 주세요.'));
     }
   }
 
-  Future<void> _sample() async => _load('샘플_상품목록.csv', parseDelimited(await rootBundle.loadString('assets/sample_bulk.csv')));
+  Future<void> _sample() async => _load(tr('샘플_상품목록.csv'), parseDelimited(await rootBundle.loadString('assets/sample_bulk.csv')));
 
   // ---------------------------------------------------------------- 2. 검사
 
@@ -114,7 +114,7 @@ class _BulkPageState extends State<BulkPage> {
         if (!mapping.containsValue(f)) bulkFields[f]!,
     ];
     if (missing.isNotEmpty) {
-      setState(() => error = '${missing.join(', ')} 열을 골라 주세요.');
+      setState(() => error = tr('{0} 열을 골라 주세요.', [missing.join(', ')]));
       return;
     }
     setState(() {
@@ -144,19 +144,19 @@ class _BulkPageState extends State<BulkPage> {
     final v = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text('${row['row']}행 ${bulkFields[field]}'),
+        title: Text(tr('{0}행 {1}', [row['row'], bulkFields[field]])),
         content: SizedBox(
           width: 360,
           child: TextField(
             controller: c,
             autofocus: true,
-            decoration: InputDecoration(helperText: field == 'shipping' ? '무료면 0' : null),
+            decoration: InputDecoration(helperText: field == 'shipping' ? tr('무료면 0') : null),
             onSubmitted: (s) => Navigator.pop(context, s),
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('취소')),
-          FilledButton(onPressed: () => Navigator.pop(context, c.text), child: const Text('고치기')),
+          TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('취소'))),
+          FilledButton(onPressed: () => Navigator.pop(context, c.text), child: Text(tr('고치기'))),
         ],
       ),
     );
@@ -201,9 +201,9 @@ class _BulkPageState extends State<BulkPage> {
     final rows = [for (final c in (checked?['rows'] as List? ?? const [])) c as Json];
     final name = table!.name.replaceAll(RegExp(r'\.(xlsx|csv|txt)$', caseSensitive: false), '');
     final csv = fixRowsCsv(table!, mapping, rows, edits: edits, skip: {...excluded, ...applied});
-    final saved = saveTextFile('${name}_고칠행.csv', csv);
+    final saved = saveTextFile(tr('{0}_고칠행.csv', [name]), csv);
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(saved ? '고칠 행을 내려받았어요. 엑셀에서 고친 뒤 이 화면에 다시 올리세요.' : '이 화면에서는 내려받을 수 없어요.')),
+      SnackBar(content: Text(saved ? tr('고칠 행을 내려받았어요. 엑셀에서 고친 뒤 이 화면에 다시 올리세요.') : tr('이 화면에서는 내려받을 수 없어요.'))),
     );
   }
 
@@ -277,11 +277,11 @@ class _BulkPageState extends State<BulkPage> {
       padding: const EdgeInsets.all(20),
       children: [
         Text(
-          '엑셀로 한꺼번에 등록',
+          tr('엑셀로 한꺼번에 등록'),
           style: TextStyle(fontSize: NodType.heading, fontWeight: NodType.strong, color: p.ink),
         ),
         const SizedBox(height: 4),
-        Text('PC 화면용입니다. 휴대폰에서는 상품 걸기에서 바코드를 한 개씩 거세요. 한 파일 최대 ${fmt(bulkMaxRows)}행.', style: TextStyle(color: p.mute, fontSize: 13)),
+        Text(tr('PC 화면용입니다. 휴대폰에서는 상품 걸기에서 바코드를 한 개씩 거세요. 한 파일 최대 {0}행.', [fmt(bulkMaxRows)]), style: TextStyle(color: p.mute, fontSize: 13)),
         const SizedBox(height: 16),
         Wrap(
           spacing: 8,
@@ -290,9 +290,9 @@ class _BulkPageState extends State<BulkPage> {
             FilledButton.icon(
               onPressed: busy ? null : _pick,
               icon: const Icon(Icons.upload_file_outlined),
-              label: const Text('파일 고르기 (.xlsx · .csv)'),
+              label: Text(tr('파일 고르기 (.xlsx · .csv)')),
             ),
-            OutlinedButton(onPressed: busy ? null : _sample, child: const Text('샘플 파일로 해 보기')),
+            OutlinedButton(onPressed: busy ? null : _sample, child: Text(tr('샘플 파일로 해 보기'))),
           ],
         ),
         const SizedBox(height: 16),
@@ -300,22 +300,22 @@ class _BulkPageState extends State<BulkPage> {
           controller: paste,
           minLines: 3,
           maxLines: 6,
-          decoration: const InputDecoration(labelText: '또는 엑셀에서 열 이름 줄까지 복사해 붙여넣기'),
+          decoration: InputDecoration(labelText: tr('또는 엑셀에서 열 이름 줄까지 복사해 붙여넣기')),
         ),
         const SizedBox(height: 8),
         Align(
           alignment: Alignment.centerLeft,
-          child: OutlinedButton(onPressed: busy ? null : () => _load('붙여넣기', parseDelimited(paste.text)), child: const Text('붙여넣은 표 읽기')),
+          child: OutlinedButton(onPressed: busy ? null : () => _load(tr('붙여넣기'), parseDelimited(paste.text)), child: Text(tr('붙여넣은 표 읽기'))),
         ),
         if (t != null) ...[
           const SizedBox(height: 24),
           Text(
-            '열 맞추기',
+            tr('열 맞추기'),
             style: TextStyle(fontSize: NodType.heading, fontWeight: NodType.strong, color: p.ink),
           ),
           const SizedBox(height: 4),
           Text(
-            remembered ? '지난번에 맞춘 설정을 불러왔습니다.' : '열 이름으로 짐작했습니다. 틀린 곳만 고치세요. 다음 파일부터 이 설정을 기억합니다.',
+            remembered ? tr('지난번에 맞춘 설정을 불러왔습니다.') : tr('열 이름으로 짐작했습니다. 틀린 곳만 고치세요. 다음 파일부터 이 설정을 기억합니다.'),
             style: TextStyle(color: p.mute, fontSize: 13),
           ),
           const SizedBox(height: 8),
@@ -334,7 +334,7 @@ class _BulkPageState extends State<BulkPage> {
                   SizedBox(width: 160, child: Text(t.headers[i], overflow: TextOverflow.ellipsis)),
                   Expanded(
                     child: Text(
-                      t.body.isEmpty || i >= t.body.first.length ? '' : '예: ${t.body.first[i]}',
+                      t.body.isEmpty || i >= t.body.first.length ? '' : tr('예: {0}', [t.body.first[i]]),
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(color: p.mute, fontSize: 12),
                     ),
@@ -350,7 +350,7 @@ class _BulkPageState extends State<BulkPage> {
                       underline: const SizedBox.shrink(),
                       style: TextStyle(fontSize: 14, color: p.ink),
                       items: [
-                        const DropdownMenuItem(value: null, child: Text('무시 (바코드로 찾음)')),
+                        DropdownMenuItem(value: null, child: Text(tr('무시 (바코드로 찾음)'))),
                         for (final e in bulkFields.entries) DropdownMenuItem(value: e.key, child: Text(e.value)),
                       ],
                       onChanged: (v) => setState(() {
@@ -369,7 +369,7 @@ class _BulkPageState extends State<BulkPage> {
           const SizedBox(height: 16),
           Align(
             alignment: Alignment.centerLeft,
-            child: FilledButton(onPressed: busy ? null : _check, child: Text('${fmt(t.body.length)}행 확인하기')),
+            child: FilledButton(onPressed: busy ? null : _check, child: Text(tr('{0}행 확인하기', [fmt(t.body.length)]))),
           ),
         ],
       ],
@@ -420,10 +420,10 @@ class _BulkPageState extends State<BulkPage> {
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
           child: Wrap(
             children: [
-              count('전체', s['rows']),
-              count('바로 등록 가능', s['ready']),
-              count('수정 필요', s['errors'], red: (s['errors'] as int? ?? 0) > 0),
-              count('심사 필요 (건강식품)', s['review']),
+              count(tr('전체'), s['rows']),
+              count(tr('바로 등록 가능'), s['ready']),
+              count(tr('수정 필요'), s['errors'], red: (s['errors'] as int? ?? 0) > 0),
+              count(tr('심사 필요 (건강식품)'), s['review']),
             ],
           ),
         ),
@@ -431,17 +431,17 @@ class _BulkPageState extends State<BulkPage> {
           padding: const EdgeInsets.symmetric(horizontal: 12),
           child: Row(
             children: [
-              tab(null, '문제 전체 ${(s['errors'] as int? ?? 0) + warnCount}'),
+              tab(null, tr('문제 전체 {0}', [(s['errors'] as int? ?? 0) + warnCount])),
               for (final e in _filterNames.entries)
                 if ((byField[e.key] as int? ?? 0) > 0 || (e.key == 'item_price' && warnCount > 0))
                   tab(e.key, '${e.value} ${(byField[e.key] as int? ?? 0) + (e.key == 'item_price' ? warnCount : 0)}'),
               const Spacer(),
-              Text('칸을 눌러 바로 고치거나', style: head),
+              Text(tr('칸을 눌러 바로 고치거나'), style: head),
               TextButton.icon(
                 key: const Key('download-fix'),
                 onPressed: (s['errors'] as int? ?? 0) > 0 ? _downloadFix : null,
                 icon: const Icon(Icons.download_outlined, size: 16),
-                label: const Text('고칠 행 내려받기'),
+                label: Text(tr('고칠 행 내려받기')),
               ),
             ],
           ),
@@ -455,30 +455,30 @@ class _BulkPageState extends State<BulkPage> {
           ),
           child: Row(
             children: [
-              SizedBox(width: 56, child: Text('행', style: head)),
-              SizedBox(width: 140, child: Text('바코드', style: head)),
-              Expanded(flex: 3, child: Text('상품명 (카탈로그)', style: head)),
+              SizedBox(width: 56, child: Text(tr('행'), style: head)),
+              SizedBox(width: 140, child: Text(tr('바코드'), style: head)),
+              Expanded(flex: 3, child: Text(tr('상품명 (카탈로그)'), style: head)),
               SizedBox(
                 width: 80,
-                child: Text('가격', style: head, textAlign: TextAlign.right),
+                child: Text(tr('가격'), style: head, textAlign: TextAlign.right),
               ),
               SizedBox(
                 width: 64,
-                child: Text('재고', style: head, textAlign: TextAlign.right),
+                child: Text(tr('재고'), style: head, textAlign: TextAlign.right),
               ),
               SizedBox(
                 width: 72,
-                child: Text('배송비', style: head, textAlign: TextAlign.right),
+                child: Text(tr('배송비'), style: head, textAlign: TextAlign.right),
               ),
               const SizedBox(width: 16),
-              Expanded(flex: 4, child: Text('문제', style: head)),
+              Expanded(flex: 4, child: Text(tr('문제'), style: head)),
               const SizedBox(width: 72),
             ],
           ),
         ),
         Expanded(
           child: problems.isEmpty
-              ? EmptyState(filter == null ? '고칠 행이 없습니다. 오른쪽에서 등록하세요.' : '이 칸에 문제가 있는 행이 없습니다.')
+              ? EmptyState(filter == null ? tr('고칠 행이 없습니다. 오른쪽에서 등록하세요.') : tr('이 칸에 문제가 있는 행이 없습니다.'))
               : ListView.builder(
                   itemCount: problems.length,
                   itemExtent: 44,
@@ -503,21 +503,21 @@ class _BulkPageState extends State<BulkPage> {
       padding: const EdgeInsets.all(20),
       children: [
         Text(
-          '등록했습니다',
+          tr('등록했습니다'),
           style: TextStyle(fontSize: NodType.heading, fontWeight: NodType.strong, color: p.ink),
         ),
         const SizedBox(height: 12),
-        KV('바로 판매 시작', '${fmt(j['live'] as int)}개'),
-        KV('조건 변경', '${fmt(j['updated'] as int)}개'),
-        KV('심사 후 시작', '${fmt(j['pending_review'] as int)}개 (운영팀 심사, 보통 하루 안에)'),
-        if (failed.isNotEmpty) KV('실패', '${failed.length}개'),
+        KV(tr('바로 판매 시작'), tr('{0}개', [fmt(j['live'] as int)])),
+        KV(tr('조건 변경'), tr('{0}개', [fmt(j['updated'] as int)])),
+        KV(tr('심사 후 시작'), tr('{0}개 (운영팀 심사, 보통 하루 안에)', [fmt(j['pending_review'] as int)])),
+        if (failed.isNotEmpty) KV(tr('실패'), tr('{0}개', [failed.length])),
         const SizedBox(height: 16),
         Wrap(
           spacing: 8,
           children: [
-            if (left > 0) FilledButton(onPressed: _continue, child: Text('빠진 $left개 이어서 고치기')),
-            if (left > 0) OutlinedButton(key: const Key('download-fix-done'), onPressed: _downloadFix, child: Text('빠진 $left개 내려받기')),
-            OutlinedButton(onPressed: _reset, child: const Text('새 파일 올리기')),
+            if (left > 0) FilledButton(onPressed: _continue, child: Text(tr('빠진 {0}개 이어서 고치기', [left]))),
+            if (left > 0) OutlinedButton(key: const Key('download-fix-done'), onPressed: _downloadFix, child: Text(tr('빠진 {0}개 내려받기', [left]))),
+            OutlinedButton(onPressed: _reset, child: Text(tr('새 파일 올리기'))),
           ],
         ),
       ],
@@ -533,27 +533,27 @@ class _BulkPageState extends State<BulkPage> {
       children: [
         if (step == 2) ...[
           Text(
-            '등록',
+            tr('등록'),
             style: TextStyle(fontSize: NodType.heading, fontWeight: NodType.strong, color: p.ink),
           ),
           const SizedBox(height: 8),
-          KV('바로 판매 시작', fmt(ready - update)),
-          KV('조건 변경', fmt(update)),
-          KV('심사 후 시작', fmt(review)),
-          KV('이번에 빼기', fmt(skip)),
+          KV(tr('바로 판매 시작'), fmt(ready - update)),
+          KV(tr('조건 변경'), fmt(update)),
+          KV(tr('심사 후 시작'), fmt(review)),
+          KV(tr('이번에 빼기'), fmt(skip)),
           const SizedBox(height: 12),
           FilledButton(
             onPressed: busy || ready + review == 0 || widget.api.suspended ? null : _apply,
-            child: Text('${fmt(ready + review)}개 먼저 등록'),
+            child: Text(tr('{0}개 먼저 등록', [fmt(ready + review)])),
           ),
           const SizedBox(height: 8),
-          Text('실서비스에서는 창을 닫아도 계속 처리하고 끝나면 알림을 보냅니다. 빠진 행은 나중에 이어서 고칠 수 있어요.', style: TextStyle(color: p.mute, fontSize: 12)),
+          Text(tr('실서비스에서는 창을 닫아도 계속 처리하고 끝나면 알림을 보냅니다. 빠진 행은 나중에 이어서 고칠 수 있어요.'), style: TextStyle(color: p.mute, fontSize: 12)),
           const SizedBox(height: 8),
-          TextButton(onPressed: () => setState(() => checked = null), child: const Text('열 다시 맞추기')),
+          TextButton(onPressed: () => setState(() => checked = null), child: Text(tr('열 다시 맞추기'))),
           const SizedBox(height: 16),
         ],
         Text(
-          '지난 일괄 작업',
+          tr('지난 일괄 작업'),
           style: TextStyle(fontSize: 13, fontWeight: NodType.strong, color: p.ink),
         ),
         const SizedBox(height: 6),
@@ -602,13 +602,13 @@ class _Steps extends StatelessWidget {
       ),
       child: Row(
         children: [
-          s(1, '파일 올리기'),
+          s(1, tr('파일 올리기')),
           dash(),
-          s(2, '확인·수정'),
+          s(2, tr('확인·수정')),
           dash(),
-          s(3, '등록'),
+          s(3, tr('등록')),
           const Spacer(),
-          if (file != null) Text('$file · ${fmt(rows ?? 0)}행', style: TextStyle(color: p.mute, fontSize: 12)),
+          if (file != null) Text(tr('{0} · {1}행', [file, fmt(rows ?? 0)]), style: TextStyle(color: p.mute, fontSize: 12)),
         ],
       ),
     );
@@ -642,7 +642,7 @@ class _ProblemRow extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 4),
           decoration: BoxDecoration(border: Border.all(color: isBad ? p.red : Colors.transparent)),
           child: Text(
-            v.isEmpty ? (isBad ? '비어 있음' : '') : v,
+            v.isEmpty ? (isBad ? tr('비어 있음') : '') : v,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(fontSize: 13, color: isBad ? p.red : p.ink, fontFeatures: const [FontFeature.tabularFigures()]),
           ),
@@ -685,7 +685,7 @@ class _ProblemRow extends StatelessWidget {
             width: 72,
             child: TextButton(
               onPressed: onExclude,
-              child: const Text('행 빼기', style: TextStyle(fontSize: 12)),
+              child: Text(tr('행 빼기'), style: TextStyle(fontSize: 12)),
             ),
           ),
         ],
@@ -706,7 +706,7 @@ class _Jobs extends StatelessWidget {
       load: () => api.read('seller.job.list', {'limit': 5}),
       builder: (context, d) {
         final items = [for (final j in d['items'] as List) j as Json];
-        if (items.isEmpty) return Text('아직 없습니다.', style: TextStyle(color: p.mute, fontSize: 12));
+        if (items.isEmpty) return Text(tr('아직 없습니다.'), style: TextStyle(color: p.mute, fontSize: 12));
         return Column(
           children: [
             for (final j in items)
@@ -716,7 +716,7 @@ class _Jobs extends StatelessWidget {
                   children: [
                     Expanded(
                       child: Text(
-                        '${when(j['created_at'])} ${(j['file_name'] as String).isEmpty ? '일괄 등록' : j['file_name']}',
+                        '${when(j['created_at'])} ${(j['file_name'] as String).isEmpty ? tr('일괄 등록') : j['file_name']}',
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(fontSize: 12),
                       ),

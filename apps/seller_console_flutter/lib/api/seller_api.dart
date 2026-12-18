@@ -6,6 +6,7 @@
 library;
 
 import 'dart:convert';
+import 'package:nod_ui/nod_ui.dart' show tr;
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
@@ -41,7 +42,7 @@ class HttpBackend extends SellerBackend {
   int _id = 0;
 
   @override
-  String get label => '서버: $endpoint';
+  String get label => tr('서버: {0}', [endpoint]);
 
   @override
   Future<void> logout() async {
@@ -63,7 +64,7 @@ class HttpBackend extends SellerBackend {
         body: jsonEncode({'jsonrpc': '2.0', 'id': ++_id, 'method': method, 'params': params}),
       );
     } catch (_) {
-      throw RpcError('NETWORK', '서버에 연결할 수 없습니다. 주소와 서버 실행 여부를 확인하세요.', retryable: true);
+      throw RpcError('NETWORK', tr('서버에 연결할 수 없습니다. 주소와 서버 실행 여부를 확인하세요.'), retryable: true);
     }
     final body = jsonDecode(utf8.decode(res.bodyBytes)) as Json;
     final err = body['error'] as Json?;
@@ -71,7 +72,7 @@ class HttpBackend extends SellerBackend {
       final d = (err['data'] as Json?) ?? const {};
       throw RpcError(
         (d['reason'] as String?) ?? (err['message'] as String? ?? 'INTERNAL'),
-        (d['message'] as String?) ?? (err['message'] as String? ?? '오류가 났습니다.'),
+        (d['message'] as String?) ?? (err['message'] as String? ?? tr('오류가 났습니다.')),
         retryable: d['retryable'] == true,
       );
     }
@@ -85,12 +86,12 @@ class SampleBackend extends SellerBackend {
   final Json responses;
 
   @override
-  String get label => '미리보기 (샘플 데이터, 저장 안 됨)';
+  String get label => tr('미리보기 (샘플 데이터, 저장 안 됨)');
 
   @override
   Future<Json> call(String method, Json params) async {
     if (params.containsKey('idempotency_key')) {
-      throw RpcError('PREVIEW', '미리보기라 저장되지 않습니다. 데모 서버에 연결하면 실제로 처리됩니다.');
+      throw RpcError('PREVIEW', tr('미리보기라 저장되지 않습니다. 데모 서버에 연결하면 실제로 처리됩니다.'));
     }
     final catalog = responses['seller.bulk.check:catalog'];
     if (method == 'seller.bulk.check' && catalog is Json) {
@@ -103,7 +104,7 @@ class SampleBackend extends SellerBackend {
       _ => method,
     };
     final r = responses[key];
-    if (r == null) throw RpcError('NOT_FOUND', '샘플에 없는 응답입니다: $key');
+    if (r == null) throw RpcError('NOT_FOUND', tr('샘플에 없는 응답입니다: {0}', [key]));
     return jsonDecode(jsonEncode(r)) as Json;
   }
 }

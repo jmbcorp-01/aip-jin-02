@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:nod_ui/nod_ui.dart' show tr, NodI18n;
 import 'dart:math';
 import 'dart:typed_data';
 
@@ -21,7 +22,7 @@ class RpcGateway extends AipApi {
   final List<String> callLog = [];
 
   @override
-  String get modeLabel => '서버 연결: $endpoint';
+  String get modeLabel => tr('서버 연결: {0}', [endpoint]);
 
   /// 서버가 사진을 받는지 (`GET /`의 photos). 받으면 등록 전에 `POST /upload`로 사진을 올린다.
   bool photosEnabled = false;
@@ -84,7 +85,21 @@ class RpcGateway extends AipApi {
   void _setMe(Json? u) {
     me = u;
     accountVerified = u != null && u['phone_verified'] == true;
+    // 로그인 전에 고른 언어를 계정에도 남긴다 (알림·메일 언어)
+    final chosen = NodI18n.instance.chosen;
+    if (u != null && chosen != null && u['lang'] != chosen) languageSet(chosen);
     notifyListeners();
+  }
+
+  @override
+  Future<void> languageSet(String? code) async {
+    if (me == null) return;
+    try {
+      await _rpc('profile.language.set', {'lang': code});
+      me = {...?me, 'lang': code};
+    } catch (_) {
+      // 저장 실패해도 화면 언어는 이미 바뀌었다. 다음 로그인 때 다시 남긴다.
+    }
   }
 
   Future<void> _forget() async {
@@ -119,12 +134,12 @@ class RpcGateway extends AipApi {
           headers: {'content-type': 'application/json', 'x-device-id': await _deviceId()},
           body: jsonEncode({'login_code': loginCode}));
     } catch (_) {
-      throw RpcError('NETWORK', '서버에 연결할 수 없어요. 잠시 뒤 다시 해 주세요.', retryable: true);
+      throw RpcError('NETWORK', tr('서버에 연결할 수 없어요. 잠시 뒤 다시 해 주세요.'), retryable: true);
     }
     final body = jsonDecode(utf8.decode(res.bodyBytes)) as Json;
     if (res.statusCode != 200) {
       final e = (body['error'] as Json?) ?? const {};
-      throw RpcError((e['reason'] as String?) ?? 'INVALID_REQUEST', (e['message'] as String?) ?? '로그인하지 못했어요.');
+      throw RpcError((e['reason'] as String?) ?? 'INVALID_REQUEST', (e['message'] as String?) ?? tr('로그인하지 못했어요.'));
     }
     _token = body['token'] as String;
     await (await SharedPreferences.getInstance()).setString(_tokenKey, _token!);
@@ -162,12 +177,12 @@ class RpcGateway extends AipApi {
     try {
       res = await _client.post(endpoint.replace(path: '/upload'), headers: {'content-type': 'image/jpeg', ..._auth}, body: bytes);
     } catch (_) {
-      throw RpcError('NETWORK', '사진을 올리지 못했어요. 잠시 뒤 다시 해 주세요.', retryable: true);
+      throw RpcError('NETWORK', tr('사진을 올리지 못했어요. 잠시 뒤 다시 해 주세요.'), retryable: true);
     }
     final body = jsonDecode(utf8.decode(res.bodyBytes)) as Json;
     if (res.statusCode != 200) {
       final e = (body['error'] as Json?) ?? const {};
-      throw RpcError((e['reason'] as String?) ?? 'INVALID_REQUEST', (e['message'] as String?) ?? '사진을 올리지 못했어요.');
+      throw RpcError((e['reason'] as String?) ?? 'INVALID_REQUEST', (e['message'] as String?) ?? tr('사진을 올리지 못했어요.'));
     }
     return body['upload_ref'] as String;
   }
@@ -212,12 +227,12 @@ class RpcGateway extends AipApi {
       );
     } catch (_) {
       callLog.insert(0, '$method ✗ NETWORK');
-      throw RpcError('NETWORK', '서버에 연결할 수 없어요. 잠시 뒤 다시 해 주세요.', retryable: true);
+      throw RpcError('NETWORK', tr('서버에 연결할 수 없어요. 잠시 뒤 다시 해 주세요.'), retryable: true);
     }
     if (res.statusCode == 401) {
-      callLog.insert(0, '$method ✗ 로그인 필요');
+      callLog.insert(0, tr('{0} ✗ 로그인 필요', [method]));
       await _forget();
-      throw RpcError('PERMISSION_DENIED', '다시 로그인해 주세요.');
+      throw RpcError('PERMISSION_DENIED', tr('다시 로그인해 주세요.'));
     }
     final body = jsonDecode(utf8.decode(res.bodyBytes)) as Json;
     final err = body['error'] as Json?;
@@ -226,7 +241,7 @@ class RpcGateway extends AipApi {
       final reason = (d['reason'] as String?) ?? (err['message'] as String? ?? 'INTERNAL');
       callLog.insert(0, '$method ✗ $reason');
       if (write) notifyListeners();
-      throw RpcError(reason, (d['message'] as String?) ?? (err['message'] as String? ?? '오류가 났어요.'), retryable: d['retryable'] == true);
+      throw RpcError(reason, (d['message'] as String?) ?? (err['message'] as String? ?? tr('오류가 났어요.')), retryable: d['retryable'] == true);
     }
     if (write) {
       callLog.insert(0, '$method ✓');
@@ -314,7 +329,7 @@ class RpcGateway extends AipApi {
   @override
   Future<Json> inboxRead([List<String>? ids]) => _rpc('notify.inbox.read', {if (ids != null) 'ids': ids}, write: true);
   @override
-  Future<Json> contentGet() => _rpc('content.get', {});
+  Future<Json> contentGet() => _rpc('content.get', {'lang': NodI18n.instance.code});
   @override
   Future<Json> legalPending() => _rpc('legal.pending', {});
   @override
@@ -339,7 +354,7 @@ class RpcGateway extends AipApi {
   Future<Json> invitePeek(String code) async {
     final res = await _client.get(endpoint.replace(path: '/invite/${Uri.encodeComponent(code)}'));
     final body = jsonDecode(utf8.decode(res.bodyBytes)) as Json;
-    if (res.statusCode != 200) throw RpcError('NOT_FOUND', (body['error'] as String?) ?? '초대 번호를 찾을 수 없어요.');
+    if (res.statusCode != 200) throw RpcError('NOT_FOUND', (body['error'] as String?) ?? tr('초대 번호를 찾을 수 없어요.'));
     return body;
   }
   @override
@@ -356,13 +371,13 @@ class RpcGateway extends AipApi {
   @override
   Future<String> demoInviteFamily() async {
     await _rpc('demo.inviteFamily', {}, write: true);
-    return '엄마가 초대로 가입했어요';
+    return tr('엄마가 초대로 가입했어요');
   }
 
   @override
   Future<String> demoRunNotifications() async {
     final r = await _rpc('demo.runNotifications', {}, write: true);
-    return r['notifications'] == 0 ? '새로 보낼 알림이 없어요' : '알림 ${r['notifications']}개를 보냈어요';
+    return r['notifications'] == 0 ? tr('새로 보낼 알림이 없어요') : tr('알림 {0}개를 보냈어요', [r['notifications']]);
   }
 
   @override
@@ -388,30 +403,30 @@ class RpcGateway extends AipApi {
   @override
   Future<String> demoReview() async {
     final r = await _rpc('demo.reviewRegistration', {}, write: true);
-    return '${r['registration']['extracted']?['title'] ?? '등록'}: 검수 승인';
+    return tr('{0}: 검수 승인', [r['registration']['extracted']?['title'] ?? tr('등록')]);
   }
 
   @override
   Future<String> demoSellerClaim() async {
     await _rpc('demo.sellerClaim', {}, write: true);
-    return '판매자 연결 보너스 적립';
+    return tr('판매자 연결 보너스 적립');
   }
 
   @override
   Future<String> demoFirstOrder() async {
     await _rpc('demo.firstOrder', {}, write: true);
-    return '첫 거래 보너스 적립';
+    return tr('첫 거래 보너스 적립');
   }
 
   @override
   Future<String> demoAgentAsks() async {
     await _rpc('demo.agentAsksConfirmation', {}, write: true);
-    return '비서가 구매 확인을 요청했어요';
+    return tr('비서가 구매 확인을 요청했어요');
   }
 
   @override
   Future<String> demoAdvanceDays(int days) async {
     await _rpc('demo.advanceTime', {'seconds': days * 86400}, write: true);
-    return '$days일이 지났어요';
+    return tr('{0}일이 지났어요', [days]);
   }
 }

@@ -109,8 +109,8 @@ int _amt(Object? m) => ((m as Map?)?['amount'] as num? ?? 0).toInt();
 String toastText(Json p) {
   final n = p['count'] as int? ?? 0;
   final total = _amt(p['total']);
-  final head = n > 1 ? '$n개가 확인됐어요' : '확인됐어요';
-  return total > 0 ? '$head · 들어올 리워드 +${won(total)}' : head;
+  final head = n > 1 ? tr('{0}개가 확인됐어요', [n]) : tr('확인됐어요');
+  return total > 0 ? tr('{0} · 들어올 리워드 +{1}', [head, won(total)]) : head;
 }
 
 /// "12월 25일부터 쓸 수 있어요"
@@ -118,7 +118,7 @@ String? fromText(Json p) {
   final s = p['available_from'] as String?;
   if (s == null) return null;
   final d = DateTime.tryParse(s)?.toLocal();
-  return d == null ? null : '${d.month}월 ${d.day}일부터';
+  return d == null ? null : tr('{0}월 {1}일부터', [d.month, d.day]);
 }
 
 /// 축하 전체 화면. 닫힐 때 다음에 갈 곳을 돌려준다 (scan · rewards · reviews · null).
@@ -226,11 +226,11 @@ class _CelebratePageState extends State<CelebratePage> with SingleTickerProvider
             child: FilledButton.tonal(
               key: const Key('celebrate-history'),
               onPressed: () => _close('rewards'),
-              child: const Text('내역 보기'),
+              child: Text(tr('내역 보기')),
             ),
           ),
           const SizedBox(width: 10),
-          Expanded(child: FilledButton(key: const Key('celebrate-ok'), onPressed: () => _close(null), child: const Text('좋아요'))),
+          Expanded(child: FilledButton(key: const Key('celebrate-ok'), onPressed: () => _close(null), child: Text(tr('좋아요')))),
         ]);
       case 'big':
         final lv = widget.data['level_up'] as Map?;
@@ -241,21 +241,21 @@ class _CelebratePageState extends State<CelebratePage> with SingleTickerProvider
             key: const Key('celebrate-ok'),
             style: white,
             onPressed: () => _close(review ? 'reviews' : null),
-            child: Text(review ? '사용기 쓰고 칸 열기' : '좋아요'),
+            child: Text(review ? tr('사용기 쓰고 칸 열기') : tr('좋아요')),
           ),
           if (review)
             TextButton(
               key: const Key('celebrate-later'),
               style: TextButton.styleFrom(foregroundColor: NodGray.g400),
               onPressed: () => _close(null),
-              child: const Text('나중에'),
+              child: Text(tr('나중에')),
             ),
         ]);
       default:
         return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text('화면을 누르면 닫혀요', textAlign: TextAlign.center, style: TextStyle(color: nod.mute, fontSize: 13)),
+          Text(tr('화면을 누르면 닫혀요'), textAlign: TextAlign.center, style: TextStyle(color: nod.mute, fontSize: 13)),
           const SizedBox(height: 12),
-          FilledButton(key: const Key('celebrate-scan'), onPressed: () => _close('scan'), child: const Text('하나 더 찍기')),
+          FilledButton(key: const Key('celebrate-scan'), onPressed: () => _close('scan'), child: Text(tr('하나 더 찍기'))),
         ]);
     }
   }
@@ -286,7 +286,7 @@ class _Bar extends StatelessWidget {
         alignment: Alignment.centerRight,
         child: IconButton(
           key: const Key('celebrate-close'),
-          tooltip: '닫기',
+          tooltip: tr('닫기'),
           onPressed: onClose,
           icon: Icon(Icons.close, color: dark ? NodGray.g400 : nod.mute),
         ),
@@ -370,11 +370,14 @@ class _Amount extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final s = won(value);
+    final (number, unit, unitFirst) = formatWonParts(value);
+    final unitSpan = TextSpan(text: unit, style: TextStyle(fontSize: size * 0.65));
     return Text.rich(
       TextSpan(children: [
-        TextSpan(text: '+${s.substring(0, s.length - 1)}'),
-        TextSpan(text: '원', style: TextStyle(fontSize: size * 0.65)),
+        const TextSpan(text: '+'),
+        if (unitFirst) unitSpan,
+        TextSpan(text: number),
+        if (!unitFirst) unitSpan,
       ]),
       key: const Key('celebrate-amount'),
       style: TextStyle(color: color, fontSize: size, fontWeight: NodType.bold, letterSpacing: -1.2, fontFeatures: NodType.tabular),
@@ -409,7 +412,7 @@ class _One extends StatelessWidget {
           ]),
         ),
         const SizedBox(height: 20),
-        _rise(t, 0.5, Text('확인됐어요!', style: TextStyle(color: nod.ink, fontSize: 30, fontWeight: NodType.bold, letterSpacing: -0.8))),
+        _rise(t, 0.5, Text(tr('확인됐어요!'), style: TextStyle(color: nod.ink, fontSize: 30, fontWeight: NodType.bold, letterSpacing: -0.8))),
         const SizedBox(height: 22),
         _rise(
           t,
@@ -423,10 +426,10 @@ class _One extends StatelessWidget {
               const SizedBox(width: 14),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(kw(item['title'] as String? ?? '등록한 제품'),
+                  Text(kw(item['title'] as String? ?? tr('등록한 제품')),
                       maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(color: nod.ink, fontSize: 16, fontWeight: NodType.strong)),
                   const SizedBox(height: 3),
-                  Text(first ? '처음 올린 제품이에요' : '먼저 올린 분이 있는 제품이에요',
+                  Text(first ? tr('처음 올린 제품이에요') : tr('먼저 올린 분이 있는 제품이에요'),
                       style: TextStyle(color: first ? nod.red : nod.mute, fontSize: 13, fontWeight: NodType.strong)),
                 ]),
               ),
@@ -439,13 +442,13 @@ class _One extends StatelessWidget {
           0.9,
           total > 0
               ? Column(children: [
-                  Text('들어올 리워드', style: TextStyle(color: nod.mute, fontSize: 14)),
+                  Text(tr('들어올 리워드'), style: TextStyle(color: nod.mute, fontSize: 14)),
                   _Amount((total * _ease(_span(t, 0.9, 0.8))).round(), size: 46, color: nod.ink),
-                  if (from != null) Text('$from 쓸 수 있어요', style: TextStyle(color: nod.mute, fontSize: 14)),
+                  if (from != null) Text(tr('{0} 쓸 수 있어요', [from]), style: TextStyle(color: nod.mute, fontSize: 14)),
                 ])
               : Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 40),
-                  child: Text(kw('먼저 올린 분이 있어 최초 등록 리워드는 없어요. 재구매 알림은 그대로 챙겨 드려요.'),
+                  child: Text(kw(tr('먼저 올린 분이 있어 최초 등록 리워드는 없어요. 재구매 알림은 그대로 챙겨 드려요.')),
                       textAlign: TextAlign.center, style: TextStyle(color: nod.mute, fontSize: 14, height: 1.5)),
                 ),
         ),
@@ -509,16 +512,16 @@ class _Many extends StatelessWidget {
           0.5,
           Text.rich(
             TextSpan(children: [
-              const TextSpan(text: '확인됐어요 '),
+              TextSpan(text: tr('확인됐어요 ')),
               TextSpan(text: '$n', style: TextStyle(color: nod.red)),
-              const TextSpan(text: '개'),
+              TextSpan(text: tr('개')),
             ]),
             key: const Key('celebrate-count'),
             style: TextStyle(color: nod.ink, fontSize: 28, fontWeight: NodType.bold, letterSpacing: -0.8, fontFeatures: NodType.tabular),
           ),
         ),
         const SizedBox(height: 4),
-        _rise(t, 0.5, Text('올린 제품이 한꺼번에 확인됐어요', style: TextStyle(color: nod.mute, fontSize: 15))),
+        _rise(t, 0.5, Text(tr('올린 제품이 한꺼번에 확인됐어요'), style: TextStyle(color: nod.mute, fontSize: 15))),
         const SizedBox(height: 18),
         SizedBox(
           width: 320,
@@ -531,17 +534,17 @@ class _Many extends StatelessWidget {
           SizedBox(
             width: 320,
             child: Column(children: [
-              if (firsts.isNotEmpty) row(nod.red, '처음 올린 제품 ${firsts.length}개', firstSum),
+              if (firsts.isNotEmpty) row(nod.red, tr('처음 올린 제품 {0}개', [firsts.length]), firstSum),
               if (firsts.isNotEmpty && others.isNotEmpty) const SizedBox(height: 8),
-              if (others.isNotEmpty) row(NodGray.g300, '다른 제품 ${others.length + more}개', otherSum),
+              if (others.isNotEmpty) row(NodGray.g300, tr('다른 제품 {0}개', [others.length + more]), otherSum),
               const SizedBox(height: 12),
               Divider(height: 1, color: nod.line),
               const SizedBox(height: 12),
               Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('들어올 리워드', style: TextStyle(color: nod.mute, fontSize: 15)),
-                    if (from != null) Text('$from 쓸 수 있어요', style: TextStyle(color: nod.mute, fontSize: 13)),
+                    Text(tr('들어올 리워드'), style: TextStyle(color: nod.mute, fontSize: 15)),
+                    if (from != null) Text(tr('{0} 쓸 수 있어요', [from]), style: TextStyle(color: nod.mute, fontSize: 13)),
                   ]),
                 ),
                 _Amount(amount, size: 32, color: nod.ink),
@@ -638,8 +641,8 @@ class _Big extends StatelessWidget {
     final lv = data['level_up'] as Map?;
     final total = _amt(data['total']);
     final from = fromText(data);
-    final badge = lv != null ? 'Lv.${lv['level']} 달성' : '보너스';
-    final title = bonus != null ? '${bonus['count']}개를 다 채웠어요!' : '${lv?['level_name'] ?? '레벨업'}이 됐어요!';
+    final badge = lv != null ? tr('Lv.{0} 달성', [lv['level']]) : tr('보너스');
+    final title = bonus != null ? tr('{0}개를 다 채웠어요!', [bonus['count']]) : tr('{0}이 됐어요!', [lv?['level_name'] ?? tr('레벨업')]);
     const mute = NodGray.g400;
     final spr = (lv?['slots_per_review'] as num?)?.toInt() ?? 0;
     final badgeScale = () {
@@ -669,28 +672,29 @@ class _Big extends StatelessWidget {
         _rise(t, 0.5, Text(title, style: const TextStyle(color: Colors.white, fontSize: 28, fontWeight: NodType.bold, letterSpacing: -0.8))),
         const SizedBox(height: 10),
         if (bonus != null) ...[
-          _rise(t, 0.7, const Text('처음 등록 보너스', style: TextStyle(color: mute, fontSize: 15))),
+          _rise(t, 0.7, Text(tr('처음 등록 보너스'), style: TextStyle(color: mute, fontSize: 15))),
           _rise(
             t,
             0.7,
             Text.rich(
               TextSpan(children: [
                 const TextSpan(text: '+', style: TextStyle(color: NodColors.redOnDark)),
-                TextSpan(text: won((_amt(bonus['amount']) * _ease(_span(t, 0.9, 1.1))).round()).replaceAll('원', '')),
-                const TextSpan(text: '원', style: TextStyle(fontSize: 30)),
+                if (formatWonParts(0).$3) TextSpan(text: formatWonParts(0).$2, style: const TextStyle(fontSize: 30)),
+                TextSpan(text: formatWonParts((_amt(bonus['amount']) * _ease(_span(t, 0.9, 1.1))).round()).$1),
+                if (!formatWonParts(0).$3) TextSpan(text: isKorean ? '원' : ' ₩', style: const TextStyle(fontSize: 30)),
               ]),
               key: const Key('celebrate-amount'),
               style: const TextStyle(color: Colors.white, fontSize: 48, fontWeight: NodType.bold, letterSpacing: -1.4, fontFeatures: NodType.tabular),
             ),
           ),
         ] else if (lv != null)
-          _rise(t, 0.7, Text(kw('등록 칸을 다 채웠어요. 이제 사용기로 칸을 열어요.'), textAlign: TextAlign.center, style: const TextStyle(color: mute, fontSize: 15))),
+          _rise(t, 0.7, Text(kw(tr('등록 칸을 다 채웠어요. 이제 사용기로 칸을 열어요.')), textAlign: TextAlign.center, style: const TextStyle(color: mute, fontSize: 15))),
         if (total > 0) ...[
           const SizedBox(height: 4),
           _rise(
             t,
             0.9,
-            Text('이번에 들어올 리워드 모두 ${won(total)}${from != null ? ' · $from' : ''}',
+            Text(tr('이번에 들어올 리워드 모두 {0}{1}', [won(total), from != null ? ' · $from' : '']),
                 style: const TextStyle(color: mute, fontSize: 14)),
           ),
         ],
@@ -713,9 +717,9 @@ class _Big extends StatelessWidget {
                 const SizedBox(width: 14),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    const Text('다음은 사용기예요', style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: NodType.strong)),
+                    Text(tr('다음은 사용기예요'), style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: NodType.strong)),
                     const SizedBox(height: 3),
-                    Text('하나 쓸 때마다 등록 칸이 $spr개씩 열려요', style: const TextStyle(color: mute, fontSize: 13)),
+                    Text(tr('하나 쓸 때마다 등록 칸이 {0}개씩 열려요', [spr]), style: const TextStyle(color: mute, fontSize: 13)),
                   ]),
                 ),
               ]),

@@ -9,6 +9,7 @@ import '../ui/kit.dart';
 import 'agent.dart';
 import 'invite.dart';
 import 'notify.dart';
+import 'language.dart';
 import 'region.dart';
 import 'support.dart';
 
@@ -53,66 +54,73 @@ class MeTab extends StatelessWidget {
         return ListView(
           padding: const EdgeInsets.only(bottom: 140),
           children: [
-            TabHeader(title: '내 정보', actions: [InboxBell(unread: (d['unread'] as int?) ?? 0)]),
+            TabHeader(title: tr('내 정보'), actions: [InboxBell(unread: (d['unread'] as int?) ?? 0)]),
             const AccountCard(),
             ListGroup(children: [
               GroupRow(
                 key: const Key('me-invite'),
                 icon: const Icon(Icons.group_outlined),
-                title: '가족·친구 초대',
-                sub: '둘 다 ${won(gateway.reward('referral_bonus')['amount'] as num)} · 추천인 번호',
+                title: tr('가족·친구 초대'),
+                sub: tr('둘 다 {0} · 추천인 번호', [won(gateway.reward('referral_bonus')['amount'] as num)]),
                 onTap: () => open('invite', const InvitePage()),
               ),
               GroupRow(
                 key: const Key('me-notify'),
                 icon: const NodIcon(NodGlyph.bell, size: 20),
-                title: '알림',
-                sub: '하루 한 번 모아서',
+                title: tr('알림'),
+                sub: tr('하루 한 번 모아서'),
                 onTap: () => open('notify', const NotifySettingsPage()),
               ),
               GroupRow(
                 key: const Key('me-region'),
                 icon: const Icon(Icons.place_outlined),
-                title: '내 동네',
-                sub: '선택 · 시·구까지만',
+                title: tr('내 동네'),
+                sub: tr('선택 · 시·구까지만'),
                 onTap: () => open('region', const RegionPage()),
               ),
+              GroupRow(
+                key: const Key('me-language'),
+                icon: const Icon(Icons.language),
+                title: tr('언어'),
+                sub: NodI18n.instance.chosen == null ? tr('휴대폰 언어 따르기') : NodI18n.instance.lang.native,
+                onTap: () => open('language', const LanguagePage()),
+              ),
             ]),
-            const SectionTitle('AI 비서'),
+            SectionTitle(tr('AI 비서')),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: IntrinsicHeight(
                 child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                   stat(
                     key: const Key('me-mandate'),
-                    label: '결제 한도 · 1회',
-                    value: per == null || per == 0 ? '없음' : AgentsPage.manwon(per),
-                    sub: monthly == null || monthly == 0 ? '정하기' : '한 달 ${AgentsPage.manwon(monthly)}까지',
+                    label: tr('결제 한도 · 1회'),
+                    value: per == null || per == 0 ? tr('없음') : AgentsPage.manwon(per),
+                    sub: monthly == null || monthly == 0 ? tr('정하기') : tr('한 달 {0}까지', [AgentsPage.manwon(monthly)]),
                     onTap: () => open('agent', const MandatePage()),
                   ),
                   const SizedBox(width: 8),
                   stat(
                     key: const Key('me-agents'),
-                    label: '연결된 비서',
+                    label: tr('연결된 비서'),
                     value: '${agents.length}',
-                    sub: agents.isEmpty ? '연결 방법' : agents.map((a) => a['client_name']).join(', '),
+                    sub: agents.isEmpty ? tr('연결 방법') : agents.map((a) => a['client_name']).join(', '),
                     onTap: () => open('agents', const AgentsPage()),
                   ),
                 ]),
               ),
             ),
             const SupportMenu(),
-            const SectionTitle('계정', small: true),
+            SectionTitle(tr('계정'), small: true),
             ListGroup(children: [
               if (!gateway.loginRequired) // 실서비스(로그인 켜짐)에서는 서버가 데모 조작을 막으므로 메뉴도 숨긴다
               GroupRow(
                 icon: const Icon(Icons.science_outlined),
-                title: '데모 도구',
+                title: tr('데모 도구'),
                 sub: gateway.modeLabel,
                 onTap: () => open('other', const DemoPage()),
               ),
-              GroupRow(key: const Key('logout'), icon: const Icon(Icons.logout), title: '로그아웃', onTap: () => _logout(context)),
-              if (gateway.me != null) GroupRow(key: const Key('withdraw'), title: '탈퇴하기', muted: true, onTap: () => _withdraw(context)),
+              GroupRow(key: const Key('logout'), icon: const Icon(Icons.logout), title: tr('로그아웃'), onTap: () => _logout(context)),
+              if (gateway.me != null) GroupRow(key: const Key('withdraw'), title: tr('탈퇴하기'), muted: true, onTap: () => _withdraw(context)),
             ]),
           ],
         );
@@ -124,10 +132,10 @@ class MeTab extends StatelessWidget {
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('로그아웃할까요?'),
+        title: Text(tr('로그아웃할까요?')),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('취소')),
-          TextButton(key: const Key('logout-confirm'), onPressed: () => Navigator.pop(context, true), child: const Text('로그아웃')),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(tr('취소'))),
+          TextButton(key: const Key('logout-confirm'), onPressed: () => Navigator.pop(context, true), child: Text(tr('로그아웃'))),
         ],
       ),
     );
@@ -138,17 +146,16 @@ class MeTab extends StatelessWidget {
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('탈퇴할까요?'),
-        content: const Text(
-          '적립 대기 중이거나 남은 리워드는 사라져요. 재구매 목록과 비서 결제 한도도 지워져요. '
-          '부정 재가입을 막으려고 휴대폰 번호를 알아볼 수 없게 바꾼 값만 6개월 보관해요.',
+        title: Text(tr('탈퇴할까요?')),
+        content: Text(
+          tr('적립 대기 중이거나 남은 리워드는 사라져요. 재구매 목록과 비서 결제 한도도 지워져요. 부정 재가입을 막으려고 휴대폰 번호를 알아볼 수 없게 바꾼 값만 6개월 보관해요.'),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('취소')),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(tr('취소'))),
           TextButton(
             key: const Key('withdraw-confirm'),
             onPressed: () => Navigator.pop(context, true),
-            child: Text('탈퇴', style: TextStyle(color: context.nod.red)),
+            child: Text(tr('탈퇴'), style: TextStyle(color: context.nod.red)),
           ),
         ],
       ),
@@ -161,15 +168,15 @@ class MeTab extends StatelessWidget {
 class DemoPage extends StatelessWidget {
   const DemoPage({super.key});
 
-  static const _fields = [
-    ('reward.starter_bonus', '첫 10개 등록 보너스 (원)'),
-    ('reward.first_registration', '아무도 안 올린 제품 (원)'),
-    ('reward.extra_registration', '11~20번째 개당 (원)'),
-    ('reward.referral_bonus', '초대 보상, 두 사람 각각 (원)'),
-    ('reward.first_order_bonus', '첫 거래 보너스 (원)'),
-    ('reward.daily_registration_limit', '하루 등록 한도 (개)'),
-    ('reward.pending_days', '지급 대기 (일)'),
-    ('category_auto_approve_confidence', '자동 승인 신뢰도 (0~1)'),
+  static List<(String, String)> get _fields => [
+    ('reward.starter_bonus', tr('첫 10개 등록 보너스 (원)')),
+    ('reward.first_registration', tr('아무도 안 올린 제품 (원)')),
+    ('reward.extra_registration', tr('11~20번째 개당 (원)')),
+    ('reward.referral_bonus', tr('초대 보상, 두 사람 각각 (원)')),
+    ('reward.first_order_bonus', tr('첫 거래 보너스 (원)')),
+    ('reward.daily_registration_limit', tr('하루 등록 한도 (개)')),
+    ('reward.pending_days', tr('지급 대기 (일)')),
+    ('category_auto_approve_confidence', tr('자동 승인 신뢰도 (0~1)')),
   ];
 
   @override
@@ -186,26 +193,26 @@ class DemoPage extends StatelessWidget {
 
     final mock = gateway is MockGateway ? gateway as MockGateway : null;
     return Scaffold(
-      appBar: AppBar(title: const Text('데모 도구')),
+      appBar: AppBar(title: Text(tr('데모 도구'))),
       body: ListenableBuilder(
         listenable: gateway,
         builder: (context, _) => ListView(padding: const EdgeInsets.all(24), children: [
           Text(gateway.modeLabel, style: TextStyle(color: context.nod.mute)),
           const SizedBox(height: 16),
-          const Text('다른 사람 동작', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
+          Text(tr('다른 사람 동작'), style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
           const SizedBox(height: 8),
           Wrap(spacing: 8, runSpacing: 8, children: [
-            btn('운영 검수 승인', gateway.demoReview),
-            btn('판매자 연결', gateway.demoSellerClaim),
-            btn('첫 거래', gateway.demoFirstOrder),
-            btn('비서가 확인 요청', gateway.demoAgentAsks),
-            btn('지급 대기 기간 지나기', () => gateway.demoAdvanceDays(gateway.pendingDays)),
-            btn('오늘 재구매 알림 보내기', gateway.demoRunNotifications),
-            btn('엄마가 초대로 가입', gateway.demoInviteFamily),
+            btn(tr('운영 검수 승인'), gateway.demoReview),
+            btn(tr('판매자 연결'), gateway.demoSellerClaim),
+            btn(tr('첫 거래'), gateway.demoFirstOrder),
+            btn(tr('비서가 확인 요청'), gateway.demoAgentAsks),
+            btn(tr('지급 대기 기간 지나기'), () => gateway.demoAdvanceDays(gateway.pendingDays)),
+            btn(tr('오늘 재구매 알림 보내기'), gateway.demoRunNotifications),
+            btn(tr('엄마가 초대로 가입'), gateway.demoInviteFamily),
           ]),
           if (mock != null) ...[
             const SizedBox(height: 24),
-            const Text('정책 설정값', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
+            Text(tr('정책 설정값'), style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
             const SizedBox(height: 8),
             for (final (path, label) in _fields)
               Padding(
@@ -221,14 +228,14 @@ class DemoPage extends StatelessWidget {
                   },
                 ),
               ),
-            TextButton(onPressed: mock.reset, child: const Text('처음부터 다시')),
+            TextButton(onPressed: mock.reset, child: Text(tr('처음부터 다시'))),
           ],
           const SizedBox(height: 16),
-          const Text('사용 기록 (서버로 보내는 것)', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
-          Text('가명 키만 붙고 이름·번호·위치·사진은 없어요', style: TextStyle(color: context.nod.mute)),
+          Text(tr('사용 기록 (서버로 보내는 것)'), style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
+          Text(tr('가명 키만 붙고 이름·번호·위치·사진은 없어요'), style: TextStyle(color: context.nod.mute)),
           for (final c in track.recent.take(15)) Text(c, style: const TextStyle(fontFamily: 'monospace', fontSize: 13)),
           const SizedBox(height: 16),
-          const Text('API 호출 기록 (쓰기)', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
+          Text(tr('API 호출 기록 (쓰기)'), style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
           for (final c in gateway.callLog.take(20)) Text(c, style: const TextStyle(fontFamily: 'monospace', fontSize: 13)),
         ]),
       ),

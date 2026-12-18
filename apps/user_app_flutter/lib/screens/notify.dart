@@ -13,7 +13,7 @@ import 'reorder.dart';
 /// 재구매 알림 화면 (시안: UserNotifyLock·UserReorderAsk·UserAutoOrderAsk·UserNotifySettings).
 /// 서버가 하루 한 번(기본 오전 9시) 모아 보내고, 앱에서는 알림함으로 다시 볼 수 있다.
 
-const _weekdays = ['월', '화', '수', '목', '금', '토', '일'];
+List<String> get _weekdays => [tr('월요일'), tr('화요일'), tr('수요일'), tr('목요일'), tr('금요일'), tr('토요일'), tr('일요일')];
 
 /// "11월 21일 (27일 전)"
 String dayAgo(String iso, {DateTime? today}) {
@@ -24,17 +24,17 @@ String dayAgo(String iso, {DateTime? today}) {
     t.month,
     t.day,
   ).difference(DateTime(d.year, d.month, d.day)).inDays;
-  return '${d.month}월 ${d.day}일 (${n <= 0 ? '오늘' : '$n일 전'})';
+  return tr('{0}월 {1}일 ({2})', [d.month, d.day, n <= 0 ? tr('오늘') : tr('{0}일 전', [n])]);
 }
 
 /// "12월 19일 금요일"
 String dayName(String iso) {
   final d = DateTime.parse(iso);
-  return '${d.month}월 ${d.day}일 ${_weekdays[d.weekday - 1]}요일';
+  return tr('{0}월 {1}일 {2}', [d.month, d.day, _weekdays[d.weekday - 1]]);
 }
 
 String hourText(int h) =>
-    h < 12 ? '오전 $h:00' : (h == 12 ? '오후 12:00' : '오후 ${h - 12}:00');
+    h < 12 ? tr('오전 {0}:00', [h]) : (h == 12 ? tr('오후 12:00') : tr('오후 {0}:00', [h - 12]));
 
 void _open(BuildContext context, Json n) {
   if (n['kind'] == 'registration' || n['product_id'] == null) {
@@ -76,7 +76,7 @@ class NoticeDetailPage extends StatelessWidget {
     final created = item['created_at'] as String?;
     return StepPage(
       key: const Key('notice-detail'),
-      title: item['title'] as String? ?? '알림',
+      title: item['title'] as String? ?? tr('알림'),
       subtitle: item['body'] as String?,
       child: created == null
           ? null
@@ -88,9 +88,9 @@ class NoticeDetailPage extends StatelessWidget {
               ),
             ),
       primaryLabel: switch (status) {
-        'rejected' => '다시 찍기',
-        'approved' => rewarded ? '리워드 보기' : '재구매 목록 보기',
-        _ => '확인',
+        'rejected' => tr('다시 찍기'),
+        'approved' => rewarded ? tr('리워드 보기') : tr('재구매 목록 보기'),
+        _ => tr('확인'),
       },
       onPrimary: () {
         switch (status) {
@@ -126,7 +126,7 @@ class InboxBell extends StatelessWidget {
   @override
   Widget build(BuildContext context) => IconButton(
     key: const Key('inbox'),
-    tooltip: '알림',
+    tooltip: tr('알림'),
     onPressed: () => Navigator.of(
       context,
     ).push(MaterialPageRoute(builder: (_) => const InboxPage())),
@@ -137,7 +137,7 @@ class InboxBell extends StatelessWidget {
       backgroundColor: context.nod.red,
       smallSize: 8,
       child: Semantics(
-        label: unread > 0 ? '안 읽은 알림 $unread개' : null,
+        label: unread > 0 ? tr('안 읽은 알림 {0}개', [unread]) : null,
         child: const NodIcon(NodGlyph.bell),
       ),
     ),
@@ -168,11 +168,11 @@ class _InboxPageState extends State<InboxPage> {
       backgroundColor: Theme.of(context).colorScheme.surface,
       appBar: AppBar(
         backgroundColor: Theme.of(context).colorScheme.surface,
-        title: const Text('알림'),
+        title: Text(tr('알림')),
         actions: [
           IconButton(
             key: const Key('inbox-settings'),
-            tooltip: '알림 설정',
+            tooltip: tr('알림 설정'),
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute(builder: (_) => const NotifySettingsPage()),
             ),
@@ -199,7 +199,7 @@ class _InboxPageState extends State<InboxPage> {
                     const Jelly(JellyPose.sleep, size: 96),
                     const SizedBox(height: 16),
                     Text(
-                      '받은 알림이 없어요.\n제품이 떨어질 때쯤 아침에 한 번 알려 드려요.',
+                      tr('받은 알림이 없어요.\n제품이 떨어질 때쯤 아침에 한 번 알려 드려요.'),
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 15,
@@ -219,7 +219,7 @@ class _InboxPageState extends State<InboxPage> {
             final days = c == null ? 99 : _daysAgo(c);
             groups
                 .putIfAbsent(
-                  days <= 0 ? '오늘' : (days < 7 ? '이번 주' : '지난 알림'),
+                  days <= 0 ? tr('오늘') : (days < 7 ? tr('이번 주') : tr('지난 알림')),
                   () => [],
                 )
                 .add(n);
@@ -273,7 +273,7 @@ class _InboxRow extends StatelessWidget {
     final bad = kind == 'registration' && status == 'rejected';
     final (label, Widget mark) = switch (kind) {
       'registration' when bad => (
-        '등록',
+        tr('등록'),
         _Mark(
           bg: NodColors.redTint,
           child: Text(
@@ -287,7 +287,7 @@ class _InboxRow extends StatelessWidget {
         ),
       ),
       'registration' => (
-        '등록',
+        tr('등록'),
         _Mark(
           bg: nod.ink,
           child: Icon(
@@ -298,28 +298,28 @@ class _InboxRow extends StatelessWidget {
         ),
       ),
       'auto_order_heads_up' => (
-        '비서 주문',
+        tr('비서 주문'),
         _Mark(
           bg: nod.fill,
           child: Icon(Icons.shopping_cart_outlined, size: 19, color: nod.ink),
         ),
       ),
       'reorder_due' => (
-        '재구매',
+        tr('재구매'),
         _Mark(
           bg: nod.fill,
           child: Icon(Icons.inventory_2_outlined, size: 19, color: nod.ink),
         ),
       ),
       'family' || 'referral' => (
-        '가족',
+        tr('가족'),
         _Mark(
           bg: nod.fill,
           child: Icon(Icons.person_outline, size: 20, color: nod.ink),
         ),
       ),
       _ => (
-        '알림',
+        tr('알림'),
         _Mark(
           bg: nod.fill,
           child: Icon(Icons.notifications_none, size: 20, color: nod.ink),
@@ -333,9 +333,9 @@ class _InboxRow extends StatelessWidget {
       final days = _daysAgo(created);
       if (days <= 0) {
         final h = d.hour % 12 == 0 ? 12 : d.hour % 12;
-        return '${d.hour < 12 ? '오전' : '오후'} $h:${d.minute.toString().padLeft(2, '0')}';
+        return '${d.hour < 12 ? tr('오전') : tr('오후')} ${h}:${d.minute.toString().padLeft(2, '0')}';
       }
-      return days < 7 ? '$days일 전' : '${d.month}월 ${d.day}일';
+      return days < 7 ? tr('{0}일 전', [days]) : tr('{0}월 {1}일', [d.month, d.day]);
     }
 
     return Pressable(
@@ -425,7 +425,7 @@ class _InboxRow extends StatelessWidget {
                             ),
                           ),
                           child: Text(
-                            '다시 찍기',
+                            tr('다시 찍기'),
                             style: TextStyle(
                               fontSize: 14,
                               fontWeight: NodType.strong,
@@ -473,7 +473,7 @@ Json? _find(Json d, String productId) {
 }
 
 Widget _gone(BuildContext context) => Center(
-  child: Text('재구매 목록에 없는 제품이에요.', style: TextStyle(color: context.nod.mute)),
+  child: Text(tr('재구매 목록에 없는 제품이에요.'), style: TextStyle(color: context.nod.mute)),
 );
 
 /// 표 한 줄: 왼쪽 회색 이름, 오른쪽 값
@@ -544,7 +544,7 @@ class ReorderAskPage extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Text(
-                    '곧 떨어져요',
+                    tr('곧 떨어져요'),
                     style: TextStyle(
                       fontSize: 14,
                       color: context.nod.red,
@@ -557,11 +557,11 @@ class ReorderAskPage extends StatelessWidget {
                     style: Theme.of(context).textTheme.headlineMedium,
                   ),
                   const SizedBox(height: 20),
-                  _Fact('지난번', Text(dayAgo(it['last_purchased_at'] as String))),
+                  _Fact(tr('지난번'), Text(dayAgo(it['last_purchased_at'] as String))),
                   _Fact(
-                    '보통 쓰는 기간',
+                    tr('보통 쓰는 기간'),
                     Text(
-                      cycle == null ? '—' : '$cycle일',
+                      cycle == null ? '—' : tr('{0}일', [cycle]),
                       style: const TextStyle(fontFeatures: NodType.tabular),
                     ),
                     action: TextButton(
@@ -575,12 +575,12 @@ class ReorderAskPage extends StatelessWidget {
                               ReorderDetailPage(productId: productId),
                         ),
                       ),
-                      child: const Text('바꾸기'),
+                      child: Text(tr('바꾸기')),
                     ),
                   ),
                   const SizedBox(height: 14),
                   Text(
-                    '비서에게 맡기면 한도(1회 ${_won(mandate, 'per_order')}) 안에서 같은 제품을 사요. 처음 보는 판매처면 앱에서 한 번 더 물어봐요.',
+                    tr('비서에게 맡기면 한도(1회 {0}) 안에서 같은 제품을 사요. 처음 보는 판매처면 앱에서 한 번 더 물어봐요.', [_won(mandate, 'per_order')]),
                     style: TextStyle(fontSize: 14, color: context.nod.mute),
                   ),
                   const Spacer(),
@@ -594,9 +594,9 @@ class ReorderAskPage extends StatelessWidget {
                               autoOrder: true,
                               cycleDays: cycle,
                             ),
-                            '다음부터 비서가 주문해요',
+                            tr('다음부터 비서가 주문해요'),
                           ),
-                    child: const Text('비서에게 맡기기'),
+                    child: Text(tr('비서에게 맡기기')),
                   ),
                   const SizedBox(height: 8),
                   Row(
@@ -609,9 +609,9 @@ class ReorderAskPage extends StatelessWidget {
                           ),
                           onPressed: () => act(
                             () => gateway.reorderSnooze(productId),
-                            '7일 뒤 다시 알려 드려요',
+                            tr('7일 뒤 다시 알려 드려요'),
                           ),
-                          child: const Text('아직 남았어요'),
+                          child: Text(tr('아직 남았어요')),
                         ),
                       ),
                       const SizedBox(width: 8),
@@ -622,7 +622,7 @@ class ReorderAskPage extends StatelessWidget {
                             minimumSize: const Size(0, 48),
                           ),
                           onPressed: () => Navigator.of(context).pop(),
-                          child: const Text('직접 살게요'),
+                          child: Text(tr('직접 살게요')),
                         ),
                       ),
                     ],
@@ -633,22 +633,22 @@ class ReorderAskPage extends StatelessWidget {
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       Text(
-                        '"아직 남았어요"는 7일 뒤 다시 알려요 ·',
+                        tr('"아직 남았어요"는 7일 뒤 다시 알려요 ·'),
                         style: TextStyle(fontSize: 13, color: context.nod.mute),
                       ),
                       TextButton(
                         key: const Key('ask-stop'),
                         onPressed: () => act(
                           () => gateway.reorderStop(productId),
-                          '재구매 목록에서 뺐어요',
+                          tr('재구매 목록에서 뺐어요'),
                         ),
                         style: TextButton.styleFrom(
                           foregroundColor: context.nod.mute,
                           minimumSize: const Size(0, 40),
                           padding: const EdgeInsets.symmetric(horizontal: 6),
                         ),
-                        child: const Text(
-                          '이제 안 써요',
+                        child: Text(
+                          tr('이제 안 써요'),
                           style: TextStyle(
                             fontSize: 13,
                             decoration: TextDecoration.underline,
@@ -690,13 +690,13 @@ class AutoOrderAskPage extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Text(
-                    '내일 비서가 주문해요',
+                    tr('내일 비서가 주문해요'),
                     style: Theme.of(context).textTheme.headlineMedium,
                   ),
                   const SizedBox(height: 6),
                   if (due != null)
                     Text(
-                      '${dayName(due)} 오전 9시',
+                      tr('{0} 오전 9시', [dayName(due)]),
                       style: TextStyle(color: context.nod.mute),
                     ),
                   const SizedBox(height: 20),
@@ -709,15 +709,15 @@ class AutoOrderAskPage extends StatelessWidget {
                   ),
                   const SizedBox(height: 12),
                   _Fact(
-                    '왜 지금',
+                    tr('왜 지금'),
                     Text(
-                      '보통 ${cycleText(it['cycle_days'] as int?).replaceAll('마다', '')}마다 샀어요 (지난번 ${dayAgo(it['last_purchased_at'] as String).split(' (').first})',
+                      tr('보통 {0}마다 샀어요 (지난번 {1})', [cycleSpan(it['cycle_days'] as int?), dayAgo(it['last_purchased_at'] as String).split(' (').first]),
                     ),
                   ),
                   _Fact(
-                    '한도',
+                    tr('한도'),
                     Text(
-                      '1회 ${_won(mandate, 'per_order')} · 한 달 ${_won(mandate, 'monthly')}',
+                      tr('1회 {0} · 한 달 {1}', [_won(mandate, 'per_order'), _won(mandate, 'monthly')]),
                     ),
                   ),
                   const Spacer(),
@@ -729,19 +729,19 @@ class AutoOrderAskPage extends StatelessWidget {
                         () => gateway.reorderSkipNext(productId),
                       );
                       if (ok != null && context.mounted) {
-                        _doneWith(context, '이번엔 건너뛰어요. 다음 주기에 다시 챙겨요');
+                        _doneWith(context, tr('이번엔 건너뛰어요. 다음 주기에 다시 챙겨요'));
                       }
                     },
-                    child: const Text('이번엔 건너뛰기'),
+                    child: Text(tr('이번엔 건너뛰기')),
                   ),
                   const SizedBox(height: 6),
                   TextButton(
                     key: const Key('auto-ok'),
                     onPressed: () => Navigator.of(context).pop(),
-                    child: const Text('괜찮아요, 주문하게 둘게요'),
+                    child: Text(tr('괜찮아요, 주문하게 둘게요')),
                   ),
                   Text(
-                    '자동 주문을 끄려면 재구매 목록에서 이 제품을 누르세요.',
+                    tr('자동 주문을 끄려면 재구매 목록에서 이 제품을 누르세요.'),
                     textAlign: TextAlign.center,
                     style: TextStyle(fontSize: 13, color: context.nod.mute),
                   ),
@@ -762,7 +762,7 @@ class NotifySettingsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('알림')),
+      appBar: AppBar(title: Text(tr('알림'))),
       body: Loaded(
         load: gateway.notifyPrefs,
         builder: (context, d) {
@@ -775,8 +775,7 @@ class NotifySettingsPage extends StatelessWidget {
               final n = DateTime.now();
               showNodToast(
                 context,
-                '${n.year}년 ${n.month}월 ${n.day}일, nod.(주식회사 제이엠비코퍼레이션)의 '
-                '광고성 정보 수신에 ${v == true ? '동의' : '동의를 철회'}했어요.',
+                tr('{0}년 {1}월 {2}일, nod.(주식회사 제이엠비코퍼레이션)의 광고성 정보 수신에 {3}했어요.', [n.year, n.month, n.day, v == true ? tr('동의') : tr('동의를 철회')]),
                 key: const Key('marketing-receipt'),
                 duration: const Duration(seconds: 5),
               );
@@ -801,20 +800,20 @@ class NotifySettingsPage extends StatelessWidget {
               _PushStatus(
                 devices: (d['push'] as Json?)?['devices'] as int? ?? 0,
               ),
-              const SectionTitle('재구매', small: true),
+              SectionTitle(tr('재구매'), small: true),
               ListGroup(
                 children: [
-                  sw('reorder_due', '곧 떨어져요', '떨어지기 3일 전, 제품마다 한 번'),
+                  sw('reorder_due', tr('곧 떨어져요'), tr('떨어지기 3일 전, 제품마다 한 번')),
                   sw(
                     'auto_order_heads_up',
-                    '비서가 주문하기 전',
-                    '자동 주문 하루 전. 끄면 묻지 않고 주문해요',
+                    tr('비서가 주문하기 전'),
+                    tr('자동 주문 하루 전. 끄면 묻지 않고 주문해요'),
                   ),
                   ListTile(
                     contentPadding: const EdgeInsets.symmetric(horizontal: 16),
-                    title: const Text('알림 시간', style: TextStyle(fontSize: 16)),
+                    title: Text(tr('알림 시간'), style: TextStyle(fontSize: 16)),
                     subtitle: Text(
-                      '하루에 한 번 모아서',
+                      tr('하루에 한 번 모아서'),
                       style: TextStyle(fontSize: 13, color: context.nod.mute),
                     ),
                     trailing: DropdownButton<int>(
@@ -830,29 +829,29 @@ class NotifySettingsPage extends StatelessWidget {
                   ),
                 ],
               ),
-              const SectionTitle('리워드·주문', small: true),
+              SectionTitle(tr('리워드·주문'), small: true),
               ListGroup(
                 children: [
-                  sw('rewards', '리워드 들어옴', '적립·지급 확정'),
-                  sw('orders', '주문·배송', '결제, 출고, 도착'),
+                  sw('rewards', tr('리워드 들어옴'), tr('적립·지급 확정')),
+                  sw('orders', tr('주문·배송'), tr('결제, 출고, 도착')),
                 ],
               ),
-              const SectionTitle('혜택·소식', small: true),
+              SectionTitle(tr('혜택·소식'), small: true),
               ListGroup(
                 children: [
                   sw(
                     'marketing',
-                    '할인·이벤트 (광고)',
+                    tr('할인·이벤트 (광고)'),
                     agreed == null
-                        ? '받기로 한 날짜가 남아요. 2년마다 다시 물어봐요'
-                        : '${dayAgo(agreed).split(' (').first}에 받기로 했어요',
+                        ? tr('받기로 한 날짜가 남아요. 2년마다 다시 물어봐요')
+                        : tr('{0}에 받기로 했어요', [dayAgo(agreed).split(' (').first]),
                   ),
                 ],
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
                 child: Text(
-                  '밤 9시부터 아침 8시까지는 보내지 않아요.\n휴대폰 설정에서 nod. 알림이 꺼져 있으면 아무것도 오지 않아요.',
+                  tr('밤 9시부터 아침 8시까지는 보내지 않아요.\n휴대폰 설정에서 nod. 알림이 꺼져 있으면 아무것도 오지 않아요.'),
                   style: TextStyle(
                     fontSize: 13,
                     color: context.nod.mute,
@@ -880,16 +879,16 @@ class _PushStatus extends StatelessWidget {
       builder: (context, s, _) {
         final on = s == 'on' || (s == null && devices > 0);
         final (title, sub) = switch (s) {
-          _ when on => ('이 휴대폰으로 알림이 와요', '꺼도 앱 안 알림함에는 그대로 쌓여요'),
+          _ when on => (tr('이 휴대폰으로 알림이 와요'), tr('꺼도 앱 안 알림함에는 그대로 쌓여요')),
           'denied' => (
-            '휴대폰 알림이 꺼져 있어요',
-            '휴대폰 설정 > 알림 > nod.에서 켜 주세요. 그동안은 앱 안 알림함에서 볼 수 있어요',
+            tr('휴대폰 알림이 꺼져 있어요'),
+            tr('휴대폰 설정 > 알림 > nod.에서 켜 주세요. 그동안은 앱 안 알림함에서 볼 수 있어요'),
           ),
           'unavailable' => (
-            '이 버전은 휴대폰 알림을 아직 못 받아요',
-            '앱 안 알림함에서 볼 수 있어요. 다음 업데이트에서 켜져요',
+            tr('이 버전은 휴대폰 알림을 아직 못 받아요'),
+            tr('앱 안 알림함에서 볼 수 있어요. 다음 업데이트에서 켜져요'),
           ),
-          _ => ('휴대폰 알림을 켜지 못했어요', '잠시 뒤 다시 해 보세요. 그동안은 앱 안 알림함에서 볼 수 있어요'),
+          _ => (tr('휴대폰 알림을 켜지 못했어요'), tr('잠시 뒤 다시 해 보세요. 그동안은 앱 안 알림함에서 볼 수 있어요')),
         };
         return Container(
           key: const Key('push-status'),
@@ -932,7 +931,7 @@ class _PushStatus extends StatelessWidget {
                   key: const Key('push-retry'),
                   style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
                   onPressed: () => Push.start(force: true),
-                  child: const Text('다시'),
+                  child: Text(tr('다시')),
                 ),
             ],
           ),

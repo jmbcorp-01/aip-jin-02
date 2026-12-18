@@ -86,6 +86,10 @@ abstract final class NodSpace {
 /// 굵기는 400·500·600·700. 로고만 예외(윤곽선 그림).
 abstract final class NodType {
   static const family = 'packages/nod_ui/Pretendard';
+
+  /// Pretendard에 없는 글자(한자·태국어·네팔어 등)를 그릴 글꼴. 휴대폰·브라우저는 시스템 글꼴로 알아서 채우므로
+  /// 보통은 비워 두고, 시스템 글꼴이 없는 곳(화면 캡처 시험)에서만 정한다.
+  static List<String>? fallback;
   static const bold = FontWeight.w700;
   static const regular = FontWeight.w400;
   static const medium = FontWeight.w500;

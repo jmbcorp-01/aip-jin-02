@@ -11,7 +11,7 @@ import re
 from datetime import datetime, timedelta
 from typing import Any, Callable
 
-from . import accounts, analytics, billing, categories, content, notify, referral, schemas, seed
+from . import accounts, analytics, billing, categories, content, fx, notify, referral, schemas, seed
 from .catalog_admin import CatalogOps
 from .company_admin import CompanyOps
 from .maker_admin import MakerOps
@@ -60,6 +60,10 @@ ROLES: dict[str, str | None] = {
     "admin.mission.review.decide": "reviewer",
     "admin.mission.stats": None,
     "admin.settings.update": "policy_admin",
+    # 나라별 통화 (aip_demo/fx.py). 처음엔 꺼짐
+    "admin.fx.get": None,
+    "admin.fx.update": "policy_admin",
+    "admin.fx.refresh": "policy_admin",
     # 앱 안내 글 (aip_demo/content.py)
     "admin.content.get": None,
     "admin.content.faq.save": "policy_admin",
@@ -687,6 +691,25 @@ class Admin(ProxyOps, CatalogOps, MakerOps, MemberOps, CompanyOps):
     def m_mission_stats(self) -> dict:
         from . import missions
         return self._env(stats=missions.admin_stats(self.gw))
+
+    def m_fx_get(self) -> dict:
+        return self._env(fx=fx.admin_view(self.gw))
+
+    def m_fx_update(self, reason: str, idempotency_key: str, changes: dict) -> dict:
+        """나라별 통화 켜고 끄기·환율 여유. policy_admin 한 사람이 사유를 쓰고 바로 (감사 로그)."""
+        def run():
+            why = self._need_reason(reason)
+            diff = fx.update(self.gw, changes)
+            if diff:
+                self._log("fx.update", "settings", "fx", why, changes=diff)
+            return self._env(fx=fx.admin_view(self.gw), changed=diff)
+        return self._write("admin.fx.update", idempotency_key, {"changes": changes, "reason": reason}, run)
+
+    def m_fx_refresh(self) -> dict:
+        """환율 지금 받기 (보통은 서버가 하루 한 번 받는다)."""
+        out = fx.refresh(self.gw)
+        self._log("fx.refresh", "settings", "fx", None, **out)
+        return self._env(fx=fx.admin_view(self.gw), refresh=out)
 
     def m_settings_get(self) -> dict:
         return self._env(settings=self._settings_view())
