@@ -143,7 +143,7 @@ def registration_decided(gw: Gateway, r: dict) -> None:
         days = gw.reward_policy(gw.clock.now()).get("pending_days", 7)
         when = "바로 쓸 수 있어요." if days <= 0 else f"{days}일 뒤 쓸 수 있어요."
         body = (f"처음 올린 제품이라 {amount:,}원이 쌓였어요. {when}" if amount
-                else "재구매 목록에 넣어 뒀어요.")
+                else "다른 분이 먼저 올린 제품이라 최초 등록 리워드는 없어요. 재구매 목록에 넣어 뒀어요.")
     elif r["status"] == "rejected":
         title = f"등록하지 못했어요 · {title_}"
         body = "사진으로 제품을 확인하지 못했어요. 제품 앞면이 잘 보이게 다시 찍어 주세요."

@@ -29,10 +29,10 @@ bool needsFront(Json? r) => ((r?['requested_photos'] as List?) ?? const []).cont
   if (e != null) return (e.reason == 'ALREADY_REGISTERED' ? '이미 등록한 제품' : e.message, true);
   final r = it.reg!;
   return switch (r['status']) {
-    'approved' when r['is_first_registrant'] == true => ('처음 등록 +${won(gateway.rewardAmount('first_registration'))} · 아무도 안 올린 제품', false),
+    'approved' when r['is_first_registrant'] == true => ('처음 올린 제품 · ${won(gateway.rewardAmount('first_registration'))} 예정', false),
     'approved' => ('등록됨 · 다른 분이 먼저 등록', false),
     'pending_review' when r['novelty'] == 'likely_first' =>
-      ('처음 보는 제품 같아요 · 확인되면 +${won(((r['expected_reward'] as Map?)?['amount'] as num?) ?? gateway.rewardAmount('first_registration'))}', false),
+      ('처음 보는 제품 같아요 · 확인되면 ${won(((r['expected_reward'] as Map?)?['amount'] as num?) ?? gateway.rewardAmount('first_registration'))}', false),
     'pending_review' when waitsWithoutBarcode(r) => ('사진으로 확인 중 · 확인되면 적립하고 알려 드려요', false),
     'pending_review' => ('확인 중 · 확인되면 알려 드려요', false),
     'needs_photo' when needsFront(r) => ('앞면 사진 필요 · 제품 앞면이 보이게 다시 찍어 주세요', true),
@@ -73,13 +73,14 @@ ShotView shotView(ShotItem it) {
   int? amount(Object? m) => m is Map ? (m['amount'] as num?)?.toInt() : null;
   switch (r['status']) {
     case 'approved' when r['is_first_registrant'] == true || novelty == 'first':
-      return ShotView(JellyPose.reward, '처음 보는 제품이에요', '확인 기간 ${gateway.pendingDays}일 뒤 쓸 수 있어요',
+      // 아직 돈이 들어온 게 아니다: 확인 기간 동안 문제가 생기면 취소될 수 있어 "예정"으로만 말한다
+      return ShotView(JellyPose.reward, '처음 올린 제품이에요', '문제가 없으면 ${gateway.pendingDays}일 뒤 들어와요',
           reward: amount((r['reward'] as Map?)?['amount']) ?? first, sure: true);
     case 'approved':
       return const ShotView(JellyPose.nod, '이미 있는 제품이에요', '재구매 목록에 넣었어요');
     case 'pending_review' when novelty == 'likely_first':
       final v = amount(r['expected_reward']) ?? first;
-      return ShotView(JellyPose.think, '처음 보는 제품 같아요', '확인되면 ${won(v)}이 쌓여요', reward: v);
+      return ShotView(JellyPose.think, '처음 보는 제품 같아요', '확인되면 ${won(v)}을 받을 수 있어요', reward: v);
     case 'pending_review' when novelty == 'known':
       return const ShotView(JellyPose.think, '이미 있는 제품 같아요', '확인되면 재구매 목록에 넣어요');
     case 'pending_review':
@@ -1164,9 +1165,9 @@ class _ResultSheetState extends State<_ResultSheet> {
                     SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: nod.mute))
                   else if (v.reward != null)
                     Text(
-                      '+${won(v.reward!)}',
+                      '${won(v.reward!)} 예정',
                       key: const Key('scan-result-reward'),
-                      style: TextStyle(fontSize: 18, fontWeight: NodType.bold, color: v.sure ? nod.red : nod.ink, fontFeatures: NodType.tabular),
+                      style: TextStyle(fontSize: 18, fontWeight: NodType.bold, color: nod.ink, fontFeatures: NodType.tabular),
                     ),
                 ],
               ),
@@ -1289,7 +1290,7 @@ class _LiveResult extends StatelessWidget {
               ),
               if (v.reward != null) ...[
                 const SizedBox(width: 10),
-                Text('+${won(v.reward!)}', style: TextStyle(fontSize: 18, fontWeight: NodType.bold, color: v.sure ? nod.red : NodGray.g900, fontFeatures: NodType.tabular)),
+                Text('${won(v.reward!)} 예정', style: TextStyle(fontSize: 16, fontWeight: NodType.bold, color: NodGray.g900, fontFeatures: NodType.tabular)),
               ],
             ]),
           ),
@@ -1490,7 +1491,7 @@ class _BatchPageState extends State<BatchPage> {
     final needPhoto = items.where((i) => i.status == 'needs_photo').length;
     final failed = items.where((i) => i.error != null || i.status == 'rejected').length;
     final summary = [
-      if (first > 0) '지금 ${won(first * gateway.rewardAmount('first_registration'))} 적립',
+      if (first > 0) '${won(first * gateway.rewardAmount('first_registration'))} 예정',
       if (reviewing > 0) '확인 중 $reviewing',
       if (needPhoto > 0) '사진 필요 $needPhoto',
       if (failed > 0) '등록 못 함 $failed',

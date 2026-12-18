@@ -86,9 +86,9 @@ void main() {
     await settle(t);
     expect(find.text('카메라 열기'), findsOneWidget); // 카메라를 못 띄우면 찍는 법 화면
     await sample(t, '핸드크림', next: false);
-    // 서버가 바로 판단: 바코드로 처음 보는 제품이 확정되면 금액을 빨강으로
-    expect(find.text('처음 보는 제품이에요'), findsOneWidget);
-    expect(t.widget<Text>(find.byKey(const Key('scan-result-reward'))).data, '+500원');
+    // 서버가 바로 판단: 바코드로 처음 올린 제품이어도 리워드는 확인 기간 뒤라 "예정"으로만
+    expect(find.text('처음 올린 제품이에요'), findsOneWidget);
+    expect(t.widget<Text>(find.byKey(const Key('scan-result-reward'))).data, '500원 예정');
     await t.tap(find.byKey(const Key('scan-next')));
     await settle(t);
     expect(find.text('방금 1개'), findsOneWidget);
@@ -97,7 +97,7 @@ void main() {
     await sample(t, '주방세제', next: false);
     // 바코드 없이 사진만: 아직 확정은 아니지만 같은 이름이 없으면 "처음 보는 제품 같아요"와 받을 금액
     expect(find.text('처음 보는 제품 같아요'), findsOneWidget);
-    expect(find.text('확인되면 500원이 쌓여요'), findsOneWidget);
+    expect(find.text('확인되면 500원을 받을 수 있어요'), findsOneWidget);
     await t.tap(find.byKey(const Key('scan-next')));
     await settle(t);
     await sample(t, '유산균', again: false); // 유산균은 다시 안 삼
@@ -106,13 +106,13 @@ void main() {
     await t.tap(find.byKey(const Key('scan-done')));
     await settle(t);
     expect(find.text('3개 찍었어요'), findsOneWidget);
-    expect(find.text('지금 500원 적립 · 확인 중 2'), findsOneWidget); // 바코드 없는 주방세제도 사진으로 확인 (선택으로 바코드 더하기)
+    expect(find.text('500원 예정 · 확인 중 2'), findsOneWidget); // 바코드 없는 주방세제도 사진으로 확인 (선택으로 바코드 더하기)
     expect(find.text('예'), findsOneWidget);
     expect(find.text('아니요'), findsOneWidget);
 
     await t.tap(find.byKey(const Key('batch-barcode-1')));
     await settle(t);
-    expect(find.text('지금 1,000원 적립 · 확인 중 1'), findsOneWidget);
+    expect(find.text('1,000원 예정 · 확인 중 1'), findsOneWidget);
 
     // 정리 화면에서 "다시 살 것"을 바꾼다 (유산균: 아니요 → 예)
     final label = find.descendant(of: find.byKey(const Key('batch-intent-2')), matching: find.byType(Text));
@@ -162,7 +162,7 @@ void main() {
     await t.pump(const Duration(milliseconds: 400));
     expect(find.byKey(const Key('scan-result-top')), findsOneWidget); // 시트로 멈추지 않는다
     expect(find.text('처음 보는 제품 같아요'), findsOneWidget);
-    expect(find.text('+500원'), findsOneWidget);
+    expect(find.text('500원 예정'), findsOneWidget);
     expect(find.byKey(const Key('scan-stack')), findsOneWidget);
     expect(find.text('제품 이름이 보이게\n앞면을 담아 주세요'), findsOneWidget); // 바로 다음 제품
     await t.pump(const Duration(seconds: 4));
