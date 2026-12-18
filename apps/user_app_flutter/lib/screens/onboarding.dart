@@ -189,7 +189,7 @@ class LoginPage extends StatelessWidget {
   static const _style = {
     'kakao': (Color(0xFFFEE500), Color(0xD9000000), '카카오로 시작하기'),
     'naver': (Color(0xFF03C75A), Color(0xFFFFFFFF), '네이버로 시작하기'),
-    'apple': (Color(0xFF000000), Color(0xFFFFFFFF), 'Apple로 시작하기'),
+    'apple': (Color(0xFF000000), Color(0xFFFFFFFF), 'Apple로 계속하기'),
     'google': (Color(0xFFFFFFFF), Color(0xFF1F1F1F), 'Google로 시작하기'),
   };
 
