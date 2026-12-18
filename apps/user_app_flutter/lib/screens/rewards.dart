@@ -188,8 +188,9 @@ class _RewardsTabState extends State<RewardsTab> {
                   key: const Key('reward-pending'),
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                   decoration: BoxDecoration(color: nod.fill, borderRadius: BorderRadius.circular(NodRadius.field)),
-                  child: Row(children: [
-                    Expanded(child: Text(tr('들어올 리워드'), style: TextStyle(fontSize: 15, color: nod.mute))),
+                  // 외국어는 이름과 금액이 한 줄에 안 들어가면 금액을 다음 줄로 (좁은 칸에 글자가 쪼개지지 않게)
+                  child: Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, spacing: 12, runSpacing: 2, children: [
+                    Text(tr('들어올 리워드'), style: TextStyle(fontSize: 15, color: nod.mute)),
                     Text(
                       '${rewardWon(pendingAmount)}${nextPay == null ? '' : tr(' · {0}월 {1}일부터', [nextPay.month, nextPay.day])}',
                       style: const TextStyle(fontSize: 15, fontWeight: NodType.strong, fontFeatures: NodType.tabular),
@@ -226,7 +227,7 @@ class _RewardsTabState extends State<RewardsTab> {
                 const SizedBox(height: 16),
                 if (done < count)
                   Text.rich(TextSpan(children: [
-                    TextSpan(text: tr('{0}개 더 확인되면 ', [count - done]), style: TextStyle(color: onDarkMute(context))),
+                    TextSpan(text: '${tr('{0}개 더 확인되면 ', [count - done]).trimRight()} ', style: TextStyle(color: onDarkMute(context))),
                     TextSpan(text: '+${rewardWon(st['amount'] as num)}', style: const TextStyle(fontWeight: NodType.bold)),
                   ]), style: const TextStyle(fontSize: 15))
                 else

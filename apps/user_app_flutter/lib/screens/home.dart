@@ -272,7 +272,11 @@ class NodTabBar extends StatelessWidget {
             child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
               NodIcon(glyph, color: color),
               const SizedBox(height: 3),
-              Text(label, style: TextStyle(fontSize: 11, height: 1.25, color: color, fontWeight: on ? NodType.strong : FontWeight.w400)),
+              // 긴 언어(몽골어 등)도 한 줄: 칸보다 길면 글자를 조금 줄인다
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(label, maxLines: 1, softWrap: false, style: TextStyle(fontSize: 11, height: 1.25, color: color, fontWeight: on ? NodType.strong : FontWeight.w400)),
+              ),
               const SizedBox(height: 3),
               Container(width: 4, height: 4, decoration: BoxDecoration(shape: BoxShape.circle, color: on ? nod.red : Colors.transparent)),
             ]),
@@ -361,7 +365,10 @@ class NodTabBar extends StatelessWidget {
                     onTap: onKok,
                     child: Padding(
                       padding: const EdgeInsets.only(bottom: 10),
-                      child: Text(tr('콕 찍기'), style: TextStyle(fontSize: 11, height: 1.25, fontWeight: NodType.strong, color: nod.ink)),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(tr('콕 찍기'), maxLines: 1, softWrap: false, style: TextStyle(fontSize: 11, height: 1.25, fontWeight: NodType.strong, color: nod.ink)),
+                      ),
                     ),
                   ),
                 ]),
@@ -502,7 +509,7 @@ class HomeTab extends StatelessWidget {
                   const SizedBox(width: 14),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, fontWeight: NodType.strong)),
+                      Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, fontWeight: NodType.strong, height: 1.3)), // 외국어는 길어서 두 줄까지
                       const SizedBox(height: 2),
                       Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, color: nod.mute)),
                     ]),

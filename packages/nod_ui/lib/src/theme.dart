@@ -25,7 +25,7 @@ ThemeData buildNodTheme({NodDensity density = NodDensity.app, Brightness brightn
   // 사용자 앱은 회색 바닥 위에 흰 패널을 얹는다. 콘솔은 그대로 흰 바탕.
   final floor = app ? (dark ? NodColors.darkPage : NodGray.g50) : surface;
   final fieldRadius = BorderRadius.circular(app ? NodRadius.field : NodRadius.sm);
-  const strong = TextStyle(fontFamily: NodType.family, fontWeight: NodType.strong);
+  final strong = TextStyle(fontFamily: NodType.family, fontFamilyFallback: NodType.fallback, fontWeight: NodType.strong);
 
   final scheme = ColorScheme(
     brightness: brightness,
@@ -61,22 +61,22 @@ ThemeData buildNodTheme({NodDensity density = NodDensity.app, Brightness brightn
 
   // 사용자 앱 글자 8단계 (2026-12-18): 36(금액)·30·24·20·17·16·15·13·11. 큰 글자는 자간을 좁힌다.
   final text = TextTheme(
-    displaySmall: TextStyle(fontFamily: NodType.family, fontSize: app ? 36 : 40, fontWeight: app ? NodType.bold : NodType.strong, height: 1.15, letterSpacing: app ? -1.2 : -1.4, color: ink, fontFeatures: NodType.tabular),
-    headlineMedium: TextStyle(fontFamily: NodType.family, fontSize: app ? 26 : NodType.display, fontWeight: app ? NodType.bold : NodType.strong, height: 1.3, letterSpacing: app ? -0.7 : 0, color: ink),
-    headlineSmall: TextStyle(fontFamily: NodType.family, fontSize: 24, fontWeight: app ? NodType.bold : NodType.strong, height: 1.3, letterSpacing: app ? -0.6 : 0, color: ink),
-    titleLarge: TextStyle(fontFamily: NodType.family, fontSize: NodType.title, fontWeight: app ? NodType.bold : NodType.strong, letterSpacing: app ? -0.4 : 0, color: ink),
-    titleMedium: TextStyle(fontFamily: NodType.family, fontSize: app ? 17 : NodType.heading, fontWeight: NodType.strong, letterSpacing: app ? -0.2 : 0, color: ink),
-    titleSmall: TextStyle(fontFamily: NodType.family, fontSize: 14, fontWeight: NodType.strong, color: ink),
-    bodyLarge: TextStyle(fontFamily: NodType.family, fontSize: app ? 16 : NodType.body, height: 1.5, letterSpacing: app ? -0.1 : 0, color: ink),
-    bodyMedium: TextStyle(fontFamily: NodType.family, fontSize: app ? NodType.body : 14, height: 1.5, color: ink),
-    bodySmall: TextStyle(fontFamily: NodType.family, fontSize: NodType.bodySmall, height: 1.45, color: mute),
-    labelLarge: const TextStyle(fontFamily: NodType.family, fontSize: 15, fontWeight: NodType.strong),
-    labelMedium: const TextStyle(fontFamily: NodType.family, fontSize: 13, fontWeight: NodType.medium),
-    labelSmall: const TextStyle(fontFamily: NodType.family, fontSize: NodType.caption, fontWeight: NodType.medium),
+    displaySmall: TextStyle(fontFamily: NodType.family, fontFamilyFallback: NodType.fallback, fontSize: app ? 36 : 40, fontWeight: app ? NodType.bold : NodType.strong, height: 1.15, letterSpacing: app ? -1.2 : -1.4, color: ink, fontFeatures: NodType.tabular),
+    headlineMedium: TextStyle(fontFamily: NodType.family, fontFamilyFallback: NodType.fallback, fontSize: app ? 26 : NodType.display, fontWeight: app ? NodType.bold : NodType.strong, height: 1.3, letterSpacing: app ? -0.7 : 0, color: ink),
+    headlineSmall: TextStyle(fontFamily: NodType.family, fontFamilyFallback: NodType.fallback, fontSize: 24, fontWeight: app ? NodType.bold : NodType.strong, height: 1.3, letterSpacing: app ? -0.6 : 0, color: ink),
+    titleLarge: TextStyle(fontFamily: NodType.family, fontFamilyFallback: NodType.fallback, fontSize: NodType.title, fontWeight: app ? NodType.bold : NodType.strong, letterSpacing: app ? -0.4 : 0, color: ink),
+    titleMedium: TextStyle(fontFamily: NodType.family, fontFamilyFallback: NodType.fallback, fontSize: app ? 17 : NodType.heading, fontWeight: NodType.strong, letterSpacing: app ? -0.2 : 0, color: ink),
+    titleSmall: TextStyle(fontFamily: NodType.family, fontFamilyFallback: NodType.fallback, fontSize: 14, fontWeight: NodType.strong, color: ink),
+    bodyLarge: TextStyle(fontFamily: NodType.family, fontFamilyFallback: NodType.fallback, fontSize: app ? 16 : NodType.body, height: 1.5, letterSpacing: app ? -0.1 : 0, color: ink),
+    bodyMedium: TextStyle(fontFamily: NodType.family, fontFamilyFallback: NodType.fallback, fontSize: app ? NodType.body : 14, height: 1.5, color: ink),
+    bodySmall: TextStyle(fontFamily: NodType.family, fontFamilyFallback: NodType.fallback, fontSize: NodType.bodySmall, height: 1.45, color: mute),
+    labelLarge: TextStyle(fontFamily: NodType.family, fontFamilyFallback: NodType.fallback, fontSize: 15, fontWeight: NodType.strong),
+    labelMedium: TextStyle(fontFamily: NodType.family, fontFamilyFallback: NodType.fallback, fontSize: 13, fontWeight: NodType.medium),
+    labelSmall: TextStyle(fontFamily: NodType.family, fontFamilyFallback: NodType.fallback, fontSize: NodType.caption, fontWeight: NodType.medium),
   );
 
   final btnSize = app ? const Size.fromHeight(56) : const Size(64, 40);
-  final btnText = TextStyle(fontFamily: NodType.family, fontSize: app ? 17 : 14, fontWeight: NodType.strong);
+  final btnText = TextStyle(fontFamily: NodType.family, fontFamilyFallback: NodType.fallback, fontSize: app ? 17 : 14, fontWeight: NodType.strong);
 
   return ThemeData(
     useMaterial3: true,
@@ -101,7 +101,7 @@ ThemeData buildNodTheme({NodDensity density = NodDensity.app, Brightness brightn
     ),
     extensions: [palette],
     colorScheme: scheme,
-    textTheme: text,
+    textTheme: NodType.fallback == null ? text : text.apply(fontFamilyFallback: NodType.fallback),
     scaffoldBackgroundColor: floor,
     canvasColor: surface,
     dividerColor: line,
@@ -113,7 +113,7 @@ ThemeData buildNodTheme({NodDensity density = NodDensity.app, Brightness brightn
       elevation: 0,
       scrolledUnderElevation: 0,
       centerTitle: false,
-      titleTextStyle: TextStyle(fontFamily: NodType.family, fontSize: app ? 17 : NodType.title, fontWeight: NodType.strong, color: ink),
+      titleTextStyle: TextStyle(fontFamily: NodType.family, fontFamilyFallback: NodType.fallback, fontSize: app ? 17 : NodType.title, fontWeight: NodType.strong, color: ink),
       shape: app ? null : Border(bottom: BorderSide(color: line)),
     ),
     cardTheme: CardThemeData(
@@ -164,7 +164,7 @@ ThemeData buildNodTheme({NodDensity density = NodDensity.app, Brightness brightn
         foregroundColor: ink,
         minimumSize: app ? const Size.fromHeight(48) : const Size(48, 36),
         shape: btnShape,
-        textStyle: TextStyle(fontFamily: NodType.family, fontSize: app ? 16 : 14, fontWeight: NodType.medium),
+        textStyle: TextStyle(fontFamily: NodType.family, fontFamilyFallback: NodType.fallback, fontSize: app ? 16 : 14, fontWeight: NodType.medium),
       ),
     ),
     iconButtonTheme: IconButtonThemeData(
@@ -193,8 +193,8 @@ ThemeData buildNodTheme({NodDensity density = NodDensity.app, Brightness brightn
         borderRadius: fieldRadius,
         borderSide: BorderSide(color: red),
       ),
-      labelStyle: TextStyle(fontFamily: NodType.family, color: mute),
-      hintStyle: TextStyle(fontFamily: NodType.family, color: dark ? NodColors.darkMute : NodColors.gray400),
+      labelStyle: TextStyle(fontFamily: NodType.family, fontFamilyFallback: NodType.fallback, color: mute),
+      hintStyle: TextStyle(fontFamily: NodType.family, fontFamilyFallback: NodType.fallback, color: dark ? NodColors.darkMute : NodColors.gray400),
     ),
     chipTheme: ChipThemeData(
       backgroundColor: surface,
@@ -204,11 +204,11 @@ ThemeData buildNodTheme({NodDensity density = NodDensity.app, Brightness brightn
       side: BorderSide(color: line),
       shape: app ? const StadiumBorder() : RoundedRectangleBorder(borderRadius: BorderRadius.circular(NodRadius.sm)),
       // 고른 칩은 검정 바탕이라 글자를 흰색으로 (FilterChip은 이 색을 상태별로 읽는다)
-      labelStyle: TextStyle(fontFamily: NodType.family, 
+      labelStyle: TextStyle(fontFamily: NodType.family, fontFamilyFallback: NodType.fallback, 
           fontSize: 13,
           fontWeight: NodType.medium,
           color: WidgetStateColor.resolveWith((s) => s.contains(WidgetState.selected) ? surface : ink)),
-      secondaryLabelStyle: TextStyle(fontFamily: NodType.family, fontSize: 13, fontWeight: NodType.medium, color: surface),
+      secondaryLabelStyle: TextStyle(fontFamily: NodType.family, fontFamilyFallback: NodType.fallback, fontSize: 13, fontWeight: NodType.medium, color: surface),
     ),
     navigationRailTheme: NavigationRailThemeData(
       backgroundColor: surface,
@@ -216,8 +216,8 @@ ThemeData buildNodTheme({NodDensity density = NodDensity.app, Brightness brightn
       indicatorShape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(NodRadius.sm)),
       selectedIconTheme: IconThemeData(color: ink),
       unselectedIconTheme: IconThemeData(color: mute),
-      selectedLabelTextStyle: TextStyle(fontFamily: NodType.family, fontSize: 12, fontWeight: NodType.strong, color: ink),
-      unselectedLabelTextStyle: TextStyle(fontFamily: NodType.family, fontSize: 12, color: mute),
+      selectedLabelTextStyle: TextStyle(fontFamily: NodType.family, fontFamilyFallback: NodType.fallback, fontSize: 12, fontWeight: NodType.strong, color: ink),
+      unselectedLabelTextStyle: TextStyle(fontFamily: NodType.family, fontFamilyFallback: NodType.fallback, fontSize: 12, color: mute),
     ),
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: surface,
@@ -225,7 +225,7 @@ ThemeData buildNodTheme({NodDensity density = NodDensity.app, Brightness brightn
       indicatorShape: app ? const StadiumBorder() : RoundedRectangleBorder(borderRadius: BorderRadius.circular(NodRadius.sm)),
       elevation: 0,
       labelTextStyle: WidgetStateProperty.resolveWith(
-        (s) => TextStyle(fontFamily: NodType.family, 
+        (s) => TextStyle(fontFamily: NodType.family, fontFamilyFallback: NodType.fallback, 
           fontSize: 12,
           fontWeight: s.contains(WidgetState.selected) ? NodType.strong : NodType.regular,
           color: s.contains(WidgetState.selected) ? ink : mute,
@@ -245,11 +245,11 @@ ThemeData buildNodTheme({NodDensity density = NodDensity.app, Brightness brightn
       shape: app
           ? RoundedRectangleBorder(borderRadius: BorderRadius.circular(NodRadius.panel))
           : RoundedRectangleBorder(borderRadius: BorderRadius.zero, side: BorderSide(color: line)),
-      titleTextStyle: TextStyle(fontFamily: NodType.family, fontSize: 18, fontWeight: NodType.strong, color: ink),
+      titleTextStyle: TextStyle(fontFamily: NodType.family, fontFamilyFallback: NodType.fallback, fontSize: 18, fontWeight: NodType.strong, color: ink),
     ),
     snackBarTheme: SnackBarThemeData(
       backgroundColor: app && !dark ? NodGray.g800 : ink,
-      contentTextStyle: TextStyle(fontFamily: NodType.family, color: surface, fontSize: 14),
+      contentTextStyle: TextStyle(fontFamily: NodType.family, fontFamilyFallback: NodType.fallback, color: surface, fontSize: 14),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(app ? 16 : NodRadius.sm)),
       behavior: SnackBarBehavior.floating,
     ),
@@ -266,13 +266,13 @@ ThemeData buildNodTheme({NodDensity density = NodDensity.app, Brightness brightn
     progressIndicatorTheme: ProgressIndicatorThemeData(color: ink, linearTrackColor: line),
     listTileTheme: ListTileThemeData(iconColor: ink, textColor: ink),
     dataTableTheme: DataTableThemeData(
-      headingTextStyle: TextStyle(fontFamily: NodType.family, fontSize: 12, fontWeight: NodType.strong, color: mute),
-      dataTextStyle: TextStyle(fontFamily: NodType.family, fontSize: 13, color: ink),
+      headingTextStyle: TextStyle(fontFamily: NodType.family, fontFamilyFallback: NodType.fallback, fontSize: 12, fontWeight: NodType.strong, color: mute),
+      dataTextStyle: TextStyle(fontFamily: NodType.family, fontFamilyFallback: NodType.fallback, fontSize: 13, color: ink),
       dividerThickness: 1,
     ),
     tooltipTheme: TooltipThemeData(
       decoration: BoxDecoration(color: ink, borderRadius: BorderRadius.circular(NodRadius.sm)),
-      textStyle: TextStyle(fontFamily: NodType.family, color: surface, fontSize: 12),
+      textStyle: TextStyle(fontFamily: NodType.family, fontFamilyFallback: NodType.fallback, color: surface, fontSize: 12),
     ),
   );
 }
