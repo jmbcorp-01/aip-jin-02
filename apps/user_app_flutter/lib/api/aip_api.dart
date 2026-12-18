@@ -7,6 +7,7 @@
 library;
 
 import 'package:flutter/foundation.dart';
+import 'package:nod_ui/nod_ui.dart' show formatWon, tr;
 
 typedef Json = Map<String, dynamic>;
 
@@ -57,7 +58,7 @@ Json defaultPolicy() => {
 /// 비서 한도 선택지 (서버 agent_oauth.PER_ORDER_CHOICES·MONTHLY_CHOICES·CATEGORY_NAMES와 같음)
 const agentPerOrderChoices = [10000, 30000, 50000, 100000];
 const agentMonthlyChoices = [50000, 100000, 300000, 500000];
-const agentCategoryNames = {'household': '생활용품', 'health': '건강', 'beauty': '뷰티', 'appliance': '가전'};
+Map<String, String> get agentCategoryNames => {'household': tr('생활용품'), 'health': tr('건강'), 'beauty': tr('뷰티'), 'appliance': tr('가전')};
 
 abstract class AipApi extends ChangeNotifier {
   /// 화면에 보여 줄 연결 방식
@@ -110,7 +111,7 @@ abstract class AipApi extends ChangeNotifier {
   Future<void> consent() async {}
 
   /// 회원 탈퇴 (로그인한 실서비스만). 끝나면 기기에서도 로그인 정보를 지운다.
-  Future<void> withdraw() async => throw RpcError('INVALID_REQUEST', '데모에서는 탈퇴할 수 없어요.');
+  Future<void> withdraw() async => throw RpcError('INVALID_REQUEST', tr('데모에서는 탈퇴할 수 없어요.'));
 
   // ---- 앱 상태: 서버 점검·최소 버전 (GET / 의 app), 이용 제한 ----
   /// 점검 중이면 안내 문구 (서버 환경 AIP_MAINTENANCE)
@@ -146,7 +147,7 @@ abstract class AipApi extends ChangeNotifier {
   // ---- 1인 1계정 본인인증 (데모: 형식만 확인) ----
   bool accountVerified = false;
   void verifyAccount(String phone) {
-    if (!RegExp(r'^01\d{8,9}$').hasMatch(phone)) throw RpcError('INVALID_REQUEST', '휴대폰 번호 형식이 아니에요.');
+    if (!RegExp(r'^01\d{8,9}$').hasMatch(phone)) throw RpcError('INVALID_REQUEST', tr('휴대폰 번호 형식이 아니에요.'));
     accountVerified = true;
     notifyListeners();
   }
@@ -263,21 +264,13 @@ bool versionBelow(String current, String minimum) {
 
 String newIdempotencyKey() => 'idem_${DateTime.now().microsecondsSinceEpoch.toRadixString(36)}';
 
-String won(num n) {
-  final s = n.round().toString();
-  final b = StringBuffer();
-  for (var i = 0; i < s.length; i++) {
-    if (i > 0 && (s.length - i) % 3 == 0) b.write(',');
-    b.write(s[i]);
-  }
-  return '$b원';
-}
+String won(num n) => formatWon(n);
 
-const _categoryTop = {'beauty': '화장품', 'health': '건강식품', 'household': '생활용품', 'appliance': '소형가전', 'electronics': '전자기기', 'food': '식품'};
+Map<String, String> get _categoryTop => {'beauty': tr('화장품'), 'health': tr('건강식품'), 'household': tr('생활용품'), 'appliance': tr('소형가전'), 'electronics': tr('전자기기'), 'food': tr('식품')};
 
 /// 내부 분류(예: health/supplement/probiotics)의 화면 표시
 String categoryLabel(String? internal) {
-  if (internal == null || internal.isEmpty) return '분류 대기';
+  if (internal == null || internal.isEmpty) return tr('분류 대기');
   final parts = internal.split(RegExp(r'[/.]'));
   return _categoryTop[parts.first] ?? parts.first;
 }

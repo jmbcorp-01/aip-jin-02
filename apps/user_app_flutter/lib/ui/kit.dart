@@ -166,7 +166,7 @@ class _LoadedState extends State<Loaded> {
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             Text(kw(_error is RpcError ? (_error as RpcError).message : '$_error'), semanticsLabel: _error is RpcError ? (_error as RpcError).message : '$_error', textAlign: TextAlign.center),
             const SizedBox(height: 12),
-            OutlinedButton(onPressed: _reload, child: const Text('다시 시도')),
+            OutlinedButton(onPressed: _reload, child: Text(tr('다시 시도'))),
           ]),
         ),
       );

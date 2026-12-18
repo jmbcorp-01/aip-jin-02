@@ -15,7 +15,8 @@ dev_dependencies:
     sdk: flutter
   flutter_lints: ^5.0.0
 
-# 글꼴: Pretendard (SIL OFL 1.1, fonts/OFL.txt). 한글 음절·영문·기호만 남겨 크기를 줄였다.
+# 글꼴: Pretendard (SIL OFL 1.1, fonts/OFL.txt). 한글 음절·영문·기호에 베트남어(라틴 확장)·러시아어·몽골어(키릴)를 더해 줄였다.
+# 중국어·일본어·태국어·네팔어는 휴대폰 기본 글꼴이 그린다 (i18n.dart fallback).
 # 쓰는 쪽: fontFamily: NodType.family ('packages/nod_ui/Pretendard')
 flutter:
   fonts:

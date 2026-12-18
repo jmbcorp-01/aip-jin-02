@@ -43,7 +43,7 @@ class MissionCard extends StatelessWidget {
           Expanded(child: Text('${m['level_name']}', style: const TextStyle(fontSize: 17, fontWeight: NodType.bold))),
           Text.rich(
             TextSpan(children: [
-              TextSpan(text: '등록 칸 ', style: TextStyle(color: nod.mute)),
+              TextSpan(text: tr('등록 칸 '), style: TextStyle(color: nod.mute)),
               TextSpan(text: '${_int(m['used'])}', style: const TextStyle(fontWeight: NodType.bold)),
               TextSpan(text: '/${_int(m['slots'])}', style: TextStyle(color: nod.mute)),
             ]),
@@ -55,12 +55,12 @@ class MissionCard extends StatelessWidget {
         if (level == 1) ...[
           StepBar(done: _int(m['approved']).clamp(0, _int(m['base_slots'])), total: _int(m['base_slots']).clamp(1, 40)),
           const SizedBox(height: 10),
-          Text(kw('처음 ${m['base_slots']}개가 확인되면 사용기 미션이 열려요. 사용기 1개마다 등록 칸이 늘어나요.'),
+          Text(kw(tr('처음 {0}개가 확인되면 사용기 미션이 열려요. 사용기 1개마다 등록 칸이 늘어나요.', [m['base_slots']])),
               style: TextStyle(fontSize: 14, color: nod.mute, height: 1.45)),
         ] else if (level == 2) ...[
           Row(children: [
-            Expanded(child: Text('사용기 $done/$need', style: const TextStyle(fontSize: 14, fontWeight: NodType.strong, fontFeatures: NodType.tabular))),
-            Text('다 쓰면 등록 칸 ${m['level3_slots']}개', style: TextStyle(fontSize: 13, color: nod.mute)),
+            Expanded(child: Text(tr('사용기 {0}/{1}', [done, need]), style: const TextStyle(fontSize: 14, fontWeight: NodType.strong, fontFeatures: NodType.tabular))),
+            Text(tr('다 쓰면 등록 칸 {0}개', [m['level3_slots']]), style: TextStyle(fontSize: 13, color: nod.mute)),
           ]),
           const SizedBox(height: 8),
           StepBar(done: done, total: need.clamp(1, 40), on: nod.red),
@@ -68,14 +68,14 @@ class MissionCard extends StatelessWidget {
           FilledButton(
             key: const Key('mission-write'),
             onPressed: left > 0 ? () => openReviews(context) : null,
-            child: Text(left > 0 ? '사용기 쓰기 · +${won(amount)} · 칸 +$per' : '확인 중인 사용기를 기다려요'),
+            child: Text(left > 0 ? tr('사용기 쓰기 · +{0} · 칸 +{1}', [won(amount), per]) : tr('확인 중인 사용기를 기다려요')),
           ),
         ] else ...[
-          Text(kw('사용기 $need개를 모두 써서 등록 칸 ${m['level3_slots']}개가 열렸어요. 고마워요, 우리 집 연구원!'),
+          Text(kw(tr('사용기 {0}개를 모두 써서 등록 칸 {1}개가 열렸어요. 고마워요, 우리 집 연구원!', [need, m['level3_slots']])),
               style: TextStyle(fontSize: 14, color: nod.mute, height: 1.45)),
           if (left > 0) ...[
             const SizedBox(height: 12),
-            OutlinedButton(onPressed: () => openReviews(context), child: Text('다른 제품 사용기 쓰기 ($left)')),
+            OutlinedButton(onPressed: () => openReviews(context), child: Text(tr('다른 제품 사용기 쓰기 ({0})', [left]))),
           ],
         ],
       ]),
@@ -100,14 +100,14 @@ Future<void> showSlotsFull(BuildContext context, Json m) {
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           const Center(child: Jelly(JellyPose.hello, size: 110)),
           const SizedBox(height: 8),
-          Text('등록 칸 ${m['slots']}개가 다 찼어요', textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleLarge),
+          Text(tr('등록 칸 {0}개가 다 찼어요', [m['slots']]), textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: 8),
           Text(
             kw(level == 2
-                ? '이미 찍은 제품 이야기를 들려주세요. 사용기 1개마다 ${won(_int((m['review_amount'] as Map?)?['amount']))}과 등록 칸 ${m['slots_per_review']}개를 드려요.'
+                ? tr('이미 찍은 제품 이야기를 들려주세요. 사용기 1개마다 {0}과 등록 칸 {1}개를 드려요.', [won(_int((m['review_amount'] as Map?)?['amount'])), m['slots_per_review']])
                 : level == 1
-                    ? '확인 중인 등록이 끝나면 사용기로 칸을 더 열 수 있어요.'
-                    : '더 열리는 미션은 곧 알려 드릴게요.'),
+                    ? tr('확인 중인 등록이 끝나면 사용기로 칸을 더 열 수 있어요.')
+                    : tr('더 열리는 미션은 곧 알려 드릴게요.')),
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 15, color: context.nod.mute, height: 1.5),
           ),
@@ -119,10 +119,10 @@ Future<void> showSlotsFull(BuildContext context, Json m) {
                 Navigator.of(sheet).pop();
                 openReviews(context);
               },
-              child: const Text('사용기 쓰러 가기'),
+              child: Text(tr('사용기 쓰러 가기')),
             )
           else
-            FilledButton(onPressed: () => Navigator.of(sheet).pop(), child: const Text('확인')),
+            FilledButton(onPressed: () => Navigator.of(sheet).pop(), child: Text(tr('확인'))),
         ]),
       ),
     ),
@@ -137,7 +137,7 @@ class ReviewListPage extends StatelessWidget {
     final r = await Future.wait([gateway.reviewList(), gateway.registrationList()]);
     final titles = <String, String>{
       for (final reg in (r[1]['registrations'] as List).cast<Json>())
-        if (reg['product_id'] != null) reg['product_id'] as String: (reg['extracted']?['title'] as String?) ?? '제품',
+        if (reg['product_id'] != null) reg['product_id'] as String: (reg['extracted']?['title'] as String?) ?? tr('제품'),
     };
     return {...r[0], 'titles': titles};
   }
@@ -145,7 +145,7 @@ class ReviewListPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('사용기 쓰기')),
+      appBar: AppBar(title: Text(tr('사용기 쓰기'))),
       body: Loaded(
         load: _load,
         builder: (context, d) {
@@ -163,27 +163,27 @@ class ReviewListPage extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
                 child: Text(
-                  kw('쓰고 있는 제품을 왜 골랐는지, 무엇이 아쉬운지 알려 주세요. 제품을 만드는 회사와 AI 비서가 더 좋은 제품과 추천을 만드는 데 써요. 이름은 함께 가지 않아요.'),
+                  kw(tr('쓰고 있는 제품을 왜 골랐는지, 무엇이 아쉬운지 알려 주세요. 제품을 만드는 회사와 AI 비서가 더 좋은 제품과 추천을 만드는 데 써요. 이름은 함께 가지 않아요.')),
                   style: TextStyle(fontSize: 14, color: context.nod.mute, height: 1.5),
                 ),
               ),
-              SectionTitle('쓸 제품', count: todo.length),
+              SectionTitle(tr('쓸 제품'), count: todo.length),
               if (todo.isEmpty)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(20, 0, 20, 0),
-                  child: Text('지금 쓸 제품이 없어요.', style: TextStyle(color: context.nod.mute)),
+                  child: Text(tr('지금 쓸 제품이 없어요.'), style: TextStyle(color: context.nod.mute)),
                 )
               else
                 ListGroup(children: [
                   for (final pid in todo)
                     GroupRow(
                       key: Key('review-todo-$pid'),
-                      title: titles[pid] ?? '제품',
-                      sub: amount > 0 ? '+${won(amount)}${per > 0 ? ' · 등록 칸 +$per' : ''}' : '연구에 보태기',
+                      title: titles[pid] ?? tr('제품'),
+                      sub: amount > 0 ? '+${won(amount)}${per > 0 ? tr(' · 등록 칸 +{0}', [per]) : ''}' : tr('연구에 보태기'),
                       onTap: () => Navigator.of(context).push(MaterialPageRoute(
                           builder: (_) => ReviewWritePage(
                                 productId: pid,
-                                title: titles[pid] ?? '제품',
+                                title: titles[pid] ?? tr('제품'),
                                 why: ((d['tags'] as Map)['why'] as List).cast<String>(),
                                 lacking: ((d['tags'] as Map)['lacking'] as List).cast<String>(),
                                 minChars: _int(d['min_chars']).clamp(1, 100),
@@ -191,15 +191,15 @@ class ReviewListPage extends StatelessWidget {
                     ),
                 ]),
               if (written.isNotEmpty) ...[
-                const SectionTitle('쓴 사용기'),
+                SectionTitle(tr('쓴 사용기')),
                 ListGroup(children: [
                   for (final v in written)
                     GroupRow(
-                      title: (v['product_title'] as String?) ?? titles[v['product_id']] ?? '제품',
+                      title: (v['product_title'] as String?) ?? titles[v['product_id']] ?? tr('제품'),
                       sub: switch (v['status']) {
-                        'pending_review' => '한 번 더 살펴보는 중',
-                        'rejected' => '반려됨',
-                        _ => (v['reward'] as Map?)?['status'] == 'pending' ? '리워드 확인 중' : '고마워요',
+                        'pending_review' => tr('한 번 더 살펴보는 중'),
+                        'rejected' => tr('반려됨'),
+                        _ => (v['reward'] as Map?)?['status'] == 'pending' ? tr('리워드 확인 중') : tr('고마워요'),
                       },
                     ),
                 ]),
@@ -292,7 +292,7 @@ class _ReviewWritePageState extends State<ReviewWritePage> {
         minLines: 2,
         maxLines: 4,
         onChanged: (_) => setState(() {}),
-        decoration: InputDecoration(hintText: hint, helperText: '${widget.minChars}자 이상 · 지금 ${_len(c)}자'),
+        decoration: InputDecoration(hintText: hint, helperText: tr('{0}자 이상 · 지금 {1}자', [widget.minChars, _len(c)])),
       );
 
   Widget _choices(Map<String, String> all, String? cur, ValueChanged<String> pick, String k) => Wrap(spacing: 8, runSpacing: 8, children: [
@@ -303,25 +303,25 @@ class _ReviewWritePageState extends State<ReviewWritePage> {
   @override
   Widget build(BuildContext context) {
     final (title, sub, body) = switch (step) {
-      0 => ('왜 이 제품을 골랐어요?', widget.title, ListView(children: [
+      0 => (tr('왜 이 제품을 골랐어요?'), widget.title, ListView(children: [
             _chips(widget.why, whyTags),
             const SizedBox(height: 16),
-            _field(whyText, '예: 아이 피부에 순해서 3년째 써요', 'review-why'),
+            _field(whyText, tr('예: 아이 피부에 순해서 3년째 써요'), 'review-why'),
           ])),
-      1 => ('아쉬운 점은요?', widget.title, ListView(children: [
+      1 => (tr('아쉬운 점은요?'), widget.title, ListView(children: [
             _chips(widget.lacking, lackTags),
             const SizedBox(height: 16),
-            _field(lackText, '예: 한 통이 2주면 떨어져요', 'review-lacking'),
+            _field(lackText, tr('예: 한 통이 2주면 떨어져요'), 'review-lacking'),
           ])),
-      2 => ('이렇게 바뀌면 좋겠어요', '만드는 회사에 바로 전해져요', ListView(children: [
-            _field(wishText, '예: 리필 파우치가 1리터로 나오면 좋겠어요', 'review-wish'),
+      2 => (tr('이렇게 바뀌면 좋겠어요'), tr('만드는 회사에 바로 전해져요'), ListView(children: [
+            _field(wishText, tr('예: 리필 파우치가 1리터로 나오면 좋겠어요'), 'review-wish'),
           ])),
-      _ => ('다 쓰면 또 살 거예요?', widget.title, ListView(children: [
-            _choices(const {'yes': '또 살래요', 'no': '안 살래요', 'unknown': '모르겠어요'}, rebuy, (v) => rebuy = v, 'rebuy'),
+      _ => (tr('다 쓰면 또 살 거예요?'), widget.title, ListView(children: [
+            _choices({'yes': tr('또 살래요'), 'no': tr('안 살래요'), 'unknown': tr('모르겠어요')}, rebuy, (v) => rebuy = v, 'rebuy'),
             const SizedBox(height: 24),
-            Text('얼마나 자주 사요?', style: TextStyle(fontSize: 15, color: context.nod.mute)),
+            Text(tr('얼마나 자주 사요?'), style: TextStyle(fontSize: 15, color: context.nod.mute)),
             const SizedBox(height: 10),
-            _choices(const {'2w': '2주', '1m': '한 달', '3m': '석 달', 'sometimes': '가끔'}, cycle, (v) => cycle = v, 'cycle'),
+            _choices({'2w': tr('2주'), '1m': tr('한 달'), '3m': tr('석 달'), 'sometimes': tr('가끔')}, cycle, (v) => cycle = v, 'cycle'),
           ])),
     };
     return PopScope(
@@ -334,7 +334,7 @@ class _ReviewWritePageState extends State<ReviewWritePage> {
         title: title,
         subtitle: sub,
         step: '${step + 1}/4',
-        primaryLabel: step < 3 ? '다음' : (busy ? '보내는 중' : '보내기'),
+        primaryLabel: step < 3 ? tr('다음') : (busy ? tr('보내는 중') : tr('보내기')),
         onPrimary: !_ok || busy ? null : (step < 3 ? () => setState(() => step++) : _submit),
         child: body,
       ),
@@ -353,17 +353,17 @@ class _ReviewDone extends StatelessWidget {
     final more = _int(m['to_write_count']) > 0;
     return StepPage(
       key: const Key('review-done'),
-      title: ok ? '고마워요!' : '잘 받았어요',
+      title: ok ? tr('고마워요!') : tr('잘 받았어요'),
       showBack: false,
-      primaryLabel: more ? '다음 사용기 쓰기' : '확인',
+      primaryLabel: more ? tr('다음 사용기 쓰기') : tr('확인'),
       onPrimary: () => Navigator.of(context).pop(),
-      secondaryLabel: more ? '나중에 할게요' : null,
+      secondaryLabel: more ? tr('나중에 할게요') : null,
       onSecondary: () => Navigator.of(context).popUntil((r) => r.isFirst),
       child: BigMessage(
         jelly: ok ? JellyPose.reward : JellyPose.think,
         lines: [
           (result['message'] as String?) ?? '',
-          if (ok && m['level'] == 2) '등록 칸 ${m['used']}/${m['slots']} · 사용기 ${m['reviews_done']}/${m['reviews_needed']}',
+          if (ok && m['level'] == 2) tr('등록 칸 {0}/{1} · 사용기 {2}/{3}', [m['used'], m['slots'], m['reviews_done'], m['reviews_needed']]),
         ],
       ),
     );

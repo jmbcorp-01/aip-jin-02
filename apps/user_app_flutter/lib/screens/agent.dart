@@ -22,12 +22,12 @@ class ConfirmPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return StepPage(
-      title: '사도 될까요?',
-      subtitle: '정해 둔 한도를 넘거나 처음 보는 판매처라 비서가 물어봐요.',
+      title: tr('사도 될까요?'),
+      subtitle: tr('정해 둔 한도를 넘거나 처음 보는 판매처라 비서가 물어봐요.'),
       decision: true,
-      primaryLabel: '사도 돼요',
+      primaryLabel: tr('사도 돼요'),
       onPrimary: () => _answer(context, true),
-      secondaryLabel: '안 살래요',
+      secondaryLabel: tr('안 살래요'),
       onSecondary: () => _answer(context, false),
       child: ListView(children: [
         Text(confirmation['product_title'] as String? ?? '', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600)),
@@ -38,7 +38,7 @@ class ConfirmPage extends StatelessWidget {
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(color: context.nod.fill, borderRadius: BorderRadius.circular(4)),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('비서가 쓴 메모', style: TextStyle(color: context.nod.mute, fontSize: 13, fontWeight: FontWeight.w600)),
+            Text(tr('비서가 쓴 메모'), style: TextStyle(color: context.nod.mute, fontSize: 13, fontWeight: FontWeight.w600)),
             const SizedBox(height: 4),
             Text(confirmation['message'] as String? ?? '', style: TextStyle(color: context.nod.ink, fontSize: 16)),
           ]),
@@ -69,7 +69,7 @@ class _MandateForm extends StatefulWidget {
 }
 
 class _MandateFormState extends State<_MandateForm> {
-  static const _cats = {'beauty': '화장품', 'health': '건강식품', 'household': '생활용품', 'appliance': '소형가전', 'food': '식품'};
+  static Map<String, String> get _cats => {'beauty': tr('화장품'), 'health': tr('건강식품'), 'household': tr('생활용품'), 'appliance': tr('소형가전'), 'food': tr('식품')};
   late double perOrder = (widget.mandate['per_order']['amount'] as int).toDouble().clamp(0, 200000);
   late double monthly = (widget.mandate['monthly']['amount'] as int).toDouble().clamp(0, 1000000);
 
@@ -92,23 +92,23 @@ class _MandateFormState extends State<_MandateForm> {
       return Padding(
         padding: const EdgeInsets.all(24),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text('비서 권한을 끊었어요', style: t.headlineMedium),
-          Expanded(child: BigMessage(icon: Icons.link_off, color: context.nod.fill, lines: ['비서는 이제 대신 살 수 없어요.', '다시 켜면 전에 정한 한도로 다시 쓸 수 있어요.'])),
+          Text(tr('비서 권한을 끊었어요'), style: t.headlineMedium),
+          Expanded(child: BigMessage(icon: Icons.link_off, color: context.nod.fill, lines: [tr('비서는 이제 대신 살 수 없어요.'), tr('다시 켜면 전에 정한 한도로 다시 쓸 수 있어요.')])),
           FilledButton(
             key: const Key('mandate-reenable'),
             onPressed: () => _update(),
-            child: const Text('다시 켜기'),
+            child: Text(tr('다시 켜기')),
           ),
         ]),
       );
     }
     final cats = (m['allowed_categories'] as List).cast<String>();
     return ListView(padding: const EdgeInsets.fromLTRB(24, 8, 24, 24), children: [
-      Text('비서 결제 한도', style: t.headlineMedium),
+      Text(tr('비서 결제 한도'), style: t.headlineMedium),
       const SizedBox(height: 10),
-      Text('이 금액까지는 묻지 않고 사요. 넘으면 물어봐요.', style: t.bodyLarge?.copyWith(color: context.nod.mute)),
+      Text(tr('이 금액까지는 묻지 않고 사요. 넘으면 물어봐요.'), style: t.bodyLarge?.copyWith(color: context.nod.mute)),
       const SizedBox(height: 28),
-      Text('한 번에 ${won(perOrder)}', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w600)),
+      Text(tr('한 번에 {0}', [won(perOrder)]), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w600)),
       Slider(
         value: perOrder,
         max: 200000,
@@ -117,7 +117,7 @@ class _MandateFormState extends State<_MandateForm> {
         onChangeEnd: (v) => _update(perOrder: v.round()),
       ),
       const SizedBox(height: 12),
-      Text('한 달에 ${won(monthly)}', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w600)),
+      Text(tr('한 달에 {0}', [won(monthly)]), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w600)),
       Slider(
         value: monthly,
         max: 1000000,
@@ -125,11 +125,11 @@ class _MandateFormState extends State<_MandateForm> {
         onChanged: (v) => setState(() => monthly = v),
         onChangeEnd: (v) => _update(monthly: v.round()),
       ),
-      Text('0원이면 모든 구매를 물어봐요.', style: TextStyle(color: context.nod.mute)),
+      Text(tr('0원이면 모든 구매를 물어봐요.'), style: TextStyle(color: context.nod.mute)),
       const SizedBox(height: 8),
       ExpansionTile(
         tilePadding: EdgeInsets.zero,
-        title: const Text('더 보기', style: TextStyle(fontWeight: FontWeight.w600)),
+        title: Text(tr('더 보기'), style: TextStyle(fontWeight: FontWeight.w600)),
         children: [
           Align(
             alignment: Alignment.centerLeft,
@@ -144,7 +144,7 @@ class _MandateFormState extends State<_MandateForm> {
           ),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
-            title: const Text('처음 거래하는 판매처는 항상 묻기'),
+            title: Text(tr('처음 거래하는 판매처는 항상 묻기')),
             value: m['first_purchase_from_seller_requires_confirmation'] == true,
             onChanged: (v) => _update(newSeller: v),
           ),
@@ -154,21 +154,21 @@ class _MandateFormState extends State<_MandateForm> {
               final ok = await showDialog<bool>(
                 context: context,
                 builder: (context) => AlertDialog(
-                  title: const Text('비서 권한을 끊을까요?'),
-                  content: const Text('비서가 대신 살 수 없게 돼요. 이미 한 주문은 그대로예요. 이 화면에서 다시 켤 수 있어요.'),
+                  title: Text(tr('비서 권한을 끊을까요?')),
+                  content: Text(tr('비서가 대신 살 수 없게 돼요. 이미 한 주문은 그대로예요. 이 화면에서 다시 켤 수 있어요.')),
                   actions: [
-                    TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('취소')),
+                    TextButton(onPressed: () => Navigator.pop(context, false), child: Text(tr('취소'))),
                     TextButton(
                       key: const Key('mandate-revoke-confirm'),
                       onPressed: () => Navigator.pop(context, true),
-                      child: Text('끊기', style: TextStyle(color: context.nod.red)),
+                      child: Text(tr('끊기'), style: TextStyle(color: context.nod.red)),
                     ),
                   ],
                 ),
               );
               if (ok == true && context.mounted) await run(context, gateway.mandateRevoke);
             },
-            child: const Text('비서 권한 끊기'),
+            child: Text(tr('비서 권한 끊기')),
           ),
         ],
       ),
@@ -180,31 +180,31 @@ class _MandateFormState extends State<_MandateForm> {
 class AgentsPage extends StatelessWidget {
   const AgentsPage({super.key});
 
-  static const _cats = {'beauty': '화장품', 'health': '건강식품', 'household': '생활용품', 'appliance': '소형가전', 'food': '식품'};
+  static Map<String, String> get _cats => {'beauty': tr('화장품'), 'health': tr('건강식품'), 'household': tr('생활용품'), 'appliance': tr('소형가전'), 'food': tr('식품')};
 
   static String ago(int epochSeconds, {DateTime? now}) {
     final d = (now ?? DateTime.now()).difference(DateTime.fromMillisecondsSinceEpoch(epochSeconds * 1000));
-    if (d.inMinutes < 1) return '방금';
-    if (d.inHours < 1) return '${d.inMinutes}분 전';
-    if (d.inDays < 1) return '${d.inHours}시간 전';
-    if (d.inDays < 30) return '${d.inDays}일 전';
-    return '${d.inDays ~/ 30}달 전';
+    if (d.inMinutes < 1) return tr('방금');
+    if (d.inHours < 1) return tr('{0}분 전', [d.inMinutes]);
+    if (d.inDays < 1) return tr('{0}시간 전', [d.inHours]);
+    if (d.inDays < 30) return tr('{0}일 전', [d.inDays]);
+    return tr('{0}달 전', [d.inDays ~/ 30]);
   }
 
-  static String manwon(int v) => v % 10000 == 0 ? '${v ~/ 10000}만원' : won(v);
+  static String manwon(int v) => v % 10000 == 0 ? tr('{0}만원', [v ~/ 10000]) : won(v);
 
   Future<void> _revoke(BuildContext context, Json a) async {
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text('${a['client_name']} 연결을 끊을까요?'),
-        content: const Text('이 비서는 바로 장바구니·주문을 할 수 없게 돼요. 이미 한 주문은 그대로예요. 다시 쓰려면 비서에서 다시 연결하면 돼요.'),
+        title: Text(tr('{0} 연결을 끊을까요?', [a['client_name']])),
+        content: Text(tr('이 비서는 바로 장바구니·주문을 할 수 없게 돼요. 이미 한 주문은 그대로예요. 다시 쓰려면 비서에서 다시 연결하면 돼요.')),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('취소')),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(tr('취소'))),
           TextButton(
             key: const Key('agent-revoke-confirm'),
             onPressed: () => Navigator.pop(context, true),
-            child: Text('연결 끊기', style: TextStyle(color: context.nod.red)),
+            child: Text(tr('연결 끊기'), style: TextStyle(color: context.nod.red)),
           ),
         ],
       ),
@@ -216,18 +216,18 @@ class AgentsPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final mute = TextStyle(fontSize: 14, color: context.nod.mute);
     return Scaffold(
-      appBar: AppBar(title: const Text('연결된 AI 비서')),
+      appBar: AppBar(title: Text(tr('연결된 AI 비서'))),
       body: Loaded(
         load: gateway.agentsList,
         builder: (context, d) {
           final items = (d['items'] as List).cast<Json>();
           return ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 32), children: [
-            Text('비서가 nod.에서 대신 장을 볼 수 있는 연결이에요. 한도는 연결할 때 정한 만큼만 써요.', style: mute),
+            Text(tr('비서가 nod.에서 대신 장을 볼 수 있는 연결이에요. 한도는 연결할 때 정한 만큼만 써요.'), style: mute),
             const SizedBox(height: 20),
             if (items.isEmpty)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 32),
-                child: Text('연결된 비서가 없어요.\nClaude나 ChatGPT에서 nod.를 연결하면 여기에 보여요.', textAlign: TextAlign.center, style: mute),
+                child: Text(tr('연결된 비서가 없어요.\nClaude나 ChatGPT에서 nod.를 연결하면 여기에 보여요.'), textAlign: TextAlign.center, style: mute),
               ),
             for (final a in items) ...[
               NodCard(
@@ -241,12 +241,12 @@ class AgentsPage extends StatelessWidget {
                     Expanded(child: Text(a['client_host'] as String? ?? '', overflow: TextOverflow.ellipsis, style: mute)),
                   ]),
                   const SizedBox(height: 4),
-                  Text('연결 ${ago(a['connected_at'] as int)} · 마지막 사용 ${ago(a['last_used_at'] as int)}', style: mute),
+                  Text(tr('연결 {0} · 마지막 사용 {1}', [ago(a['connected_at'] as int), ago(a['last_used_at'] as int)]), style: mute),
                   const SizedBox(height: 12),
-                  _line(context, '한 번에', manwon(a['limits']['per_order'] as int)),
-                  _line(context, '한 달', manwon(a['limits']['monthly'] as int)),
-                  _line(context, '살 수 있는 것', [for (final c in (a['limits']['categories'] as List)) _cats[c] ?? '$c'].join(', ')),
-                  _line(context, '이번 달 사용', '${won(a['spent_this_month'] as int)} · 주문 ${a['orders']}건'),
+                  _line(context, tr('한 번에'), manwon(a['limits']['per_order'] as int)),
+                  _line(context, tr('한 달'), manwon(a['limits']['monthly'] as int)),
+                  _line(context, tr('살 수 있는 것'), [for (final c in (a['limits']['categories'] as List)) _cats[c] ?? '$c'].join(', ')),
+                  _line(context, tr('이번 달 사용'), tr('{0} · 주문 {1}건', [won(a['spent_this_month'] as int), a['orders']])),
                   const SizedBox(height: 8),
                   _ShareToggle(agent: a),
                   // 앱 테마의 TextButton은 가로를 꽉 채우려 해서(Size.fromHeight) 한 줄에 둘 때 최소 크기를 풀어 준다
@@ -255,13 +255,13 @@ class AgentsPage extends StatelessWidget {
                       key: Key('agent-limits-${a['grant_id']}'),
                       style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
                       onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => AgentLimitsPage(agent: a))),
-                      child: const Text('한도 바꾸기'),
+                      child: Text(tr('한도 바꾸기')),
                     ),
                     TextButton(
                       key: Key('agent-revoke-${a['grant_id']}'),
                       style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
                       onPressed: () => _revoke(context, a),
-                      child: Text('연결 끊기', style: TextStyle(color: context.nod.red)),
+                      child: Text(tr('연결 끊기'), style: TextStyle(color: context.nod.red)),
                     ),
                   ]),
                 ]),
@@ -271,11 +271,10 @@ class AgentsPage extends StatelessWidget {
             if (items.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
-                child: Text('비서는 nod.와 다른 회사예요. 켠 항목만 그 회사에 주고, 끄면 바로 멈춰요. '
-                    '이미 준 정보는 그 회사의 개인정보처리방침에 따라 보관돼요. 앱 사용 기록·사진·내 동네·휴대폰 번호는 주지 않아요.',
+                child: Text(tr('비서는 nod.와 다른 회사예요. 켠 항목만 그 회사에 주고, 끄면 바로 멈춰요. 이미 준 정보는 그 회사의 개인정보처리방침에 따라 보관돼요. 앱 사용 기록·사진·내 동네·휴대폰 번호는 주지 않아요.'),
                     style: mute.copyWith(fontSize: 13)),
               ),
-            if (items.isNotEmpty) Text('한도는 "한도 바꾸기"에서 비서마다 바꿀 수 있어요. 한도를 넘거나 처음 보는 판매처면 비서가 앱으로 물어봐요.', style: mute.copyWith(fontSize: 13)),
+            if (items.isNotEmpty) Text(tr('한도는 "한도 바꾸기"에서 비서마다 바꿀 수 있어요. 한도를 넘거나 처음 보는 판매처면 비서가 앱으로 물어봐요.'), style: mute.copyWith(fontSize: 13)),
           ]);
         },
       ),
@@ -306,9 +305,9 @@ class _ShareToggleState extends State<_ShareToggle> {
   };
 
   /// 서버 agent_oauth.SHARE_ITEMS와 같은 항목. 모두 기본 꺼짐(사용자가 직접 켬)
-  static const _items = {
-    'reorder': ('내 집 제품과 재구매 주기 주기', '제품 이름, 마지막 구매일, 떨어질 날, 자동 주문 여부 · 떨어질 때 맞춰 주문을 제안하는 데 써요'),
-    'reviews': ('내가 쓴 사용기 주기', '고른 이유, 아쉬운 점, 바뀌었으면 하는 점, 또 살지 · 내 취향에 맞게 추천하는 데만 써요'),
+  static Map<String, (String, String)> get _items => {
+    'reorder': (tr('내 집 제품과 재구매 주기 주기'), tr('제품 이름, 마지막 구매일, 떨어질 날, 자동 주문 여부 · 떨어질 때 맞춰 주문을 제안하는 데 써요')),
+    'reviews': (tr('내가 쓴 사용기 주기'), tr('고른 이유, 아쉬운 점, 바뀌었으면 하는 점, 또 살지 · 내 취향에 맞게 추천하는 데만 써요')),
   };
 
   Future<void> _set(String k, bool v) async {
@@ -360,7 +359,7 @@ class _AgentLimitsPageState extends State<AgentLimitsPage> {
     if (!mounted) return;
     setState(() => _saving = false);
     if (r != null) {
-      showNodToast(context, '한도를 바꿨어요. 바로 적용돼요.');
+      showNodToast(context, tr('한도를 바꿨어요. 바로 적용돼요.'));
       Navigator.of(context).pop();
     }
   }
@@ -381,15 +380,15 @@ class _AgentLimitsPageState extends State<AgentLimitsPage> {
   Widget build(BuildContext context) {
     final bad = perOrder > monthly || cats.isEmpty;
     return Scaffold(
-      appBar: AppBar(title: Text('${widget.agent['client_name']} 한도')),
+      appBar: AppBar(title: Text(tr('{0} 한도', [widget.agent['client_name']]))),
       body: ListView(padding: const EdgeInsets.fromLTRB(24, 8, 24, 24), children: [
-        Text('이 금액·종류 안에서는 묻지 않고 사요. 넘으면 앱으로 물어봐요.', style: TextStyle(color: context.nod.mute)),
+        Text(tr('이 금액·종류 안에서는 묻지 않고 사요. 넘으면 앱으로 물어봐요.'), style: TextStyle(color: context.nod.mute)),
         const SizedBox(height: 24),
-        _choices('한 번에', agentPerOrderChoices, perOrder, (v) => perOrder = v),
+        _choices(tr('한 번에'), agentPerOrderChoices, perOrder, (v) => perOrder = v),
         const SizedBox(height: 20),
-        _choices('한 달', agentMonthlyChoices, monthly, (v) => monthly = v),
+        _choices(tr('한 달'), agentMonthlyChoices, monthly, (v) => monthly = v),
         const SizedBox(height: 20),
-        const Text('살 수 있는 것', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+        Text(tr('살 수 있는 것'), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
         const SizedBox(height: 8),
         Wrap(spacing: 8, runSpacing: 8, children: [
           for (final e in agentCategoryNames.entries)
@@ -401,14 +400,14 @@ class _AgentLimitsPageState extends State<AgentLimitsPage> {
         ]),
         if (bad) ...[
           const SizedBox(height: 12),
-          Text(cats.isEmpty ? '살 수 있는 것을 하나 이상 골라 주세요.' : '한 번에 쓸 금액이 한 달 한도보다 클 수 없어요.',
+          Text(cats.isEmpty ? tr('살 수 있는 것을 하나 이상 골라 주세요.') : tr('한 번에 쓸 금액이 한 달 한도보다 클 수 없어요.'),
               style: TextStyle(color: context.nod.red)),
         ],
         const SizedBox(height: 28),
         FilledButton(
           key: const Key('agent-limits-save'),
           onPressed: bad || _saving ? null : _save,
-          child: Text(_saving ? '저장하는 중' : '저장'),
+          child: Text(_saving ? tr('저장하는 중') : tr('저장')),
         ),
       ]),
     );

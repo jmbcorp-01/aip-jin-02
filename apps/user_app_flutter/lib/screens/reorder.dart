@@ -9,22 +9,24 @@ import 'invite.dart';
 import 'notify.dart';
 import 'register.dart';
 
-const _cycles = {14: '2주', 30: '한 달', 45: '한 달 반', 60: '두 달', 90: '석 달'};
-String cycleText(int? days) =>
-    days == null ? '주기 없음' : '${_cycles[days] ?? '$days일'}마다';
+Map<int, String> get _cycles => {14: tr('2주'), 30: tr('한 달'), 45: tr('한 달 반'), 60: tr('두 달'), 90: tr('석 달')};
+String cycleText(int? days) => days == null ? tr('주기 없음') : tr('{0}마다', [cycleSpan(days)]);
+
+/// 주기 길이만 ("한 달", "20일")
+String cycleSpan(int? days) => days == null ? tr('주기 없음') : (_cycles[days] ?? tr('{0}일', [days]));
 
 /// 다음에 살 날짜로 묶음: 이번 주(지난 것 포함) · 이번 달 · 나중에 · 주기 없음
 String dueGroup(String? due, DateTime today) {
-  if (due == null) return '주기 없음';
+  if (due == null) return tr('주기 없음');
   final d = DateTime.parse(
     due,
   ).difference(DateTime(today.year, today.month, today.day)).inDays;
-  if (d <= 7) return '이번 주';
-  if (d <= 31) return '이번 달';
-  return '나중에';
+  if (d <= 7) return tr('이번 주');
+  if (d <= 31) return tr('이번 달');
+  return tr('나중에');
 }
 
-const _groups = ['이번 주', '이번 달', '나중에', '주기 없음'];
+List<String> get _groups => [tr('이번 주'), tr('이번 달'), tr('나중에'), tr('주기 없음')];
 
 class ReorderTab extends StatefulWidget {
   const ReorderTab({super.key});
@@ -55,9 +57,9 @@ class _ReorderTabState extends State<ReorderTab> {
     final shown = family.where((f) => f['they_share'] == true).toList();
     if (shown.isEmpty) return const SizedBox.shrink();
     final labels = [
-      '우리 집 $mine',
-      for (final f in shown) '${f['name']}네 ${f['count']}',
-      '+ 초대',
+      tr('우리 집 {0}', [mine]),
+      for (final f in shown) tr('{0}네 {1}', [f['name'], f['count']]),
+      tr('+ 초대'),
     ];
     final sel = _house == null
         ? 0
@@ -148,7 +150,7 @@ class _ReorderTabState extends State<ReorderTab> {
         final all = (d['items'] as List).cast<Json>();
         final family = (d['family'] as List).cast<Json>();
         final header = TabHeader(
-          title: '재구매',
+          title: tr('재구매'),
           actions: [InboxBell(unread: (d['unread'] as int?) ?? 0)],
         );
         if (_house != null &&
@@ -164,7 +166,7 @@ class _ReorderTabState extends State<ReorderTab> {
               Padding(
                 padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
                 child: Text(
-                  '${f['name']} 님이 등록한 제품 · ${f['name']} 님이 보여주기로 했어요',
+                  tr('{0} 님이 등록한 제품 · {1} 님이 보여주기로 했어요', [f['name'], f['name']]),
                   style: TextStyle(fontSize: 13, color: context.nod.mute),
                 ),
               ),
@@ -209,15 +211,15 @@ class _ReorderTabState extends State<ReorderTab> {
                   Padding(
                     padding: const EdgeInsets.fromLTRB(22, 22, 110, 22),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      const Text('아직 등록한 제품이 없어요', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
+                      Text(tr('아직 등록한 제품이 없어요'), style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
                       const SizedBox(height: 6),
-                      Text('가운데 콕을 눌러 첫 제품을 찍어 보세요. 다 떨어질 때쯤 여기서 알려 드려요.',
+                      Text(tr('가운데 콕을 눌러 첫 제품을 찍어 보세요. 다 떨어질 때쯤 여기서 알려 드려요.'),
                           style: TextStyle(color: context.nod.mute, height: 1.5)),
                       const SizedBox(height: 16),
                       FilledButton(
                         style: FilledButton.styleFrom(minimumSize: const Size(0, 44), padding: const EdgeInsets.symmetric(horizontal: 20)),
                         onPressed: () => startRegistration(context),
-                        child: const Text('첫 제품 찍기'),
+                        child: Text(tr('첫 제품 찍기')),
                       ),
                     ]),
                   ),
@@ -233,17 +235,17 @@ class _ReorderTabState extends State<ReorderTab> {
             header,
             _houses(context, all.length, family),
             _filters(context, [
-              ('전체 제품', all.length),
-              ('비서가 주문', auto),
-              ('주기 없음', noCycle),
+              (tr('전체 제품'), all.length),
+              (tr('비서가 주문'), auto),
+              (tr('주기 없음'), noCycle),
             ]),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
               child: TextField(
                 key: const Key('reorder-search'),
                 onChanged: (v) => setState(() => _q = v),
-                decoration: const InputDecoration(
-                  hintText: '제품 이름으로 찾기',
+                decoration: InputDecoration(
+                  hintText: tr('제품 이름으로 찾기'),
                   prefixIcon: Icon(Icons.search, size: 20),
                   isDense: true,
                   contentPadding: EdgeInsets.symmetric(vertical: 12),
@@ -254,7 +256,7 @@ class _ReorderTabState extends State<ReorderTab> {
               Padding(
                 padding: const EdgeInsets.all(40),
                 child: Text(
-                  '맞는 제품이 없어요.',
+                  tr('맞는 제품이 없어요.'),
                   textAlign: TextAlign.center,
                   style: TextStyle(color: context.nod.mute),
                 ),
@@ -314,10 +316,10 @@ class _ItemRow extends StatelessWidget {
                   const SizedBox(height: 3),
                   Text(
                     it['cycle_days'] == null
-                        ? '주기를 정하면 비서가 챙겨요'
+                        ? tr('주기를 정하면 비서가 챙겨요')
                         : [
                             cycleText(it['cycle_days'] as int?),
-                            if (it['auto_order'] == true) '비서가 주문',
+                            if (it['auto_order'] == true) tr('비서가 주문'),
                           ].join(' · '),
                     style: TextStyle(fontSize: 13, color: mute),
                   ),
@@ -337,7 +339,7 @@ class _ItemRow extends StatelessWidget {
                     ? Text('—', style: TextStyle(fontSize: 18, color: mute))
                     : left < 0
                     ? Text(
-                        '${-left}일 지남',
+                        tr('{0}일 지남', [-left]),
                         style: TextStyle(
                           fontSize: 13,
                           fontWeight: NodType.strong,
@@ -346,7 +348,7 @@ class _ItemRow extends StatelessWidget {
                       )
                     : bigNumber(
                         '$left',
-                        '일',
+                        tr('일'),
                         size: 22,
                         color: soon ? null : mute,
                       ),
@@ -396,8 +398,8 @@ class ReorderDetailPage extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      '얼마마다 다시 사나요?',
+                    Text(
+                      tr('얼마마다 다시 사나요?'),
                       style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w600,
@@ -425,12 +427,12 @@ class ReorderDetailPage extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(18, 6, 8, 6),
                 child: SwitchListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: const Text(
-                    '떨어지면 비서가 주문',
+                  title: Text(
+                    tr('떨어지면 비서가 주문'),
                     style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
                   ),
                   subtitle: Text(
-                    cycle == null ? '주기를 먼저 정해 주세요' : '정해 둔 결제 한도 안에서만 사요',
+                    cycle == null ? tr('주기를 먼저 정해 주세요') : tr('정해 둔 결제 한도 안에서만 사요'),
                   ),
                   value: it['auto_order'] == true,
                   onChanged: cycle == null ? null : (v) => change(auto: v),
@@ -482,7 +484,7 @@ class FamilyItemsView extends StatelessWidget {
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    '곧 떨어지면 $name 님과 나에게 같이 알려요. 사는 건 $name 님이 정한 대로, $name 님의 비서 한도 안에서만 주문돼요.',
+                    tr('곧 떨어지면 {0} 님과 나에게 같이 알려요. 사는 건 {1} 님이 정한 대로, {2} 님의 비서 한도 안에서만 주문돼요.', [name, name, name]),
                     style: TextStyle(
                       fontSize: 13,
                       color: context.nod.mute,
@@ -499,9 +501,9 @@ class FamilyItemsView extends StatelessWidget {
                         () =>
                             gateway.familyNudge(id, it['product_id'] as String),
                       );
-                      if (r != null && context.mounted) showNodToast(context, '$name 님에게 알렸어요');
+                      if (r != null && context.mounted) showNodToast(context, tr('{0} 님에게 알렸어요', [name]));
                     },
-                    child: Text('$name 님에게 알려 주기'),
+                    child: Text(tr('{0} 님에게 알려 주기', [name])),
                   ),
                   const SizedBox(height: 8),
                   OutlinedButton(
@@ -509,7 +511,7 @@ class FamilyItemsView extends StatelessWidget {
                       minimumSize: const Size(0, 48),
                     ),
                     onPressed: null, // 결제(PG) 연결 뒤에 열림
-                    child: const Text('내가 대신 사기 · 결제 연결 뒤에 열려요'),
+                    child: Text(tr('내가 대신 사기 · 결제 연결 뒤에 열려요')),
                   ),
                 ],
               ),
@@ -519,7 +521,7 @@ class FamilyItemsView extends StatelessWidget {
         if (items.isEmpty) {
           return Center(
             child: Text(
-              '$name 님이 아직 등록한 제품이 없어요.',
+              tr('{0} 님이 아직 등록한 제품이 없어요.', [name]),
               style: TextStyle(color: context.nod.mute),
             ),
           );

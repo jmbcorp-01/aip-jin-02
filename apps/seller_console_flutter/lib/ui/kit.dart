@@ -30,8 +30,7 @@ class ThemeModeButton extends StatelessWidget {
 
 String won(Object? money) {
   final a = (money is Map ? money['amount'] : money) as num? ?? 0;
-  final s = a.toInt().toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => ',');
-  return '$s원';
+  return formatWon(a);
 }
 
 /// "2026-12-09T11:00:00+09:00" → "12/09 11:00"

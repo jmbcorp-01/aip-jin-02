@@ -19,8 +19,8 @@ class WelcomePage extends StatelessWidget {
     final st = gateway.reward('starter_bonus');
     return StepPage(
       showBack: false,
-      title: '집에 있는 제품 ${st['count']}개를 찍으면\n${won(st['amount'] as num)}을 드려요',
-      subtitle: '등록한 제품은 내 AI 비서가 떨어질 때쯤 챙겨 줘요.',
+      title: tr('집에 있는 제품 {0}개를 찍으면\n{1}을 드려요', [st['count'], won(st['amount'] as num)]),
+      subtitle: tr('등록한 제품은 내 AI 비서가 떨어질 때쯤 챙겨 줘요.'),
       child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
         const InviteWelcome(), // 초대 링크로 들어왔을 때만
         const Jelly(JellyPose.hello, size: 180),
@@ -31,7 +31,7 @@ class WelcomePage extends StatelessWidget {
           Text(gateway.loginError!, style: TextStyle(color: context.nod.mute), textAlign: TextAlign.center),
         ],
       ]),
-      primaryLabel: '시작하기',
+      primaryLabel: tr('시작하기'),
       // 실서비스: 로그인 먼저. 이미 회원이면 바로 홈, 처음인 사람만 로그인 뒤 가입 동의·권한 안내·문자 인증
       onPrimary: () => Navigator.of(context).push(MaterialPageRoute(
           builder: (c) => gateway.loginRequired
@@ -57,11 +57,11 @@ class _SignupTermsPageState extends State<SignupTermsPage> {
   bool _age = false, _terms = false, _privacy = false;
   bool get _all => _age && _terms && _privacy;
 
-  static const rows = [
+  static List<(String, String, String, String)> get rows => [
     // 수집 항목, 목적, 필수/선택, 보유 기간
-    ('소셜 로그인 회원번호\n(카카오·네이버·애플·구글)', '회원가입 및 회원 식별, 로그인', '필수', '회원 탈퇴 시까지'),
-    ('휴대폰 번호\n네이버: 휴대전화번호\n카카오·애플·구글: 직접 입력 후 문자 인증', '회원가입 시 본인 식별 및 중복 가입 확인 (휴대폰 번호 1개당 계정 1개)', '필수', '회원 탈퇴 시까지'),
-    ('이름 또는 닉네임', '앱 화면에 이용자 이름 표시', '선택', '회원 탈퇴 시까지'),
+    (tr('소셜 로그인 회원번호\n(카카오·네이버·애플·구글)'), tr('회원가입 및 회원 식별, 로그인'), tr('필수'), tr('회원 탈퇴 시까지')),
+    (tr('휴대폰 번호\n네이버: 휴대전화번호\n카카오·애플·구글: 직접 입력 후 문자 인증'), tr('회원가입 시 본인 식별 및 중복 가입 확인 (휴대폰 번호 1개당 계정 1개)'), tr('필수'), tr('회원 탈퇴 시까지')),
+    (tr('이름 또는 닉네임'), tr('앱 화면에 이용자 이름 표시'), tr('선택'), tr('회원 탈퇴 시까지')),
   ];
 
   Future<void> _next() async {
@@ -96,7 +96,7 @@ class _SignupTermsPageState extends State<SignupTermsPage> {
                 TextButton(
                   style: TextButton.styleFrom(minimumSize: const Size(0, 40)),
                   onPressed: () => launchUrl(Uri.parse(link)),
-                  child: Text('보기', style: TextStyle(color: nod.mute, decoration: TextDecoration.underline)),
+                  child: Text(tr('보기'), style: TextStyle(color: nod.mute, decoration: TextDecoration.underline)),
                 ),
             ]),
           ),
@@ -107,35 +107,33 @@ class _SignupTermsPageState extends State<SignupTermsPage> {
         );
     return StepPage(
       showBack: !widget.afterLogin,
-      title: '회원가입',
-      subtitle: widget.afterLogin ? '처음 오셨네요. 가입에 필요한 동의를 받을게요.' : '처음 로그인하면 가입돼요. 가입에 필요한 동의를 받을게요.',
+      title: tr('회원가입'),
+      subtitle: widget.afterLogin ? tr('처음 오셨네요. 가입에 필요한 동의를 받을게요.') : tr('처음 로그인하면 가입돼요. 가입에 필요한 동의를 받을게요.'),
       child: ListView(children: [
-        check('agree-all', '전체 동의', _all, (v) => _age = _terms = _privacy = v),
+        check('agree-all', tr('전체 동의'), _all, (v) => _age = _terms = _privacy = v),
         Divider(color: nod.line, height: 8),
-        check('agree-age', '[필수] 만 14세 이상이에요', _age, (v) => _age = v),
-        check('agree-terms', '[필수] 이용약관 동의', _terms, (v) => _terms = v, link: 'https://noddot.app/terms'),
-        check('agree-privacy', '[필수] 개인정보 수집·이용 동의', _privacy, (v) => _privacy = v, link: 'https://noddot.app/privacy'),
+        check('agree-age', tr('[필수] 만 14세 이상이에요'), _age, (v) => _age = v),
+        check('agree-terms', tr('[필수] 이용약관 동의'), _terms, (v) => _terms = v, link: 'https://noddot.app/terms'),
+        check('agree-privacy', tr('[필수] 개인정보 수집·이용 동의'), _privacy, (v) => _privacy = v, link: 'https://noddot.app/privacy'),
         const SizedBox(height: 8),
         Table(
           key: const Key('privacy-table'),
           border: TableBorder.all(color: nod.line),
           columnWidths: const {0: FlexColumnWidth(3), 1: FlexColumnWidth(3), 2: FlexColumnWidth(1.4), 3: FlexColumnWidth(1.8)},
           children: [
-            TableRow(children: [cell('수집 항목', head: true), cell('목적', head: true), cell('필수/선택', head: true), cell('보유 기간', head: true)]),
+            TableRow(children: [cell(tr('수집 항목'), head: true), cell(tr('목적'), head: true), cell(tr('필수/선택'), head: true), cell(tr('보유 기간'), head: true)]),
             for (final r in rows) TableRow(children: [cell(r.$1), cell(r.$2), cell(r.$3), cell(r.$4)]),
           ],
         ),
         const SizedBox(height: 10),
         Text(
-          '필수 항목은 로그인할 때 각 서비스의 동의 화면에서도 한 번 더 동의를 받아요. 필수 항목에 동의하지 않으면 가입할 수 없고, '
-          '선택 항목은 동의하지 않아도 가입할 수 있어요. 휴대폰 번호는 되돌릴 수 없게 바꾼 값(해시)과 끝 네 자리만 저장하고, '
-          '부정 이용 방지를 위해 해시값은 탈퇴 후 6개월 보관해요.',
+          tr('필수 항목은 로그인할 때 각 서비스의 동의 화면에서도 한 번 더 동의를 받아요. 필수 항목에 동의하지 않으면 가입할 수 없고, 선택 항목은 동의하지 않아도 가입할 수 있어요. 휴대폰 번호는 되돌릴 수 없게 바꾼 값(해시)과 끝 네 자리만 저장하고, 부정 이용 방지를 위해 해시값은 탈퇴 후 6개월 보관해요.'),
           style: TextStyle(fontSize: 12, color: nod.mute, height: 1.5),
         ),
       ]),
-      primaryLabel: '동의하고 가입하기',
+      primaryLabel: tr('동의하고 가입하기'),
       onPrimary: _all ? _next : null,
-      secondaryLabel: widget.afterLogin ? '가입하지 않을게요' : null,
+      secondaryLabel: widget.afterLogin ? tr('가입하지 않을게요') : null,
       onSecondary: widget.afterLogin ? gateway.logout : null,
     );
   }
@@ -162,8 +160,8 @@ class _PhonePageState extends State<PhonePage> {
   @override
   Widget build(BuildContext context) {
     return StepPage(
-      title: '휴대폰 번호를 알려 주세요',
-      subtitle: '본인인증으로 한 사람당 계정 하나만 쓸 수 있어요.',
+      title: tr('휴대폰 번호를 알려 주세요'),
+      subtitle: tr('본인인증으로 한 사람당 계정 하나만 쓸 수 있어요.'),
       child: Column(children: [
         TextField(
           controller: _c,
@@ -174,9 +172,9 @@ class _PhonePageState extends State<PhonePage> {
           onSubmitted: (_) => _verify(),
         ),
         const SizedBox(height: 12),
-        Text('데모에서는 형식만 확인하고 바로 인증돼요.', style: TextStyle(color: context.nod.mute)),
+        Text(tr('데모에서는 형식만 확인하고 바로 인증돼요.'), style: TextStyle(color: context.nod.mute)),
       ]),
-      primaryLabel: '인증하기',
+      primaryLabel: tr('인증하기'),
       onPrimary: _verify,
     );
   }
@@ -186,11 +184,11 @@ class _PhonePageState extends State<PhonePage> {
 class LoginPage extends StatelessWidget {
   const LoginPage({super.key});
 
-  static const _style = {
-    'kakao': (Color(0xFFFEE500), Color(0xD9000000), '카카오로 시작하기'),
-    'naver': (Color(0xFF03C75A), Color(0xFFFFFFFF), '네이버로 시작하기'),
-    'apple': (Color(0xFF000000), Color(0xFFFFFFFF), 'Apple로 계속하기'),
-    'google': (Color(0xFFFFFFFF), Color(0xFF1F1F1F), 'Google로 시작하기'),
+  static Map<String, (Color, Color, String)> get _style => {
+    'kakao': (Color(0xFFFEE500), Color(0xD9000000), tr('카카오로 시작하기')),
+    'naver': (Color(0xFF03C75A), Color(0xFFFFFFFF), tr('네이버로 시작하기')),
+    'apple': (Color(0xFF000000), Color(0xFFFFFFFF), tr('Apple로 계속하기')),
+    'google': (Color(0xFFFFFFFF), Color(0xFF1F1F1F), tr('Google로 시작하기')),
   };
 
   /// 각 회사 로그인 버튼 규정의 심볼(카카오 말풍선, 네이버 N, Apple 로고, Google G). 버튼 왼쪽에 두고 글자는 가운데.
@@ -206,10 +204,10 @@ class LoginPage extends StatelessWidget {
     final ids = [for (final p in gateway.loginProviders) p['id'] as String];
     final order = ['kakao', 'naver', 'apple', 'google'].where(ids.contains);
     return StepPage(
-      title: '로그인하고 시작해요',
-      subtitle: '이미 회원이면 바로 들어가요. 처음이면 로그인 뒤에 가입 동의를 받아요.',
+      title: tr('로그인하고 시작해요'),
+      subtitle: tr('이미 회원이면 바로 들어가요. 처음이면 로그인 뒤에 가입 동의를 받아요.'),
       child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-        if (order.isEmpty) Text('지금은 로그인할 수 없어요. 잠시 뒤 다시 해 주세요.', style: TextStyle(color: context.nod.mute)),
+        if (order.isEmpty) Text(tr('지금은 로그인할 수 없어요. 잠시 뒤 다시 해 주세요.'), style: TextStyle(color: context.nod.mute)),
         for (final id in order)
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
@@ -255,11 +253,11 @@ Future<void> _login(BuildContext context, String provider) async {
   final q = Uri.parse(back).queryParameters;
   final code = q['login_code'];
   if (code == null && q['login_reason'] == 'ACCOUNT_SUSPENDED') {
-    gateway.showSuspended(q['login_error'] ?? '이용이 제한된 계정이에요.');
+    gateway.showSuspended(q['login_error'] ?? tr('이용이 제한된 계정이에요.'));
     return;
   }
   if (code == null) {
-    gateway.showLoginError(q['login_error'] ?? '로그인하지 못했어요. 다시 해 주세요.');
+    gateway.showLoginError(q['login_error'] ?? tr('로그인하지 못했어요. 다시 해 주세요.'));
     return;
   }
   if (!context.mounted) return;
@@ -301,8 +299,8 @@ class _SmsPageState extends State<SmsPage> {
   Widget build(BuildContext context) {
     return StepPage(
       showBack: false,
-      title: _sent ? '문자로 받은 번호 6자리' : '휴대폰 번호를 확인할게요',
-      subtitle: _sent ? '$_masked로 보냈어요. 3분 안에 넣어 주세요.' : '한 번호에 계정 하나만 리워드를 받을 수 있어요. 한 번만 하면 돼요.',
+      title: _sent ? tr('문자로 받은 번호 6자리') : tr('휴대폰 번호를 확인할게요'),
+      subtitle: _sent ? tr('{0}로 보냈어요. 3분 안에 넣어 주세요.', [_masked]) : tr('한 번호에 계정 하나만 리워드를 받을 수 있어요. 한 번만 하면 돼요.'),
       child: Column(children: [
         TextField(
           key: const Key('sms-phone'),
@@ -327,14 +325,14 @@ class _SmsPageState extends State<SmsPage> {
             onSubmitted: (_) => _verify(),
           ),
           Wrap(alignment: WrapAlignment.center, children: [
-            TextButton(onPressed: _send, child: const Text('다시 받기')),
-            TextButton(key: const Key('sms-change'), onPressed: _changeNumber, child: const Text('번호 바꾸기')),
+            TextButton(onPressed: _send, child: Text(tr('다시 받기'))),
+            TextButton(key: const Key('sms-change'), onPressed: _changeNumber, child: Text(tr('번호 바꾸기'))),
           ]),
         ],
       ]),
-      primaryLabel: _sent ? '확인' : '인증번호 받기',
+      primaryLabel: _sent ? tr('확인') : tr('인증번호 받기'),
       onPrimary: _sent ? _verify : _send,
-      secondaryLabel: '로그아웃',
+      secondaryLabel: tr('로그아웃'),
       onSecondary: gateway.logout,
     );
   }

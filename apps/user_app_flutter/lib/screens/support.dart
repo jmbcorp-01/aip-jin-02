@@ -15,13 +15,13 @@ const siteUrl = 'https://noddot.app';
 const supportEmail = 'help@noddot.app'; // 공개 문의 메일 (개인정보처리방침과 같아야 함)
 
 /// 사업자 정보: 소개 사이트 푸터·개인정보처리방침과 같아야 한다.
-const companyInfo = [
-  ('상호', '주식회사 제이엠비코퍼레이션'),
-  ('대표자', '서진호'),
-  ('사업자등록번호', '109-87-02378'),
-  ('통신판매업 신고', '2022-고양일산동-1250'),
-  ('주소', '경기도 고양시 일산동구 중앙로1275번길 60-30, 401-104호(장항동, 라페스타B)'),
-  ('문의', supportEmail),
+List<(String, String)> get companyInfo => [
+  (tr('상호'), tr('주식회사 제이엠비코퍼레이션')),
+  (tr('대표자'), '서진호'),
+  (tr('사업자등록번호'), '109-87-02378'),
+  (tr('통신판매업 신고'), '2022-고양일산동-1250'),
+  (tr('주소'), tr('경기도 고양시 일산동구 중앙로1275번길 60-30, 401-104호(장항동, 라페스타B)')),
+  (tr('문의'), supportEmail),
 ];
 
 Future<void> openWeb(String path) => launchUrl(Uri.parse('$siteUrl$path'));
@@ -29,14 +29,14 @@ Future<void> openWeb(String path) => launchUrl(Uri.parse('$siteUrl$path'));
 Future<void> mailSupport() => launchUrl(Uri(
       scheme: 'mailto',
       path: supportEmail,
-      queryParameters: {'subject': '[nod.] 문의'},
+      queryParameters: {'subject': tr('[nod.] 문의')},
     ));
 
 /// 로그인한 계정 요약: 로그인 수단, 휴대폰 끝 네 자리
 class AccountCard extends StatelessWidget {
   const AccountCard({super.key});
 
-  static const _names = {'kakao': '카카오', 'naver': '네이버', 'apple': 'Apple', 'google': 'Google'};
+  static Map<String, String> get _names => {'kakao': tr('카카오'), 'naver': tr('네이버'), 'apple': 'Apple', 'google': 'Google'};
 
   @override
   Widget build(BuildContext context) {
@@ -44,15 +44,15 @@ class AccountCard extends StatelessWidget {
     final nod = context.nod;
     final String name, detail;
     if (me == null) {
-      name = '데모 계정';
-      detail = '로그인 없이 둘러보는 중이에요';
+      name = tr('데모 계정');
+      detail = tr('로그인 없이 둘러보는 중이에요');
     } else {
       final providers = [for (final p in (me['providers'] as List? ?? const [])) _names[p] ?? '$p'];
       final last4 = me['phone_last4'];
-      name = (me['display'] as String?)?.trim().isNotEmpty == true ? me['display'] as String : 'nod. 회원';
+      name = (me['display'] as String?)?.trim().isNotEmpty == true ? me['display'] as String : tr('nod. 회원');
       detail = [
-        if (providers.isNotEmpty) '${providers.join('·')} 로그인',
-        if (last4 != null) '휴대폰 ••••$last4',
+        if (providers.isNotEmpty) tr('{0} 로그인', [providers.join('·')]),
+        if (last4 != null) tr('휴대폰 ••••{0}', [last4]),
       ].join(' · ');
     }
     return NodCard(
@@ -92,20 +92,20 @@ class SupportMenu extends StatelessWidget {
     Widget item(String key, String title, VoidCallback onTap, {String? sub, bool external = false}) =>
         GroupRow(key: Key(key), title: title, sub: sub, onTap: onTap, external: external);
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      const SectionTitle('고객센터', small: true),
+      SectionTitle(tr('고객센터'), small: true),
       ListGroup(children: [
-        item('me-notice', '공지사항', () => open('notice', const NoticePage())),
-        item('me-faq', '자주 묻는 질문', () => open('faq', const FaqPage())),
-        item('me-reward-guide', '리워드 이용 안내', () => open('reward_guide', const RewardGuidePage())),
-        item('me-contact', '문의하기', mailSupport, sub: supportEmail, external: true),
+        item('me-notice', tr('공지사항'), () => open('notice', const NoticePage())),
+        item('me-faq', tr('자주 묻는 질문'), () => open('faq', const FaqPage())),
+        item('me-reward-guide', tr('리워드 이용 안내'), () => open('reward_guide', const RewardGuidePage())),
+        item('me-contact', tr('문의하기'), mailSupport, sub: supportEmail, external: true),
       ]),
-      const SectionTitle('약관 및 정보', small: true),
+      SectionTitle(tr('약관 및 정보'), small: true),
       ListGroup(children: [
-        item('me-terms', '이용약관', () => openWeb('/terms'), external: true),
-        item('me-privacy', '개인정보처리방침', () => openWeb('/privacy'), external: true),
-        item('me-permissions', '앱 접근 권한 안내', () => open('permissions', const PermissionNoticePage(asInfo: true))),
-        item('me-company', '사업자 정보', () => open('company', const CompanyInfoPage())),
-        item('me-licenses', '오픈소스 라이선스', () => _licenses(context)),
+        item('me-terms', tr('이용약관'), () => openWeb('/terms'), external: true),
+        item('me-privacy', tr('개인정보처리방침'), () => openWeb('/privacy'), external: true),
+        item('me-permissions', tr('앱 접근 권한 안내'), () => open('permissions', const PermissionNoticePage(asInfo: true))),
+        item('me-company', tr('사업자 정보'), () => open('company', const CompanyInfoPage())),
+        item('me-licenses', tr('오픈소스 라이선스'), () => _licenses(context)),
         const AppVersionTile(),
       ]),
     ]);
@@ -118,7 +118,7 @@ class SupportMenu extends StatelessWidget {
       context: context,
       applicationName: 'nod.',
       applicationVersion: info.version,
-      applicationLegalese: '© 주식회사 제이엠비코퍼레이션',
+      applicationLegalese: tr('© 주식회사 제이엠비코퍼레이션'),
     );
   }
 }
@@ -132,7 +132,7 @@ class AppVersionTile extends StatelessWidget {
       future: PackageInfo.fromPlatform(),
       builder: (context, s) => GroupRow(
         key: const Key('me-version'),
-        title: '앱 버전',
+        title: tr('앱 버전'),
         value: s.hasData ? '${s.data!.version} (${s.data!.buildNumber})' : '',
       ),
     );
@@ -151,13 +151,13 @@ class NoticePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('공지사항')),
+      appBar: AppBar(title: Text(tr('공지사항'))),
       body: Loaded(
         load: gateway.contentGet,
         builder: (context, d) {
           final items = (d['notices'] as List).cast<Json>();
           if (items.isEmpty) {
-            return Center(child: Text('공지사항이 없어요.', style: TextStyle(color: context.nod.mute)));
+            return Center(child: Text(tr('공지사항이 없어요.'), style: TextStyle(color: context.nod.mute)));
           }
           return ListView(padding: const EdgeInsets.only(top: 8, bottom: 24), children: [
             ListGroup(children: [
@@ -170,7 +170,7 @@ class NoticePage extends StatelessWidget {
                   childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
                   expandedAlignment: Alignment.topLeft,
                   title: Text(n['title'] as String, style: const TextStyle(fontSize: 16, fontWeight: NodType.medium)),
-                  subtitle: Text('${n['pinned'] == true ? '중요 · ' : ''}${date(n['created_at'] as String)}',
+                  subtitle: Text('${n['pinned'] == true ? tr('중요 · ') : ''}${date(n['created_at'] as String)}',
                       style: TextStyle(fontSize: 13, color: n['pinned'] == true ? context.nod.red : context.nod.mute)),
                   children: [Text(n['body'] as String, style: const TextStyle(height: 1.6))],
                 ),
@@ -189,7 +189,7 @@ class FaqPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('자주 묻는 질문')),
+      appBar: AppBar(title: Text(tr('자주 묻는 질문'))),
       body: Loaded(
         load: gateway.contentGet,
         builder: (context, d) => ListView(padding: const EdgeInsets.only(top: 8, bottom: 24), children: [
@@ -207,7 +207,7 @@ class FaqPage extends StatelessWidget {
           ]),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-            child: OutlinedButton(onPressed: mailSupport, child: const Text('다른 문의는 메일로')),
+            child: OutlinedButton(onPressed: mailSupport, child: Text(tr('다른 문의는 메일로'))),
           ),
         ]),
       ),
@@ -241,7 +241,7 @@ class _CompanyInfoPageState extends State<CompanyInfoPage> {
           ]),
         ]);
     return Scaffold(
-      appBar: AppBar(title: const Text('사업자 정보')),
+      appBar: AppBar(title: Text(tr('사업자 정보'))),
       body: FutureBuilder<Json>(
         future: _load,
         builder: (context, s) {
@@ -262,17 +262,17 @@ class PermissionNoticePage extends StatelessWidget {
   final bool asInfo;
   final VoidCallback? onNext;
 
-  static const items = [
-    (Icons.photo_camera_outlined, '카메라', '선택', '제품 사진과 바코드를 찍을 때'),
-    (Icons.photo_library_outlined, '사진', '선택', '카메라를 쓸 수 없는 기기에서만, 앨범 사진을 올릴 때'),
-    (Icons.notifications_none, '알림', '선택', '곧 떨어질 제품, 리워드 적립을 알려 줄 때'),
+  static List<(IconData, String, String, String)> get items => [
+    (Icons.photo_camera_outlined, tr('카메라'), tr('선택'), tr('제품 사진과 바코드를 찍을 때')),
+    (Icons.photo_library_outlined, tr('사진'), tr('선택'), tr('카메라를 쓸 수 없는 기기에서만, 앨범 사진을 올릴 때')),
+    (Icons.notifications_none, tr('알림'), tr('선택'), tr('곧 떨어질 제품, 리워드 적립을 알려 줄 때')),
   ];
 
   @override
   Widget build(BuildContext context) {
     return StepPage(
-      title: '앱 접근 권한 안내',
-      subtitle: '모두 선택 권한이에요. 허용하지 않아도 앱을 쓸 수 있지만, 그 기능은 쓸 수 없어요.',
+      title: tr('앱 접근 권한 안내'),
+      subtitle: tr('모두 선택 권한이에요. 허용하지 않아도 앱을 쓸 수 있지만, 그 기능은 쓸 수 없어요.'),
       child: ListView(children: [
         for (final (icon, name, kind, why) in items)
           ListTile(
@@ -282,10 +282,10 @@ class PermissionNoticePage extends StatelessWidget {
             subtitle: Text(why, style: TextStyle(color: context.nod.mute)),
           ),
         const SizedBox(height: 8),
-        Text('필수 접근 권한은 없어요. 권한은 기기의 설정 > 앱 > nod. 에서 언제든 바꿀 수 있어요.',
+        Text(tr('필수 접근 권한은 없어요. 권한은 기기의 설정 > 앱 > nod. 에서 언제든 바꿀 수 있어요.'),
             style: TextStyle(fontSize: 13, color: context.nod.mute, height: 1.5)),
       ]),
-      primaryLabel: asInfo ? null : '확인',
+      primaryLabel: asInfo ? null : tr('확인'),
       onPrimary: onNext,
     );
   }
@@ -325,60 +325,56 @@ class _RewardGuidePageState extends State<RewardGuidePage> {
     Widget row(String title, String value, String sub) => GroupRow(title: title, value: value, sub: sub);
     Widget para(String t) => Padding(padding: const EdgeInsets.fromLTRB(24, 0, 24, 10), child: Text(t, style: mute));
     return Scaffold(
-      appBar: AppBar(title: const Text('리워드 이용 안내')),
+      appBar: AppBar(title: Text(tr('리워드 이용 안내'))),
       body: ListView(padding: const EdgeInsets.only(bottom: 24), children: [
-        const SectionTitle('이렇게 쌓여요', small: true),
+        SectionTitle(tr('이렇게 쌓여요'), small: true),
         ListGroup(children: [
-          row('처음 ${st['count']}개 등록', won(st['amount'] as num), '${st['count']}개가 모두 확인되면 한 번에'),
-          row('아무도 안 올린 제품', '개당 ${won(first)}', '그 제품을 처음 올린 사람에게'),
-          row('${ex['from']}~${ex['to']}번째 등록', '개당 ${won(ex['amount'] as num)}', missionOn ? '${ex['to']}개 넘으면 아무도 안 올린 제품만 쌓여요' : '${ex['to']}개 넘게 등록하면 더 쌓이지 않아요'),
+          row(tr('처음 {0}개 등록', [st['count']]), won(st['amount'] as num), tr('{0}개가 모두 확인되면 한 번에', [st['count']])),
+          row(tr('아무도 안 올린 제품'), tr('개당 {0}', [won(first)]), tr('그 제품을 처음 올린 사람에게')),
+          row(tr('{0}~{1}번째 등록', [ex['from'], ex['to']]), tr('개당 {0}', [won(ex['amount'] as num)]), missionOn ? tr('{0}개 넘으면 아무도 안 올린 제품만 쌓여요', [ex['to']]) : tr('{0}개 넘게 등록하면 더 쌓이지 않아요', [ex['to']])),
           row(
-            '내가 올린 제품이 팔리면',
+            tr('내가 올린 제품이 팔리면'),
             (gateway.policy['reward'] as Map)['sale_share_confirmed'] == true
                 ? '${_pct(((gateway.policy['reward'] as Map)['sale_share_bps'] as num?) ?? 0)}%'
-                : '곧 알려 드려요',
-            'nod.에서 팔릴 때마다 나눠 드려요',
+                : tr('곧 알려 드려요'),
+            tr('nod.에서 팔릴 때마다 나눠 드려요'),
           ),
-          row('가족·친구 초대', '둘 다 ${won(ref['amount'] as num)}', '초대받은 사람이 처음 ${st['count']}개를 마치면 · 최대 ${ref['max_referrals']}명'),
+          row(tr('가족·친구 초대'), tr('둘 다 {0}', [won(ref['amount'] as num)]), tr('초대받은 사람이 처음 {0}개를 마치면 · 최대 {1}명', [st['count'], ref['max_referrals']])),
           if (missionOn)
-            row('사용기 (연구 감사 리워드)', '개당 ${won(n((g['review_amount'] as Map?)?['amount']))}',
-                '처음 ${n(g['base_slots'])}개 제품의 사용기를 쓰면'),
+            row(tr('사용기 (연구 감사 리워드)'), tr('개당 {0}', [won(n((g['review_amount'] as Map?)?['amount']))]),
+                tr('처음 {0}개 제품의 사용기를 쓰면', [n(g['base_slots'])])),
         ]),
         if (missionOn) ...[
-          const SectionTitle('등록 칸과 사용기 미션', small: true),
+          SectionTitle(tr('등록 칸과 사용기 미션'), small: true),
           ListGroup(children: [
-            row('Lv.1 우리 집 시작', '등록 ${n(g['base_slots'])}칸', '처음 ${n(g['base_slots'])}개가 확인되면 Lv.2가 열려요'),
-            row('Lv.2 연구 파트너', '사용기 1개 = 칸 +${n(g['slots_per_review'])}',
-                '1개마다 ${won(n((g['review_amount'] as Map?)?['amount']))}도 함께'),
-            row('Lv.3 우리 집 연구원', '등록 ${n(g['base_slots']) + n(g['level3_slots'])}칸',
-                '사용기 ${n(g['level3_reviews'])}개를 모두 쓰면 칸 ${n(g['level3_slots'])}개가 한 번에'),
+            row(tr('Lv.1 우리 집 시작'), tr('등록 {0}칸', [n(g['base_slots'])]), tr('처음 {0}개가 확인되면 Lv.2가 열려요', [n(g['base_slots'])])),
+            row(tr('Lv.2 연구 파트너'), tr('사용기 1개 = 칸 +{0}', [n(g['slots_per_review'])]),
+                tr('1개마다 {0}도 함께', [won(n((g['review_amount'] as Map?)?['amount']))])),
+            row(tr('Lv.3 우리 집 연구원'), tr('등록 {0}칸', [n(g['base_slots']) + n(g['level3_slots'])]),
+                tr('사용기 {0}개를 모두 쓰면 칸 {1}개가 한 번에', [n(g['level3_reviews']), n(g['level3_slots'])])),
           ]),
-          para('등록 칸이 다 차면 새 제품 등록은 잠시 멈춰요. 이미 등록한 제품의 사용기를 쓰면 다시 열려요.'),
-          para('사용기는 고른 이유, 아쉬운 점, 바라는 점, 다시 살지를 물어요. 버튼을 고르고 한 줄만 적으면 돼요. '
-              '하루에 ${n(g['daily_reviews'])}개까지 쓸 수 있어요.'),
+          para(tr('등록 칸이 다 차면 새 제품 등록은 잠시 멈춰요. 이미 등록한 제품의 사용기를 쓰면 다시 열려요.')),
+          para(tr('사용기는 고른 이유, 아쉬운 점, 바라는 점, 다시 살지를 물어요. 버튼을 고르고 한 줄만 적으면 돼요. 하루에 {0}개까지 쓸 수 있어요.', [n(g['daily_reviews'])])),
           para(n((g['after_level3_amount'] as Map?)?['amount']) > 0
-              ? 'Lv.3이 된 뒤에 쓰는 사용기는 개당 ${won(n((g['after_level3_amount'] as Map?)?['amount']))}이 쌓여요.'
-              : 'Lv.3이 된 뒤에도 사용기는 쓸 수 있지만, 연구 감사 리워드는 처음 ${n(g['base_slots'])}개 제품까지만 쌓여요.'),
-          para('성의 없는 글, 같은 말 반복, 다른 사람 글을 옮긴 사용기는 다시 써 달라고 하거나 리워드가 쌓이지 않아요. '
-              '일부는 사람이 한 번 더 확인해요.'),
-          para('연구 감사 리워드는 그달 예산이 다 차면 다음 달 1일에 적립될 수 있어요.'),
-          const SectionTitle('사용기는 이렇게 쓰여요', small: true),
-          para('사용기는 이름 없이 모아서, 같은 제품에 5명 이상 모였을 때만 제조사와 AI 비서에게 전해져요. '
-              '제조사는 더 좋은 제품을 만드는 데, AI 비서는 우리 집에 맞는 제품을 고르는 데 써요.'),
-          para('내가 쓴 사용기 원문은 내가 켠 내 AI 비서에게만 가요. 처음에는 꺼져 있고, 내 정보 > AI 비서에서 켜고 끌 수 있어요. '
-              '이름·전화번호 같은 개인정보는 사용기에 적지 말아 주세요.'),
+              ? tr('Lv.3이 된 뒤에 쓰는 사용기는 개당 {0}이 쌓여요.', [won(n((g['after_level3_amount'] as Map?)?['amount']))])
+              : tr('Lv.3이 된 뒤에도 사용기는 쓸 수 있지만, 연구 감사 리워드는 처음 {0}개 제품까지만 쌓여요.', [n(g['base_slots'])])),
+          para(tr('성의 없는 글, 같은 말 반복, 다른 사람 글을 옮긴 사용기는 다시 써 달라고 하거나 리워드가 쌓이지 않아요. 일부는 사람이 한 번 더 확인해요.')),
+          para(tr('연구 감사 리워드는 그달 예산이 다 차면 다음 달 1일에 적립될 수 있어요.')),
+          SectionTitle(tr('사용기는 이렇게 쓰여요'), small: true),
+          para(tr('사용기는 이름 없이 모아서, 같은 제품에 5명 이상 모였을 때만 제조사와 AI 비서에게 전해져요. 제조사는 더 좋은 제품을 만드는 데, AI 비서는 우리 집에 맞는 제품을 고르는 데 써요.')),
+          para(tr('내가 쓴 사용기 원문은 내가 켠 내 AI 비서에게만 가요. 처음에는 꺼져 있고, 내 정보 > AI 비서에서 켜고 끌 수 있어요. 이름·전화번호 같은 개인정보는 사용기에 적지 말아 주세요.')),
         ],
-        const SectionTitle('확인과 지급', small: true),
-        para('등록한 제품은 확인을 거쳐 보통 ${gateway.pendingDays}일 안에 적립돼요. 확인 중일 때는 "지급 대기"로 보여요.'),
-        para('하루에 $daily개까지 등록할 수 있어요. 같은 사진, 이미 올린 제품, 같은 기기나 같은 번호로 만든 다른 계정은 리워드가 쌓이지 않아요.'),
+        SectionTitle(tr('확인과 지급'), small: true),
+        para(tr('등록한 제품은 확인을 거쳐 보통 {0}일 안에 적립돼요. 확인 중일 때는 "지급 대기"로 보여요.', [gateway.pendingDays])),
+        para(tr('하루에 {0}개까지 등록할 수 있어요. 같은 사진, 이미 올린 제품, 같은 기기나 같은 번호로 만든 다른 계정은 리워드가 쌓이지 않아요.', [daily])),
         para(payout['bank_withdraw'] == true
-            ? '모은 리워드는 ${won(payout['min_withdraw'] as num)}부터 본인 확인 후 본인 계좌로 받을 수 있어요.'
-            : '모은 리워드를 받는 방법은 곧 열려요. 쌓인 리워드는 그대로 남아요.'),
-        const SectionTitle('사라지는 경우', small: true),
-        para('부정한 방법으로 등록한 것이 확인되면 그 리워드는 회수하고 이용을 제한할 수 있어요.'),
-        para('탈퇴하면 남은 리워드와 지급 대기 리워드는 사라져요.'),
-        para('리워드 유효기간은 지금은 따로 없어요. 정하게 되면 30일 전에 공지사항으로 먼저 알려 드려요.'),
-        para('금액과 조건은 바뀔 수 있고, 바뀌면 바뀐 날부터 등록한 것에 적용돼요. 이미 쌓인 리워드는 그대로예요.'),
+            ? tr('모은 리워드는 {0}부터 본인 확인 후 본인 계좌로 받을 수 있어요.', [won(payout['min_withdraw'] as num)])
+            : tr('모은 리워드를 받는 방법은 곧 열려요. 쌓인 리워드는 그대로 남아요.')),
+        SectionTitle(tr('사라지는 경우'), small: true),
+        para(tr('부정한 방법으로 등록한 것이 확인되면 그 리워드는 회수하고 이용을 제한할 수 있어요.')),
+        para(tr('탈퇴하면 남은 리워드와 지급 대기 리워드는 사라져요.')),
+        para(tr('리워드 유효기간은 지금은 따로 없어요. 정하게 되면 30일 전에 공지사항으로 먼저 알려 드려요.')),
+        para(tr('금액과 조건은 바뀔 수 있고, 바뀌면 바뀐 날부터 등록한 것에 적용돼요. 이미 쌓인 리워드는 그대로예요.')),
       ]),
     );
   }
@@ -395,21 +391,19 @@ class SuspendedPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return StepPage(
       showBack: false,
-      title: '이용이 제한된 계정이에요',
+      title: tr('이용이 제한된 계정이에요'),
       subtitle: message,
       child: ListView(children: [
         const Jelly(JellyPose.oops, size: 140),
         const SizedBox(height: 16),
         Text(
-          '여러 계정으로 리워드를 받거나 같은 사진을 반복해 올리는 등 부정 이용이 확인되면 이용이 제한돼요. '
-          '제한 중에는 로그인과 리워드 지급이 멈춰요.\n\n'
-          '잘못 제한됐다고 생각되면 이의를 신청해 주세요. 가입한 로그인 방법과 휴대폰 끝 네 자리를 적어 주시면 확인 후 7일 안에 답해 드려요.',
+          tr('여러 계정으로 리워드를 받거나 같은 사진을 반복해 올리는 등 부정 이용이 확인되면 이용이 제한돼요. 제한 중에는 로그인과 리워드 지급이 멈춰요.\n\n잘못 제한됐다고 생각되면 이의를 신청해 주세요. 가입한 로그인 방법과 휴대폰 끝 네 자리를 적어 주시면 확인 후 7일 안에 답해 드려요.'),
           style: TextStyle(fontSize: 14, color: context.nod.mute, height: 1.6),
         ),
       ]),
-      primaryLabel: '이의 신청하기',
-      onPrimary: () => launchUrl(Uri(scheme: 'mailto', path: supportEmail, queryParameters: {'subject': '[nod.] 이용 제한 이의 신청'})),
-      secondaryLabel: '처음 화면으로',
+      primaryLabel: tr('이의 신청하기'),
+      onPrimary: () => launchUrl(Uri(scheme: 'mailto', path: supportEmail, queryParameters: {'subject': tr('[nod.] 이용 제한 이의 신청')})),
+      secondaryLabel: tr('처음 화면으로'),
       onSecondary: () {
         gateway.suspendedMessage = null;
         gateway.loginError = null;
@@ -428,15 +422,15 @@ class MaintenancePage extends StatelessWidget {
   Widget build(BuildContext context) {
     return StepPage(
       showBack: false,
-      title: '지금은 점검 중이에요',
+      title: tr('지금은 점검 중이에요'),
       subtitle: message,
       child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
         const Jelly(JellyPose.sleep, size: 160),
         const SizedBox(height: 16),
-        Text('등록한 제품과 리워드는 그대로 있어요. 점검이 끝나면 다시 열어 주세요.',
+        Text(tr('등록한 제품과 리워드는 그대로 있어요. 점검이 끝나면 다시 열어 주세요.'),
             textAlign: TextAlign.center, style: TextStyle(color: context.nod.mute)),
       ]),
-      secondaryLabel: '공지사항 보기',
+      secondaryLabel: tr('공지사항 보기'),
       onSecondary: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const NoticePage())),
     );
   }
@@ -462,14 +456,14 @@ class _OfflinePageState extends State<OfflinePage> {
   Widget build(BuildContext context) {
     return StepPage(
       showBack: false,
-      title: '연결할 수 없어요',
-      subtitle: '인터넷 연결을 확인하고 다시 시도해 주세요.',
+      title: tr('연결할 수 없어요'),
+      subtitle: tr('인터넷 연결을 확인하고 다시 시도해 주세요.'),
       child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
         const Jelly(JellyPose.sleep, size: 160),
         const SizedBox(height: 16),
-        Text('등록한 제품과 리워드는 그대로 있어요.', textAlign: TextAlign.center, style: TextStyle(color: context.nod.mute)),
+        Text(tr('등록한 제품과 리워드는 그대로 있어요.'), textAlign: TextAlign.center, style: TextStyle(color: context.nod.mute)),
       ]),
-      primaryLabel: _busy ? '연결하는 중…' : '다시 시도',
+      primaryLabel: _busy ? tr('연결하는 중…') : tr('다시 시도'),
       onPrimary: _busy ? null : _retry,
     );
   }
@@ -487,10 +481,10 @@ class UpdateRequiredPage extends StatelessWidget {
     final ios = Theme.of(context).platform == TargetPlatform.iOS;
     return StepPage(
       showBack: false,
-      title: '새 버전으로 업데이트해 주세요',
-      subtitle: '더 안전하고 정확하게 쓰도록 바뀐 부분이 있어서, 지금 버전으로는 이어서 쓸 수 없어요.',
+      title: tr('새 버전으로 업데이트해 주세요'),
+      subtitle: tr('더 안전하고 정확하게 쓰도록 바뀐 부분이 있어서, 지금 버전으로는 이어서 쓸 수 없어요.'),
       child: const Center(child: Jelly(JellyPose.hello, size: 160)),
-      primaryLabel: '업데이트하기',
+      primaryLabel: tr('업데이트하기'),
       onPrimary: () => launchUrl(Uri.parse(ios ? appStoreUrl : playUrl), mode: LaunchMode.externalApplication),
     );
   }
