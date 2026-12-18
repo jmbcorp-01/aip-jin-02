@@ -562,6 +562,7 @@ def build_pages(tools: list[dict]) -> dict[str, tuple[str, str, str, str]]:
 <p>nod.에는 사람들이 집에 있는 제품을 사진으로 등록해 만든 카탈로그와 재구매 목록이 있습니다. AI 비서는 이 목록을 읽고, 떨어질 때쯤 같은 제품을 제조사·판매자에게서 바로 삽니다.</p>
 <ul>
   <li><b>찾기</b>: <code>catalog_search</code>, <code>catalog_get</code>, <code>reorder_list</code></li>
+  <li><b>추천 근거</b>: <code>product_reviewSummary</code>(제품별 익명 사용기 집계), <code>reviews_mine</code>(사용자가 허락한 본인 사용기)</li>
   <li><b>비교하기</b>: <code>offers_list</code>로 배송비 포함 총액, 도착 예정일, 재고 확인 시각</li>
   <li><b>허락 받기</b>: <code>mandate_check</code>, <code>mandate_requestConfirmation</code></li>
   <li><b>주문하기</b>: <code>hold_create</code> → <code>order_create</code>, 이후 <code>order_get</code>·<code>order_cancel</code>·<code>order_requestReturn</code></li>

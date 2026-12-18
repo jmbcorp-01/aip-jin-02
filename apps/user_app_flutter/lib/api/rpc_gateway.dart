@@ -266,6 +266,13 @@ class RpcGateway extends AipApi {
   @override
   Future<Json> rewardLedger() => _rpc('reward.ledger', {});
   @override
+  Future<Json> missionGet() => _rpc('mission.get', {});
+  @override
+  Future<Json> reviewList() => _rpc('review.list', {});
+  @override
+  Future<Json> reviewCreate({required String productId, required Json answers, required String idempotencyKey}) =>
+      _rpc('review.create', {'product_id': productId, 'answers': answers, 'idempotency_key': idempotencyKey}, write: true);
+  @override
   Future<Json> reorderList() => _rpc('reorder.list', {});
 
   @override

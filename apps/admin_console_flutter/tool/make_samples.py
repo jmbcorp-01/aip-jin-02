@@ -213,6 +213,47 @@ out["admin.catalog.search:all"] = {**page, "total": len(rows), "items": rows}
 for p in gw.policies:
     out["admin.policy.get:" + p["version"]] = alice.call("admin.policy.get", {"version": p["version"]})
 
+# 사용기 검수 화면: 다른 샘플 숫자가 바뀌지 않게 따로 띄운 서버에서 미션을 켜고, 두 가구가 처음 20개를 마친 뒤 사용기를 쓴 것처럼 꾸민다 (AI 검수 없이 규칙 점수).
+from aip_demo import missions  # noqa: E402
+
+gw = Gateway(clock=Clock(START), extra_products=30)
+alice = Admin(gw, seed.OPERATORS["demo-op-alice"])
+gw.current_policy()["operational"]["reward"]["missions"] = {"enabled": True, "sample_pct": 0, "monthly_budget": 3_000_000}
+real = sorted(gw.products)[:20]
+VOICE = [
+    (["가격", "늘 쓰던 것"], "대용량이라 한 달은 넉넉하게 써서 계속 사게 돼요", ["양"],
+     "뚜껑이 잘 안 닫혀서 쓰다 보면 조금씩 흘러요", "리필 파우치가 따로 나오면 좋겠어요", "yes", "1m"),
+    (["성분·원료", "추천·후기"], "아이가 피부가 예민해서 무향 제품을 찾다가 골랐어요", ["가격"],
+     "다른 제품보다 이천 원 정도 비싸서 행사할 때만 사요", "작은 용량도 있으면 여행 갈 때 챙기기 좋겠어요", "unknown", "sometimes"),
+    (["브랜드 믿음"], "부모님 집에서 쓰던 거라 자연스럽게 이어서 쓰고 있어요", ["향·맛"],
+     "향이 예전보다 조금 진해진 것 같아서 아쉬워요", "향을 고를 수 있게 순한 버전이 나오면 좋겠어요", "yes", "3m"),
+    (["행사·할인"], "마트 일 더하기 일 행사 때 처음 샀는데 생각보다 오래 버텼어요", ["포장·용기"],
+     "비닐 포장을 뜯을 때 가위가 꼭 있어야 해서 번거로워요", "손으로 뜯기 쉬운 지퍼 포장이면 훨씬 편하겠어요", "yes", "2w"),
+    (["용량", "디자인"], "주방 선반 높이에 딱 맞는 크기라 자리를 덜 차지해서 골랐어요", ["구하기 어려움"],
+     "동네 마트에는 자주 품절이라 온라인으로만 사게 돼요", "정기 배송을 신청하면 조금 싸게 해 주면 좋겠어요", "unknown", "sometimes"),
+    (["추천·후기"], "아파트 맘카페에서 설거지 거품이 오래 간다는 글 보고 샀어요", ["효과"],
+     "기름기 많은 프라이팬은 두 번 씻어야 깨끗해져요", "기름때 전용으로 조금 더 강한 제품도 함께 나오면 좋겠어요", "no", "1m"),
+]
+for k, uid in enumerate(["usr_DEMOUSER01", "usr_SAMPLEMOM01"]):
+    for i, pid in enumerate(real[:20]):
+        rid = f"reg_MS{k}{i:04d}"
+        at = START - timedelta(days=30) + timedelta(minutes=i)
+        gw.registrations[rid] = {"registration_id": rid, "user_id": uid, "status": "approved", "product_id": pid,
+                                 "images": [], "reward": {"status": "none"}, "created_at": at, "updated_at": at}
+    gw.users.setdefault(uid, {"status": "active"})
+    for i, pid in enumerate(real[:3]):
+        wt, why, lt, lack, wish, rebuy, cycle = VOICE[k * 3 + i]
+        missions.review_create(gw, uid, pid, {"why_tags": wt, "why": why, "lacking_tags": lt,
+                                              "lacking": lack, "wish": wish,
+                                              "rebuy": rebuy, "cycle": cycle}, f"sample-review-{k}-{i}")
+# 두 건은 AI 점수가 애매해 사람 검수로 넘어간 것처럼 둔다.
+for v, score in zip(sorted(gw.reviews.values(), key=lambda v: v["created_at"])[-2:], (58, 63)):
+    v["status"], v["check"] = "pending_review", {"score": score, "reasons": ["구체적인 사용 장면이 적음"], "pii": False}
+
+out["admin.mission.review.list"] = alice.call("admin.mission.review.list", {})
+out["admin.mission.review.list:approved"] = alice.call("admin.mission.review.list", {"status": "approved"})
+out["admin.dashboard"]["counts"]["mission_reviews"] = out["admin.mission.review.list"]["stats"]["reviews"]["pending_review"]
+
 dest = HERE.parent / "assets" / "sample_responses.json"
 dest.write_text(json.dumps(out, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
 print(f"{dest.relative_to(HERE.parents[2])}: {len(out)}개 응답")

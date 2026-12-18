@@ -9,6 +9,7 @@ AGENT_TOOLS = {
     "catalog_search", "catalog_get", "offers_list", "mandate_check",
     "mandate_requestConfirmation", "mandate_getConfirmation", "hold_create", "hold_release",
     "order_create", "order_get", "order_cancel", "order_requestReturn", "reorder_list",
+    "product_reviewSummary", "reviews_mine",
 }
 
 pytestmark = pytest.mark.anyio

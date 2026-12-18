@@ -26,7 +26,8 @@
    "proxy_queue": 1,
    "proxy_overdue": 0,
    "sellers_pending": 1,
-   "makers_ready": 1
+   "makers_ready": 1,
+   "mission_reviews": 2
   },
   "policy": {
    "version": "2026.12.demo",
@@ -6591,7 +6592,20 @@
     "referral_bonus.amount": 2000,
     "referral_bonus.max_referrals": 5,
     "sale_share_bps": 50,
-    "sale_share_confirmed": false
+    "sale_share_confirmed": false,
+    "missions.enabled": false,
+    "missions.base_slots": 20,
+    "missions.review_amount": 500,
+    "missions.slots_per_review": 5,
+    "missions.level3_reviews": 20,
+    "missions.level3_slots": 100,
+    "missions.after_level3_amount": 0,
+    "missions.min_chars": 10,
+    "missions.ai_pass": 70,
+    "missions.ai_reject": 40,
+    "missions.sample_pct": 5,
+    "missions.daily_reviews": 10,
+    "missions.monthly_budget": 0
    },
    "payout": {
     "bank_withdraw": false,
@@ -7257,6 +7271,315 @@
    "total": 652300,
    "billable_households": 490,
    "calls": 4080
+  }
+ },
+ "admin.mission.review.list": {
+  "spec_version": "0.2",
+  "items": [
+   {
+    "review_id": "rvw_XP6DTJJEMAW9RR29",
+    "product_id": "prd_CREAM0000001",
+    "product_title": "예시 브랜드 수분 크림 50ml",
+    "status": "pending_review",
+    "created_at": "2026-12-09T11:00:00+09:00",
+    "updated_at": "2026-12-09T11:00:00+09:00",
+    "reward": {
+     "status": "pending",
+     "amount": {
+      "amount": 500,
+      "currency": "KRW"
+     },
+     "entry_id": "rwd_D9AZBN087C3CRYW7",
+     "available_at": "2026-12-16T11:00:00+09:00"
+    },
+    "slots_opened": 5,
+    "answers": {
+     "why_tags": [
+      "용량",
+      "디자인"
+     ],
+     "why": "주방 선반 높이에 딱 맞는 크기라 자리를 덜 차지해서 골랐어요",
+     "lacking_tags": [
+      "구하기 어려움"
+     ],
+     "lacking": "동네 마트에는 자주 품절이라 온라인으로만 사게 돼요",
+     "wish": "정기 배송을 신청하면 조금 싸게 해 주면 좋겠어요",
+     "rebuy": "unknown",
+     "cycle": "sometimes"
+    },
+    "user_id": "usr_SAMPLEMOM01",
+    "check": {
+     "score": 58,
+     "reasons": [
+      "구체적인 사용 장면이 적음"
+     ],
+     "pii": false
+    },
+    "sample": false
+   },
+   {
+    "review_id": "rvw_KWNFH2VM5J3AZENQ",
+    "product_id": "prd_EARBUDS0001",
+    "product_title": "예시 무선 이어폰",
+    "status": "pending_review",
+    "created_at": "2026-12-09T11:00:00+09:00",
+    "updated_at": "2026-12-09T11:00:00+09:00",
+    "reward": {
+     "status": "pending",
+     "amount": {
+      "amount": 500,
+      "currency": "KRW"
+     },
+     "entry_id": "rwd_EBS2KWE4J4KM6MTC",
+     "available_at": "2026-12-16T11:00:00+09:00"
+    },
+    "slots_opened": 5,
+    "answers": {
+     "why_tags": [
+      "추천·후기"
+     ],
+     "why": "아파트 맘카페에서 설거지 거품이 오래 간다는 글 보고 샀어요",
+     "lacking_tags": [
+      "효과"
+     ],
+     "lacking": "기름기 많은 프라이팬은 두 번 씻어야 깨끗해져요",
+     "wish": "기름때 전용으로 조금 더 강한 제품도 함께 나오면 좋겠어요",
+     "rebuy": "no",
+     "cycle": "1m"
+    },
+    "user_id": "usr_SAMPLEMOM01",
+    "check": {
+     "score": 63,
+     "reasons": [
+      "구체적인 사용 장면이 적음"
+     ],
+     "pii": false
+    },
+    "sample": false
+   }
+  ],
+  "stats": {
+   "enabled": true,
+   "levels": {
+    "1": 5,
+    "2": 2,
+    "3": 0
+   },
+   "reviews": {
+    "approved": 4,
+    "pending_review": 2,
+    "rejected": 0
+   },
+   "writers": 2,
+   "write_rate": 1.0,
+   "month_cost": {
+    "amount": 3000,
+    "currency": "KRW"
+   },
+   "month_count": 6,
+   "budget": {
+    "amount": 3000000,
+    "currency": "KRW"
+   }
+  }
+ },
+ "admin.mission.review.list:approved": {
+  "spec_version": "0.2",
+  "items": [
+   {
+    "review_id": "rvw_TKPZTDMG5WJANFZ8",
+    "product_id": "prd_0W7FXKSZ0FJA2PC3",
+    "product_title": "예시 마스크팩 10매",
+    "status": "approved",
+    "created_at": "2026-12-09T11:00:00+09:00",
+    "updated_at": "2026-12-09T11:00:00+09:00",
+    "reward": {
+     "status": "pending",
+     "amount": {
+      "amount": 500,
+      "currency": "KRW"
+     },
+     "entry_id": "rwd_RXJ1NF1YGHV3Q5NY",
+     "available_at": "2026-12-16T11:00:00+09:00"
+    },
+    "slots_opened": 5,
+    "answers": {
+     "why_tags": [
+      "가격",
+      "늘 쓰던 것"
+     ],
+     "why": "대용량이라 한 달은 넉넉하게 써서 계속 사게 돼요",
+     "lacking_tags": [
+      "양"
+     ],
+     "lacking": "뚜껑이 잘 안 닫혀서 쓰다 보면 조금씩 흘러요",
+     "wish": "리필 파우치가 따로 나오면 좋겠어요",
+     "rebuy": "yes",
+     "cycle": "1m"
+    },
+    "user_id": "usr_DEMOUSER01",
+    "check": {
+     "score": 75,
+     "rule_score": 75,
+     "reasons": [],
+     "fields": [],
+     "pii": false,
+     "by": "rules",
+     "hint": "이 제품을 쓰면서 느낀 점을 내 말로 조금 더 구체적으로 적어 주세요: 고른 이유, 아쉬운 점, 바뀌었으면 하는 점"
+    },
+    "sample": false
+   },
+   {
+    "review_id": "rvw_MZCB4QHX9K32RGB9",
+    "product_id": "prd_CREAM0000001",
+    "product_title": "예시 브랜드 수분 크림 50ml",
+    "status": "approved",
+    "created_at": "2026-12-09T11:00:00+09:00",
+    "updated_at": "2026-12-09T11:00:00+09:00",
+    "reward": {
+     "status": "pending",
+     "amount": {
+      "amount": 500,
+      "currency": "KRW"
+     },
+     "entry_id": "rwd_F4JT9KK43DF8D3R6",
+     "available_at": "2026-12-16T11:00:00+09:00"
+    },
+    "slots_opened": 5,
+    "answers": {
+     "why_tags": [
+      "성분·원료",
+      "추천·후기"
+     ],
+     "why": "아이가 피부가 예민해서 무향 제품을 찾다가 골랐어요",
+     "lacking_tags": [
+      "가격"
+     ],
+     "lacking": "다른 제품보다 이천 원 정도 비싸서 행사할 때만 사요",
+     "wish": "작은 용량도 있으면 여행 갈 때 챙기기 좋겠어요",
+     "rebuy": "unknown",
+     "cycle": "sometimes"
+    },
+    "user_id": "usr_DEMOUSER01",
+    "check": {
+     "score": 75,
+     "rule_score": 75,
+     "reasons": [],
+     "fields": [],
+     "pii": false,
+     "by": "rules",
+     "hint": "이 제품을 쓰면서 느낀 점을 내 말로 조금 더 구체적으로 적어 주세요: 고른 이유, 아쉬운 점, 바뀌었으면 하는 점"
+    },
+    "sample": false
+   },
+   {
+    "review_id": "rvw_W5VX5A99PDZDN0DX",
+    "product_id": "prd_EARBUDS0001",
+    "product_title": "예시 무선 이어폰",
+    "status": "approved",
+    "created_at": "2026-12-09T11:00:00+09:00",
+    "updated_at": "2026-12-09T11:00:00+09:00",
+    "reward": {
+     "status": "pending",
+     "amount": {
+      "amount": 500,
+      "currency": "KRW"
+     },
+     "entry_id": "rwd_J34PJCR92XC33ZPD",
+     "available_at": "2026-12-16T11:00:00+09:00"
+    },
+    "slots_opened": 5,
+    "answers": {
+     "why_tags": [
+      "브랜드 믿음"
+     ],
+     "why": "부모님 집에서 쓰던 거라 자연스럽게 이어서 쓰고 있어요",
+     "lacking_tags": [
+      "향·맛"
+     ],
+     "lacking": "향이 예전보다 조금 진해진 것 같아서 아쉬워요",
+     "wish": "향을 고를 수 있게 순한 버전이 나오면 좋겠어요",
+     "rebuy": "yes",
+     "cycle": "3m"
+    },
+    "user_id": "usr_DEMOUSER01",
+    "check": {
+     "score": 75,
+     "rule_score": 75,
+     "reasons": [],
+     "fields": [],
+     "pii": false,
+     "by": "rules",
+     "hint": "이 제품을 쓰면서 느낀 점을 내 말로 조금 더 구체적으로 적어 주세요: 고른 이유, 아쉬운 점, 바뀌었으면 하는 점"
+    },
+    "sample": false
+   },
+   {
+    "review_id": "rvw_KVDJ79HP1VS7YRNR",
+    "product_id": "prd_0W7FXKSZ0FJA2PC3",
+    "product_title": "예시 마스크팩 10매",
+    "status": "approved",
+    "created_at": "2026-12-09T11:00:00+09:00",
+    "updated_at": "2026-12-09T11:00:00+09:00",
+    "reward": {
+     "status": "pending",
+     "amount": {
+      "amount": 500,
+      "currency": "KRW"
+     },
+     "entry_id": "rwd_FQC51FZA4388JAN9",
+     "available_at": "2026-12-16T11:00:00+09:00"
+    },
+    "slots_opened": 5,
+    "answers": {
+     "why_tags": [
+      "행사·할인"
+     ],
+     "why": "마트 일 더하기 일 행사 때 처음 샀는데 생각보다 오래 버텼어요",
+     "lacking_tags": [
+      "포장·용기"
+     ],
+     "lacking": "비닐 포장을 뜯을 때 가위가 꼭 있어야 해서 번거로워요",
+     "wish": "손으로 뜯기 쉬운 지퍼 포장이면 훨씬 편하겠어요",
+     "rebuy": "yes",
+     "cycle": "2w"
+    },
+    "user_id": "usr_SAMPLEMOM01",
+    "check": {
+     "score": 75,
+     "rule_score": 75,
+     "reasons": [],
+     "fields": [],
+     "pii": false,
+     "by": "rules",
+     "hint": "이 제품을 쓰면서 느낀 점을 내 말로 조금 더 구체적으로 적어 주세요: 고른 이유, 아쉬운 점, 바뀌었으면 하는 점"
+    },
+    "sample": false
+   }
+  ],
+  "stats": {
+   "enabled": true,
+   "levels": {
+    "1": 5,
+    "2": 2,
+    "3": 0
+   },
+   "reviews": {
+    "approved": 4,
+    "pending_review": 2,
+    "rejected": 0
+   },
+   "writers": 2,
+   "write_rate": 1.0,
+   "month_cost": {
+    "amount": 3000,
+    "currency": "KRW"
+   },
+   "month_count": 6,
+   "budget": {
+    "amount": 3000000,
+    "currency": "KRW"
+   }
   }
  }
 }

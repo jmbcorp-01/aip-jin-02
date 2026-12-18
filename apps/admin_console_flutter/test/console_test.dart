@@ -439,6 +439,21 @@ void main() {
       expect(find.textContaining('이번 달 보냄 '), findsOneWidget);
     });
 
+    testWidgets('사용기 검수: AI 점수가 애매한 사용기를 보고 승인·반려, 현황', (t) async {
+      await pumpConsole(t, await previewApi());
+      await openTab(t, '사용기 검수');
+      expect(find.text('미션·레벨 현황'), findsOneWidget);
+      expect(find.textContaining('Lv.2 2'), findsOneWidget);
+      expect(find.textContaining('AI 58점'), findsOneWidget);
+      expect(find.text('고른 이유'), findsNWidgets(2));
+      await t.tap(find.widgetWithText(FilledButton, '승인').first);
+      await t.pumpAndSettle();
+      expect(find.textContaining('미리보기라 저장되지 않습니다'), findsOneWidget);
+      await t.tap(find.byKey(const Key('mission-tab-approved')));
+      await t.pumpAndSettle();
+      expect(find.textContaining('AI 75점'), findsWidgets);
+    });
+
     testWidgets('계정: 스스로 가입한 판매자는 사업자 정보를 보고 확인한다', (t) async {
       await pumpConsole(t, await previewApi());
       final side = find.descendant(of: find.byKey(const Key('sidebar')), matching: find.text('1'));

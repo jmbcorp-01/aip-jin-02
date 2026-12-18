@@ -13,6 +13,7 @@ import '../ui/kit.dart';
 import 'agent.dart';
 import 'invite.dart';
 import 'me.dart';
+import 'mission.dart';
 import 'notify.dart';
 import 'register.dart';
 import 'reorder.dart';
@@ -462,6 +463,7 @@ class HomeTab extends StatelessWidget {
         final due = reorder.where((i) => i['due_at'] != null).toList()
           ..sort((a, b) => (a['due_at'] as String).compareTo(b['due_at'] as String));
         final todo = confirms.length + needPhoto.length;
+        final missionTodo = (ledger['mission'] as Map?)?['enabled'] == true && (ledger['mission'] as Map)['level'] == 2 && (((ledger['mission'] as Map)['to_write_count'] as num?) ?? 0) > 0 ? 1 : 0;
         WidgetsBinding.instance.addPostFrameCallback((_) => kokTodo.value = todo);
         void open(Widget page) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
         final nod = context.nod;
@@ -469,6 +471,7 @@ class HomeTab extends StatelessWidget {
 
         // 첫 10개 진행
         final prog = (ledger['progress'] as Json?) ?? const {};
+        final mission = (ledger['mission'] as Json?) ?? const {};
         // 승인됐지만 확인 기간(정책 pending_days) 중인 리워드: 홈 큰 숫자(확정 금액)에는 아직 안 들어간다
         final pendingAmount = ((ledger['pending'] as Json?)?['amount'] as num? ?? 0).toInt();
         final pendingDates = [
@@ -533,6 +536,16 @@ class HomeTab extends StatelessWidget {
               action: '찍기',
               primary: true,
               onTap: () => startRegistration(context),
+            ),
+          if (mission['enabled'] == true && mission['level'] == 2 && ((mission['to_write_count'] as num?) ?? 0) > 0)
+            task(
+              key: const Key('home-review'),
+              icon: const Icon(Icons.edit_note),
+              title: '사용기 쓰고 등록 칸 +${mission['slots_per_review']}',
+              sub: '1개마다 ${won(((mission['review_amount'] as Map?)?['amount'] as num?) ?? 0)} · ${mission['reviews_done']}/${mission['reviews_needed']}',
+              action: '쓰기',
+              primary: (mission['remaining'] as num? ?? 0) <= 0,
+              onTap: () => openReviews(context),
             ),
           for (final c in confirms)
             task(
@@ -604,7 +617,8 @@ class HomeTab extends StatelessWidget {
                 ],
               ]),
             ),
-            SectionTitle(tasks.isEmpty ? '할 일 없음' : '할 일', count: regs.isEmpty ? 1 : todo),
+            if (mission['enabled'] == true && (mission['level'] as num? ?? 1) >= 2) MissionCard(mission: mission),
+            SectionTitle(tasks.isEmpty ? '할 일 없음' : '할 일', count: regs.isEmpty ? 1 : todo + missionTodo),
             if (tasks.isEmpty)
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),

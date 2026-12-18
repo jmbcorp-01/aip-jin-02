@@ -31,7 +31,7 @@ from starlette.requests import Request
 from starlette.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from starlette.routing import Route
 
-from . import accounts, analytics, content, notify, referral
+from . import accounts, analytics, content, missions, notify, referral, review_check
 from .admin import Admin, operator_for
 from .seller import Seller, seller_for
 from . import agent_oauth, auth, categories, mailer, maker, maker_admin, nts, photos, seed, seller_signup, vision
@@ -107,6 +107,11 @@ METHODS: dict[str, Callable[[Gateway, Params], dict]] = {
     "registration.get": lambda gw, p: gw.registration_get(p["registration_id"]),
     "registration.list": lambda gw, p: gw.registration_list(p.get("status")),
     "reward.ledger": lambda gw, p: gw.reward_ledger(),
+    # 미션·레벨과 사용기 (aip_demo/missions.py)
+    "mission.get": lambda gw, p: {"mission": missions.state(gw, gw.user_id)},
+    "review.list": lambda gw, p: missions.review_list(gw, gw.user_id),
+    "review.create": lambda gw, p: missions.review_create(gw, gw.user_id, p["product_id"], p["answers"],
+                                                          p["idempotency_key"]),
     "reorder.list": lambda gw, p: gw.reorder_list(p.get("due_within_days")),
     "reorder.setAuto": lambda gw, p: gw.reorder_set_auto(p["product_id"], p["auto_order"], p.get("cycle_days")),
     # 재구매 알림에서 고르는 것 (aip_demo/notify.py)
@@ -214,6 +219,7 @@ def _withdraw(gw: Gateway, p: Params) -> dict:
     agent_oauth.revoke_user(gw, gw.user_id)  # 연결된 AI 비서도 모두 끊는다
     notify.forget_user(gw, gw.user_id)
     referral.forget_user(gw, gw.user_id)
+    missions.forget_user(gw, gw.user_id)  # 사용기 원문을 지운다
     analytics.forget_user(gw, gw.user_id)  # 가명 키 연결을 끊어 옛 사용 로그를 누구 것인지 모르게
     links = auth.withdraw(gw, gw.user_id, "user_request")
     for provider, subject in links:
@@ -304,7 +310,8 @@ def build_app(gw: Gateway | None = None, mcp: bool = False, store: Store | None 
               photo_store: photos.PhotoStore | None | bool = None, limiter: RateLimiter | None = None,
               recognizer: vision.Recognizer | None | bool = None,
               maker_resolver: maker.Resolver | None | bool = None,
-              event_store: analytics.EventStore | None = None) -> Starlette:
+              event_store: analytics.EventStore | None = None,
+              review_ai: review_check.ClaudeReviewer | None | bool = None) -> Starlette:
     """store: None이면 환경 변수(AIP_DATABASE_URL, AIP_STATE_FILE)로 고르고, False면 저장하지 않는다.
     photo_store: None이면 환경 변수(AIP_PHOTO_BUCKET, AIP_PHOTO_DIR), False면 사진을 받지 않는다(데모).
     recognizer: None이면 환경 변수(ANTHROPIC_API_KEY), False면 사진 인식을 하지 않는다. 사진 저장소가 있어야 쓴다.
@@ -348,6 +355,25 @@ def build_app(gw: Gateway | None = None, mcp: bool = False, store: Store | None 
         if code:  # 바코드 해독기가 읽은 번호가 AI가 읽은 번호보다 정확하다
             reading = {**(reading or {}), "gtin": code, "gtin_source": "decoder"}
         gw.vision_put(key, reading)
+
+    reviewer = review_check.reviewer_from_env() if review_ai is None else (review_ai or None)
+
+    async def check_review(msg: Any, uid: str) -> None:
+        """사용기 저장 전에 AI 품질 검사를 다른 스레드에서 해 둔다 (실패해도 규칙 점수로 처리)."""
+        if reviewer is None or not isinstance(msg, dict) or msg.get("method") != "review.create":
+            return
+        p = msg.get("params") or {}
+        pid, raw = p.get("product_id"), p.get("answers")
+        if not isinstance(pid, str) or not isinstance(raw, dict) or pid not in gw.products:
+            return
+        try:
+            a = missions.clean_answers(raw, missions.cfg(gw)["min_chars"])
+            result = await asyncio.to_thread(reviewer.check, a, gw.products[pid])
+        except Exception:
+            return  # 형식 오류는 처리할 때 다시 걸린다
+        if result:
+            missions._state(gw)
+            gw.review_checks[missions.check_key(pid, a)] = result
 
     auth_required = os.environ.get("AIP_USER_AUTH", "").strip() == "required"
     gw.require_phone = auth_required  # 실제 로그인 서버에서는 휴대폰 확인 전 등록 불가
@@ -399,9 +425,11 @@ def build_app(gw: Gateway | None = None, mcp: bool = False, store: Store | None 
                 return JSONResponse(_error(None, -32600, "Invalid Request"))
             for m in msg:
                 await read_photos(m, uid)
+                await check_review(m, uid)
             return JSONResponse([handle(gw, m, uid, token, sms, not auth_required) for m in msg] if msg
                                 else _error(None, -32600, "Invalid Request"))
         await read_photos(msg, uid)
+        await check_review(msg, uid)
         return JSONResponse(handle(gw, msg, uid, token, sms, not auth_required))
 
     # ---------------------------------------------------------- 로그인 (aip_demo/auth.py)

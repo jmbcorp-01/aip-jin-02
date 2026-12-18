@@ -301,11 +301,19 @@ class _ShareToggle extends StatefulWidget {
 }
 
 class _ShareToggleState extends State<_ShareToggle> {
-  late bool _on = (widget.agent['share']?['reorder'] as bool?) ?? false;
+  late final Map<String, bool> _on = {
+    for (final k in _items.keys) k: (widget.agent['share']?[k] as bool?) ?? false,
+  };
 
-  Future<void> _set(bool v) async {
-    final r = await run(context, () => gateway.agentsShare(widget.agent['grant_id'] as String, {'reorder': v}));
-    if (r != null && mounted) setState(() => _on = (r['share'] as Json)['reorder'] as bool);
+  /// 서버 agent_oauth.SHARE_ITEMS와 같은 항목. 모두 기본 꺼짐(사용자가 직접 켬)
+  static const _items = {
+    'reorder': ('내 집 제품과 재구매 주기 주기', '제품 이름, 마지막 구매일, 떨어질 날, 자동 주문 여부 · 떨어질 때 맞춰 주문을 제안하는 데 써요'),
+    'reviews': ('내가 쓴 사용기 주기', '고른 이유, 아쉬운 점, 바뀌었으면 하는 점, 또 살지 · 내 취향에 맞게 추천하는 데만 써요'),
+  };
+
+  Future<void> _set(String k, bool v) async {
+    final r = await run(context, () => gateway.agentsShare(widget.agent['grant_id'] as String, {k: v}));
+    if (r != null && mounted) setState(() => _on[k] = ((r['share'] as Json)[k] as bool?) ?? v);
   }
 
   @override
@@ -313,15 +321,17 @@ class _ShareToggleState extends State<_ShareToggle> {
     return Container(
       padding: const EdgeInsets.only(top: 8),
       decoration: BoxDecoration(border: Border(top: BorderSide(color: context.nod.line))),
-      child: SwitchListTile(
-        key: Key('agent-share-${widget.agent['grant_id']}'),
-        contentPadding: EdgeInsets.zero,
-        value: _on,
-        onChanged: _set,
-        title: const Text('내 집 제품과 재구매 주기 주기', style: TextStyle(fontSize: 15)),
-        subtitle: Text('제품 이름, 마지막 구매일, 떨어질 날, 자동 주문 여부 · 떨어질 때 맞춰 주문을 제안하는 데 써요',
-            style: TextStyle(fontSize: 13, color: context.nod.mute)),
-      ),
+      child: Column(children: [
+        for (final e in _items.entries)
+          SwitchListTile(
+            key: Key(e.key == 'reorder' ? 'agent-share-${widget.agent['grant_id']}' : 'agent-share-${e.key}-${widget.agent['grant_id']}'),
+            contentPadding: EdgeInsets.zero,
+            value: _on[e.key]!,
+            onChanged: (v) => _set(e.key, v),
+            title: Text(e.value.$1, style: const TextStyle(fontSize: 15)),
+            subtitle: Text(e.value.$2, style: TextStyle(fontSize: 13, color: context.nod.mute)),
+          ),
+      ]),
     );
   }
 }

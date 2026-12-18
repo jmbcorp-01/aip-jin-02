@@ -104,6 +104,11 @@ void main() {
     await open(t, '정산');
     expect(find.text('예시 약산성 샴푸 1L'), findsOneWidget);
     expect(find.text('플랫폼 수수료'), findsOneWidget);
+    await open(t, '고객 목소리');
+    expect(find.text('사용기 7개'), findsOneWidget);
+    expect(find.textContaining('성분·원료 43%'), findsOneWidget);
+    expect(find.textContaining('리필 파우치'), findsOneWidget);
+    expect(find.text('모으는 중'), findsWidgets);
   });
 
   testWidgets('좁은 화면(휴대폰)에서는 아래 탭', (t) async {

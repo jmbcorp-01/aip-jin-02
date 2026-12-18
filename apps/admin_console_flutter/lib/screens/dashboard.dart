@@ -24,6 +24,7 @@ class DashboardPage extends StatelessWidget {
           ('진행 중 분쟁', c['disputes_open'], Area.disputes, '반품·분쟁 신청된 주문'),
           ('대신 살 주문', c['proxy_queue'], Area.proxy, '미가입 판매처에서 직접 구매 · 마감 지남 ${c['proxy_overdue']}건'),
           ('확정할 제조사', c['makers_ready'] ?? 0, Area.makers, '등록 가구 수 기준을 넘은 입점 제안 후보'),
+          ('사용기 검수 대기', c['mission_reviews'] ?? 0, Area.missions, 'AI 점수가 애매한 사용기 · 승인하면 연구 감사 리워드'),
           ('가입 확인 대기', c['sellers_pending'] ?? 0, Area.accounts, '스스로 가입한 판매자 · 사업자 정보 확인 뒤 판매 시작'),
           ('승인 대기 정책', c['policies_pending'], Area.policy, '다른 운영자의 승인이 필요'),
           ('걸려 있는 차단', c['blocks_active'], Area.blocks, '에이전트·판매자·상품·계정'),

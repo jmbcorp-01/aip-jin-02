@@ -160,6 +160,15 @@ abstract class AipApi extends ChangeNotifier {
   Future<Json> registrationSetIntent({required String registrationId, required String repurchaseIntent, required String idempotencyKey});
   Future<Json> registrationList();
   Future<Json> rewardLedger();
+
+  /// 미션·레벨과 등록 칸 {mission:{enabled, level, level_name, approved, used, slots, remaining, reviews_done,
+  /// reviews_needed, reviews_pending, review_amount{amount}, slots_per_review, level3_slots, to_write[], to_write_count}}
+  Future<Json> missionGet();
+  /// 내 사용기 {items:[{review_id, product_id, product_title, status, reward, answers}], mission, tags{why, lacking}, min_chars}
+  Future<Json> reviewList();
+  /// 사용기 쓰기. answers {why_tags[], why, lacking_tags[], lacking, wish, rebuy(yes|no|unknown), cycle(2w|1m|3m|sometimes)}
+  /// → {review, mission, message}. 품질이 낮으면 REVIEW_TOO_WEAK(다시 쓸 칸은 next_actions)
+  Future<Json> reviewCreate({required String productId, required Json answers, required String idempotencyKey});
   Future<Json> reorderList();
   Future<Json> reorderSetAuto({required String productId, required bool autoOrder, int? cycleDays});
   Future<Json> mandateGet();

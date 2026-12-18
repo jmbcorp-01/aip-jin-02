@@ -19,6 +19,7 @@ import copy
 import secrets
 from datetime import datetime, timedelta
 
+from . import missions as _missions
 from .gateway import KST, Gateway, GatewayError, invalid, new_id, not_found, reorder_due, ts
 
 CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"  # 헷갈리는 0·O·1·I 뺌
@@ -30,6 +31,7 @@ DEFAULT_PROGRAM = {
     "sale_share_bps": 50,
     "sale_share_confirmed": False,  # 비율이 정해지면 정책에서 true → 앱이 숫자를 보임
     "payout": {"bank_withdraw": False, "in_app_spend": False, "min_withdraw": 5000},
+    "missions": dict(_missions.DEFAULT),  # 미션·레벨과 사용기 (aip_demo/missions.py)
 }
 INVITE_BASE = "https://app.noddot.app/i/"
 

@@ -565,6 +565,11 @@ void main() {
     expect(find.text('리워드 이용 안내'), findsOneWidget);
     expect(find.text('5,000원'), findsOneWidget);
     expect(find.text('곧 알려 드려요'), findsOneWidget); // 비율이 정해지기 전엔 숫자를 숨김
+    // 미션·레벨이 켜져 있으면 등록 칸과 사용기 안내가 함께 나온다 (관제 설정값)
+    await t.scrollUntilVisible(find.text('Lv.2 연구 파트너'), 200, scrollable: find.byType(Scrollable).last);
+    expect(find.text('사용기 1개 = 칸 +5'), findsOneWidget);
+    expect(find.text('등록 120칸'), findsOneWidget);
+    await t.scrollUntilVisible(find.textContaining('5명 이상'), 200, scrollable: find.byType(Scrollable).last);
     await t.scrollUntilVisible(find.textContaining('유효기간'), 200, scrollable: find.byType(Scrollable).last);
     expect(find.textContaining('유효기간'), findsOneWidget);
   });

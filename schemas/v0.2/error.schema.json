@@ -28,7 +28,11 @@
         "ALREADY_REGISTERED",
         "REGISTRATION_LIMIT_EXCEEDED",
         "ACCOUNT_SUSPENDED",
-        "PERMISSION_DENIED"
+        "PERMISSION_DENIED",
+        "REGISTRATION_SLOTS_FULL",
+        "ALREADY_REVIEWED",
+        "REVIEW_TOO_WEAK",
+        "NOT_AVAILABLE"
       ]
     },
     "retryable": {
@@ -54,7 +58,9 @@
               "reconnect_user",
               "request_return",
               "retry_after",
-              "retake_photo"
+              "retake_photo",
+              "write_review",
+              "rewrite"
             ]
           },
           "offer_ids": {
@@ -66,6 +72,13 @@
           "seconds": {
             "type": "integer",
             "minimum": 1
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "rewrite: 다시 쓸 칸 (why, lacking, wish)"
           }
         },
         "additionalProperties": false

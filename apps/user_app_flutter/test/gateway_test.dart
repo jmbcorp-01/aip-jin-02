@@ -120,6 +120,34 @@ void main() {
     });
   });
 
+  group('미션·레벨과 사용기 (데모 게이트웨이)', () {
+    Json answers(String w) => {
+          'why_tags': ['가격'], 'why': '$w 향이 순해서 아이랑 같이 써요', 'lacking_tags': ['양'],
+          'lacking': '$w 한 통이 금방 떨어져서 자주 사요', 'wish': '$w 리필 파우치가 크게 나오면 좋겠어요', 'rebuy': 'yes', 'cycle': '1m',
+        };
+
+    test('20개를 채우면 등록이 막히고, 사용기 1개에 500원과 5칸', () async {
+      final g = MockGateway()..verifyAccount('01012345678');
+      g.demoFillRegistrations(20);
+      var m = (await g.missionGet())['mission'] as Json;
+      expect([m['level'], m['slots'], m['remaining'], m['to_write_count']], [2, 20, 0, 20]);
+      await expectLater(
+        g.registrationCreate(images: [photo('fp-full')], barcode: '8804444555566', repurchaseIntent: 'yes', idempotencyKey: newIdempotencyKey()),
+        throwsA(isA<RpcError>().having((e) => e.reason, 'reason', 'REGISTRATION_SLOTS_FULL')),
+      );
+      final pid = (m['to_write'] as List).first as String;
+      final r = await g.reviewCreate(productId: pid, answers: answers('라벤더'), idempotencyKey: newIdempotencyKey());
+      expect((r['mission'] as Json)['slots'], 25);
+      expect((r['review'] as Json)['slots_opened'], 5);
+      final l = await g.rewardLedger();
+      expect((l['entries'] as List).any((e) => e['type'] == 'research_thanks' && e['amount']['amount'] == 500), isTrue);
+      await expectLater(g.reviewCreate(productId: pid, answers: answers('다시'), idempotencyKey: newIdempotencyKey()),
+          throwsA(isA<RpcError>().having((e) => e.reason, 'reason', 'ALREADY_REVIEWED')));
+      m = (await g.missionGet())['mission'] as Json;
+      expect(m['remaining'], 5);
+    });
+  });
+
   group('RpcGateway (JSON-RPC POST /rpc)', () {
     test('요청 모양과 응답 봉투, 오류 변환', () async {
       final seen = <Json>[];

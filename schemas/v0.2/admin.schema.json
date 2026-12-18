@@ -933,6 +933,11 @@
             "sellers_pending": {
               "type": "integer",
               "minimum": 0
+            },
+            "mission_reviews": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "사람 검수를 기다리는 사용기 (미션·레벨)"
             }
           },
           "additionalProperties": false
@@ -4538,6 +4543,119 @@
         },
         "csv": {
           "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "admin.mission.review.list": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "items",
+        "stats"
+      ],
+      "description": "사용기 검수 목록 (aip_demo/missions.py admin_queue)과 미션 현황 (admin_stats)",
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "review_id",
+              "product_id",
+              "status",
+              "answers",
+              "check",
+              "user_id"
+            ],
+            "properties": {
+              "review_id": {
+                "type": "string"
+              },
+              "product_id": {
+                "type": "string"
+              },
+              "product_title": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "status": {
+                "enum": [
+                  "approved",
+                  "pending_review",
+                  "rejected"
+                ]
+              },
+              "user_id": {
+                "type": "string"
+              },
+              "answers": {
+                "type": "object"
+              },
+              "check": {
+                "type": "object"
+              },
+              "sample": {
+                "type": "boolean"
+              },
+              "reward": {
+                "type": "object"
+              },
+              "slots_opened": {
+                "type": "integer"
+              },
+              "created_at": {
+                "type": "string"
+              },
+              "updated_at": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "stats": {
+          "type": "object",
+          "required": [
+            "enabled",
+            "levels",
+            "reviews"
+          ],
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "levels": {
+              "type": "object"
+            },
+            "reviews": {
+              "type": "object"
+            },
+            "writers": {
+              "type": "integer"
+            },
+            "write_rate": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "month_cost": {
+              "type": "object"
+            },
+            "month_count": {
+              "type": "integer"
+            },
+            "budget": {
+              "type": "object"
+            }
+          },
+          "additionalProperties": false
         }
       },
       "additionalProperties": false
