@@ -13,11 +13,32 @@ import 'seller_api.dart';
 const bulkMaxRows = 10000;
 
 /// 서버가 받는 칸 → 화면 이름.
-const bulkFields = {'gtin': '바코드', 'item_price': '가격', 'shipping': '배송비', 'stock': '재고', 'ship_min': '빠른 도착(일)', 'ship_max': '늦은 도착(일)'};
+const bulkFields = {
+  'gtin': '바코드',
+  'item_price': '가격',
+  'shipping': '배송비',
+  'stock': '재고',
+  'ship_min': '빠른 도착(일)',
+  'ship_max': '늦은 도착(일)',
+  'option1_name': '옵션1 이름',
+  'option1_value': '옵션1 값',
+  'option2_name': '옵션2 이름',
+  'option2_value': '옵션2 값',
+  'option_gtin': '옵션 바코드',
+};
+
+/// 옵션 칸 (이름 칸, 값 칸). 서버 aip_demo/seller_bulk.py OPT_SLOTS와 같다.
+const optionSlots = [('option1_name', 'option1_value'), ('option2_name', 'option2_value')];
 
 /// 열 이름으로 칸을 짐작한다. 모르면 null(무시).
 String? guessField(String header) {
   final h = header.replaceAll(' ', '').toLowerCase();
+  if (h.contains('옵션') || h.contains('option')) {
+    if (h.contains('바코드') || h.contains('gtin') || h.contains('barcode')) return 'option_gtin';
+    final two = h.contains('2');
+    if (h.contains('이름') || h.contains('명') || h.contains('name') || h.contains('항목')) return two ? 'option2_name' : 'option1_name';
+    return two ? 'option2_value' : 'option1_value';
+  }
   if (h.contains('바코드') || h.contains('gtin') || h.contains('ean') || h.contains('barcode')) return 'gtin';
   if (h.contains('배송비') || h.contains('shipping') || h.contains('택배비')) return 'shipping';
   if (h.contains('빠른') || h.contains('최소도착') || h.contains('shipmin')) return 'ship_min';
@@ -174,9 +195,14 @@ bool _blank(Object? v) => v == null || (v is String && v.trim().isEmpty);
 /// 비서가 잡아 둔 수량 검사와 최저가 경고는 서버에서만 한다.
 Json sampleBulkCheck(Json catalog, List<Json> rows) {
   final known = <String, Json>{for (final r in catalog['rows'] as List) (r as Json)['gtin'] as String: r};
+  List<(String, String)> rawOpts(Json r) => [
+    for (final (nf, vf) in optionSlots)
+      if ('${r[nf] ?? ''}'.trim().isNotEmpty || '${r[vf] ?? ''}'.trim().isNotEmpty) ('${r[nf] ?? ''}'.trim(), '${r[vf] ?? ''}'.trim()),
+  ];
+  String dupKey(Json r) => '${'${r['gtin'] ?? ''}'.trim()}#${[for (final (n, v) in rawOpts(r)) '$n=${v.toLowerCase().replaceAll(' ', '')}'].join('|')}';
   final seen = <String, List<int>>{};
   for (final r in rows) {
-    seen.putIfAbsent('${r['gtin'] ?? ''}'.trim(), () => []).add(r['row'] as int);
+    seen.putIfAbsent(dupKey(r), () => []).add(r['row'] as int);
   }
   final out = <Json>[];
   for (final r in rows) {
@@ -194,9 +220,11 @@ Json sampleBulkCheck(Json catalog, List<Json> rows) {
       cat = known[g];
       if (cat == null) err('gtin', _checksumOk(g) ? '카탈로그에 없음 · 상품 걸기에서 등록 요청' : '바코드 체크 숫자가 맞지 않음');
     }
-    if (g.isNotEmpty && (seen[g]?.length ?? 0) > 1) {
-      final others = seen[g]!.where((x) => x != r['row']).take(3).join(', ');
-      err('gtin', '같은 바코드가 $others행에도 있음');
+    final ro = rawOpts(r);
+    final dk = dupKey(r);
+    if (g.isNotEmpty && (seen[dk]?.length ?? 0) > 1) {
+      final others = seen[dk]!.where((x) => x != r['row']).take(3).join(', ');
+      err('gtin', ro.isEmpty ? '같은 바코드가 $others행에도 있음' : '같은 바코드·옵션이 $others행에도 있음');
     }
     final vals = <String, Object>{};
     for (final (f, empty, nan, neg, low) in [
@@ -225,10 +253,43 @@ Json sampleBulkCheck(Json catalog, List<Json> rows) {
       vals['ship_days'] = [d0, d1];
     }
     String? action;
+    final warns = <Json>[];
+    Json? variant;
+    List<String>? notes;
+    final og = '${r['option_gtin'] ?? ''}'.trim();
+    if (og.isNotEmpty && (!RegExp(r'^\d+$').hasMatch(og) || ![8, 12, 13, 14].contains(og.length))) {
+      err('option_gtin', '옵션 바코드는 숫자 8·12·13·14자리');
+    }
     if (cat != null) {
       final catErrs = cat['errors'] as List;
-      errs.addAll([for (final e in catErrs) Map<String, dynamic>.from(e as Map)]);
+      // 카탈로그 결과의 옵션 판단(상품명에서 읽은 값)은 옵션 열이 없는 행에만 맞다
+      errs.addAll([
+        for (final e in catErrs)
+          if (ro.isEmpty || !'${(e as Json)['field']}'.startsWith('option')) Map<String, dynamic>.from(e as Map),
+      ]);
       action = cat['action'] as String?;
+      if (ro.isEmpty) {
+        warns.addAll([
+          for (final w in (cat['warnings'] as List?) ?? const [])
+            if ('${(w as Json)['field']}'.startsWith('option')) Map<String, dynamic>.from(w),
+        ]);
+        variant = cat['variant'] as Json?;
+        notes = [for (final n in (cat['notes'] as List?) ?? const []) '$n'];
+      } else {
+        // 값 맞추기(0.5L → 500ml 등)와 분류별 필수 항목 검사는 서버에서 한다. 미리보기는 적힌 그대로 보여 준다.
+        final opts = <Json>[];
+        for (final (i, (n, v)) in ro.indexed) {
+          final slot = optionSlots[i];
+          if (n.isEmpty) {
+            err(slot.$1, '옵션 이름이 비어 있음');
+          } else if (v.isEmpty) {
+            err(slot.$2, "'$n' 값이 비어 있음");
+          } else {
+            opts.add({'name': n, 'value': v});
+          }
+        }
+        variant = {'label': opts.isEmpty ? '단일' : opts.map((o) => o['value']).join(' · '), 'options': opts, if (og.isNotEmpty) 'gtin': og};
+      }
     }
     out.add({
       'row': r['row'],
@@ -238,7 +299,9 @@ Json sampleBulkCheck(Json catalog, List<Json> rows) {
       'action': errs.isEmpty ? action : null,
       'values': vals,
       'errors': errs,
-      'warnings': <Json>[],
+      'warnings': warns,
+      if (variant != null) 'variant': variant,
+      if (notes != null && notes.isNotEmpty) 'notes': notes,
     });
   }
   final byField = <String, int>{};
@@ -259,7 +322,16 @@ Json sampleBulkCheck(Json catalog, List<Json> rows) {
   }
   return {
     'spec_version': '0.2',
-    'summary': {'rows': out.length, 'ready': ready, 'review': review, 'update': update, 'errors': bad, 'by_field': byField},
+    'summary': {
+      'rows': out.length,
+      'ready': ready,
+      'review': review,
+      'update': update,
+      'errors': bad,
+      'by_field': byField,
+      'products': {for (final c in out) if ((c['errors'] as List).isEmpty) c['product_id']}.length,
+      'units': out.where((c) => (c['errors'] as List).isEmpty).length,
+    },
     'rows': out,
   };
 }

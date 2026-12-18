@@ -15,6 +15,7 @@ sys.path.insert(0, str(HERE.parents[2] / "demo" / "mcp-server"))
 
 from aip_demo.gateway import Clock, Gateway  # noqa: E402
 from aip_demo.seller import Seller  # noqa: E402
+from aip_demo import options  # noqa: E402
 
 START = datetime(2026, 12, 9, 2, 0, tzinfo=timezone.utc)
 
@@ -28,6 +29,20 @@ for status in ("paid", "shipped", "disputed"):
 demand = [d["gtin"] for d in out["seller.home"]["demand"]]  # 홈의 '판매 시작'에서 바로 찾을 수 있게
 for gtin in ("8801111222233", "8802222333344", "8801234567893", "8809999000013", *demand):
     out[f"seller.catalog.lookup:{gtin}"] = me.call("seller.catalog.lookup", {"gtin": gtin})
+
+# 옵션(판매 단위) 미리보기: 사용자 사진 등록과 AI 비서 검색 말이 쌓인 물티슈 -----------------------
+TISSUE = "prd_SYN000000019"
+for i, text in enumerate(["물티슈 100매 3팩", "물티슈 100매 3팩 캡형", "물티슈 100매", "물티슈 100매 10팩",
+                          "물티슈 100매 3팩", "물티슈 100매 10팩", "물티슈 100매 3팩"]):
+    gw.registrations[f"reg_OPTSAMPLE{i:03d}"] = {
+        "registration_id": f"reg_OPTSAMPLE{i:03d}", "user_id": f"usr_OPT{i:07d}", "status": "approved",
+        "product_id": TISSUE, "extracted": {"title": text}, "images": [], "reward": {"status": "none"},
+        "created_at": START, "updated_at": START}
+for q, n in (("물티슈 100매 3팩", 6), ("물티슈 대용량", 4), ("캡형 물티슈", 3)):
+    for _ in range(n):  # 합성 카탈로그엔 같은 이름 제품이 여럿이라, 이 제품이 상위 결과로 나온 것처럼 센다
+        options.log_search(gw, q, [TISSUE])
+tissue = gw.products[TISSUE]["gtins"][0]
+out[f"seller.catalog.lookup:{tissue}"] = me.call("seller.catalog.lookup", {"gtin": tissue})
 
 # 대량 등록 미리보기 ------------------------------------------------------------
 # 1) 판매자가 올릴 법한 파일 (열 이름·순서가 판매자마다 다르다). 일부 행에 흔한 실수를 넣는다.

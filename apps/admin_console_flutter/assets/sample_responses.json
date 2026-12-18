@@ -9747,5 +9747,173 @@
   "keys": [],
   "notes": [],
   "history": []
+ },
+ "admin.options.get": {
+  "spec_version": "0.2",
+  "templates": [
+   {
+    "prefix": "household/paper",
+    "name": "생활용품 › 화장지·물티슈",
+    "required": [
+     "매수",
+     "묶음 수"
+    ],
+    "optional": [
+     "형태"
+    ],
+    "units": {
+     "묶음 수": "팩"
+    }
+   },
+   {
+    "prefix": "household",
+    "name": "생활용품 › 세제·샴푸",
+    "required": [
+     "용량",
+     "묶음 수"
+    ],
+    "optional": [
+     "향",
+     "리필 여부"
+    ]
+   },
+   {
+    "prefix": "beauty",
+    "name": "화장품",
+    "required": [
+     "용량"
+    ],
+    "optional": [
+     "묶음 수",
+     "호수"
+    ]
+   },
+   {
+    "prefix": "health",
+    "name": "식품 › 건강식품",
+    "required": [
+     "개수",
+     "1회 분량"
+    ],
+    "optional": [
+     "맛"
+    ]
+   },
+   {
+    "prefix": "food",
+    "name": "식품",
+    "required": [
+     "용량"
+    ],
+    "optional": [
+     "묶음 수",
+     "맛"
+    ]
+   },
+   {
+    "prefix": "fashion",
+    "name": "의류",
+    "required": [
+     "색상",
+     "사이즈"
+    ],
+    "optional": [
+     "핏"
+    ]
+   },
+   {
+    "prefix": "clothing",
+    "name": "의류",
+    "required": [
+     "색상",
+     "사이즈"
+    ],
+    "optional": [
+     "핏"
+    ]
+   },
+   {
+    "prefix": "fashion/shoes",
+    "name": "신발",
+    "required": [
+     "색상",
+     "사이즈(mm)"
+    ],
+    "optional": [
+     "발볼"
+    ]
+   },
+   {
+    "prefix": "shoes",
+    "name": "신발",
+    "required": [
+     "색상",
+     "사이즈(mm)"
+    ],
+    "optional": [
+     "발볼"
+    ]
+   },
+   {
+    "prefix": "appliance",
+    "name": "가전·디지털",
+    "required": [
+     "모델",
+     "색상"
+    ],
+    "optional": [
+     "용량",
+     "구성"
+    ]
+   },
+   {
+    "prefix": "electronics",
+    "name": "가전·디지털",
+    "required": [
+     "모델",
+     "색상"
+    ],
+    "optional": [
+     "용량",
+     "구성"
+    ]
+   },
+   {
+    "prefix": "",
+    "name": "그 밖의 분류",
+    "required": [
+     "규격"
+    ],
+    "optional": []
+   }
+  ],
+  "axes": [
+   "1회 분량",
+   "개수",
+   "매수",
+   "묶음 수",
+   "사이즈",
+   "사이즈(mm)",
+   "색상",
+   "용량",
+   "중량"
+  ],
+  "proposals": [
+   {
+    "prefix": "household/paper",
+    "category_name": "생활용품 › 화장지·물티슈",
+    "name": "향",
+    "sellers": 3,
+    "ready": true
+   },
+   {
+    "prefix": "fashion",
+    "category_name": "의류",
+    "name": "시즌",
+    "sellers": 1,
+    "ready": false
+   }
+  ],
+  "proposal_min": 3
  }
 }

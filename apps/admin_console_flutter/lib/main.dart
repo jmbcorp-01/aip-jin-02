@@ -27,6 +27,7 @@ import 'screens/proxy.dart';
 import 'screens/review.dart';
 import 'screens/content.dart';
 import 'screens/settings.dart';
+import 'screens/options.dart';
 import 'ui/kit.dart';
 
 /// 기본 서버 주소. 예: flutter run -d chrome --dart-define=AIP_ADMIN_URL=http://127.0.0.1:8080/admin/rpc
@@ -262,7 +263,7 @@ class Shell extends StatefulWidget {
   State<Shell> createState() => _ShellState();
 }
 
-enum Area { dashboard, stats, members, catalog, review, missions, makers, companies, claims, proxy, disputes, billing, abuse, blocks, policy, settings, content, accounts, audit }
+enum Area { dashboard, stats, members, catalog, review, missions, makers, companies, claims, proxy, disputes, billing, abuse, blocks, policy, settings, options, content, accounts, audit }
 
 const tabMeta = {
   Area.dashboard: ('대시보드', Icons.space_dashboard_outlined),
@@ -280,6 +281,7 @@ const tabMeta = {
   Area.billing: ('비서 이용료', Icons.receipt_long_outlined),
   Area.policy: ('정책 버전', Icons.tune),
   Area.settings: ('설정', Icons.settings_outlined),
+  Area.options: ('옵션 항목', Icons.tune_outlined),
   Area.content: ('안내 글', Icons.article_outlined),
   Area.blocks: ('긴급 차단', Icons.block),
   Area.accounts: ('운영자 계정', Icons.badge_outlined),
@@ -311,11 +313,11 @@ const areaGroups = [
   ('제조사·판매자', [Area.makers, Area.companies, Area.claims]),
   ('거래', [Area.proxy, Area.disputes, Area.billing]),
   ('위험', [Area.abuse, Area.blocks]),
-  ('설정', [Area.policy, Area.settings, Area.content, Area.accounts, Area.audit]),
+  ('설정', [Area.policy, Area.settings, Area.options, Area.content, Area.accounts, Area.audit]),
 ];
 
 /// 아래쪽에 흐리게 두는 관리 메뉴.
-const adminAreas = {Area.policy, Area.settings, Area.content, Area.accounts, Area.audit};
+const adminAreas = {Area.policy, Area.settings, Area.options, Area.content, Area.accounts, Area.audit};
 
 class _ShellState extends State<Shell> {
   Area tab = Area.dashboard;
@@ -366,6 +368,7 @@ class _ShellState extends State<Shell> {
       Area.billing => BillingPage(api: api),
       Area.policy => PolicyPage(api: api),
       Area.settings => SettingsPage(api: api),
+      Area.options => OptionsPage(api: api),
       Area.content => ContentPage(api: api),
       Area.blocks => BlocksPage(api: api),
       Area.accounts => AccountsPage(api: api),
