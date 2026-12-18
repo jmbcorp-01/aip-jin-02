@@ -5052,6 +5052,168 @@
           "const": "0.2"
         }
       }
+    },
+    "fx": {
+      "type": "object",
+      "required": [
+        "enabled",
+        "margin",
+        "countries"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "margin": {
+          "type": "object",
+          "properties": {
+            "reward_pct": {
+              "type": "number"
+            },
+            "sale_pct": {
+              "type": "number"
+            }
+          }
+        },
+        "countries": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "country",
+              "name",
+              "currency",
+              "digits",
+              "reward",
+              "sale",
+              "stale"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "country": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "currency": {
+                "type": "string"
+              },
+              "digits": {
+                "type": "integer"
+              },
+              "blocked": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "reward": {
+                "type": "boolean"
+              },
+              "sale": {
+                "type": "boolean"
+              },
+              "per_1000_krw": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "source": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "fetched_at": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "stale": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        "last_try": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "last_error": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "exim_key": {
+          "type": "boolean"
+        },
+        "pg": {
+          "type": "object"
+        }
+      }
+    },
+    "admin.fx.get": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "fx"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "fx": {
+          "$ref": "#/$defs/fx"
+        }
+      },
+      "additionalProperties": false
+    },
+    "admin.fx.update": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "fx",
+        "changed"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "fx": {
+          "$ref": "#/$defs/fx"
+        },
+        "changed": {
+          "type": "object"
+        }
+      },
+      "additionalProperties": false
+    },
+    "admin.fx.refresh": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "fx",
+        "refresh"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "fx": {
+          "$ref": "#/$defs/fx"
+        },
+        "refresh": {
+          "type": "object"
+        }
+      },
+      "additionalProperties": false
     }
   }
 }

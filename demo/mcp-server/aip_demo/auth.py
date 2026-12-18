@@ -333,7 +333,9 @@ def me(gw: Gateway, uid: str) -> dict:
             # 키가 없는 옛 계정은 동의를 마친 것으로 본다.
             "consent_needed": "signup_consent_at" in u and u["signup_consent_at"] is None,
             # 고른 화면 언어 (없으면 휴대폰 언어를 따름). 알림·푸시도 이 언어로 (i18n.py)
-            "lang": u.get("lang")}
+            "lang": u.get("lang"),
+            # 사는 나라 (가입 휴대폰 번호 나라). 통화는 이 나라를 따른다 (fx.py). 지금은 한국 번호만 받는다.
+            "country": u.get("country", "KR")}
 
 
 def language_set(gw: Gateway, uid: str, lang: str | None) -> dict:

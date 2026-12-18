@@ -34,7 +34,7 @@ from starlette.routing import Route
 from . import accounts, analytics, celebrate, content, missions, notify, referral, review_check
 from .admin import Admin, operator_for
 from .seller import Seller, seller_for
-from . import agent_oauth, auth, categories, i18n, mailer, maker, maker_admin, nts, photos, seed, seller_signup, vision
+from . import agent_oauth, auth, categories, fx, i18n, mailer, maker, maker_admin, nts, photos, seed, seller_signup, vision
 from .gateway import GW_LOCK, Gateway, GatewayError, invalid, new_id
 
 log = logging.getLogger("aip.http")
@@ -450,6 +450,7 @@ def build_app(gw: Gateway | None = None, mcp: bool = False, store: Store | None 
         op = copy.deepcopy(gw.current_policy()["operational"])
         eff = {k: v for k, v in gw.reward_policy().items() if not k.startswith("_")}
         op["reward"] = {**copy.deepcopy(referral.DEFAULT_PROGRAM), **eff}
+        op["fx"] = fx.public_view(gw)  # 나라별 통화 (꺼져 있으면 enabled=false)
         return JSONResponse({"operational": op})
 
     async def legal_page(request: Request) -> Response:
@@ -843,7 +844,32 @@ def build_app(gw: Gateway | None = None, mcp: bool = False, store: Store | None 
             except Exception:  # noqa: BLE001
                 log.exception("재구매 알림 실패")
 
+    def _fx_once():
+        """환율: 하루 한 번. 받는 동안(네트워크)은 잠그지 않고, 저장할 때만 잠근다."""
+        with GW_LOCK:
+            if not fx.due(gw):
+                return
+        got = {}
+        for url in fx.urls():
+            try:
+                got[url] = fx._get_json(url)
+            except Exception as e:  # noqa: BLE001
+                got[url] = e
+
+        def fetch(url):
+            v = got[url]
+            if isinstance(v, Exception):
+                raise v
+            return v
+        with GW_LOCK:
+            fx.refresh(gw, fetch=fetch)
+
     def _notify_once():
+        if os.environ.get("AIP_FX", "1") != "0":
+            try:
+                _fx_once()
+            except Exception:  # noqa: BLE001
+                log.exception("환율 받기 실패")
         with GW_LOCK:
             out = notify.run_due(gw)
         if out["notifications"]:

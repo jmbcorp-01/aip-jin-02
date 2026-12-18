@@ -1251,6 +1251,29 @@
         }
       },
       "additionalProperties": false
+    },
+    "seller.fx.view": {
+      "type": "object",
+      "required": [
+        "enabled"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "margin": {
+          "type": "object"
+        },
+        "countries": {
+          "type": "object"
+        },
+        "as_of": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
     }
   }
 }
