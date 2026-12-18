@@ -164,8 +164,7 @@ class _MembersPageState extends State<MembersPage> {
         if (items.isEmpty)
           const EmptyState('조건에 맞는 회원이 없습니다.')
         else
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
+          WideTable(
             child: DataTable(
               showCheckboxColumn: true,
               columns: const [
@@ -320,12 +319,10 @@ class _MemberDetailState extends State<MemberDetail> {
           style: TextStyle(color: p.mute, fontSize: 13),
         ),
         const SizedBox(height: 16),
-        Wrap(
-          spacing: 16,
-          runSpacing: 16,
+        CardRow(
           children: [
-            SizedBox(
-              width: 420,
+            CardCol(
+              flex: 21,
               child: Section(
                 title: '기본 정보',
                 child: Column(
@@ -341,8 +338,8 @@ class _MemberDetailState extends State<MemberDetail> {
                 ),
               ),
             ),
-            SizedBox(
-              width: 420,
+            CardCol(
+              flex: 21,
               child: Section(
                 title: '신호',
                 child: related.isEmpty
@@ -365,8 +362,8 @@ class _MemberDetailState extends State<MemberDetail> {
                       ),
               ),
             ),
-            SizedBox(
-              width: 260,
+            CardCol(
+              flex: 13,
               child: Section(
                 title: '조치',
                 child: Column(
@@ -436,8 +433,7 @@ class _MemberDetailState extends State<MemberDetail> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
+        WideTable(
           child: DataTable(
             columns: const [
               DataColumn(label: Text('제품')),
@@ -472,8 +468,7 @@ class _MemberDetailState extends State<MemberDetail> {
 
   Widget _regs(BuildContext context, List<Json> rows) {
     if (rows.isEmpty) return const EmptyState('등록이 없습니다.');
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
+    return WideTable(
       child: DataTable(
         columns: const [DataColumn(label: Text('제품')), DataColumn(label: Text('상태')), DataColumn(label: Text('등록')), DataColumn(label: Text('처음 올림')), DataColumn(label: Text('신호'))],
         rows: [
