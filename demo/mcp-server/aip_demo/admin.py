@@ -13,7 +13,9 @@ from typing import Any, Callable
 
 from . import accounts, analytics, billing, categories, content, notify, referral, schemas, seed
 from .catalog_admin import CatalogOps
+from .company_admin import CompanyOps
 from .maker_admin import MakerOps
+from .member_admin import MemberOps
 from .proxy import ProxyOps
 from .gateway import SPEC_VERSION, Gateway, GatewayError, invalid, money, new_id, not_found, ts
 
@@ -94,6 +96,19 @@ ROLES: dict[str, str | None] = {
     "admin.billing.invoice.paid": "policy_admin",
     "admin.billing.invoice.void": "policy_admin",
     "admin.billing.export": "policy_admin",
+    # 회원 관리 (member_admin.py)
+    "admin.member.search": None,
+    "admin.member.get": None,
+    "admin.member.hold": "trust_safety",
+    "admin.member.suspend": "trust_safety",
+    "admin.member.note": "reviewer",
+    "admin.member.export": "policy_admin",
+    # 제조사 관리 (company_admin.py)
+    "admin.company.list": None,
+    "admin.company.get": None,
+    "admin.company.owner": "reviewer",
+    "admin.company.note": "reviewer",
+    "admin.company.pause": "trust_safety",
 }
 
 REJECTION_REASONS = {"not_a_product", "duplicate_photo", "prohibited_category", "fraud_suspected", "unreadable"}
@@ -110,7 +125,7 @@ SIGNAL_LABELS = {
 }
 
 
-class Admin(ProxyOps, CatalogOps, MakerOps):
+class Admin(ProxyOps, CatalogOps, MakerOps, MemberOps, CompanyOps):
     """운영자 한 명의 세션. 운영자 정보는 전송 계층이 토큰으로 찾아 넘긴다."""
 
     def __init__(self, gw: Gateway, operator: dict):

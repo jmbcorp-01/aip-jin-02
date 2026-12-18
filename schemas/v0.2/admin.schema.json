@@ -4696,6 +4696,362 @@
         }
       },
       "additionalProperties": false
+    },
+    "member_row": {
+      "type": "object",
+      "required": [
+        "user_id",
+        "status",
+        "providers",
+        "phone_verified",
+        "approved",
+        "pending_review",
+        "reward_pending",
+        "reward_granted",
+        "signals",
+        "reward_hold"
+      ],
+      "properties": {
+        "user_id": {
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "active",
+            "suspended",
+            "withdrawn"
+          ]
+        },
+        "joined_at": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "providers": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "phone_last4": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "phone_verified": {
+          "type": "boolean"
+        },
+        "region": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "approved": {
+          "type": "integer"
+        },
+        "pending_review": {
+          "type": "integer"
+        },
+        "rejected": {
+          "type": "integer"
+        },
+        "reward_pending": {
+          "type": "integer"
+        },
+        "reward_granted": {
+          "type": "integer"
+        },
+        "last_active_at": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "signals": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "shared_device",
+              "phone_unverified",
+              "many_rejected",
+              "reward_hold"
+            ]
+          }
+        },
+        "reward_hold": {
+          "type": "boolean"
+        }
+      }
+    },
+    "company_row": {
+      "type": "object",
+      "required": [
+        "key",
+        "company",
+        "stage",
+        "stage_label",
+        "households",
+        "products",
+        "offers_sent",
+        "next_action",
+        "seller_ids"
+      ],
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "stage": {
+          "enum": [
+            "confirmed",
+            "sent",
+            "opened",
+            "joining",
+            "pending",
+            "selling",
+            "stopped",
+            "opted_out"
+          ]
+        },
+        "seller_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "households": {
+          "type": "integer"
+        },
+        "products": {
+          "type": "integer"
+        }
+      }
+    },
+    "admin.member.search": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "total",
+        "offset",
+        "items",
+        "signal_counts"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/member_row"
+          }
+        },
+        "total": {
+          "type": "integer"
+        }
+      }
+    },
+    "admin.member.get": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "member",
+        "related",
+        "rewards",
+        "registrations",
+        "login",
+        "referral",
+        "notes",
+        "actions"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "member": {
+          "$ref": "#/$defs/member_row"
+        },
+        "related": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/member_row"
+          }
+        },
+        "rewards": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "parts",
+              "total",
+              "status"
+            ],
+            "properties": {
+              "total": {
+                "type": "integer"
+              },
+              "parts": {
+                "type": "array"
+              }
+            }
+          }
+        }
+      }
+    },
+    "admin.member.hold": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "items"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/member_row"
+          }
+        }
+      }
+    },
+    "admin.member.suspend": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "items",
+        "changed"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/member_row"
+          }
+        }
+      }
+    },
+    "admin.member.note": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "notes"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        }
+      }
+    },
+    "admin.member.export": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "filename",
+        "csv",
+        "rows"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        }
+      }
+    },
+    "admin.company.list": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "total",
+        "offset",
+        "items",
+        "stage_counts"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/company_row"
+          }
+        }
+      }
+    },
+    "admin.company.get": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "company",
+        "products",
+        "offers",
+        "sellers",
+        "keys",
+        "notes",
+        "history"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "company": {
+          "$ref": "#/$defs/company_row"
+        },
+        "sellers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/seller_item"
+          }
+        }
+      }
+    },
+    "admin.company.owner": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "company"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "company": {
+          "$ref": "#/$defs/company_row"
+        }
+      }
+    },
+    "admin.company.pause": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "company"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "company": {
+          "$ref": "#/$defs/company_row"
+        }
+      }
+    },
+    "admin.company.note": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "notes"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        }
+      }
     }
   }
 }
