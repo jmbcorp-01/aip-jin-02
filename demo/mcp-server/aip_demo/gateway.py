@@ -969,6 +969,7 @@ class Gateway:
         today = now.astimezone(KST).date()
         todays = [r for r in self.registrations.values()
                   if r["user_id"] == user_id and r["created_at"].astimezone(KST).date() == today]
+        missions.check_slot(self, user_id)  # 등록 칸(미션·레벨)이 다 찼으면 사용기로 안내
         limit = self.reward_policy(now).get("daily_registration_limit", 20)
         if len(todays) >= limit:
             raise GatewayError("REGISTRATION_LIMIT_EXCEEDED", f"오늘 등록 한도({limit}개)를 채웠습니다.",
@@ -1360,7 +1361,8 @@ class Gateway:
             balance=money(sum(e["amount"] for e in mine if e["status"] == "granted")),
             pending=money(sum(e["amount"] for e in mine if e["status"] == "pending")),
             entries=entries, next_cursor=None,
-            program=referral.view(self), progress=referral.progress(self, self.user_id))
+            program=referral.view(self), progress=referral.progress(self, self.user_id),
+            mission=missions.state(self, self.user_id))
 
     def reorder_set_auto(self, product_id: str, auto_order: bool, cycle_days: int | None = None) -> dict:
         self._sweep()
@@ -1791,4 +1793,4 @@ class Gateway:
         return o.settlement or {"order_id": order_id, "status": o.status, "settled": False}
 
 
-from . import referral  # noqa: E402  (referral이 이 모듈을 가져다 쓴다)
+from . import missions, referral  # noqa: E402  (referral·missions가 이 모듈을 가져다 쓴다)

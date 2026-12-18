@@ -38,6 +38,22 @@ const _amounts = <_Field>[
   ('sale_share_bps', '내가 올린 제품이 팔리면', 'bp', '100bp = 1%'),
 ];
 
+/// 미션·레벨: 등록 칸이 다 차면 사용기로 칸을 연다 (aip_demo/missions.py)
+const _missions = <_Field>[
+  ('missions.base_slots', '기본 등록 칸', '개', '이만큼 등록이 확인되면 Lv.2 사용기 미션이 열려요'),
+  ('missions.review_amount', '연구 감사 리워드', '원', '사용기 1개당 (처음 기본 칸 제품까지)'),
+  ('missions.slots_per_review', '└ 사용기 1개당 여는 칸', '개', ''),
+  ('missions.level3_reviews', 'Lv.3 기준 사용기', '개', '이만큼 쓰면 Lv.3 우리 집 연구원'),
+  ('missions.level3_slots', '└ Lv.3이 여는 칸', '개', '사용기 칸 대신 한 번에'),
+  ('missions.after_level3_amount', 'Lv.3 뒤 사용기', '원', '0이면 리워드 없이 칸만'),
+  ('missions.monthly_budget', '월 예산', '원', '넘으면 다음 달 1일 적립. 0이면 한도 없음'),
+  ('missions.daily_reviews', '하루 사용기 한도', '개', ''),
+  ('missions.min_chars', '한 줄 최소 글자', '자', ''),
+  ('missions.ai_pass', 'AI 자동 통과 점수', '점', '이 점수 이상은 바로 적립'),
+  ('missions.ai_reject', 'AI 다시 쓰기 점수', '점', '이 점수 미만은 다시 써 달라고 안내. 사이는 사람 검수'),
+  ('missions.sample_pct', '무작위 사람 검수', '%', '자동 통과 중 이 비율을 사람이 한 번 더'),
+];
+
 const _rules = <_Field>[
   ('pending_days', '리워드 확인 기간', '일', '승인 뒤 "모은 리워드"로 넘어가기까지. 0이면 바로'),
   ('daily_registration_limit', '하루 등록 한도', '개', '한 사람이 하루에 등록할 수 있는 개수'),
@@ -55,9 +71,10 @@ class _RewardSettings extends StatefulWidget {
 class _RewardSettingsState extends State<_RewardSettings> {
   late Json values = Map.of(widget.settings['values'] as Json? ?? {'pending_days': widget.settings['pending_days']});
   late final controllers = {
-    for (final f in [..._amounts, ..._rules]) f.$1: TextEditingController(text: '${values[f.$1] ?? ''}'),
+    for (final f in [..._amounts, ..._missions, ..._rules]) f.$1: TextEditingController(text: '${values[f.$1] ?? ''}'),
   };
   late bool showShare = values['sale_share_confirmed'] == true;
+  late bool missionsOn = values['missions.enabled'] == true;
   final reason = TextEditingController();
   bool applyToPending = false;
 
@@ -73,7 +90,7 @@ class _RewardSettingsState extends State<_RewardSettings> {
   Future<void> _save() async {
     final changed = <String, Object>{};
     String? bad;
-    for (final f in [..._amounts, ..._rules]) {
+    for (final f in [..._amounts, ..._missions, ..._rules]) {
       final n = int.tryParse(controllers[f.$1]!.text.trim().replaceAll(',', ''));
       if (n == null) {
         bad = '${f.$2.replaceAll('└ ', '')}에 숫자를 적어 주세요.';
@@ -82,6 +99,7 @@ class _RewardSettingsState extends State<_RewardSettings> {
       if (n != values[f.$1]) changed[f.$1] = n;
     }
     if (showShare != (values['sale_share_confirmed'] == true)) changed['sale_share_confirmed'] = showShare;
+    if (missionsOn != (values['missions.enabled'] == true)) changed['missions.enabled'] = missionsOn;
     final ok = await runAction(
       context,
       () async {
@@ -131,6 +149,29 @@ class _RewardSettingsState extends State<_RewardSettings> {
                   title: const Text('판매 나눔 비율을 앱 안내에 보이기', style: TextStyle(fontSize: 14)),
                   subtitle: Text('끄면 앱에는 "비율은 곧 알려 드려요"로 보여요.', style: mute),
                 ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          Section(
+            title: '미션·레벨 (사용기)',
+            trailing: missionsOn ? Pill.ok('켜짐') : Pill.mute('꺼짐'),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('기본 칸이 다 차면 새 등록을 멈추고, 등록한 제품의 사용기를 쓰면 칸을 열어 줘요. '
+                    '켜기 전에 개인정보처리방침에 사용기 수집·제공(제조사·AI 비서, 이름 없이 5명 이상 모아서)을 먼저 알려 주세요.', style: mute),
+                CheckboxListTile(
+                  key: const Key('settings-missions-on'),
+                  contentPadding: EdgeInsets.zero,
+                  controlAffinity: ListTileControlAffinity.leading,
+                  value: missionsOn,
+                  onChanged: ok ? (v) => setState(() => missionsOn = v ?? false) : null,
+                  title: const Text('미션·레벨 켜기', style: TextStyle(fontSize: 14)),
+                  subtitle: Text('켜기 전에 이미 기본 칸보다 많이 등록한 사람은 그만큼 칸을 그대로 둬요.', style: mute),
+                ),
+                const SizedBox(height: 8),
+                for (final f in _missions) _row(f, ok),
               ],
             ),
           ),

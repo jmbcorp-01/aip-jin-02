@@ -53,6 +53,10 @@ ROLES: dict[str, str | None] = {
     "admin.review.flag": "reviewer",
     "admin.review.recognize": "reviewer",
     "admin.settings.get": None,
+    # 미션·레벨 사용기 검수·통계 (aip_demo/missions.py)
+    "admin.mission.review.list": None,
+    "admin.mission.review.decide": "reviewer",
+    "admin.mission.stats": None,
     "admin.settings.update": "policy_admin",
     # 앱 안내 글 (aip_demo/content.py)
     "admin.content.get": None,
@@ -167,6 +171,7 @@ class Admin(ProxyOps, CatalogOps, MakerOps):
                 "proxy_overdue": sum(v["overdue"] for v in self.m_proxy_queue()["items"]),
                 "sellers_pending": sum(s.get("status") == "pending_review" for s in gw.sellers.values()),
                 "makers_ready": sum(g["threshold_met"] and g["status"] != "confirmed" for g in self._maker_groups()),
+                "mission_reviews": sum(v["status"] == "pending_review" for v in (getattr(self.gw, "reviews", None) or {}).values()),
             },
             policy={"version": p["version"], "effective_from": p["effective_from"]},
         )
@@ -596,6 +601,20 @@ class Admin(ProxyOps, CatalogOps, MakerOps):
         ("referral_bonus.max_referrals", int, 0, 100, "초대 최대 인원"),
         ("sale_share_bps", int, 0, 2000, "판매 나눔 비율(bp, 100=1%)"),
         ("sale_share_confirmed", bool, None, None, "판매 나눔 비율을 앱에 보이기"),
+        # 미션·레벨과 사용기 (aip_demo/missions.py)
+        ("missions.enabled", bool, None, None, "미션·레벨 켜기"),
+        ("missions.base_slots", int, 1, 1000, "기본 등록 칸(개)"),
+        ("missions.review_amount", int, 0, 10_000, "연구 감사 리워드(원)"),
+        ("missions.slots_per_review", int, 0, 100, "사용기 1개당 여는 칸(개)"),
+        ("missions.level3_reviews", int, 1, 1000, "레벨 3 기준 사용기 수(개)"),
+        ("missions.level3_slots", int, 0, 10_000, "레벨 3 여는 칸(개)"),
+        ("missions.after_level3_amount", int, 0, 10_000, "레벨 3 이후 사용기(원)"),
+        ("missions.min_chars", int, 1, 100, "한 줄 최소 글자(자)"),
+        ("missions.ai_pass", int, 0, 100, "AI 자동 통과 점수"),
+        ("missions.ai_reject", int, 0, 100, "AI 다시 쓰기 점수"),
+        ("missions.sample_pct", int, 0, 100, "무작위 사람 검수(%)"),
+        ("missions.daily_reviews", int, 1, 200, "하루 사용기 한도(개)"),
+        ("missions.monthly_budget", int, 0, 1_000_000_000, "월 연구 감사 리워드 예산(원, 0=없음)"),
     ]
     SETTINGS_RANGE = {"pending_days": (0, 30)}
 
@@ -623,6 +642,33 @@ class Admin(ProxyOps, CatalogOps, MakerOps):
                 "policy_version": cur["version"], "pending_rewards": len(pending),
                 "pending_amount": money(sum(e["amount"] for e in pending)),
                 "payout": copy.deepcopy(reward.get("payout") or {})}
+
+    # ------------------------------------------------------------ 사용기 검수 (미션·레벨)
+
+    def m_mission_review_list(self, status: str = "pending_review") -> dict:
+        if status not in ("pending_review", "sample", "approved", "rejected"):
+            raise invalid("status는 pending_review, sample, approved, rejected 중 하나입니다.")
+        from . import missions
+        items = missions.admin_queue(self.gw, status)
+        return self._env(items=items, stats=missions.admin_stats(self.gw))
+
+    def m_mission_review_decide(self, review_id: str, approve: bool, idempotency_key: str,
+                                note: str | None = None) -> dict:
+        from . import missions
+
+        def run():
+            why = note if approve else self._need_reason(note)
+            v = missions.decide(self.gw, review_id, approve)
+            self._log("mission.review." + ("approve" if approve else "reject"), "review", review_id, why)
+            item = next((x for x in missions.admin_queue(self.gw, v["status"]) if x["review_id"] == review_id), None)
+            return self._env(item=item or {"review_id": review_id, "status": v["status"]})
+
+        return self._write("admin.mission.review.decide", idempotency_key,
+                           {"review_id": review_id, "approve": approve, "note": note}, run)
+
+    def m_mission_stats(self) -> dict:
+        from . import missions
+        return self._env(stats=missions.admin_stats(self.gw))
 
     def m_settings_get(self) -> dict:
         return self._env(settings=self._settings_view())
@@ -654,6 +700,8 @@ class Admin(ProxyOps, CatalogOps, MakerOps):
             merged = {**before, **want}
             if merged["extra_registration.from"] > merged["extra_registration.to"]:
                 raise invalid("추가 등록 시작 번째가 끝 번째보다 클 수 없습니다.")
+            if merged["missions.ai_reject"] > merged["missions.ai_pass"]:
+                raise invalid("AI 다시 쓰기 점수가 자동 통과 점수보다 클 수 없습니다.")
             changed = {k: {"before": before[k], "after": v} for k, v in want.items() if before[k] != v}
             if changed:
                 now = gw.clock.now()
@@ -681,6 +729,8 @@ class Admin(ProxyOps, CatalogOps, MakerOps):
                 spec_label = {k: spec[k][3] for k in changed}
                 gw.policy_meta[p["version"]]["note"] = "설정: " + ", ".join(
                     f"{spec_label[k]} {c['before']} → {c['after']}" for k, c in changed.items()) + f" ({why})"
+            if want.get("missions.enabled") and not getattr(gw, "missions_enabled_at", None):
+                gw.missions_enabled_at = gw.clock.now()  # 이보다 먼저 등록한 칸은 그대로 인정 (missions.state)
             moved = 0
             days = merged["pending_days"]
             if apply_to_pending:

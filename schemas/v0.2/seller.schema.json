@@ -1103,6 +1103,80 @@
         }
       },
       "additionalProperties": false
+    },
+    "seller.voice.list": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "items",
+        "min_people"
+      ],
+      "description": "고객 목소리: 내가 파는 제품마다 nod. 사용기 익명 집계 (min_people명 미만은 available=false, 숫자 없음)",
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "min_people": {
+          "type": "integer"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "product_id",
+              "title",
+              "available"
+            ],
+            "properties": {
+              "product_id": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              },
+              "source": {
+                "const": "nod_research"
+              },
+              "note": {
+                "type": "string"
+              },
+              "available": {
+                "type": "boolean"
+              },
+              "reviews": {
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              },
+              "needed": {
+                "type": "integer"
+              },
+              "why": {
+                "type": "array"
+              },
+              "lacking": {
+                "type": "array"
+              },
+              "rebuy": {
+                "type": "object"
+              },
+              "cycle": {
+                "type": "object"
+              },
+              "wishes": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
     }
   }
 }

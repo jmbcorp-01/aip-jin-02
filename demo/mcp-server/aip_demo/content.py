@@ -40,6 +40,10 @@ FAQ_TOKENS = {
     "pending_days": "리워드 확인 기간(일)",
     "daily_limit": "하루 등록 한도",
     "referral_amount": "가족·친구 초대 금액",
+    "base_slots": "기본 등록 칸(개)",
+    "review_amount": "사용기 연구 감사 리워드",
+    "slots_per_review": "사용기 1개당 여는 칸(개)",
+    "level3_slots": "사용기를 모두 쓰면 여는 칸(개)",
 }
 
 DEFAULT_FAQ = [
@@ -54,6 +58,10 @@ DEFAULT_FAQ = [
      "제품 이름·용량·바코드를 읽는 데만 써요. 촬영 위치 같은 부가 정보는 받자마자 지워요. 자세한 내용은 개인정보처리방침에 있어요."),
     ("AI 비서 연결은 무엇인가요?",
      "내가 허락한 AI 비서가 등록한 제품을 보고 다시 살 때를 챙겨 줘요. 결제 한도와 연결 해제는 \"내 정보\"에서 바꿀 수 있어요."),
+    ("등록 칸이 다 찼다고 나와요.",
+     "처음 {base_slots}개를 등록하면 사용기 미션이 열려요. 등록한 제품의 사용기를 1개 쓸 때마다 {review_amount}과 "
+     "등록 칸 {slots_per_review}개를 드리고, {base_slots}개를 모두 쓰면 칸 {level3_slots}개가 한 번에 열려요. "
+     "사용기는 이름 없이 모아 제조사와 AI 비서에게 전해지고, 원문은 내가 켠 내 AI 비서에게만 가요."),
     ("탈퇴하면 어떻게 되나요?",
      "계정 정보와 올린 사진은 바로 지워지고, 남은 리워드는 사라져요. 부정 재가입을 막으려고 휴대폰 번호 해시값만 6개월 보관해요."),
 ]
@@ -166,9 +174,13 @@ def _faq_values(gw: Gateway) -> dict[str, str]:
     st = r.get("starter_bonus") or {}
     first = (r.get("first_registration") or {}).get("amount", 0)
     ref = (r.get("referral_bonus") or {}).get("amount", 0)
+    from . import missions
+    mc = missions.cfg(gw)
     return {"starter_count": f"{st.get('count', 10)}", "starter_amount": f"{st.get('amount', 0):,}원",
             "first_amount": f"{first:,}원", "pending_days": f"{r.get('pending_days', 7)}",
-            "daily_limit": f"{r.get('daily_registration_limit', 20)}", "referral_amount": f"{ref:,}원"}
+            "daily_limit": f"{r.get('daily_registration_limit', 20)}", "referral_amount": f"{ref:,}원",
+            "base_slots": f"{mc['base_slots']}", "review_amount": f"{mc['review_amount']:,}원",
+            "slots_per_review": f"{mc['slots_per_review']}", "level3_slots": f"{mc['level3_slots']}"}
 
 
 def _fill(text: str, values: dict[str, str]) -> str:

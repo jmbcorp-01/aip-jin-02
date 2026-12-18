@@ -118,7 +118,7 @@ class SampleBackend extends AdminBackend {
       'admin.policy.get' => '$method:${params['version']}',
       'admin.maker.offer.preview' => '$method:${params['group_key']}',
       'admin.billing.overview' when params['month'] != null => '$method:${params['month']}',
-      'admin.proxy.queue' || 'admin.seller.list' when params['status'] != null => '$method:${params['status']}',
+      'admin.proxy.queue' || 'admin.seller.list' || 'admin.mission.review.list' when params['status'] != null => '$method:${params['status']}',
       _ => method,
     };
     final r = responses[key] ?? responses[method];

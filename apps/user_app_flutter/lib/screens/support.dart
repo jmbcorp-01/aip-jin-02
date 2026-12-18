@@ -292,11 +292,29 @@ class PermissionNoticePage extends StatelessWidget {
 }
 
 /// 리워드 이용 안내: 금액·조건은 모두 서버 운영 정책(operational.reward)에서 읽는다.
-class RewardGuidePage extends StatelessWidget {
+class RewardGuidePage extends StatefulWidget {
   const RewardGuidePage({super.key});
+  @override
+  State<RewardGuidePage> createState() => _RewardGuidePageState();
+}
+
+class _RewardGuidePageState extends State<RewardGuidePage> {
+  Map? _mission; // 미션·레벨 (관제에서 켰을 때만 안내)
+
+  @override
+  void initState() {
+    super.initState();
+    gateway.missionGet().then((r) {
+      if (mounted) setState(() => _mission = r['mission'] as Map?);
+    }).catchError((_) {});
+  }
 
   @override
   Widget build(BuildContext context) {
+    final m = _mission;
+    final missionOn = m != null && m['enabled'] == true && m['guide'] is Map;
+    final g = missionOn ? (m['guide'] as Map) : const {};
+    int n(Object? v) => (v as num?)?.toInt() ?? 0;
     final st = gateway.reward('starter_bonus');
     final ex = gateway.reward('extra_registration');
     final ref = gateway.reward('referral_bonus');
@@ -313,7 +331,7 @@ class RewardGuidePage extends StatelessWidget {
         ListGroup(children: [
           row('처음 ${st['count']}개 등록', won(st['amount'] as num), '${st['count']}개가 모두 확인되면 한 번에'),
           row('아무도 안 올린 제품', '개당 ${won(first)}', '그 제품을 처음 올린 사람에게'),
-          row('${ex['from']}~${ex['to']}번째 등록', '개당 ${won(ex['amount'] as num)}', '${ex['to']}개 넘게 등록하면 더 쌓이지 않아요'),
+          row('${ex['from']}~${ex['to']}번째 등록', '개당 ${won(ex['amount'] as num)}', missionOn ? '${ex['to']}개 넘으면 아무도 안 올린 제품만 쌓여요' : '${ex['to']}개 넘게 등록하면 더 쌓이지 않아요'),
           row(
             '내가 올린 제품이 팔리면',
             (gateway.policy['reward'] as Map)['sale_share_confirmed'] == true
@@ -322,7 +340,34 @@ class RewardGuidePage extends StatelessWidget {
             'nod.에서 팔릴 때마다 나눠 드려요',
           ),
           row('가족·친구 초대', '둘 다 ${won(ref['amount'] as num)}', '초대받은 사람이 처음 ${st['count']}개를 마치면 · 최대 ${ref['max_referrals']}명'),
+          if (missionOn)
+            row('사용기 (연구 감사 리워드)', '개당 ${won(n((g['review_amount'] as Map?)?['amount']))}',
+                '처음 ${n(g['base_slots'])}개 제품의 사용기를 쓰면'),
         ]),
+        if (missionOn) ...[
+          const SectionTitle('등록 칸과 사용기 미션', small: true),
+          ListGroup(children: [
+            row('Lv.1 우리 집 시작', '등록 ${n(g['base_slots'])}칸', '처음 ${n(g['base_slots'])}개가 확인되면 Lv.2가 열려요'),
+            row('Lv.2 연구 파트너', '사용기 1개 = 칸 +${n(g['slots_per_review'])}',
+                '1개마다 ${won(n((g['review_amount'] as Map?)?['amount']))}도 함께'),
+            row('Lv.3 우리 집 연구원', '등록 ${n(g['base_slots']) + n(g['level3_slots'])}칸',
+                '사용기 ${n(g['level3_reviews'])}개를 모두 쓰면 칸 ${n(g['level3_slots'])}개가 한 번에'),
+          ]),
+          para('등록 칸이 다 차면 새 제품 등록은 잠시 멈춰요. 이미 등록한 제품의 사용기를 쓰면 다시 열려요.'),
+          para('사용기는 고른 이유, 아쉬운 점, 바라는 점, 다시 살지를 물어요. 버튼을 고르고 한 줄만 적으면 돼요. '
+              '하루에 ${n(g['daily_reviews'])}개까지 쓸 수 있어요.'),
+          para(n((g['after_level3_amount'] as Map?)?['amount']) > 0
+              ? 'Lv.3이 된 뒤에 쓰는 사용기는 개당 ${won(n((g['after_level3_amount'] as Map?)?['amount']))}이 쌓여요.'
+              : 'Lv.3이 된 뒤에도 사용기는 쓸 수 있지만, 연구 감사 리워드는 처음 ${n(g['base_slots'])}개 제품까지만 쌓여요.'),
+          para('성의 없는 글, 같은 말 반복, 다른 사람 글을 옮긴 사용기는 다시 써 달라고 하거나 리워드가 쌓이지 않아요. '
+              '일부는 사람이 한 번 더 확인해요.'),
+          para('연구 감사 리워드는 그달 예산이 다 차면 다음 달 1일에 적립될 수 있어요.'),
+          const SectionTitle('사용기는 이렇게 쓰여요', small: true),
+          para('사용기는 이름 없이 모아서, 같은 제품에 5명 이상 모였을 때만 제조사와 AI 비서에게 전해져요. '
+              '제조사는 더 좋은 제품을 만드는 데, AI 비서는 우리 집에 맞는 제품을 고르는 데 써요.'),
+          para('내가 쓴 사용기 원문은 내가 켠 내 AI 비서에게만 가요. 처음에는 꺼져 있고, 내 정보 > AI 비서에서 켜고 끌 수 있어요. '
+              '이름·전화번호 같은 개인정보는 사용기에 적지 말아 주세요.'),
+        ],
         const SectionTitle('확인과 지급', small: true),
         para('등록한 제품은 확인을 거쳐 보통 ${gateway.pendingDays}일 안에 적립돼요. 확인 중일 때는 "지급 대기"로 보여요.'),
         para('하루에 $daily개까지 등록할 수 있어요. 같은 사진, 이미 올린 제품, 같은 기기나 같은 번호로 만든 다른 계정은 리워드가 쌓이지 않아요.'),

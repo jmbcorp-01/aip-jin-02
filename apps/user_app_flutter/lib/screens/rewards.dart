@@ -6,6 +6,7 @@ import '../main.dart';
 import '../track.dart';
 import '../ui/kit.dart';
 import 'invite.dart';
+import 'mission.dart';
 import 'notify.dart';
 import 'support.dart';
 
@@ -15,6 +16,7 @@ const _type = {
   'extra_registration': '11~20번째 등록',
   'referral_bonus': '가족·친구 초대',
   'sale_share': '내가 올린 제품 판매',
+  'research_thanks': '연구 감사 리워드',
   'claim_bonus': '판매자 연결',
   'first_order_bonus': '첫 거래',
   'adjustment': '조정',
@@ -59,6 +61,8 @@ class _RewardsTabState extends State<RewardsTab> {
           months.putIfAbsent((e['created_at'] as String).substring(0, 7), () => []).add(e);
         }
         final prog = (l['progress'] as Json?) ?? const {};
+        final mission = (l['mission'] as Json?) ?? const {};
+        final missionOn = mission['enabled'] == true;
         final pg = (l['program'] as Json?) ?? const {};
         final st = (pg['starter_bonus'] as Map?) ?? gateway.reward('starter_bonus');
         final ex = (pg['extra_registration'] as Map?) ?? gateway.reward('extra_registration');
@@ -151,6 +155,7 @@ class _RewardsTabState extends State<RewardsTab> {
                 Text('확인이 끝난 등록만 세요.${reviewing > 0 ? ' 확인 중 $reviewing개' : ''}', style: TextStyle(fontSize: 13, color: onDarkMute(context))),
               ]),
             ),
+            if (missionOn && ((mission['level'] as num?) ?? 1) >= 2) MissionCard(mission: mission),
             SectionTitle('이렇게 쌓여요', action: '이용 안내', actionKey: const Key('reward-guide'),
                 onAction: () => Navigator.of(context).push(MaterialPageRoute(
                     builder: (_) => const TrackScreen('reward_guide', child: RewardGuidePage())))),
@@ -163,7 +168,15 @@ class _RewardsTabState extends State<RewardsTab> {
                 trailing: amount('+$referral'),
                 onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const InvitePage())),
               ),
-              GroupRow(title: '${ex['from']}~${ex['to']}번째 등록', sub: '${ex['to']}개 넘으면 등록만 돼요', trailing: amount('개당 ${won(ex['amount'] as num)}')),
+              GroupRow(title: '${ex['from']}~${ex['to']}번째 등록', sub: missionOn ? '${ex['to']}개 넘으면 사용기로 칸을 열어요' : '${ex['to']}개 넘으면 등록만 돼요', trailing: amount('개당 ${won(ex['amount'] as num)}')),
+              if (missionOn)
+                GroupRow(
+                  key: const Key('reward-research'),
+                  title: '연구 감사 리워드',
+                  sub: '처음 ${mission['base_slots']}개 제품 사용기마다 · 등록 칸도 늘어요',
+                  trailing: amount('개당 ${won(((mission['review_amount'] as Map?)?['amount'] as num?) ?? 0)}'),
+                  onTap: mission['level'] != null && (mission['level'] as num) >= 2 ? () => openReviews(context) : null,
+                ),
               GroupRow(
                 title: '내가 올린 제품이 팔리면',
                 sub: saleShareConfirmed ? 'nod.에서 팔릴 때마다 계속' : '비율은 곧 알려 드려요',

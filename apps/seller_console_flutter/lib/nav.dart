@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 /// 판매자 콘솔 화면. 넓은 화면은 위쪽 메뉴, 좁은 화면(휴대폰)은 아래 탭.
-enum Area { home, list, bulk, offers, orders, returns, settlement }
+enum Area { home, list, bulk, offers, orders, returns, settlement, voice }
 
 const areaMeta = {
   Area.home: ('홈', Icons.home_outlined),
@@ -11,6 +11,7 @@ const areaMeta = {
   Area.orders: ('주문·출고', Icons.local_shipping_outlined),
   Area.returns: ('반품', Icons.assignment_return_outlined),
   Area.settlement: ('정산', Icons.account_balance_wallet_outlined),
+  Area.voice: ('고객 목소리', Icons.forum_outlined),
 };
 
 /// 휴대폰 아래 탭. 대량 등록은 PC 전용, 반품은 홈의 할 일에서 들어간다.

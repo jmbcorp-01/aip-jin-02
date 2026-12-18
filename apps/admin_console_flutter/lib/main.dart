@@ -11,6 +11,7 @@ import 'api/session_store.dart';
 import 'screens/abuse.dart';
 import 'screens/accounts.dart';
 import 'screens/maker.dart';
+import 'screens/missions.dart';
 import 'screens/audit.dart';
 import 'screens/blocks.dart';
 import 'screens/catalog.dart';
@@ -259,13 +260,14 @@ class Shell extends StatefulWidget {
   State<Shell> createState() => _ShellState();
 }
 
-enum Area { dashboard, stats, catalog, review, claims, abuse, disputes, proxy, makers, billing, policy, settings, content, blocks, accounts, audit }
+enum Area { dashboard, stats, catalog, review, missions, claims, abuse, disputes, proxy, makers, billing, policy, settings, content, blocks, accounts, audit }
 
 const tabMeta = {
   Area.dashboard: ('대시보드', Icons.space_dashboard_outlined),
   Area.stats: ('통계', Icons.insights_outlined),
   Area.catalog: ('상품 조회', Icons.inventory_2_outlined),
   Area.review: ('등록 검수', Icons.fact_check_outlined),
+  Area.missions: ('사용기 검수', Icons.rate_review_outlined),
   Area.claims: ('Claim 심사', Icons.storefront_outlined),
   Area.abuse: ('리워드 어뷰징', Icons.gpp_maybe_outlined),
   Area.disputes: ('분쟁', Icons.balance_outlined),
@@ -283,6 +285,7 @@ const tabMeta = {
 /// 사이드바 숫자: 대시보드의 처리할 일 개수.
 const areaCount = {
   Area.review: 'review_queue',
+  Area.missions: 'mission_reviews',
   Area.claims: 'claims_pending',
   Area.abuse: 'abuse_cases',
   Area.disputes: 'disputes_open',
@@ -337,6 +340,7 @@ class _ShellState extends State<Shell> {
       Area.stats => StatsPage(api: api),
       Area.catalog => CatalogPage(api: api),
       Area.review => ReviewPage(api: api),
+      Area.missions => MissionReviewPage(api: api),
       Area.claims => ClaimsPage(api: api),
       Area.abuse => AbusePage(api: api),
       Area.disputes => DisputesPage(api: api),

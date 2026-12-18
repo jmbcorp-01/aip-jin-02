@@ -120,6 +120,14 @@ class Seller(SellerBulkOps):
             raise not_found("판매 조건을 찾을 수 없습니다.")
         return o
 
+    def m_voice_list(self) -> dict:
+        """'고객 목소리': 내가 파는 제품마다 nod. 사용자 사용기 익명 집계 (5명 미만은 숫자 없음)."""
+        from . import missions
+        gw = self.gw
+        pids = list(dict.fromkeys(o.product_id for o in sorted(gw.offers.values(), key=lambda o: o.product_id)
+                                  if o.seller_id == self.sid))
+        return self._env(**missions.seller_voice(gw, pids))
+
     def m_offer_list(self) -> dict:
         gw = self.gw
         offers = sorted((o for o in gw.offers.values() if o.seller_id == self.sid),

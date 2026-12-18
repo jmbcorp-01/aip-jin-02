@@ -16,6 +16,7 @@ import 'screens/offers.dart';
 import 'screens/orders.dart';
 import 'screens/returns.dart';
 import 'screens/settlement.dart';
+import 'screens/voice.dart';
 import 'ui/kit.dart';
 import 'ui/page_url.dart';
 
@@ -222,6 +223,7 @@ class _ShellState extends State<Shell> {
         Area.orders => OrdersPage(api: api),
         Area.returns => ReturnsPage(api: api),
         Area.settlement => SettlementPage(api: api),
+        Area.voice => VoicePage(api: api),
       },
     );
     // 판매자는 휴대폰으로도 쓴다: 좁으면 아래 탭, 넓으면 위쪽 메뉴.

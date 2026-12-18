@@ -81,6 +81,7 @@ class MockGateway extends AipApi {
     _sentKeys.clear();
     _region = null;
     _approved = 0;
+    _reviews.clear();
     _referredBy = null;
     _family.clear();
     _familyItems.clear();
@@ -91,7 +92,7 @@ class MockGateway extends AipApi {
         'connected_at': t - 86400 * 12, 'last_used_at': t - 3600 * 2,
         'limits': {'per_order': 30000, 'monthly': 100000, 'categories': ['household', 'health']},
         'spent_this_month': 12900, 'orders': 1,
-        'share': {'reorder': false, 'changed_at': t - 86400 * 12},
+        'share': {'reorder': false, 'reviews': false, 'changed_at': t - 86400 * 12},
       },
     ];
     notifyListeners();
@@ -130,6 +131,103 @@ class MockGateway extends AipApi {
       _addReward('extra_registration', pid, id, amount: (ex['amount'] as num).toInt());
     }
   }
+
+  // ---------- 미션·레벨과 사용기 (서버 aip_demo/missions.py와 같은 규칙, 데모는 켜 둠) ----------
+  final Map<String, Json> _reviews = {}; // product_id -> 사용기
+  static const _whyTags = ['가격', '성분·원료', '브랜드 믿음', '늘 쓰던 것', '추천·후기', '용량', '디자인', '행사·할인'];
+  static const _lackTags = ['가격', '양', '향·맛', '효과', '포장·용기', '구하기 어려움', '없음'];
+  Map<String, dynamic> get _missionCfg => {
+        'enabled': true, 'base_slots': 20, 'review_amount': 500, 'slots_per_review': 5,
+        'level3_reviews': 20, 'level3_slots': 100, 'min_chars': 10,
+        ...((((policy['reward'] as Map?)?['missions']) as Map?)?.cast<String, dynamic>() ?? const {}),
+      };
+
+  List<String> _approvedPids() => [
+        for (final r in _regs.values)
+          if (r['status'] == 'approved' && r['product_id'] != null) r['product_id'] as String,
+      ];
+
+  Json _mission() {
+    final c = _missionCfg;
+    final used = _regs.values.where((r) => const {'approved', 'pending_review', 'processing', 'needs_photo'}.contains(r['status'])).length;
+    if (c['enabled'] != true) return {'enabled': false, 'used': used, 'approved': _approved};
+    final base = (c['base_slots'] as num).toInt();
+    final eligible = _approvedPids().take(base).toList();
+    final done = eligible.where(_reviews.containsKey).length;
+    final need = (c['level3_reviews'] as num).toInt();
+    final level = _approved < base ? 1 : (done < need ? 2 : 3);
+    final slots = base + (done >= need ? (c['level3_slots'] as num).toInt() : done * (c['slots_per_review'] as num).toInt());
+    final toWrite = level >= 2 ? (level == 2 ? eligible : _approvedPids()).where((p) => !_reviews.containsKey(p)).toList() : <String>[];
+    return {
+      'enabled': true, 'level': level, 'level_name': const {1: '우리 집 시작', 2: '연구 파트너', 3: '우리 집 연구원'}[level],
+      'approved': _approved, 'used': used, 'slots': slots, 'remaining': (slots - used).clamp(0, 1 << 30),
+      'base_slots': base, 'reviews_done': done, 'reviews_needed': need, 'reviews_pending': 0,
+      'review_amount': {'amount': level <= 2 ? c['review_amount'] : 0, 'currency': 'KRW'},
+      'slots_per_review': level <= 2 ? c['slots_per_review'] : 0, 'level3_slots': c['level3_slots'],
+      'to_write': toWrite, 'to_write_count': toWrite.length,
+      'guide': {
+        'base_slots': base, 'slots_per_review': c['slots_per_review'], 'level3_reviews': need,
+        'level3_slots': c['level3_slots'], 'review_amount': {'amount': c['review_amount'], 'currency': 'KRW'},
+        'after_level3_amount': {'amount': c['after_level3_amount'] ?? 0, 'currency': 'KRW'},
+        'daily_reviews': c['daily_reviews'] ?? 10,
+      },
+    };
+  }
+
+  @override
+  Future<Json> missionGet() => _call('mission.get', () => {'mission': _mission()});
+
+  @override
+  Future<Json> reviewList() => _call('review.list', () => {
+        'items': [
+          for (final e in _reviews.entries) {'product_id': e.key, ...e.value},
+        ],
+        'mission': _mission(),
+        'tags': {'why': _whyTags, 'lacking': _lackTags},
+        'min_chars': _missionCfg['min_chars'],
+      });
+
+  @override
+  Future<Json> reviewCreate({required String productId, required Json answers, required String idempotencyKey}) =>
+      _call('review.create', idempotencyKey: idempotencyKey, () {
+        final before = _mission();
+        if (before['enabled'] != true || (before['level'] as int) < 2) {
+          throw RpcError('NOT_AVAILABLE', '처음 ${_missionCfg['base_slots']}개 등록이 확인되면 사용기를 쓸 수 있어요.');
+        }
+        if (_reviews.containsKey(productId)) throw RpcError('ALREADY_REVIEWED', '이 제품은 이미 사용기를 썼어요.');
+        final min = (_missionCfg['min_chars'] as num).toInt();
+        for (final k in const ['why', 'lacking', 'wish']) {
+          final t = ((answers[k] as String?) ?? '').replaceAll(' ', '');
+          if (t.length < min) throw RpcError('INVALID_REQUEST', '한 줄을 $min자 이상 적어 주세요.');
+          if (RegExp(r'^(좋아요|괜찮아요|없어요|그냥)+$').hasMatch(t)) {
+            throw RpcError('REVIEW_TOO_WEAK', '이 제품을 쓰면서 느낀 점을 내 말로 조금 더 구체적으로 적어 주세요.');
+          }
+        }
+        final level2 = before['level'] == 2;
+        final amount = level2 ? (_missionCfg['review_amount'] as num).toInt() : 0;
+        final reg = _regs.values.firstWhere((r) => r['product_id'] == productId, orElse: () => throw RpcError('NOT_FOUND', '내가 등록한 제품이 아니에요.'));
+        Json reward = {'status': 'none'};
+        if (amount > 0) {
+          final e = _addReward('research_thanks', productId, reg['registration_id'] as String, amount: amount);
+          reward = {'status': 'pending', 'amount': e['amount'], 'available_at': e['available_at']};
+        }
+        _reviews[productId] = {
+          'review_id': _id('rvw'), 'status': 'approved', 'answers': answers, 'reward': reward,
+          'product_title': (reg['extracted']?['title'] as String?) ?? '제품', 'created_at': _iso(now),
+        };
+        final after = _mission();
+        final opened = (after['slots'] as int) - (before['slots'] as int);
+        notifyListeners();
+        return {
+          'review': {..._reviews[productId]!, 'product_id': productId, 'slots_opened': opened},
+          'mission': after,
+          'message': [
+            if (after['level'] == 3 && before['level'] == 2) '레벨 3 달성! 등록 칸 ${after['level3_slots']}개가 열렸어요.'
+            else if (opened > 0) '등록 칸 $opened개가 열렸어요.',
+            if (amount > 0) '연구 감사 리워드 ${won(amount)}은 확인 기간 뒤 모은 리워드로 들어가요.',
+          ].join(' '),
+        };
+      });
 
   @override
   Future<Json> inviteGet() => _call('invite.get', () => {
@@ -279,6 +377,11 @@ class MockGateway extends AipApi {
              'a': '제품을 등록하면 확인을 거쳐 $pendingDays일 뒤 적립돼요. 확인 중인 등록은 홈의 "할 일"에서 볼 수 있어요. '
                  '처음 ${st['count']}개를 등록하면 ${won(st['amount'] as num)}을 드려요.'},
             {'faq_id': 'faq_2', 'q': '같은 제품을 여러 번 찍어도 되나요?', 'a': '같은 사진이나 이미 등록한 제품은 리워드가 다시 쌓이지 않아요.'},
+            {'faq_id': 'faq_slots', 'q': '등록 칸이 다 찼다고 나와요.',
+             'a': '처음 ${_missionCfg['base_slots']}개를 등록하면 사용기 미션이 열려요. 등록한 제품의 사용기를 1개 쓸 때마다 '
+                 '${won(_missionCfg['review_amount'] as num)}과 등록 칸 ${_missionCfg['slots_per_review']}개를 드리고, '
+                 '${_missionCfg['base_slots']}개를 모두 쓰면 칸 ${_missionCfg['level3_slots']}개가 한 번에 열려요. '
+                 '사용기는 이름 없이 모아 제조사와 AI 비서에게 전해지고, 원문은 내가 켠 내 AI 비서에게만 가요.'},
             {'faq_id': 'faq_3', 'q': '탈퇴하면 어떻게 되나요?',
              'a': '계정 정보와 올린 사진은 바로 지워지고, 남은 리워드는 사라져요. 부정 재가입을 막으려고 휴대폰 번호 해시값만 6개월 보관해요.'},
           ],
@@ -421,7 +524,7 @@ class MockGateway extends AipApi {
   Json _copy(Object o) => jsonDecode(jsonEncode(o)) as Json;
   int get _dailyLimit => ((policy['reward'] as Map)['daily_registration_limit'] as num).toInt();
 
-  static const _reads = {'registration.list', 'reward.ledger', 'reorder.list', 'mandate.get', 'confirmation.list', 'auth.agents.list', 'notify.prefs.get', 'notify.inbox.list', 'invite.get', 'family.list', 'family.items', 'profile.region.get', 'content.get', 'legal.pending'};
+  static const _reads = {'registration.list', 'reward.ledger', 'reorder.list', 'mandate.get', 'confirmation.list', 'auth.agents.list', 'notify.prefs.get', 'notify.inbox.list', 'invite.get', 'mission.get', 'review.list', 'family.list', 'family.items', 'profile.region.get', 'content.get', 'legal.pending'};
 
   Future<Json> _call(String method, Json Function() fn, {String? idempotencyKey}) async {
     final key = idempotencyKey == null ? null : '$method|$idempotencyKey';
@@ -449,6 +552,10 @@ class MockGateway extends AipApi {
       _call('registration.create', idempotencyKey: idempotencyKey, () {
         if (images.isEmpty || images.length > 6) throw RpcError('INVALID_REQUEST', '사진은 1~6장이에요.');
         if (barcode != null && !RegExp(r'^\d{8,14}$').hasMatch(barcode)) throw RpcError('INVALID_REQUEST', '바코드는 숫자 8~14자리예요.');
+        final m = _mission();
+        if (m['enabled'] == true && (m['used'] as int) >= (m['slots'] as int)) {
+          throw RpcError('REGISTRATION_SLOTS_FULL', '등록 칸이 다 찼어요. 사용기 1개를 쓰면 ${_missionCfg['slots_per_review']}칸이 열려요.');
+        }
         if (_regsToday >= _dailyLimit) {
           throw RpcError('REGISTRATION_LIMIT_EXCEEDED', '오늘은 $_dailyLimit개까지 등록할 수 있어요. 내일 다시 해 주세요.', retryable: true);
         }
@@ -591,6 +698,25 @@ class MockGateway extends AipApi {
     }
   }
 
+  /// 데모·테스트: 승인된 등록 [n]개를 한 번에 (미션·레벨 화면 미리보기용)
+  void demoFillRegistrations(int n) {
+    const names = ['주방세제 1L', '섬유유연제 2.5L', '키친타월 6롤', '물티슈 100매', '샴푸 500ml', '바디워시 900ml', '치약 120g', '세탁세제 3L',
+      '두루마리 휴지 30롤', '종량제 봉투 20L', '식기세척기 세제', '고무장갑 M', '수세미 3입', '랩 30m', '지퍼백 대', '핸드워시 리필',
+      '유아 로션 300ml', '기저귀 4단계', '분유 800g', '보리차 티백', '김 도시락 16봉', '참기름 320ml', '간장 1.8L', '두유 24팩'];
+    for (var i = 0; i < n; i++) {
+      final id = _id('reg');
+      final pid = 'prd_DEMO${(_regs.length + 1).toString().padLeft(6, '0')}';
+      final reg = <String, dynamic>{
+        'registration_id': id, 'status': 'processing', 'images': <Json>[], 'repurchase_intent': 'yes',
+        'reward': {'status': 'none'}, 'created_at': _iso(now), 'updated_at': _iso(now),
+        'extracted': {'title': names[i % names.length], 'category': {'internal': 'household/kitchen/detergent', 'confidence': 0.9}},
+      };
+      _regs[id] = reg;
+      _approve(reg, pid, first: false);
+    }
+    notifyListeners();
+  }
+
   /// 데모·테스트: 검수 결과 알림 한 건 (서버 notify.registration_decided 와 같은 모양)
   void demoRegistrationNotice({required bool approved, String title = '예시 섬유유연제'}) {
     _inbox.add({
@@ -654,6 +780,7 @@ class MockGateway extends AipApi {
           'entries': _ledger,
           'next_cursor': null,
           'program': _program(),
+          'mission': _mission(),
           'progress': {
             'approved': _approved,
             'pending_review': _regs.values.where((r) => r['status'] == 'pending_review').length,

@@ -262,6 +262,10 @@
               "type": "integer"
             }
           }
+        },
+        "mission": {
+          "type": "object",
+          "description": "미션·레벨 (aip_demo/missions.py state): enabled, level, slots, used, remaining, reviews_done, to_write"
         }
       },
       "additionalProperties": false

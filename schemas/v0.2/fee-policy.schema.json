@@ -288,11 +288,133 @@
                       "daily_registration_limit": {
                         "type": "integer",
                         "minimum": 1
+                      },
+                      "missions": {
+                        "type": "object",
+                        "description": "미션·레벨과 사용기 연구 감사 리워드 (aip_demo/missions.py). 금액은 원",
+                        "properties": {
+                          "enabled": {
+                            "type": "boolean"
+                          },
+                          "base_slots": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "review_amount": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "slots_per_review": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "level3_reviews": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "level3_slots": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "after_level3_amount": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "min_chars": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "ai_pass": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "ai_reject": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "sample_pct": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "daily_reviews": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "monthly_budget": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "currency": {
+                            "const": "KRW"
+                          }
+                        },
+                        "additionalProperties": false
                       }
                     }
                   }
                 }
               }
+            },
+            "missions": {
+              "type": "object",
+              "description": "미션·레벨과 사용기 연구 감사 리워드 (aip_demo/missions.py). 금액은 원",
+              "properties": {
+                "enabled": {
+                  "type": "boolean"
+                },
+                "base_slots": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "review_amount": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "slots_per_review": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "level3_reviews": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "level3_slots": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "after_level3_amount": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "min_chars": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "ai_pass": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "ai_reject": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "sample_pct": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "daily_reviews": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "monthly_budget": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "currency": {
+                  "const": "KRW"
+                }
+              },
+              "additionalProperties": false
             }
           },
           "additionalProperties": false

@@ -63,6 +63,29 @@ out["seller.bulk.check:catalog"] = me.call("seller.bulk.check", {
 me.call("seller.bulk.apply", {"rows": rows[:60], "file_name": "상품목록_1205.xlsx", "idempotency_key": "sample-bulk-1"})
 out["seller.job.list"] = me.call("seller.job.list", {})
 
+# 고객 목소리: 따로 띄운 서버에서 판매 중인 첫 제품에 사용기 7개를 넣는다 (다른 샘플 숫자는 그대로).
+from aip_demo import missions  # noqa: E402
+
+vgw = Gateway(clock=Clock(START))
+missions._state(vgw)
+vme = Seller(vgw, "slr_NEWSHOP0001")
+first = sorted(o.product_id for o in vgw.offers.values() if o.seller_id == "slr_NEWSHOP0001")[0]
+VOICE = [
+    (["가격", "늘 쓰던 것"], ["양"], "리필 파우치가 따로 나오면 좋겠어요", "yes", "1m"),
+    (["성분·원료"], ["가격"], "작은 용량도 있으면 여행 갈 때 챙기기 좋겠어요", "yes", "3m"),
+    (["성분·원료", "추천·후기"], ["포장·용기"], "펌프형 용기로 바뀌면 아이도 혼자 쓸 수 있겠어요", "yes", "1m"),
+    (["브랜드 믿음"], ["향·맛"], "향이 조금 더 순했으면 좋겠어요", "unknown", "3m"),
+    (["가격", "행사·할인"], ["구하기 어려움"], "동네 마트에도 들어오면 좋겠어요", "yes", "1m"),
+    (["늘 쓰던 것"], ["없음"], "지금 그대로 계속 나와 주면 좋겠어요", "yes", "sometimes"),
+    (["성분·원료"], ["효과"], "건조한 겨울용으로 더 진한 제품도 있으면 좋겠어요", "no", "3m"),
+]
+for i, (wt, lt, wish, rebuy, cycle) in enumerate(VOICE):
+    vgw.reviews[f"rvw_S{i:04d}"] = {
+        "review_id": f"rvw_S{i:04d}", "user_id": f"usr_VOICE{i:06d}", "product_id": first, "status": "approved",
+        "answers": {"why_tags": wt, "why": "", "lacking_tags": lt, "lacking": "", "wish": wish, "rebuy": rebuy, "cycle": cycle},
+        "check": {"score": 80 - i, "pii": False}, "created_at": START, "updated_at": START}
+out["seller.voice.list"] = vme.call("seller.voice.list", {})
+
 dest = HERE.parent / "assets" / "sample_responses.json"
 dest.write_text(json.dumps(out, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
 print(f"{dest.relative_to(HERE.parents[2])}: {len(out)}개 응답")

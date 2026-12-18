@@ -56,6 +56,7 @@ DEFAULT_LIMITS = {"per_order": 30000, "monthly": 100000, "categories": ["househo
 # 주문을 처리하는 데 꼭 필요한 정보(이 비서가 한 주문의 상태·배송)는 연결 자체에 포함된다.
 SHARE_ITEMS = {
     "reorder": ("내 집 제품과 재구매 주기", "등록한 제품 이름, 마지막 구매일, 주기, 떨어질 날, 자동 주문 여부"),
+    "reviews": ("내가 쓴 사용기", "제품을 고른 이유, 아쉬운 점, 바뀌었으면 하는 점, 또 살지와 주기 (내 취향에 맞는 추천에만)"),
 }
 SHARE_PURPOSE = "떨어질 때에 맞춰 주문을 제안하거나, 내가 정한 한도 안에서 대신 주문"
 NEVER_SHARED = "앱 사용 기록, 사진, 내 동네, 휴대폰 번호, 리워드 내역"
@@ -64,8 +65,8 @@ NEVER_SHARED = "앱 사용 기록, 사진, 내 동네, 휴대폰 번호, 리워�
 def share_of(g: dict) -> dict:
     """연결의 제공 항목. 이 기능 전에 맺은 연결은 그때 동의 화면에 '재구매 목록 보기'가 있었으므로 켜진 것으로 본다."""
     sh = g.get("share")
-    if sh is None:
-        return {k: True for k in SHARE_ITEMS} | {"changed_at": None}
+    if sh is None:  # 그때 동의 화면에 없던 항목(사용기 등)은 꺼짐
+        return {k: k == "reorder" for k in SHARE_ITEMS} | {"changed_at": None}
     return {k: bool(sh.get(k)) for k in SHARE_ITEMS} | {"changed_at": sh.get("changed_at")}
 
 

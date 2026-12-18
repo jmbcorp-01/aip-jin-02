@@ -17,12 +17,24 @@ import '../samples.dart';
 import '../track.dart';
 import '../ui/jelly.dart';
 import '../ui/kit.dart';
+import 'mission.dart';
 
 part 'scan.dart';
 
 /// 등록 흐름: 이어서 찍기(찍을 때마다 바로 등록) → 찍은 제품 정리
-void startRegistration(BuildContext context) {
-  Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TrackScreen('scan', child: ScanPage())));
+/// 등록 칸(미션·레벨)이 다 찼으면 카메라 대신 사용기 안내를 띄운다.
+Future<void> startRegistration(BuildContext context) async {
+  try {
+    final m = (await gateway.missionGet())['mission'] as Json;
+    if (m['enabled'] == true && ((m['remaining'] as num?) ?? 1) <= 0) {
+      if (context.mounted) await showSlotsFull(context, m);
+      return;
+    }
+  } catch (_) {
+    // 미션을 못 읽어도 찍기는 막지 않는다 (서버가 등록 때 다시 확인)
+  }
+  if (!context.mounted) return;
+  await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TrackScreen('scan', child: ScanPage())));
 }
 
 /// 찍었거나 고른 사진
