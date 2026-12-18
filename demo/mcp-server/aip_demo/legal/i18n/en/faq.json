@@ -1,0 +1,30 @@
+[
+ {
+  "q": "When will I receive my rewards?",
+  "a": "Once you register a product, rewards will be credited {pending_days} days later, subject to verification. You can view registrations under verification in \"To-Do\" on the Home screen. When you register your first {starter_count} products, you will receive {starter_amount}."
+ },
+ {
+  "q": "Can I take pictures of the same product multiple times?",
+  "a": "Rewards will not be awarded again for the same photo or an already registered product."
+ },
+ {
+  "q": "Why is a mobile phone number required?",
+  "a": "To prevent a single person from creating multiple accounts to receive rewards, only one account can be used per mobile phone number. We only store an irreversibly converted value and the last four digits of the number."
+ },
+ {
+  "q": "What are the photos you take used for?",
+  "a": "They are only used to read the product name, volume, and barcode. Additional information such as the shooting location is deleted immediately upon receipt. Detailed information can be found in the Privacy Policy."
+ },
+ {
+  "q": "What is the AI assistant connection?",
+  "a": "An AI assistant you have authorized will view your registered products and remind you when it is time to repurchase them. You can change your payment limit and disconnect the assistant in \"My Info\"."
+ },
+ {
+  "q": "It says the registration slots are full.",
+  "a": "After you register your first {base_slots} products, the review mission will open. Each time you write a review for a registered product, you will receive {review_amount} and {slots_per_review} registration slots, and if you write reviews for all {base_slots} products, {level3_slots} slots will open at once. Reviews are collected anonymously and delivered to the manufacturer and AI assistants, and the original text is only sent to your enabled AI assistant."
+ },
+ {
+  "q": "What happens if I delete my account?",
+  "a": "Your account information and uploaded photos will be deleted immediately, and any remaining rewards will be forfeited. To prevent fraudulent re-registration, only the hash value of your mobile phone number is retained for 6 months."
+ }
+]

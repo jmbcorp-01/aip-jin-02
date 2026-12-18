@@ -19,6 +19,7 @@ import 'notify.dart';
 import 'register.dart';
 import 'reorder.dart';
 import 'rewards.dart';
+import 'support.dart' show legalUrl;
 
 /// 아래 탭. 다른 화면에서 탭을 바꿀 때도 씀 (홈의 "전체 14개 ›" 등)
 final homeTab = ValueNotifier<int>(0);
@@ -99,14 +100,14 @@ class _LegalRevisionNoticeState extends State<LegalRevisionNotice> {
           final nod = ctx.nod;
           return AlertDialog(
             key: Key('legal-${it['doc']}'),
-            title: Text(tr('{0}이 바뀌어요', [it['title']])),
+            title: Text(tr('{0}이 바뀌어요', [tr(it['title'] as String)])),
             content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(tr('{0}월 {1}일부터 시행돼요', [eff.month, eff.day]), style: TextStyle(color: nod.mute, fontSize: 14)),
               const SizedBox(height: 12),
               Text(it['summary'] as String, style: const TextStyle(height: 1.5)),
             ]),
             actions: [
-              TextButton(onPressed: () => launchUrl(Uri.parse(it['url'] as String)), child: Text(tr('전문 보기'))),
+              TextButton(onPressed: () => launchUrl(Uri.parse(legalUrl(it['doc'] as String))), child: Text(tr('전문 보기'))),
               FilledButton(
                 key: const Key('legal-ok'),
                 onPressed: () {

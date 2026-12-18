@@ -329,7 +329,7 @@ class RpcGateway extends AipApi {
   @override
   Future<Json> inboxRead([List<String>? ids]) => _rpc('notify.inbox.read', {if (ids != null) 'ids': ids}, write: true);
   @override
-  Future<Json> contentGet() => _rpc('content.get', {});
+  Future<Json> contentGet() => _rpc('content.get', {'lang': NodI18n.instance.code});
   @override
   Future<Json> legalPending() => _rpc('legal.pending', {});
   @override

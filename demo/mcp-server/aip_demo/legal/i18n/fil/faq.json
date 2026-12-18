@@ -1,0 +1,30 @@
+[
+ {
+  "q": "Kailan papasok ang mga reward?",
+  "a": "Kapag nagrehistro ng produkto, dadaan ito sa pag-verify at maike-credit pagkalipas ng {pending_days} araw. Ang mga pagpaparehistro na kasalukuyang bini-verify ay makikita sa \"Mga Gagawin\" sa Home. Kapag nagrehistro ka ng unang {starter_count} na produkto, bibigyan ka namin ng {starter_amount}."
+ },
+ {
+  "q": "Pwede ko bang kunan ng litrato ang parehong produkto nang maraming beses?",
+  "a": "Hindi ka na muling makakakuha ng reward para sa parehong litrato o produktong nairehistro na."
+ },
+ {
+  "q": "Bakit kailangan ng numero ng mobile phone?",
+  "a": "Upang maiwasan ang paggawa ng maraming account ng isang tao para makakuha ng mga reward, isang account lang ang maaaring gamitin sa bawat numero. Para sa numero, nagse-save lang kami ng value na binago nang hindi na maibabalik sa dati at ang huling apat na digit."
+ },
+ {
+  "q": "Saan ginagamit ang mga kinuhang litrato?",
+  "a": "Ginagamit lang ang mga ito para basahin ang pangalan, kapasidad, at barcode ng produkto. Ang mga karagdagang impormasyon tulad ng lokasyon kung saan kinuha ang litrato ay dine-delete agad pagkatanggap. Ang mga detalyadong impormasyon ay nasa Patakaran sa Privacy."
+ },
+ {
+  "q": "Ano ang koneksyon sa AI assistant?",
+  "a": "Tinitingnan ng AI assistant na pinahintulutan mo ang mga narehistrong produkto at pinapaalalahanan ka kung kailan dapat bumili muli. Ang limitasyon sa pagbabayad at pag-disconnect ay maaaring baguhin sa \"Aking Impormasyon\"."
+ },
+ {
+  "q": "Lumalabas na puno na ang mga slot para sa pagpaparehistro.",
+  "a": "Kapag nairehistro mo ang unang {base_slots} na produkto, magbubukas ang misyon sa pagsusuri ng paggamit. Sa bawat 1 pagsusuri na isusulat mo para sa isang narehistrong produkto, bibigyan ka namin ng {review_amount} at {slots_per_review} slot sa pagpaparehistro, at kapag naisulat mo na ang lahat ng {base_slots} na review, magbubukas nang sabay-sabay ang {level3_slots} slot. Ang mga pagsusuri ay kinokolekta nang walang pangalan at ipinapadala sa tagagawa at sa AI assistant, at ang orihinal na teksto ay mapupunta lamang sa iyong AI assistant na pinagana."
+ },
+ {
+  "q": "Ano ang mangyayari kapag kinansela ko ang aking account?",
+  "a": "Ang impormasyon ng account at mga in-upload na litrato ay ide-delete kaagad, at ang mga natitirang reward ay mawawala. Upang maiwasan ang mapanlinlang na muling pagpaparehistro, ang hash value lamang ng numero ng mobile phone ang itatago sa loob ng 6 na buwan."
+ }
+]

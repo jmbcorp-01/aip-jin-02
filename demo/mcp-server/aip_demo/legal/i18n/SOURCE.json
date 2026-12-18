@@ -1,0 +1,6 @@
+{
+ "note": "번역할 때 쓴 한국어 원문의 해시. 원문이 바뀌면 번역도 다시 하고 이 값을 바꾼다 (tests/test_i18n.py).",
+ "terms": "ace55dd288362dd3eb1f0a82f04aa8d6f4913fa483738a805437bff2466f96e1",
+ "privacy": "7d775048d88f45bca9b6b9aa2a792fd866cedbede2ff8c30ec5446bcf6537879",
+ "faq": "66bac45dd88d5e3059ab0c48c10f42eeae9530d6a229b1d79e0d2f610c5d3e42"
+}

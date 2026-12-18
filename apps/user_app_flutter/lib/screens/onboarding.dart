@@ -114,8 +114,8 @@ class _SignupTermsPageState extends State<SignupTermsPage> {
         check('agree-all', tr('전체 동의'), _all, (v) => _age = _terms = _privacy = v),
         Divider(color: nod.line, height: 8),
         check('agree-age', tr('[필수] 만 14세 이상이에요'), _age, (v) => _age = v),
-        check('agree-terms', tr('[필수] 이용약관 동의'), _terms, (v) => _terms = v, link: 'https://noddot.app/terms'),
-        check('agree-privacy', tr('[필수] 개인정보 수집·이용 동의'), _privacy, (v) => _privacy = v, link: 'https://noddot.app/privacy'),
+        check('agree-terms', tr('[필수] 이용약관 동의'), _terms, (v) => _terms = v, link: legalUrl('terms')),
+        check('agree-privacy', tr('[필수] 개인정보 수집·이용 동의'), _privacy, (v) => _privacy = v, link: legalUrl('privacy')),
         const SizedBox(height: 8),
         Table(
           key: const Key('privacy-table'),

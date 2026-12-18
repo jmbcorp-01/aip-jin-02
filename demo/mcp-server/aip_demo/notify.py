@@ -19,6 +19,7 @@ import urllib.request
 from datetime import date, datetime, timedelta
 from typing import Any
 
+from . import i18n
 from .gateway import KST, Gateway, invalid, new_id, not_found, reorder_due, ts
 
 log = logging.getLogger("aip.notify")
@@ -136,17 +137,18 @@ def registration_decided(gw: Gateway, r: dict) -> None:
     uid = r["user_id"]
     if r.get("source") == "seller" or gw.users.get(uid, {}).get("status", "active") != "active":
         return
-    title_ = (r.get("extracted") or {}).get("title") or "등록한 제품"
+    lang = i18n.user_lang(gw, uid)
+    title_ = (r.get("extracted") or {}).get("title") or i18n.t(lang, "registered_item")
     if r["status"] == "approved":
         amount = (r.get("reward") or {}).get("amount", {}).get("amount")
-        title = f"확인됐어요 · {title_}"
+        title = i18n.t(lang, "approved_title", title_)
         days = gw.reward_policy(gw.clock.now()).get("pending_days", 7)
-        when = "바로 쓸 수 있어요." if days <= 0 else f"{days}일 뒤 쓸 수 있어요."
-        body = (f"처음 올린 제품이라 {amount:,}원이 쌓였어요. {when}" if amount
-                else "다른 분이 먼저 올린 제품이라 최초 등록 리워드는 없어요. 재구매 목록에 넣어 뒀어요.")
+        when = i18n.t(lang, "usable_now") if days <= 0 else i18n.t(lang, "usable_in_days", days)
+        body = (i18n.t(lang, "approved_first", i18n.won(lang, amount), when) if amount
+                else i18n.t(lang, "approved_not_first"))
     elif r["status"] == "rejected":
-        title = f"등록하지 못했어요 · {title_}"
-        body = "사진으로 제품을 확인하지 못했어요. 제품 앞면이 잘 보이게 다시 찍어 주세요."
+        title = i18n.t(lang, "rejected_title", title_)
+        body = i18n.t(lang, "rejected_body")
     else:
         return
     item = {"notification_id": new_id("ntf"), "kind": "registration", "registration_id": r["registration_id"],
@@ -188,8 +190,10 @@ def forget_user(gw: Gateway, uid: str) -> None:
 def _agent_name(gw: Gateway, uid: str) -> str:
     grants = [g for g in getattr(gw, "agent_grants", {}).values() if g.get("user_id") == uid and not g.get("revoked_at")]
     if grants:
-        return max(grants, key=lambda g: g.get("last_used_at", 0)).get("client_name") or "비서"
-    return "비서"
+        name = max(grants, key=lambda g: g.get("last_used_at", 0)).get("client_name")
+        if name:
+            return name
+    return i18n.t(i18n.user_lang(gw, uid), "agent")
 
 
 def _price(gw: Gateway, product_id: str) -> int | None:
@@ -201,6 +205,7 @@ def _price(gw: Gateway, product_id: str) -> int | None:
 def collect(gw: Gateway, uid: str, today: date) -> list[dict]:
     """오늘 보낼 알림 (아직 안 보낸 것만)."""
     p = prefs(gw, uid)
+    lang = i18n.user_lang(gw, uid)
     sent = gw.notify_sent.setdefault(uid, {})
     out = []
     for r in gw.reorders.get(uid, []):
@@ -218,15 +223,15 @@ def collect(gw: Gateway, uid: str, today: date) -> list[dict]:
                 price = _price(gw, pid)
                 who = _agent_name(gw, uid)
                 out.append({"key": key, "kind": "auto_order_heads_up", "product_id": pid, "due_at": due.isoformat(),
-                            "title": f"내일 비서가 주문해요 · {title}",
-                            "body": f"{who}가 내일 주문해요" + (f" ({price:,}원)" if price else "") + ". 그만두려면 눌러 주세요."})
+                            "title": i18n.t(lang, "auto_title", title),
+                            "body": i18n.t(lang, "auto_body", who, f" ({i18n.won(lang, price)})" if price else "")})
         else:
             key = f"due:{pid}:{due.isoformat()}"
             if p["reorder_due"] and left <= DUE_AHEAD_DAYS and key not in sent:
                 days = (today - r["last_purchased_at"].astimezone(KST).date()).days
                 out.append({"key": key, "kind": "reorder_due", "product_id": pid, "due_at": due.isoformat(),
-                            "title": f"곧 떨어져요 · {title}",
-                            "body": f"지난번 산 지 {days}일 됐어요. 다시 살까요?"})
+                            "title": i18n.t(lang, "due_title", title),
+                            "body": i18n.t(lang, "due_body", days)})
     return out
 
 
@@ -256,9 +261,10 @@ def run_due(gw: Gateway, now: datetime | None = None, only: str | None = None, f
             box.append({"notification_id": new_id("ntf"), **it, "created_at": ts(now), "read_at": None})
             notes += 1
         del box[:-INBOX_MAX]
-        title = items[0]["title"] if len(items) == 1 else f"곧 떨어져요 · {len(items)}개"
+        lang = i18n.user_lang(gw, uid)
+        title = items[0]["title"] if len(items) == 1 else i18n.t(lang, "due_many", len(items))
         body = items[0]["body"] if len(items) == 1 else ", ".join(
-            it["title"].split(" · ", 1)[-1] for it in items[:3]) + (" 외" if len(items) > 3 else "")
+            it["title"].split(" · ", 1)[-1] for it in items[:3]) + (i18n.t(lang, "and_more") if len(items) > 3 else "")
         pushed += push(gw, uid, title, body, {"kind": items[0]["kind"] if len(items) == 1 else "inbox",
                                               "product_id": items[0]["product_id"] if len(items) == 1 else ""})
     return {"users": users, "notifications": notes, "pushed": pushed}

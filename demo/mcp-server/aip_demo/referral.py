@@ -19,6 +19,7 @@ import copy
 import secrets
 from datetime import datetime, timedelta
 
+from . import i18n
 from . import missions as _missions
 from .gateway import KST, Gateway, GatewayError, invalid, new_id, not_found, reorder_due, ts
 
@@ -374,12 +375,13 @@ def family_nudge(gw: Gateway, uid: str, link_id: str, product_id: str) -> dict:
     sent = gw.notify_sent.setdefault(o, {})
     if key not in sent:
         sent[key] = ts(gw.clock.now())
+        lang = i18n.user_lang(gw, o)
         gw.inbox.setdefault(o, []).append({
             "notification_id": new_id("ntf"), "kind": "reorder_due", "product_id": product_id,
-            "due_at": item.get("due_at"), "title": f"곧 떨어져요 · {item['title']}",
-            "body": f"{_name(gw, uid)} 님이 알려 줬어요. 다시 살까요?", "created_at": ts(gw.clock.now()),
+            "due_at": item.get("due_at"), "title": i18n.t(lang, "due_title", item["title"]),
+            "body": i18n.t(lang, "nudge_body_inbox", _name(gw, uid)), "created_at": ts(gw.clock.now()),
             "read_at": None})
-        notify.push(gw, o, f"곧 떨어져요 · {item['title']}", f"{_name(gw, uid)} 님이 알려 줬어요.",
+        notify.push(gw, o, i18n.t(lang, "due_title", item["title"]), i18n.t(lang, "nudge_body", _name(gw, uid)),
                     {"kind": "reorder_due", "product_id": product_id})
     return {"sent": True, "to": _name(gw, o)}
 

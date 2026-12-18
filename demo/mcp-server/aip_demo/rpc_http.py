@@ -34,7 +34,7 @@ from starlette.routing import Route
 from . import accounts, analytics, celebrate, content, missions, notify, referral, review_check
 from .admin import Admin, operator_for
 from .seller import Seller, seller_for
-from . import agent_oauth, auth, categories, mailer, maker, maker_admin, nts, photos, seed, seller_signup, vision
+from . import agent_oauth, auth, categories, i18n, mailer, maker, maker_admin, nts, photos, seed, seller_signup, vision
 from .gateway import GW_LOCK, Gateway, GatewayError, invalid, new_id
 
 log = logging.getLogger("aip.http")
@@ -125,7 +125,7 @@ METHODS: dict[str, Callable[[Gateway, Params], dict]] = {
     "notify.inbox.list": lambda gw, p: notify.inbox_list(gw, gw.user_id),
     "notify.inbox.read": lambda gw, p: notify.inbox_read(gw, gw.user_id, p.get("ids")),
     # 앱 안내 글·약관 개정 확인 (aip_demo/content.py)
-    "content.get": lambda gw, p: content.content_get(gw),
+    "content.get": lambda gw, p: content.content_get(gw, p.get("lang") or i18n.user_lang(gw, gw.user_id)),
     "legal.pending": lambda gw, p: content.legal_pending(gw, gw.user_id),
     "legal.ack": lambda gw, p: content.legal_ack(gw, gw.user_id, p["doc"], p["version"]),
     # 승인 축하: 아직 안 본 승인 묶음 · 봤다고 적기 (aip_demo/celebrate.py)
@@ -134,6 +134,8 @@ METHODS: dict[str, Callable[[Gateway, Params], dict]] = {
     # 내 동네 (시·구, 사용자가 직접 고름. aip_demo/analytics.py)
     "profile.region.get": lambda gw, p: analytics.region_get(gw, gw.user_id),
     "profile.region.set": lambda gw, p: analytics.region_set(gw, gw.user_id, p.get("sido"), p.get("sigungu")),
+    # 화면 언어 (알림·푸시 언어. aip_demo/i18n.py)
+    "profile.language.set": lambda gw, p: auth.language_set(gw, gw.user_id, p.get("lang")),
     "mandate.get": lambda gw, p: gw.mandate_get(p.get("agent_id", gw.agent_id)),
     "mandate.update": lambda gw, p: gw.mandate_update(
         p.get("agent_id", gw.agent_id), p["idempotency_key"], p.get("per_order"), p.get("monthly"),
@@ -455,7 +457,8 @@ def build_app(gw: Gateway | None = None, mcp: bool = False, store: Store | None 
         v = request.query_params.get("v")
         try:
             with GW_LOCK:
-                body = content.page(gw, request.path_params["doc"], int(v) if v and v.isdigit() else None)
+                body = content.page(gw, request.path_params["doc"], int(v) if v and v.isdigit() else None,
+                                    request.query_params.get("lang"))
         except GatewayError:
             return HTMLResponse("<p>문서를 찾을 수 없습니다.</p>", status_code=404)
         return HTMLResponse(body, headers={"Cache-Control": "no-cache"})

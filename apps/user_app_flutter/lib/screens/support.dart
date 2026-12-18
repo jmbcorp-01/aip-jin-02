@@ -26,6 +26,9 @@ List<(String, String)> get companyInfo => [
 
 Future<void> openWeb(String path) => launchUrl(Uri.parse('$siteUrl$path'));
 
+/// 이용약관·개인정보처리방침 주소. 한국어가 아니면 번역본(참고용, 한국어 원문 우선)으로.
+String legalUrl(String doc) => '$siteUrl/$doc${isKorean ? '' : '?lang=${NodI18n.instance.code}'}';
+
 Future<void> mailSupport() => launchUrl(Uri(
       scheme: 'mailto',
       path: supportEmail,
@@ -101,8 +104,8 @@ class SupportMenu extends StatelessWidget {
       ]),
       SectionTitle(tr('약관 및 정보'), small: true),
       ListGroup(children: [
-        item('me-terms', tr('이용약관'), () => openWeb('/terms'), external: true),
-        item('me-privacy', tr('개인정보처리방침'), () => openWeb('/privacy'), external: true),
+        item('me-terms', tr('이용약관'), () => launchUrl(Uri.parse(legalUrl('terms'))), external: true),
+        item('me-privacy', tr('개인정보처리방침'), () => launchUrl(Uri.parse(legalUrl('privacy'))), external: true),
         item('me-permissions', tr('앱 접근 권한 안내'), () => open('permissions', const PermissionNoticePage(asInfo: true))),
         item('me-company', tr('사업자 정보'), () => open('company', const CompanyInfoPage())),
         item('me-licenses', tr('오픈소스 라이선스'), () => _licenses(context)),
