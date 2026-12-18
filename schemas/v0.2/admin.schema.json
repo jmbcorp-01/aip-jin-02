@@ -87,6 +87,41 @@
             }
           ]
         },
+        "similar_products": {
+          "type": "array",
+          "maxItems": 5,
+          "description": "바코드 없는 등록과 이름이 비슷한 카탈로그 상품. 같은 제품이면 product_id로 연결(리워드 없음). mine: 이 등록자가 이미 등록한 상품(새 상품 승인 불가)",
+          "items": {
+            "type": "object",
+            "required": [
+              "product_id",
+              "title",
+              "brand",
+              "score",
+              "mine"
+            ],
+            "properties": {
+              "product_id": {
+                "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/id"
+              },
+              "title": {
+                "type": "string"
+              },
+              "brand": {
+                "type": "string"
+              },
+              "score": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "mine": {
+                "type": "boolean"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
         "gtin": {
           "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/gtin"
         },

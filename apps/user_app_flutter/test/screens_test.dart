@@ -128,8 +128,8 @@ void main() {
     expect(find.text('확인 중인 등록 1건'), findsOneWidget);
     // 승인됐지만 확인 기간 중인 리워드는 홈 리워드 카드에 따로 보인다 (큰 숫자는 확정 금액)
     final pending = t.widget<Text>(find.byKey(const Key('home-pending'))).data!;
-    expect(pending, startsWith('확인 중 1,000원 · '));
-    expect(pending, endsWith('일부터 들어와요'));
+    expect(pending, startsWith('들어올 리워드 1,000원 · '));
+    expect(pending, endsWith('일부터'));
     expect(find.text('곧 떨어져요'), findsOneWidget);
     expect(find.text('예시 핸드크림 50ml'), findsOneWidget);
     expect(find.text('45일 뒤'), findsOneWidget);

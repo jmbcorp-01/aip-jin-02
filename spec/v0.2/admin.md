@@ -20,7 +20,7 @@
 | `admin.me` | | 로그인한 운영자와 역할 |
 | `admin.dashboard` | | 처리할 일 개수(검수, Claim, 어뷰징 사건, 분쟁, 승인 대기 정책, 차단, 지급 대기 리워드, 역주문 대기·지연, 확정할 제조사 후보)와 적용 중인 정책 |
 | `admin.review.list` | | 등록 검수 대기열 (`status`, 기본 `pending_review`). 어뷰징 신호, 같은 GTIN 등록 수, 카탈로그 존재 여부 |
-| `admin.review.decide` | reviewer | 승인(`title`·`brand`·`category` 수정 가능, 바코드 DB에 없는 상품·바코드 없는 상품은 필수) 또는 거절(`rejection_reason`). 바코드 없는 등록이 이미 있는 상품이면 `product_id`로 그 상품에 연결(리워드 없음). 결과는 등록한 사람의 알림함으로 |
+| `admin.review.decide` | reviewer | 승인(`title`·`brand`·`category` 수정 가능, 바코드 DB에 없는 상품·바코드 없는 상품은 필수) 또는 거절(`rejection_reason`). 바코드 없는 등록이 이미 있는 상품이면 `product_id`로 그 상품에 연결(리워드 없음). 바코드 없는 등록엔 이름이 비슷한 상품 `similar_products`를 보여 주고, 비슷한 상품이 있으면 새 상품 승인에 `confirm_new: true`가 필요. 등록자가 이미 등록한 비슷한 상품(`mine`)이 있으면 새 상품으로 승인할 수 없음(같은 제품 리워드 두 번 방지). 결과는 등록한 사람의 알림함으로 |
 | `admin.review.flag` | reviewer | 검수 중 어뷰징이 의심되는 등록을 사건으로 보냄(`operator_flag` 신호, 사유 필수). 등록은 검수 대기로 남고 같은 기기 계정과 한 사건으로 묶임. 판매자 등록 요청은 안 됨 |
 | `GET /admin/photo/{upload_ref}` | (운영자 토큰) | 검수할 때 사용자가 올린 사진 원본(EXIF 지운 JPEG)을 본다. 사진 저장소가 없는 데모 서버는 404 |
 | `admin.claim.list` | | 판매 조건 신청(Claim) 목록. 판매자 지표, 서류, 신청 조건, 이미 걸린 조건 |

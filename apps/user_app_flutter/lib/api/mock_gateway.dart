@@ -609,13 +609,14 @@ class MockGateway extends AipApi {
   }
 
   /// 데모·테스트: 쓸 수 있는 리워드 [amount]원을 바로 넣는다
-  void demoGrant(int amount) {
+  /// 미리보기·시험용 리워드. [pending]이면 승인됐지만 확인 기간 중인 리워드
+  void demoGrant(int amount, {bool pending = false}) {
     _ledger.insert(0, {
       'entry_id': _id('rwd'),
-      'type': 'starter_bonus',
+      'type': pending ? 'first_registration' : 'starter_bonus',
       'amount': {'amount': amount, 'currency': 'KRW'},
-      'status': 'granted',
-      'available_at': _iso(now),
+      'status': pending ? 'pending' : 'granted',
+      'available_at': _iso(pending ? now.add(Duration(days: pendingDays)) : now),
       'created_at': _iso(now),
     });
     notifyListeners();

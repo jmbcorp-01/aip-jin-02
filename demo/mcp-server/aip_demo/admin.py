@@ -237,6 +237,9 @@ class Admin(ProxyOps, CatalogOps, MakerOps):
                 v["barcode_source"] = r["barcode_source"]
         if r.get("product_id"):
             v["product_id"] = r["product_id"]
+        if not gtin and r["status"] == "pending_review" and r.get("source") != "seller":
+            # 바코드 없는 제품: 이름이 비슷한 상품 (같은 제품이면 "이 상품과 같아요"로 연결, 리워드 없음)
+            v["similar_products"] = gw.similar_products(r)
         return v
 
     def m_review_list(self, status: str = "pending_review") -> dict:
@@ -259,12 +262,12 @@ class Admin(ProxyOps, CatalogOps, MakerOps):
                         title: str | None = None, brand: str | None = None, category: str | None = None,
                         rejection_reason: str | None = None, note: str | None = None,
                         product_id: str | None = None, manufacturer: str | None = None,
-                        category_names: list | None = None) -> dict:
+                        category_names: list | None = None, confirm_new: bool = False) -> dict:
         """승인할 때 product_id를 주면 이미 있는 상품으로 확정한다 (바코드 없는 등록이 기존 상품일 때).
         카테고리가 분류 목록에 없으면 새로 만든다 (category_names: 단계별 한국어 이름, 예 ["식품", "소스", "시럽"])."""
         params = dict(registration_id=registration_id, approve=approve, title=title, brand=brand,
                       category=category, rejection_reason=rejection_reason, note=note, product_id=product_id,
-                      manufacturer=manufacturer, category_names=category_names)
+                      manufacturer=manufacturer, category_names=category_names, confirm_new=confirm_new)
 
         def run():
             gw = self.gw
@@ -297,7 +300,8 @@ class Admin(ProxyOps, CatalogOps, MakerOps):
                 if manufacturer is not None:
                     ex["manufacturer"] = manufacturer.strip()[:100]
                 gw.review_registration_demo(registration_id, True, title, path, category_names=names,
-                                            category_by=("operator:" + self.op["operator_id"]) if path or names else None)
+                                            category_by=("operator:" + self.op["operator_id"]) if path or names else None,
+                                            confirm_new=bool(confirm_new))
                 self._log("review.approve", "registration", registration_id, note,
                           product_id=r.get("product_id"), first=r.get("is_first_registrant"),
                           categories_created=r.get("categories_created") or None)
