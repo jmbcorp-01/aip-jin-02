@@ -39,6 +39,7 @@ from .gateway import GW_LOCK, Gateway, GatewayError, invalid, new_id
 
 log = logging.getLogger("aip.http")
 from .limits import ProtectMiddleware, RateLimiter
+from . import clock_fix
 from .store import Persistence, Store, store_from_env
 
 Params = dict[str, Any]
@@ -328,6 +329,9 @@ def build_app(gw: Gateway | None = None, mcp: bool = False, store: Store | None 
     if persistence:
         # 서버가 요청을 받기 전에 불러온다. 읽을 수 없으면 StateError로 멈춘다(덮어쓰지 않음).
         persistence.load_into_gateway()
+        if os.environ.get("AIP_USER_AUTH", "").strip() == "required":
+            # 실서버(로그인 필수)는 시간 넘기기가 막혀 있다: 데모 때 남은 시계 어긋남을 바로잡는다 (aip_demo/clock_fix.py)
+            clock_fix.undo_demo_clock(gw)
     # 설정값은 불러온 상태가 아니라 지금 환경을 따른다
     gw.photos_required = photo_store is not None
     recognizer = (vision.recognizer_from_env() if recognizer is None else (recognizer or None)) if photo_store else None
