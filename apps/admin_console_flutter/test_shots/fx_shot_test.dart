@@ -6,7 +6,6 @@ import 'package:aip_admin_console/screens/settings.dart';
 import 'package:aip_admin_console/ui/kit.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nod_ui/nod_ui.dart';
 
 import 'shots.dart';
 
