@@ -143,3 +143,12 @@ MCP 데모 서버를 만들며 찾은 빈 곳과, 사용자 앱이 쓸 메서드
 | 추가 | 판매자 `seller.catalog.search`(이름·브랜드 검색, 바코드 없는 제품 포함), `seller.catalog.lookup`에 `product_id` |
 | 추가 | 입점 제안 링크가 바코드 없는 제품도 담음(`product_id`), `seller.me`·관제 판매자에 `invited_product_ids` |
 | 추가 | 관제 회원 관리 `admin.member.search`·`get`·`hold`·`suspend`·`note`·`export`, 제조사 관리 `admin.company.list`·`get`·`owner`·`note`·`pause` ([admin.md](admin.md)). 리워드 보류·정지 회원은 대기 리워드가 지급되지 않음 |
+
+## 상품 옵션(판매 단위) (v0.2 안에서)
+
+| 구분 | 내용 |
+| --- | --- |
+| 추가 | `seller.offer.saveUnits`: 옵션별 판매 단위. offer에 `variant`(옵션, 단위 가격), 상품에 `options` ([seller.md](seller.md)) |
+| 추가 | `seller.catalog.lookup`의 `options`: 분류별 항목 표, AI 옵션 초안, 수요 신호(사진 규격·비서 검색 말) |
+| 추가 | 대량 등록 옵션 열 `option1_name`~`option_gtin`, 행의 `variant`·`notes`·`suggestions`, 요약 `products`·`units` |
+| 추가 | 관제 `admin.options.get`·`save`·`approve` (분류별 항목 표, 판매자가 만든 항목 승인) |

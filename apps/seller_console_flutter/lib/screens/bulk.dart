@@ -140,7 +140,8 @@ class _BulkPageState extends State<BulkPage> {
 
   Future<void> _edit(Json row, String field) async {
     final original = (table!.rows(mapping).firstWhere((r) => r['row'] == row['row']))[field] as String? ?? '';
-    final c = TextEditingController(text: edits[row['row']]?[field] ?? original);
+    final suggested = [for (final x in (row['suggestions'] as List?) ?? const []) if ((x as Json)['field'] == field) '${(x['values'] as List).first}'].firstOrNull;
+    final c = TextEditingController(text: edits[row['row']]?[field] ?? (original.isEmpty ? suggested ?? '' : original));
     final v = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
@@ -150,7 +151,11 @@ class _BulkPageState extends State<BulkPage> {
           child: TextField(
             controller: c,
             autofocus: true,
-            decoration: InputDecoration(helperText: field == 'shipping' ? '무료면 0' : null),
+            decoration: InputDecoration(
+              helperText: field == 'shipping'
+                  ? '무료면 0'
+                  : [for (final x in (row['suggestions'] as List?) ?? const []) if ((x as Json)['field'] == field) '제안: ${(x['values'] as List).join(', ')}'].firstOrNull,
+            ),
             onSubmitted: (s) => Navigator.pop(context, s),
           ),
         ),
@@ -378,13 +383,21 @@ class _BulkPageState extends State<BulkPage> {
 
   Widget _stepCheck(NodPalette p) {
     final s = (checked!['summary'] as Json?) ?? {};
+    bool isOpt(Object? f) => '$f'.startsWith('option');
+    List<Json> issues(Json r) => [for (final e in [...r['errors'] as List, ...r['warnings'] as List]) e as Json];
+    // 옵션 확인(상품명에서 못 읽은 필수 항목 등)은 '옵션' 탭에서 따로 본다. 막는 오류는 어디서든 보인다.
     final problems = <Json>[
       for (final r in checked!['rows'] as List)
-        if (((r as Json)['errors'] as List).isNotEmpty || (r['warnings'] as List).isNotEmpty)
-          if (filter == null || [...r['errors'] as List, ...r['warnings'] as List].any((e) => (e as Json)['field'] == filter)) r,
+        if (filter == 'option'
+            ? issues(r as Json).any((e) => isOpt(e['field'])) || r['notes'] != null
+            : (r as Json)['errors'].isNotEmpty || issues(r).any((e) => !isOpt(e['field'])))
+          if (filter == null || filter == 'option' || issues(r).any((e) => e['field'] == filter)) r,
     ];
     final byField = (s['by_field'] as Json?) ?? {};
-    final warnCount = (checked!['rows'] as List).where((r) => ((r as Json)['warnings'] as List).isNotEmpty).length;
+    final rowsAll = [for (final r in checked!['rows'] as List) r as Json];
+    final warnCount = rowsAll.where((r) => (r['warnings'] as List).any((w) => !isOpt((w as Json)['field']))).length;
+    final optCount = rowsAll.where((r) => issues(r).any((e) => isOpt(e['field'])) || r['notes'] != null).length;
+    final optErr = [for (final e in byField.entries) if (isOpt(e.key)) e.value as int].fold(0, (a, b) => a + b);
     final head = TextStyle(color: p.mute, fontSize: 12);
     final raws = table!.rows(mapping);
 
@@ -435,6 +448,7 @@ class _BulkPageState extends State<BulkPage> {
               for (final e in _filterNames.entries)
                 if ((byField[e.key] as int? ?? 0) > 0 || (e.key == 'item_price' && warnCount > 0))
                   tab(e.key, '${e.value} ${(byField[e.key] as int? ?? 0) + (e.key == 'item_price' ? warnCount : 0)}'),
+              if (optCount > 0) tab('option', '옵션 확인 $optCount${optErr > 0 ? ' (오류 $optErr)' : ''}'),
               const Spacer(),
               Text('칸을 눌러 바로 고치거나', style: head),
               TextButton.icon(
@@ -458,6 +472,7 @@ class _BulkPageState extends State<BulkPage> {
               SizedBox(width: 56, child: Text('행', style: head)),
               SizedBox(width: 140, child: Text('바코드', style: head)),
               Expanded(flex: 3, child: Text('상품명 (카탈로그)', style: head)),
+              SizedBox(width: 130, child: Text('판매 단위', style: head)),
               SizedBox(
                 width: 80,
                 child: Text('가격', style: head, textAlign: TextAlign.right),
@@ -478,7 +493,7 @@ class _BulkPageState extends State<BulkPage> {
         ),
         Expanded(
           child: problems.isEmpty
-              ? EmptyState(filter == null ? '고칠 행이 없습니다. 오른쪽에서 등록하세요.' : '이 칸에 문제가 있는 행이 없습니다.')
+              ? EmptyState(filter == null ? '고칠 행이 없습니다. 오른쪽에서 등록하세요.' : filter == 'option' ? '옵션에서 확인할 행이 없습니다.' : '이 칸에 문제가 있는 행이 없습니다.')
               : ListView.builder(
                   itemCount: problems.length,
                   itemExtent: 44,
@@ -650,7 +665,9 @@ class _ProblemRow extends StatelessWidget {
       );
     }
 
-    final msg = [...errs.map((e) => e['message']), ...warns.map((e) => e['message'])].join(' · ');
+    final optBad = errs.where((e) => '${e['field']}'.startsWith('option')).map((e) => '${e['field']}').firstOrNull;
+    final notes = [for (final n in (row['notes'] as List?) ?? const []) '$n'];
+    final msg = [...errs.map((e) => e['message']), ...warns.map((e) => e['message']), ...notes].join(' · ');
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 20),
       decoration: BoxDecoration(
@@ -668,6 +685,7 @@ class _ProblemRow extends StatelessWidget {
             flex: 3,
             child: Text('${row['product_title'] ?? '-'}', overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13)),
           ),
+          _unitCell(context, optBad),
           cell('item_price', 80),
           cell('stock', 64),
           cell('shipping', 72),
@@ -690,6 +708,41 @@ class _ProblemRow extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+extension on _ProblemRow {
+  /// 판매 단위(옵션) 칸. 옵션 오류가 있으면 눌러서 그 칸을 고친다. 서버가 제안한 값(사진·상품명에서 읽은 값)을 함께 보여 준다.
+  Widget _unitCell(BuildContext context, String? badField) {
+    final p = context.nod;
+    final v = row['variant'] as Json?;
+    final sug = [for (final x in (row['suggestions'] as List?) ?? const []) x as Json];
+    final label = badField != null
+        ? (sug.isEmpty ? '옵션 고치기' : '${(sug.first['values'] as List).first}?')
+        : v == null
+        ? '-'
+        : '${v['label']}${v['gtin'] == null ? '' : ' ·바코드'}';
+    final text = Text(
+      label,
+      overflow: TextOverflow.ellipsis,
+      style: TextStyle(fontSize: 12, color: badField != null ? p.red : (v == null ? p.mute : p.ink)),
+    );
+    return SizedBox(
+      width: 130,
+      child: badField == null
+          ? text
+          : InkWell(
+              key: Key('cell-${row['row']}-$badField'),
+              onTap: () => onEdit(badField),
+              child: Container(
+                height: 30,
+                alignment: Alignment.centerLeft,
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                decoration: BoxDecoration(border: Border.all(color: p.red)),
+                child: text,
+              ),
+            ),
     );
   }
 }

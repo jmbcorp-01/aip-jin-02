@@ -64,7 +64,10 @@ class OffersPage extends StatelessWidget {
                   child: ListTile(
                     title: Text('${c['product_title']}'),
                     subtitle: Text(
-                      '${won((c['terms'] as Json)['item'])} · 재고 ${(c['terms'] as Json)['stock']}개 · ${when(c['submitted_at'])}'
+                      (c['units'] is List
+                          ? '판매 단위 ${(c['units'] as List).length}개 (${[for (final u in c['units'] as List) u['label']].join(', ')})'
+                          : '${won((c['terms'] as Json)['item'])} · 재고 ${(c['terms'] as Json)['stock']}개')
+                      + ' · ${when(c['submitted_at'])}'
                       '${c['note'] == null ? '' : '\n운영팀: ${c['note']}'}',
                     ),
                     trailing: Pill.status(c['status'] as String),
@@ -83,7 +86,7 @@ class OffersPage extends StatelessWidget {
     final stock = offer['stock'] as Json;
     final status = offer['status'] as String;
     return Section(
-      title: '${o['product_title']}',
+      title: o['variant_label'] == null ? '${o['product_title']}' : '${o['product_title']} · ${o['variant_label']}',
       trailing: Pill.status(status),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

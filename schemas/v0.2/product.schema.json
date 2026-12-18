@@ -61,7 +61,17 @@
       },
       "additionalProperties": false
     },
-    "best_offer": { "$ref": "offer.schema.json" }
+    "best_offer": { "$ref": "offer.schema.json" },
+    "options": {
+      "type": "array",
+      "description": "살 수 있는 판매 단위들의 옵션 항목과 값. 판매 단위마다의 가격·재고·단위 가격은 offers.list의 variant",
+      "items": {
+        "type": "object",
+        "required": ["name", "values"],
+        "properties": { "name": { "type": "string" }, "values": { "type": "array", "items": { "type": "string" } } },
+        "additionalProperties": false
+      }
+    }
   },
   "additionalProperties": false
 }

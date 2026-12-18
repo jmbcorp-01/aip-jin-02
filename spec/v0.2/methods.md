@@ -36,6 +36,7 @@
 | 메서드 | 설명 |
 | --- | --- |
 | `seller.offer.upsert` | 상품(GTIN)에 판매 조건(가격·재고·배송비·출고일)을 걸거나 수정 |
+| `seller.offer.saveUnits` | 옵션별 판매 단위(옵션마다 가격·재고·바코드) 저장 ([seller.md](seller.md#옵션판매-단위)) |
 | `seller.offer.setStock` | 재고 수량만 빠르게 갱신 |
 | `seller.order.list` | 받은 주문 목록 |
 | `seller.order.ship` | 송장 등록 |

@@ -277,6 +277,15 @@ for k, uid in enumerate(["usr_DEMOUSER01", "usr_SAMPLEMOM01"]):
 for v, score in zip(sorted(gw.reviews.values(), key=lambda v: v["created_at"])[-2:], (58, 63)):
     v["status"], v["check"] = "pending_review", {"score": score, "reasons": ["구체적인 사용 장면이 적음"], "pii": False}
 
+# 옵션 항목: 판매자들이 만든 새 항목 (3곳이 쓴 '향'은 승인 대기, 1곳만 쓴 '시즌'은 모으는 중)
+from aip_demo import options  # noqa: E402
+
+options.note_custom(gw, "household/paper/tissue", "slr_A", ["향"])
+options.note_custom(gw, "household/paper/tissue", "slr_B", ["향"])
+options.note_custom(gw, "household/paper/tissue", "slr_C", ["향"])
+options.note_custom(gw, "fashion/clothing/top", "slr_A", ["시즌"])
+out["admin.options.get"] = alice.call("admin.options.get", {})
+
 out["admin.mission.review.list"] = alice.call("admin.mission.review.list", {})
 out["admin.mission.review.list:approved"] = alice.call("admin.mission.review.list", {"status": "approved"})
 out["admin.dashboard"]["counts"]["mission_reviews"] = out["admin.mission.review.list"]["stats"]["reviews"]["pending_review"]

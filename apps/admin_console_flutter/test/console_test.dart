@@ -6,6 +6,7 @@ import 'package:aip_admin_console/main.dart';
 import 'package:aip_admin_console/screens/policy.dart';
 import 'package:aip_admin_console/screens/content.dart';
 import 'package:aip_admin_console/screens/settings.dart';
+import 'package:aip_admin_console/screens/options.dart';
 import 'package:aip_admin_console/screens/billing.dart';
 import 'package:aip_admin_console/ui/kit.dart' show themeMode;
 import 'package:flutter/material.dart';
@@ -37,7 +38,7 @@ class _Recording extends SampleBackend {
 }
 
 Future<void> pumpConsole(WidgetTester t, AdminApi api) async {
-  t.view.physicalSize = const Size(1600, 1000);
+  t.view.physicalSize = const Size(1600, 1100);
   t.view.devicePixelRatio = 1;
   addTearDown(t.view.reset);
   await t.pumpWidget(AdminConsoleApp(initial: api));
@@ -578,6 +579,44 @@ void main() {
     await t.tap(find.byKey(const Key('settings-save')));
     await t.pumpAndSettle();
     expect(b.writes.length, 1);
+  });
+
+  testWidgets('옵션 항목: 분류별 필수·선택 표를 고치고, 판매자 3곳이 쓴 새 항목을 올린다', (t) async {
+    t.view.physicalSize = const Size(1600, 2400);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    final b = _Recording(samples());
+    final api = AdminApi(b);
+    await api.login();
+    await t.pumpWidget(MaterialApp(home: Scaffold(body: OptionsPage(api: api))));
+    await t.pumpAndSettle();
+    expect(find.text('생활용품 › 화장지·물티슈'), findsWidgets);
+    expect(find.text('판매자 3곳이 씀'), findsOneWidget);
+    expect(find.text('모으는 중'), findsOneWidget); // 1곳만 쓴 항목
+    // 새 항목 올리기
+    await t.tap(find.text('선택 항목으로 올리기'));
+    await t.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsOneWidget);
+    await t.enterText(find.descendant(of: find.byType(AlertDialog), matching: find.byType(TextField)), '물티슈 판매자 3곳이 향을 나눔');
+    await t.pump();
+    await t.tap(find.widgetWithText(FilledButton, '올리기'));
+    await t.pumpAndSettle();
+    expect(b.writes.last.$1, 'admin.options.approve');
+    expect(b.writes.last.$2, containsPair('name', '향'));
+    // 표 고치기: 저장 버튼은 바꾼 뒤에만 켜진다
+    expect(t.widget<FilledButton>(find.byKey(const Key('opt-save'))).onPressed, isNull);
+    await t.tap(find.byKey(const Key('tmpl-edit-0')));
+    await t.pumpAndSettle();
+    await t.enterText(find.byKey(const Key('opt-opt')), '형태, 향');
+    await t.tap(find.byKey(const Key('opt-row-ok')));
+    await t.pumpAndSettle();
+    await t.enterText(find.byKey(const Key('opt-reason')), '물티슈 향 항목 추가');
+    await t.tap(find.byKey(const Key('opt-save')));
+    await t.pumpAndSettle();
+    expect(b.writes.last.$1, 'admin.options.save');
+    final first = ((b.writes.last.$2['templates'] as List).first as Json);
+    expect(first['optional'], ['형태', '향']);
+    expect(b.writes.last.$2, containsPair('reason', '물티슈 향 항목 추가'));
   });
 
   testWidgets('비서 이용료: 이번 달 미리보기(무료) → 지난달 확정본 → 입금 확인, 무료 기간 끄기', (t) async {

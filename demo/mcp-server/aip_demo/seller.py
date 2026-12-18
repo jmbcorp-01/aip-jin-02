@@ -10,12 +10,12 @@ import copy
 from datetime import timedelta
 from typing import Callable
 
-from . import seed
+from . import options, seed
 from .seller_bulk import SellerBulkOps
 from .gateway import (KST, SPEC_VERSION, Gateway, GatewayError, OfferState, OrderState, invalid, money, new_id,
                       not_found, ts)
 
-WRITES = {"seller.offer.upsert", "seller.offer.setStock", "seller.offer.setStatus", "seller.order.ship",
+WRITES = {"seller.offer.upsert", "seller.offer.saveUnits", "seller.offer.setStock", "seller.offer.setStatus", "seller.order.ship",
           "seller.return.respond", "seller.product.request", "seller.bulk.apply"}
 
 
@@ -131,6 +131,9 @@ class Seller(SellerBulkOps):
             review_required=top in gw.current_policy()["operational"].get("claim_review_categories", []),
             my_offer=self._offer_view(mine[0]) if mine else None,
             pending_claim=self._claim_view(claim) if claim else None,
+            options={"template": options.template_view(gw, p["category"]["internal"]),
+                     **options.draft(gw, pid),
+                     "units": [self._unit_view(o) for o in sorted(mine, key=lambda o: o.offer_id)]},
         )
 
     # ------------------------------------------------------------ 판매 조건
@@ -140,16 +143,30 @@ class Seller(SellerBulkOps):
         sold = sum(x.quantity for x in gw.orders.values() if x.offer_id == o.offer_id
                    and x.status not in ("cancelled", "refunded", "failed"))
         return {"offer": gw.offer_view(o), "product_title": gw.products[o.product_id]["title"],
+                "variant_label": (getattr(o, "variant", None) or {}).get("label"),
                 "gtin": (gw.products[o.product_id]["gtins"] or [""])[0], "stock_total": o.stock or 0,
                 "reserved": o.reserved, "sold": sold, "ship_days": list(o.ship_days)}
 
+    def _unit_view(self, o: OfferState) -> dict:
+        """판매 단위 하나 (판매자 화면). 옵션 없는 예전 조건은 '단일'."""
+        v = getattr(o, "variant", None) or {}
+        up = options.unit_price(v.get("options") or [], o.item)
+        return {"offer_id": o.offer_id, "label": v.get("label") or "단일", "options": list(v.get("options") or []),
+                "gtin": v.get("gtin"), "item_price": o.item, "shipping": o.shipping, "stock_total": o.stock or 0,
+                "reserved": o.reserved, "status": o.status, "ship_days": list(o.ship_days),
+                **({"unit_price": up} if up else {})}
+
     def _claim_view(self, c: dict) -> dict:
         t = c["terms"]
-        return {"claim_id": c["claim_id"], "status": c["status"], "product_id": c["product_id"],
-                "product_title": self.gw.products[c["product_id"]]["title"],
-                "terms": {"item": money(t["item"]), "shipping": money(t["shipping"]), "stock": t["stock"],
-                          "ship_days": list(t["ship_days"])},
-                "submitted_at": ts(c["submitted_at"]), "note": c["note"]}
+        v = {"claim_id": c["claim_id"], "status": c["status"], "product_id": c["product_id"],
+             "product_title": self.gw.products[c["product_id"]]["title"],
+             "terms": {"item": money(t["item"]), "shipping": money(t["shipping"]), "stock": t["stock"],
+                       "ship_days": list(t["ship_days"])},
+             "submitted_at": ts(c["submitted_at"]), "note": c["note"]}
+        if c.get("units"):
+            v["units"] = [{"label": (u.get("variant") or {}).get("label") or "단일", "item_price": u["item"],
+                           "stock": u["stock"], "active": u.get("active", True)} for u in c["units"]]
+        return v
 
     def _own_offer(self, offer_id: str) -> OfferState:
         o = self.gw.offers.get(offer_id)
@@ -203,7 +220,10 @@ class Seller(SellerBulkOps):
                 pid = gw._product_by_gtin(gtin)
             if not pid or pid not in gw.products or gw.products[pid]["catalog_status"] != "approved":
                 raise not_found("카탈로그에 없는 상품입니다. seller.product.request로 등록을 요청하세요.")
-            mine = next((o for o in gw.offers.values() if o.product_id == pid and o.seller_id == self.sid), None)
+            mine_all = [o for o in gw.offers.values() if o.product_id == pid and o.seller_id == self.sid]
+            if any(getattr(o, "variant", None) for o in mine_all):
+                raise invalid("옵션별 판매 단위로 파는 상품입니다. seller.offer.saveUnits로 판매 단위를 바꾸세요.")
+            mine = mine_all[0] if mine_all else None
             if mine:
                 if mine.status == "suspended":
                     raise GatewayError("ACCOUNT_SUSPENDED", "관제에서 중지한 판매 조건입니다. 운영팀에 문의하세요.")
@@ -218,6 +238,109 @@ class Seller(SellerBulkOps):
             return self._env(result="pending_review", offer=None, claim=self._claim_view(c))
 
         return self._write("seller.offer.upsert", idempotency_key, params, run)
+
+    def _resolve_pid(self, product_id: str | None, gtin: str | None) -> str:
+        gw = self.gw
+        pid = product_id
+        if not pid and gtin:
+            self._gtin_ok(gtin)
+            pid = gw._product_by_gtin(gtin)
+        if not pid or pid not in gw.products or gw.products[pid]["catalog_status"] != "approved":
+            raise not_found("카탈로그에 없는 상품입니다. seller.product.request로 등록을 요청하세요.")
+        return pid
+
+    def save_units(self, pid: str, units: list[dict], shipping: int, ship_days: list[int],
+                   replace: bool = True) -> dict:
+        """판매 단위(옵션별 가격·재고·바코드)를 건다. 처음이면 Claim(심사 분류는 관제 심사, 판매 단위 모두 함께),
+        이미 팔면 옵션이 같은 단위는 고치고 새 단위는 더한다. replace면 목록에 없는 단위는 멈춘다(주문 기록 때문에 지우지 않음).
+        units는 options.clean_units로 맞춘 것."""
+        gw = self.gw
+        days = self._terms_ok(1, shipping, 0, ship_days)
+        cat = gw.products[pid]["category"]["internal"]
+        for u in units:
+            if u["gtin"]:
+                other = gw._product_by_gtin(u["gtin"])
+                if other and other != pid:
+                    raise invalid(f"{u['label']}: 바코드 {u['gtin']}은(는) 다른 상품({gw.products[other]['title']})의 바코드입니다.")
+        mine = [o for o in gw.offers.values() if o.product_id == pid and o.seller_id == self.sid]
+        if any(o.status == "suspended" for o in mine):
+            raise GatewayError("ACCOUNT_SUSPENDED", "관제에서 중지한 판매 조건입니다. 운영팀에 문의하세요.")
+        if any(c["seller_id"] == self.sid and c["product_id"] == pid and c["status"] == "pending"
+               for c in gw.claims.values()):
+            raise invalid("이미 심사 중인 신청이 있습니다. 운영팀 확인을 기다려 주세요.")
+
+        def variant(u):
+            return ({"key": u["key"], "label": u["label"], "options": copy.deepcopy(u["options"]), "gtin": u["gtin"]}
+                    if u["options"] or u["gtin"] else None)
+
+        if not mine:
+            first = next(u for u in units if u["active"])
+            c = gw.claim_submit(self.sid, pid, first["item_price"], shipping, first["stock"], days,
+                                                units=[{"variant": variant(u), "item": u["item_price"], "stock": u["stock"],
+                                        "active": u["active"],
+                                        **({"shipping": u["shipping"], "ship_days": list(u["ship_days"])}
+                                           if "shipping" in u else {})} for u in units])
+            result = "live" if c["status"] == "approved" else "pending_review"
+            mine = [o for o in gw.offers.values() if o.product_id == pid and o.seller_id == self.sid]
+            return {"result": result, "claim": self._claim_view(c),
+                    "units": [self._unit_view(o) for o in sorted(mine, key=lambda o: o.offer_id)]}
+
+        by_key = {((getattr(o, "variant", None) or {}).get("key") or ""): o for o in mine}
+        legacy = by_key.get("")
+        matched: set[str] = set()
+        plan = []
+        for u in units:
+            o = by_key.get(u["key"])
+            if o is None and legacy is not None and legacy.offer_id not in matched and u["key"]:
+                o = legacy  # 옵션 없이 팔던 '단일'을 첫 판매 단위로 이어 쓴다 (주문 기록 유지)
+            if o is not None and o.offer_id in matched:
+                o = None
+            if o is not None:
+                matched.add(o.offer_id)
+                if u["active"] and u["stock"] < o.reserved:
+                    raise invalid(f"{u['label']}: 비서들이 잡아 둔 {o.reserved}개보다 재고를 적게 할 수 없습니다.")
+            plan.append((u, o))
+        for u, o in plan:
+            if o is None:
+                if not u["active"]:
+                    continue
+                oid = new_id("off")
+                gw.offers[oid] = OfferState(offer_id=oid, product_id=pid, fulfillment_type="partner",
+                                            item=u["item_price"], shipping=u.get("shipping", shipping),
+                                            ship_days=tuple(u.get("ship_days") or days),
+                                            stock=u["stock"], seller_id=self.sid, variant=variant(u))
+                continue
+            o.variant = variant(u)
+            o.shipping, o.ship_days = u.get("shipping", shipping), tuple(u.get("ship_days") or days)
+            if u["active"]:
+                o.item, o.stock, o.status = u["item_price"], u["stock"], "active"
+            else:
+                o.status = "paused"
+        if replace:
+            for o in mine:
+                if o.offer_id not in matched and o.status == "active":
+                    o.status = "paused"
+        mine = [o for o in gw.offers.values() if o.product_id == pid and o.seller_id == self.sid]
+        return {"result": "updated", "claim": None,
+                "units": [self._unit_view(o) for o in sorted(mine, key=lambda o: o.offer_id)]}
+
+    def m_offer_saveUnits(self, idempotency_key: str, units: list[dict], shipping: int,
+                          ship_days: list[int] | None = None, product_id: str | None = None,
+                          gtin: str | None = None) -> dict:
+        """상품 걸기: 옵션별 판매 단위 저장 (options.py). 판매 단위 1개 이상, 분류의 필수 항목을 채워야 한다.
+        판매자가 확인(저장)한 값만 AI 비서에게 간다. 목록에 없는 기존 판매 단위는 멈춘다."""
+        ship_days = ship_days or [2, 3]
+        params = {"product_id": product_id, "gtin": gtin, "units": units, "shipping": shipping, "ship_days": ship_days}
+
+        def run():
+            pid = self._resolve_pid(product_id, gtin)
+            cat = self.gw.products[pid]["category"]["internal"]
+            clean, custom = options.clean_units(self.gw, cat, units)
+            out = self.save_units(pid, clean, shipping, ship_days, replace=True)
+            options.note_custom(self.gw, cat, self.sid, custom)
+            return self._env(**out)
+
+        return self._write("seller.offer.saveUnits", idempotency_key, params, run)
 
     def m_offer_setStock(self, offer_id: str, stock: int, idempotency_key: str) -> dict:
         def run():

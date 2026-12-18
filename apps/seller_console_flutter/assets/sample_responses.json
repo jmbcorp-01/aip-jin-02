@@ -103,6 +103,7 @@
      }
     },
     "product_title": "예시 약산성 샴푸 1L",
+    "variant_label": null,
     "gtin": "8809876543210",
     "stock_total": 1,
     "reserved": 0,
@@ -156,6 +157,7 @@
      "sponsored": true
     },
     "product_title": "예시 브랜드 수분 크림 50ml",
+    "variant_label": null,
     "gtin": "8801234567893",
     "stock_total": 3,
     "reserved": 1,
@@ -273,6 +275,7 @@
      "sponsored": true
     },
     "product_title": "예시 브랜드 수분 크림 50ml",
+    "variant_label": null,
     "gtin": "8801234567893",
     "stock_total": 3,
     "reserved": 1,
@@ -325,6 +328,7 @@
      }
     },
     "product_title": "예시 약산성 샴푸 1L",
+    "variant_label": null,
     "gtin": "8809876543210",
     "stock_total": 1,
     "reserved": 0,
@@ -714,6 +718,48 @@
    },
    "submitted_at": "2026-12-09T07:00:00+09:00",
    "note": null
+  },
+  "options": {
+   "template": {
+    "category": "health/supplement/vitamin",
+    "name": "식품 › 건강식품",
+    "prefix": "health",
+    "axes": [
+     {
+      "name": "개수",
+      "required": true,
+      "kind": "count",
+      "unit": "개"
+     },
+     {
+      "name": "1회 분량",
+      "required": true,
+      "kind": "text"
+     },
+     {
+      "name": "맛",
+      "required": false,
+      "kind": "text"
+     }
+    ]
+   },
+   "values": {
+    "개수": [
+     {
+      "value": "90정",
+      "source": "title",
+      "count": 0
+     }
+    ]
+   },
+   "photos_read": 0,
+   "demand": {
+    "verified_owners": 57,
+    "sellers": 0,
+    "photo_values": [],
+    "agent_queries": []
+   },
+   "units": []
   }
  },
  "seller.catalog.lookup:8802222333344": {
@@ -755,7 +801,74 @@
   },
   "review_required": false,
   "my_offer": null,
-  "pending_claim": null
+  "pending_claim": null,
+  "options": {
+   "template": {
+    "category": "appliance/small/humidifier",
+    "name": "가전·디지털",
+    "prefix": "appliance",
+    "axes": [
+     {
+      "name": "모델",
+      "required": true,
+      "kind": "text"
+     },
+     {
+      "name": "색상",
+      "required": true,
+      "kind": "color",
+      "standard": [
+       "블랙",
+       "화이트",
+       "그레이",
+       "네이비",
+       "베이지",
+       "브라운",
+       "레드",
+       "블루",
+       "그린",
+       "옐로우",
+       "핑크",
+       "퍼플",
+       "오렌지",
+       "실버",
+       "골드",
+       "아이보리",
+       "카키",
+       "민트",
+       "멀티"
+      ]
+     },
+     {
+      "name": "용량",
+      "required": false,
+      "kind": "measure"
+     },
+     {
+      "name": "구성",
+      "required": false,
+      "kind": "text"
+     }
+    ]
+   },
+   "values": {
+    "용량": [
+     {
+      "value": "2000ml",
+      "source": "title",
+      "count": 0
+     }
+    ]
+   },
+   "photos_read": 0,
+   "demand": {
+    "verified_owners": 23,
+    "sellers": 1,
+    "photo_values": [],
+    "agent_queries": []
+   },
+   "units": []
+  }
  },
  "seller.catalog.lookup:8801234567893": {
   "spec_version": "0.2",
@@ -838,6 +951,7 @@
     "sponsored": true
    },
    "product_title": "예시 브랜드 수분 크림 50ml",
+   "variant_label": null,
    "gtin": "8801234567893",
    "stock_total": 3,
    "reserved": 1,
@@ -847,7 +961,72 @@
     4
    ]
   },
-  "pending_claim": null
+  "pending_claim": null,
+  "options": {
+   "template": {
+    "category": "beauty/skincare/cream",
+    "name": "화장품",
+    "prefix": "beauty",
+    "axes": [
+     {
+      "name": "용량",
+      "required": true,
+      "kind": "measure"
+     },
+     {
+      "name": "묶음 수",
+      "required": false,
+      "kind": "count",
+      "unit": "개"
+     },
+     {
+      "name": "호수",
+      "required": false,
+      "kind": "text"
+     }
+    ]
+   },
+   "values": {
+    "용량": [
+     {
+      "value": "50ml",
+      "source": "title",
+      "count": 0
+     }
+    ],
+    "묶음 수": [
+     {
+      "value": "1개",
+      "source": "title",
+      "count": 0
+     }
+    ]
+   },
+   "photos_read": 0,
+   "demand": {
+    "verified_owners": 128,
+    "sellers": 2,
+    "photo_values": [],
+    "agent_queries": []
+   },
+   "units": [
+    {
+     "offer_id": "off_CREAMNEW001",
+     "label": "단일",
+     "options": [],
+     "gtin": null,
+     "item_price": 17500,
+     "shipping": 2500,
+     "stock_total": 3,
+     "reserved": 1,
+     "status": "active",
+     "ship_days": [
+      2,
+      4
+     ]
+    }
+   ]
+  }
  },
  "seller.catalog.lookup:8809999000013": {
   "spec_version": "0.2",
@@ -878,7 +1057,57 @@
   },
   "review_required": false,
   "my_offer": null,
-  "pending_claim": null
+  "pending_claim": null,
+  "options": {
+   "template": {
+    "category": "household/paper/tissue",
+    "name": "생활용품 › 화장지·물티슈",
+    "prefix": "household/paper",
+    "axes": [
+     {
+      "name": "매수",
+      "required": true,
+      "kind": "count",
+      "unit": "매"
+     },
+     {
+      "name": "묶음 수",
+      "required": true,
+      "kind": "count",
+      "unit": "팩"
+     },
+     {
+      "name": "형태",
+      "required": false,
+      "kind": "text"
+     }
+    ]
+   },
+   "values": {
+    "매수": [
+     {
+      "value": "100매",
+      "source": "title",
+      "count": 0
+     }
+    ],
+    "묶음 수": [
+     {
+      "value": "1팩",
+      "source": "title",
+      "count": 0
+     }
+    ]
+   },
+   "photos_read": 0,
+   "demand": {
+    "verified_owners": 2383,
+    "sellers": 0,
+    "photo_values": [],
+    "agent_queries": []
+   },
+   "units": []
+  }
  },
  "seller.catalog.lookup:8800050001949": {
   "spec_version": "0.2",
@@ -903,7 +1132,56 @@
   },
   "review_required": false,
   "my_offer": null,
-  "pending_claim": null
+  "pending_claim": null,
+  "options": {
+   "template": {
+    "category": "beauty/suncare",
+    "name": "화장품",
+    "prefix": "beauty",
+    "axes": [
+     {
+      "name": "용량",
+      "required": true,
+      "kind": "measure"
+     },
+     {
+      "name": "묶음 수",
+      "required": false,
+      "kind": "count",
+      "unit": "개"
+     },
+     {
+      "name": "호수",
+      "required": false,
+      "kind": "text"
+     }
+    ]
+   },
+   "values": {
+    "용량": [
+     {
+      "value": "50ml",
+      "source": "title",
+      "count": 0
+     }
+    ],
+    "묶음 수": [
+     {
+      "value": "1개",
+      "source": "title",
+      "count": 0
+     }
+    ]
+   },
+   "photos_read": 0,
+   "demand": {
+    "verified_owners": 2378,
+    "sellers": 0,
+    "photo_values": [],
+    "agent_queries": []
+   },
+   "units": []
+  }
  },
  "seller.catalog.lookup:8800050001291": {
   "spec_version": "0.2",
@@ -928,7 +1206,49 @@
   },
   "review_required": true,
   "my_offer": null,
-  "pending_claim": null
+  "pending_claim": null,
+  "options": {
+   "template": {
+    "category": "health/supplement/probiotics",
+    "name": "식품 › 건강식품",
+    "prefix": "health",
+    "axes": [
+     {
+      "name": "개수",
+      "required": true,
+      "kind": "count",
+      "unit": "개"
+     },
+     {
+      "name": "1회 분량",
+      "required": true,
+      "kind": "text"
+     },
+     {
+      "name": "맛",
+      "required": false,
+      "kind": "text"
+     }
+    ]
+   },
+   "values": {
+    "개수": [
+     {
+      "value": "30포",
+      "source": "title",
+      "count": 0
+     }
+    ]
+   },
+   "photos_read": 0,
+   "demand": {
+    "verified_owners": 2373,
+    "sellers": 0,
+    "photo_values": [],
+    "agent_queries": []
+   },
+   "units": []
+  }
  },
  "seller.catalog.lookup:8800050000645": {
   "spec_version": "0.2",
@@ -953,7 +1273,61 @@
   },
   "review_required": false,
   "my_offer": null,
-  "pending_claim": null
+  "pending_claim": null,
+  "options": {
+   "template": {
+    "category": "household/bath/bodywash",
+    "name": "생활용품 › 세제·샴푸",
+    "prefix": "household",
+    "axes": [
+     {
+      "name": "용량",
+      "required": true,
+      "kind": "measure"
+     },
+     {
+      "name": "묶음 수",
+      "required": true,
+      "kind": "count",
+      "unit": "개"
+     },
+     {
+      "name": "향",
+      "required": false,
+      "kind": "text"
+     },
+     {
+      "name": "리필 여부",
+      "required": false,
+      "kind": "text"
+     }
+    ]
+   },
+   "values": {
+    "용량": [
+     {
+      "value": "900ml",
+      "source": "title",
+      "count": 0
+     }
+    ],
+    "묶음 수": [
+     {
+      "value": "1개",
+      "source": "title",
+      "count": 0
+     }
+    ]
+   },
+   "photos_read": 0,
+   "demand": {
+    "verified_owners": 2368,
+    "sellers": 0,
+    "photo_values": [],
+    "agent_queries": []
+   },
+   "units": []
+  }
  },
  "seller.catalog.lookup:8800050002588": {
   "spec_version": "0.2",
@@ -978,7 +1352,187 @@
   },
   "review_required": false,
   "my_offer": null,
-  "pending_claim": null
+  "pending_claim": null,
+  "options": {
+   "template": {
+    "category": "household/laundry",
+    "name": "생활용품 › 세제·샴푸",
+    "prefix": "household",
+    "axes": [
+     {
+      "name": "용량",
+      "required": true,
+      "kind": "measure"
+     },
+     {
+      "name": "묶음 수",
+      "required": true,
+      "kind": "count",
+      "unit": "개"
+     },
+     {
+      "name": "향",
+      "required": false,
+      "kind": "text"
+     },
+     {
+      "name": "리필 여부",
+      "required": false,
+      "kind": "text"
+     }
+    ]
+   },
+   "values": {
+    "용량": [
+     {
+      "value": "3000ml",
+      "source": "title",
+      "count": 0
+     }
+    ],
+    "묶음 수": [
+     {
+      "value": "1개",
+      "source": "title",
+      "count": 0
+     }
+    ]
+   },
+   "photos_read": 0,
+   "demand": {
+    "verified_owners": 2346,
+    "sellers": 0,
+    "photo_values": [],
+    "agent_queries": []
+   },
+   "units": []
+  }
+ },
+ "seller.catalog.lookup:8800050000195": {
+  "spec_version": "0.2",
+  "found": true,
+  "gtin": "8800050000195",
+  "product": {
+   "product_id": "prd_SYN000000019",
+   "title": "예시 랩 물티슈 100매",
+   "brand": "예시 랩",
+   "category": "household/paper/tissue",
+   "attributes": {},
+   "manufacturer_verified": false
+  },
+  "demand": {
+   "verified_owners": 703,
+   "repurchase_intent_ratio": null
+  },
+  "market": {
+   "offers": 0,
+   "lowest_total": null,
+   "proxy_only": false
+  },
+  "review_required": false,
+  "my_offer": null,
+  "pending_claim": null,
+  "options": {
+   "template": {
+    "category": "household/paper/tissue",
+    "name": "생활용품 › 화장지·물티슈",
+    "prefix": "household/paper",
+    "axes": [
+     {
+      "name": "매수",
+      "required": true,
+      "kind": "count",
+      "unit": "매"
+     },
+     {
+      "name": "묶음 수",
+      "required": true,
+      "kind": "count",
+      "unit": "팩"
+     },
+     {
+      "name": "형태",
+      "required": false,
+      "kind": "text"
+     }
+    ]
+   },
+   "values": {
+    "매수": [
+     {
+      "value": "100매",
+      "source": "photos",
+      "count": 7
+     }
+    ],
+    "묶음 수": [
+     {
+      "value": "3팩",
+      "source": "photos",
+      "count": 4
+     },
+     {
+      "value": "10팩",
+      "source": "photos",
+      "count": 2
+     },
+     {
+      "value": "1팩",
+      "source": "photos",
+      "count": 1
+     }
+    ],
+    "형태": [
+     {
+      "value": "캡형",
+      "source": "photos",
+      "count": 1
+     }
+    ]
+   },
+   "photos_read": 7,
+   "demand": {
+    "verified_owners": 703,
+    "sellers": 0,
+    "photo_values": [
+     {
+      "value": "100매",
+      "count": 7
+     },
+     {
+      "value": "3팩",
+      "count": 4
+     },
+     {
+      "value": "10팩",
+      "count": 2
+     },
+     {
+      "value": "1팩",
+      "count": 1
+     },
+     {
+      "value": "캡형",
+      "count": 1
+     }
+    ],
+    "agent_queries": [
+     {
+      "query": "물티슈 100매 3팩",
+      "count": 6
+     },
+     {
+      "query": "물티슈 대용량",
+      "count": 4
+     },
+     {
+      "query": "캡형 물티슈",
+      "count": 3
+     }
+    ]
+   },
+   "units": []
+  }
  },
  "seller.bulk.check:sample": {
   "spec_version": "0.2",
@@ -993,7 +1547,9 @@
     "item_price": 1,
     "stock": 2,
     "shipping": 1
-   }
+   },
+   "products": 232,
+   "units": 232
   },
   "rows": [
    {
@@ -1012,7 +1568,19 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "50ml",
+     "options": [
+      {
+       "name": "용량",
+       "value": "50ml"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 50ml 읽음"
+    ]
    },
    {
     "row": 3,
@@ -1030,7 +1598,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '용량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 4,
@@ -1048,7 +1621,19 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "50ml",
+     "options": [
+      {
+       "name": "용량",
+       "value": "50ml"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 50ml 읽음"
+    ]
    },
    {
     "row": 5,
@@ -1066,7 +1651,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "500ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "500ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 500ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 6,
@@ -1084,7 +1685,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "500ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "500ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 500ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 7,
@@ -1102,7 +1719,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "500ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "500ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 500ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 8,
@@ -1120,7 +1753,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "2000ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "2000ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 2000ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 9,
@@ -1138,7 +1787,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "70매 · 1팩",
+     "options": [
+      {
+       "name": "매수",
+       "value": "70매"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1팩"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 매수 70매, 묶음 수 1팩 읽음"
+    ]
    },
    {
     "row": 10,
@@ -1156,7 +1821,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 11,
@@ -1174,7 +1844,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 12,
@@ -1192,7 +1867,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 13,
@@ -1210,7 +1890,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "100g · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "100g"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 100g, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 14,
@@ -1251,7 +1947,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '용량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 16,
@@ -1269,7 +1970,19 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "70ml",
+     "options": [
+      {
+       "name": "용량",
+       "value": "70ml"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 70ml 읽음"
+    ]
    },
    {
     "row": 17,
@@ -1287,7 +2000,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "1000ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "1000ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 1000ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 18,
@@ -1305,7 +2034,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "900ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "900ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 900ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 19,
@@ -1323,7 +2068,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "1000ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "1000ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 1000ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 20,
@@ -1341,7 +2102,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "3000ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "3000ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 3000ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 21,
@@ -1359,7 +2136,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "100매 · 3팩",
+     "options": [
+      {
+       "name": "매수",
+       "value": "100매"
+      },
+      {
+       "name": "묶음 수",
+       "value": "3팩"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 매수 100매, 묶음 수 3팩 읽음"
+    ]
    },
    {
     "row": 22,
@@ -1377,7 +2170,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 23,
@@ -1395,7 +2193,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 24,
@@ -1413,7 +2216,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 25,
@@ -1431,7 +2239,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "120g · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "120g"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 120g, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 26,
@@ -1449,7 +2273,19 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "100ml",
+     "options": [
+      {
+       "name": "용량",
+       "value": "100ml"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 100ml 읽음"
+    ]
    },
    {
     "row": 27,
@@ -1467,7 +2303,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '용량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 28,
@@ -1485,7 +2326,19 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "50ml",
+     "options": [
+      {
+       "name": "용량",
+       "value": "50ml"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 50ml 읽음"
+    ]
    },
    {
     "row": 29,
@@ -1503,7 +2356,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "500ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "500ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 500ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 30,
@@ -1521,7 +2390,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "500ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "500ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 500ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 31,
@@ -1539,7 +2424,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "1200ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "1200ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 1200ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 32,
@@ -1562,7 +2463,23 @@
       "message": "같은 바코드가 152행에도 있음"
      }
     ],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "2000ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "2000ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 2000ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 33,
@@ -1580,7 +2497,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "70매 · 1팩",
+     "options": [
+      {
+       "name": "매수",
+       "value": "70매"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1팩"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 매수 70매, 묶음 수 1팩 읽음"
+    ]
    },
    {
     "row": 34,
@@ -1598,7 +2531,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 35,
@@ -1616,7 +2554,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 36,
@@ -1634,7 +2577,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 37,
@@ -1656,7 +2604,23 @@
       "message": "가격이 비어 있음"
      }
     ],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "150g · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "150g"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 150g, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 38,
@@ -1674,7 +2638,19 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "50ml",
+     "options": [
+      {
+       "name": "용량",
+       "value": "50ml"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 50ml 읽음"
+    ]
    },
    {
     "row": 39,
@@ -1692,7 +2668,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '용량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 40,
@@ -1710,7 +2691,19 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "70ml",
+     "options": [
+      {
+       "name": "용량",
+       "value": "70ml"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 70ml 읽음"
+    ]
    },
    {
     "row": 41,
@@ -1728,7 +2721,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "1000ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "1000ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 1000ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 42,
@@ -1746,7 +2755,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "900ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "900ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 900ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 43,
@@ -1764,7 +2789,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "500ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "500ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 500ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 44,
@@ -1782,7 +2823,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "3000ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "3000ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 3000ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 45,
@@ -1800,7 +2857,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "100매 · 1팩",
+     "options": [
+      {
+       "name": "매수",
+       "value": "100매"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1팩"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 매수 100매, 묶음 수 1팩 읽음"
+    ]
    },
    {
     "row": 46,
@@ -1818,7 +2891,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 47,
@@ -1836,7 +2914,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 48,
@@ -1854,7 +2937,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 49,
@@ -1872,7 +2960,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "100g · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "100g"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 100g, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 50,
@@ -1890,7 +2994,19 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "80ml",
+     "options": [
+      {
+       "name": "용량",
+       "value": "80ml"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 80ml 읽음"
+    ]
    },
    {
     "row": 51,
@@ -1908,7 +3024,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '용량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 52,
@@ -1930,7 +3051,19 @@
       "message": "재고는 숫자로"
      }
     ],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "50ml",
+     "options": [
+      {
+       "name": "용량",
+       "value": "50ml"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 50ml 읽음"
+    ]
    },
    {
     "row": 53,
@@ -1948,7 +3081,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "500ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "500ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 500ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 54,
@@ -1966,7 +3115,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "500ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "500ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 500ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 55,
@@ -1984,7 +3149,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "1000ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "1000ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 1000ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 56,
@@ -2002,7 +3183,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "2000ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "2000ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 2000ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 57,
@@ -2020,7 +3217,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "70매 · 1팩",
+     "options": [
+      {
+       "name": "매수",
+       "value": "70매"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1팩"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 매수 70매, 묶음 수 1팩 읽음"
+    ]
    },
    {
     "row": 58,
@@ -2038,7 +3251,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 59,
@@ -2056,7 +3274,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 60,
@@ -2074,7 +3297,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 61,
@@ -2092,7 +3320,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "120g · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "120g"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 120g, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 62,
@@ -2110,7 +3354,19 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "100ml",
+     "options": [
+      {
+       "name": "용량",
+       "value": "100ml"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 100ml 읽음"
+    ]
    },
    {
     "row": 63,
@@ -2128,7 +3384,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '용량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 64,
@@ -2146,7 +3407,19 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "70ml",
+     "options": [
+      {
+       "name": "용량",
+       "value": "70ml"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 70ml 읽음"
+    ]
    },
    {
     "row": 65,
@@ -2164,7 +3437,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "1000ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "1000ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 1000ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 66,
@@ -2182,7 +3471,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "900ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "900ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 900ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 67,
@@ -2200,7 +3505,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "1200ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "1200ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 1200ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 68,
@@ -2218,7 +3539,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "3000ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "3000ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 3000ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 69,
@@ -2236,7 +3573,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "100매 · 1팩",
+     "options": [
+      {
+       "name": "매수",
+       "value": "100매"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1팩"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 매수 100매, 묶음 수 1팩 읽음"
+    ]
    },
    {
     "row": 70,
@@ -2254,7 +3607,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 71,
@@ -2272,7 +3630,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 72,
@@ -2290,7 +3653,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 73,
@@ -2308,7 +3676,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "150g · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "150g"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 150g, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 74,
@@ -2326,7 +3710,19 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "50ml",
+     "options": [
+      {
+       "name": "용량",
+       "value": "50ml"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 50ml 읽음"
+    ]
    },
    {
     "row": 75,
@@ -2344,7 +3740,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '용량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 76,
@@ -2362,7 +3763,19 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "50ml",
+     "options": [
+      {
+       "name": "용량",
+       "value": "50ml"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 50ml 읽음"
+    ]
    },
    {
     "row": 77,
@@ -2380,7 +3793,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "500ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "500ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 500ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 78,
@@ -2398,7 +3827,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "500ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "500ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 500ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 79,
@@ -2416,7 +3861,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "500ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "500ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 500ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 80,
@@ -2434,7 +3895,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "2000ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "2000ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 2000ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 81,
@@ -2452,7 +3929,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "70매 · 1팩",
+     "options": [
+      {
+       "name": "매수",
+       "value": "70매"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1팩"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 매수 70매, 묶음 수 1팩 읽음"
+    ]
    },
    {
     "row": 82,
@@ -2470,7 +3963,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 83,
@@ -2488,7 +3986,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 84,
@@ -2506,7 +4009,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 85,
@@ -2524,7 +4032,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "100g · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "100g"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 100g, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 86,
@@ -2542,7 +4066,19 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "80ml",
+     "options": [
+      {
+       "name": "용량",
+       "value": "80ml"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 80ml 읽음"
+    ]
    },
    {
     "row": 87,
@@ -2560,7 +4096,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '용량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 88,
@@ -2601,7 +4142,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "1000ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "1000ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 1000ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 90,
@@ -2619,7 +4176,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "900ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "900ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 900ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 91,
@@ -2637,7 +4210,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "1000ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "1000ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 1000ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 92,
@@ -2655,7 +4244,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "3000ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "3000ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 3000ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 93,
@@ -2673,7 +4278,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "100매 · 1팩",
+     "options": [
+      {
+       "name": "매수",
+       "value": "100매"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1팩"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 매수 100매, 묶음 수 1팩 읽음"
+    ]
    },
    {
     "row": 94,
@@ -2691,7 +4312,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 95,
@@ -2709,7 +4335,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 96,
@@ -2727,7 +4358,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 97,
@@ -2745,7 +4381,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "120g · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "120g"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 120g, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 98,
@@ -2763,7 +4415,19 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "100ml",
+     "options": [
+      {
+       "name": "용량",
+       "value": "100ml"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 100ml 읽음"
+    ]
    },
    {
     "row": 99,
@@ -2781,7 +4445,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '용량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 100,
@@ -2799,7 +4468,19 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "50ml",
+     "options": [
+      {
+       "name": "용량",
+       "value": "50ml"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 50ml 읽음"
+    ]
    },
    {
     "row": 101,
@@ -2817,7 +4498,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "500ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "500ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 500ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 102,
@@ -2835,7 +4532,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "500ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "500ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 500ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 103,
@@ -2857,7 +4570,23 @@
       "message": "재고가 0보다 작음"
      }
     ],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "1200ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "1200ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 1200ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 104,
@@ -2875,7 +4604,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "2000ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "2000ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 2000ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 105,
@@ -2893,7 +4638,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "70매 · 1팩",
+     "options": [
+      {
+       "name": "매수",
+       "value": "70매"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1팩"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 매수 70매, 묶음 수 1팩 읽음"
+    ]
    },
    {
     "row": 106,
@@ -2911,7 +4672,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 107,
@@ -2929,7 +4695,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 108,
@@ -2947,7 +4718,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 109,
@@ -2965,7 +4741,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "150g · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "150g"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 150g, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 110,
@@ -2983,7 +4775,19 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "50ml",
+     "options": [
+      {
+       "name": "용량",
+       "value": "50ml"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 50ml 읽음"
+    ]
    },
    {
     "row": 111,
@@ -3001,7 +4805,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '용량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 112,
@@ -3019,7 +4828,19 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "70ml",
+     "options": [
+      {
+       "name": "용량",
+       "value": "70ml"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 70ml 읽음"
+    ]
    },
    {
     "row": 113,
@@ -3037,7 +4858,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "1000ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "1000ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 1000ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 114,
@@ -3055,7 +4892,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "900ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "900ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 900ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 115,
@@ -3073,7 +4926,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "500ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "500ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 500ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 116,
@@ -3091,7 +4960,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "3000ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "3000ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 3000ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 117,
@@ -3109,7 +4994,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "100매 · 1팩",
+     "options": [
+      {
+       "name": "매수",
+       "value": "100매"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1팩"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 매수 100매, 묶음 수 1팩 읽음"
+    ]
    },
    {
     "row": 118,
@@ -3127,7 +5028,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 119,
@@ -3145,7 +5051,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 120,
@@ -3163,7 +5074,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 121,
@@ -3181,7 +5097,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "100g · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "100g"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 100g, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 122,
@@ -3199,7 +5131,19 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "80ml",
+     "options": [
+      {
+       "name": "용량",
+       "value": "80ml"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 80ml 읽음"
+    ]
    },
    {
     "row": 123,
@@ -3217,7 +5161,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '용량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 124,
@@ -3235,7 +5184,19 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "50ml",
+     "options": [
+      {
+       "name": "용량",
+       "value": "50ml"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 50ml 읽음"
+    ]
    },
    {
     "row": 125,
@@ -3253,7 +5214,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "500ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "500ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 500ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 126,
@@ -3271,7 +5248,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "500ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "500ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 500ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 127,
@@ -3289,7 +5282,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "1000ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "1000ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 1000ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 128,
@@ -3307,7 +5316,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "2000ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "2000ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 2000ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 129,
@@ -3325,7 +5350,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "70매 · 1팩",
+     "options": [
+      {
+       "name": "매수",
+       "value": "70매"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1팩"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 매수 70매, 묶음 수 1팩 읽음"
+    ]
    },
    {
     "row": 130,
@@ -3343,7 +5384,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 131,
@@ -3361,7 +5407,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 132,
@@ -3379,7 +5430,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 133,
@@ -3397,7 +5453,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "120g · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "120g"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 120g, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 134,
@@ -3415,7 +5487,19 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "100ml",
+     "options": [
+      {
+       "name": "용량",
+       "value": "100ml"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 100ml 읽음"
+    ]
    },
    {
     "row": 135,
@@ -3433,7 +5517,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '용량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 136,
@@ -3451,7 +5540,19 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "70ml",
+     "options": [
+      {
+       "name": "용량",
+       "value": "70ml"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 70ml 읽음"
+    ]
    },
    {
     "row": 137,
@@ -3469,7 +5570,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "1000ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "1000ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 1000ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 138,
@@ -3487,7 +5604,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "900ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "900ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 900ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 139,
@@ -3505,7 +5638,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "1200ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "1200ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 1200ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 140,
@@ -3523,7 +5672,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "3000ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "3000ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 3000ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 141,
@@ -3541,7 +5706,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "100매 · 1팩",
+     "options": [
+      {
+       "name": "매수",
+       "value": "100매"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1팩"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 매수 100매, 묶음 수 1팩 읽음"
+    ]
    },
    {
     "row": 142,
@@ -3559,7 +5740,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 143,
@@ -3577,7 +5763,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 144,
@@ -3595,7 +5786,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 145,
@@ -3613,7 +5809,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "150g · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "150g"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 150g, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 146,
@@ -3631,7 +5843,19 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "50ml",
+     "options": [
+      {
+       "name": "용량",
+       "value": "50ml"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 50ml 읽음"
+    ]
    },
    {
     "row": 147,
@@ -3649,7 +5873,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '용량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 148,
@@ -3667,7 +5896,19 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "50ml",
+     "options": [
+      {
+       "name": "용량",
+       "value": "50ml"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 50ml 읽음"
+    ]
    },
    {
     "row": 149,
@@ -3685,7 +5926,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "500ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "500ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 500ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 150,
@@ -3703,7 +5960,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "500ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "500ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 500ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 151,
@@ -3721,7 +5994,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "500ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "500ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 500ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 152,
@@ -3744,7 +6033,23 @@
       "message": "같은 바코드가 32행에도 있음"
      }
     ],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "2000ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "2000ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 2000ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 153,
@@ -3762,7 +6067,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "70매 · 1팩",
+     "options": [
+      {
+       "name": "매수",
+       "value": "70매"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1팩"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 매수 70매, 묶음 수 1팩 읽음"
+    ]
    },
    {
     "row": 154,
@@ -3780,7 +6101,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 155,
@@ -3798,7 +6124,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 156,
@@ -3816,7 +6147,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 157,
@@ -3834,7 +6170,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "100g · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "100g"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 100g, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 158,
@@ -3852,7 +6204,19 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "80ml",
+     "options": [
+      {
+       "name": "용량",
+       "value": "80ml"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 80ml 읽음"
+    ]
    },
    {
     "row": 159,
@@ -3870,7 +6234,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '용량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 160,
@@ -3888,7 +6257,19 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "70ml",
+     "options": [
+      {
+       "name": "용량",
+       "value": "70ml"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 70ml 읽음"
+    ]
    },
    {
     "row": 161,
@@ -3906,7 +6287,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "1000ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "1000ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 1000ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 162,
@@ -3924,7 +6321,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "900ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "900ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 900ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 163,
@@ -3942,7 +6355,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "1000ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "1000ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 1000ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 164,
@@ -3960,7 +6389,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "3000ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "3000ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 3000ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 165,
@@ -3978,7 +6423,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "100매 · 1팩",
+     "options": [
+      {
+       "name": "매수",
+       "value": "100매"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1팩"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 매수 100매, 묶음 수 1팩 읽음"
+    ]
    },
    {
     "row": 166,
@@ -3996,7 +6457,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 167,
@@ -4014,7 +6480,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 168,
@@ -4032,7 +6503,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 169,
@@ -4050,7 +6526,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "120g · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "120g"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 120g, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 170,
@@ -4068,7 +6560,19 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "100ml",
+     "options": [
+      {
+       "name": "용량",
+       "value": "100ml"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 100ml 읽음"
+    ]
    },
    {
     "row": 171,
@@ -4086,7 +6590,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '용량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 172,
@@ -4104,7 +6613,19 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "50ml",
+     "options": [
+      {
+       "name": "용량",
+       "value": "50ml"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 50ml 읽음"
+    ]
    },
    {
     "row": 173,
@@ -4122,7 +6643,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "500ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "500ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 500ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 174,
@@ -4140,7 +6677,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "500ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "500ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 500ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 175,
@@ -4158,7 +6711,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "1200ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "1200ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 1200ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 176,
@@ -4176,7 +6745,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "2000ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "2000ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 2000ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 177,
@@ -4194,7 +6779,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "70매 · 1팩",
+     "options": [
+      {
+       "name": "매수",
+       "value": "70매"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1팩"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 매수 70매, 묶음 수 1팩 읽음"
+    ]
    },
    {
     "row": 178,
@@ -4212,7 +6813,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 179,
@@ -4230,7 +6836,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 180,
@@ -4248,7 +6859,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 181,
@@ -4266,7 +6882,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "150g · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "150g"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 150g, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 182,
@@ -4284,7 +6916,19 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "50ml",
+     "options": [
+      {
+       "name": "용량",
+       "value": "50ml"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 50ml 읽음"
+    ]
    },
    {
     "row": 183,
@@ -4302,7 +6946,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '용량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 184,
@@ -4320,7 +6969,19 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "70ml",
+     "options": [
+      {
+       "name": "용량",
+       "value": "70ml"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 70ml 읽음"
+    ]
    },
    {
     "row": 185,
@@ -4338,7 +6999,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "1000ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "1000ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 1000ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 186,
@@ -4356,7 +7033,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "900ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "900ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 900ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 187,
@@ -4374,7 +7067,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "500ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "500ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 500ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 188,
@@ -4392,7 +7101,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "3000ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "3000ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 3000ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 189,
@@ -4410,7 +7135,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "100매 · 1팩",
+     "options": [
+      {
+       "name": "매수",
+       "value": "100매"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1팩"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 매수 100매, 묶음 수 1팩 읽음"
+    ]
    },
    {
     "row": 190,
@@ -4428,7 +7169,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 191,
@@ -4446,7 +7192,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 192,
@@ -4464,7 +7215,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 193,
@@ -4482,7 +7238,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "100g · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "100g"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 100g, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 194,
@@ -4500,7 +7272,19 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "80ml",
+     "options": [
+      {
+       "name": "용량",
+       "value": "80ml"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 80ml 읽음"
+    ]
    },
    {
     "row": 195,
@@ -4518,7 +7302,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '용량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 196,
@@ -4536,7 +7325,19 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "50ml",
+     "options": [
+      {
+       "name": "용량",
+       "value": "50ml"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 50ml 읽음"
+    ]
    },
    {
     "row": 197,
@@ -4554,7 +7355,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "500ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "500ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 500ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 198,
@@ -4572,7 +7389,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "500ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "500ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 500ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 199,
@@ -4590,7 +7423,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "1000ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "1000ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 1000ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 200,
@@ -4608,7 +7457,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "2000ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "2000ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 2000ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 201,
@@ -4626,7 +7491,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "70매 · 1팩",
+     "options": [
+      {
+       "name": "매수",
+       "value": "70매"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1팩"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 매수 70매, 묶음 수 1팩 읽음"
+    ]
    },
    {
     "row": 202,
@@ -4667,7 +7548,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 204,
@@ -4685,7 +7571,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 205,
@@ -4703,7 +7594,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "120g · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "120g"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 120g, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 206,
@@ -4721,7 +7628,19 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "100ml",
+     "options": [
+      {
+       "name": "용량",
+       "value": "100ml"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 100ml 읽음"
+    ]
    },
    {
     "row": 207,
@@ -4739,7 +7658,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '용량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 208,
@@ -4757,7 +7681,19 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "70ml",
+     "options": [
+      {
+       "name": "용량",
+       "value": "70ml"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 70ml 읽음"
+    ]
    },
    {
     "row": 209,
@@ -4775,7 +7711,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "1000ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "1000ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 1000ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 210,
@@ -4793,7 +7745,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "900ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "900ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 900ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 211,
@@ -4811,7 +7779,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "1200ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "1200ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 1200ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 212,
@@ -4829,7 +7813,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "3000ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "3000ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 3000ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 213,
@@ -4847,7 +7847,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "100매 · 1팩",
+     "options": [
+      {
+       "name": "매수",
+       "value": "100매"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1팩"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 매수 100매, 묶음 수 1팩 읽음"
+    ]
    },
    {
     "row": 214,
@@ -4865,7 +7881,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 215,
@@ -4883,7 +7904,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 216,
@@ -4901,7 +7927,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 217,
@@ -4919,7 +7950,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "150g · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "150g"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 150g, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 218,
@@ -4937,7 +7984,19 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "50ml",
+     "options": [
+      {
+       "name": "용량",
+       "value": "50ml"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 50ml 읽음"
+    ]
    },
    {
     "row": 219,
@@ -4955,7 +8014,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '용량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 220,
@@ -4973,7 +8037,19 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "50ml",
+     "options": [
+      {
+       "name": "용량",
+       "value": "50ml"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 50ml 읽음"
+    ]
    },
    {
     "row": 221,
@@ -4991,7 +8067,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "500ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "500ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 500ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 222,
@@ -5013,7 +8105,23 @@
       "message": "배송비가 비어 있음 (무료면 0)"
      }
     ],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "500ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "500ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 500ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 223,
@@ -5031,7 +8139,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "500ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "500ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 500ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 224,
@@ -5049,7 +8173,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "2000ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "2000ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 2000ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 225,
@@ -5067,7 +8207,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "70매 · 1팩",
+     "options": [
+      {
+       "name": "매수",
+       "value": "70매"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1팩"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 매수 70매, 묶음 수 1팩 읽음"
+    ]
    },
    {
     "row": 226,
@@ -5085,7 +8241,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 227,
@@ -5103,7 +8264,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 228,
@@ -5121,7 +8287,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 229,
@@ -5139,7 +8310,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "100g · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "100g"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 100g, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 230,
@@ -5157,7 +8344,19 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "80ml",
+     "options": [
+      {
+       "name": "용량",
+       "value": "80ml"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 80ml 읽음"
+    ]
    },
    {
     "row": 231,
@@ -5175,7 +8374,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '용량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 232,
@@ -5193,7 +8397,19 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "70ml",
+     "options": [
+      {
+       "name": "용량",
+       "value": "70ml"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 70ml 읽음"
+    ]
    },
    {
     "row": 233,
@@ -5211,7 +8427,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "1000ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "1000ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 1000ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 234,
@@ -5229,7 +8461,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "900ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "900ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 900ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 235,
@@ -5247,7 +8495,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "1000ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "1000ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 1000ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 236,
@@ -5265,7 +8529,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "3000ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "3000ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 3000ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 237,
@@ -5283,7 +8563,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "100매 · 1팩",
+     "options": [
+      {
+       "name": "매수",
+       "value": "100매"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1팩"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 매수 100매, 묶음 수 1팩 읽음"
+    ]
    },
    {
     "row": 238,
@@ -5301,7 +8597,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 239,
@@ -5319,7 +8620,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 240,
@@ -5337,7 +8643,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 241,
@@ -5355,7 +8666,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "120g · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "120g"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 120g, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 242,
@@ -5373,7 +8700,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "1000ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "1000ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 1000ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 243,
@@ -5396,7 +8739,12 @@
       "message": "이미 심사 중인 신청이 있음"
      }
     ],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    }
   ]
  },
@@ -5410,7 +8758,9 @@
    "errors": 1,
    "by_field": {
     "gtin": 1
-   }
+   },
+   "products": 305,
+   "units": 305
   },
   "rows": [
    {
@@ -5429,7 +8779,19 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "50ml",
+     "options": [
+      {
+       "name": "용량",
+       "value": "50ml"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 50ml 읽음"
+    ]
    },
    {
     "row": 3,
@@ -5447,7 +8809,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '용량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 4,
@@ -5465,7 +8832,19 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "50ml",
+     "options": [
+      {
+       "name": "용량",
+       "value": "50ml"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 50ml 읽음"
+    ]
    },
    {
     "row": 5,
@@ -5483,7 +8862,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "500ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "500ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 500ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 6,
@@ -5501,7 +8896,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "500ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "500ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 500ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 7,
@@ -5519,7 +8930,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "500ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "500ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 500ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 8,
@@ -5537,7 +8964,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "2000ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "2000ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 2000ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 9,
@@ -5555,7 +8998,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "70매 · 1팩",
+     "options": [
+      {
+       "name": "매수",
+       "value": "70매"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1팩"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 매수 70매, 묶음 수 1팩 읽음"
+    ]
    },
    {
     "row": 10,
@@ -5573,7 +9032,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 11,
@@ -5591,7 +9055,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 12,
@@ -5609,7 +9078,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 13,
@@ -5627,7 +9101,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "100g · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "100g"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 100g, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 14,
@@ -5645,7 +9135,19 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "80ml",
+     "options": [
+      {
+       "name": "용량",
+       "value": "80ml"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 80ml 읽음"
+    ]
    },
    {
     "row": 15,
@@ -5663,7 +9165,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '용량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 16,
@@ -5681,7 +9188,19 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "70ml",
+     "options": [
+      {
+       "name": "용량",
+       "value": "70ml"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 70ml 읽음"
+    ]
    },
    {
     "row": 17,
@@ -5699,7 +9218,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "1000ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "1000ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 1000ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 18,
@@ -5717,7 +9252,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "900ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "900ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 900ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 19,
@@ -5735,7 +9286,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "1000ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "1000ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 1000ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 20,
@@ -5753,7 +9320,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "3000ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "3000ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 3000ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 21,
@@ -5771,7 +9354,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "100매 · 3팩",
+     "options": [
+      {
+       "name": "매수",
+       "value": "100매"
+      },
+      {
+       "name": "묶음 수",
+       "value": "3팩"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 매수 100매, 묶음 수 3팩 읽음"
+    ]
    },
    {
     "row": 22,
@@ -5789,7 +9388,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 23,
@@ -5807,7 +9411,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 24,
@@ -5825,7 +9434,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 25,
@@ -5843,7 +9457,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "120g · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "120g"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 120g, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 26,
@@ -5861,7 +9491,19 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "100ml",
+     "options": [
+      {
+       "name": "용량",
+       "value": "100ml"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 100ml 읽음"
+    ]
    },
    {
     "row": 27,
@@ -5879,7 +9521,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '용량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 28,
@@ -5897,7 +9544,19 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "50ml",
+     "options": [
+      {
+       "name": "용량",
+       "value": "50ml"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 50ml 읽음"
+    ]
    },
    {
     "row": 29,
@@ -5915,7 +9574,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "500ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "500ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 500ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 30,
@@ -5933,7 +9608,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "500ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "500ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 500ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 31,
@@ -5951,7 +9642,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "1200ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "1200ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 1200ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 32,
@@ -5969,7 +9676,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "2000ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "2000ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 2000ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 33,
@@ -5987,7 +9710,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "70매 · 1팩",
+     "options": [
+      {
+       "name": "매수",
+       "value": "70매"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1팩"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 매수 70매, 묶음 수 1팩 읽음"
+    ]
    },
    {
     "row": 34,
@@ -6005,7 +9744,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 35,
@@ -6023,7 +9767,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 36,
@@ -6041,7 +9790,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 37,
@@ -6059,7 +9813,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "150g · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "150g"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 150g, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 38,
@@ -6077,7 +9847,19 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "50ml",
+     "options": [
+      {
+       "name": "용량",
+       "value": "50ml"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 50ml 읽음"
+    ]
    },
    {
     "row": 39,
@@ -6095,7 +9877,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '용량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 40,
@@ -6113,7 +9900,19 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "70ml",
+     "options": [
+      {
+       "name": "용량",
+       "value": "70ml"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 70ml 읽음"
+    ]
    },
    {
     "row": 41,
@@ -6131,7 +9930,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "1000ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "1000ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 1000ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 42,
@@ -6149,7 +9964,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "900ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "900ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 900ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 43,
@@ -6167,7 +9998,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "500ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "500ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 500ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 44,
@@ -6185,7 +10032,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "3000ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "3000ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 3000ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 45,
@@ -6203,7 +10066,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "100매 · 1팩",
+     "options": [
+      {
+       "name": "매수",
+       "value": "100매"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1팩"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 매수 100매, 묶음 수 1팩 읽음"
+    ]
    },
    {
     "row": 46,
@@ -6221,7 +10100,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 47,
@@ -6239,7 +10123,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 48,
@@ -6257,7 +10146,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 49,
@@ -6275,7 +10169,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "100g · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "100g"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 100g, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 50,
@@ -6293,7 +10203,19 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "80ml",
+     "options": [
+      {
+       "name": "용량",
+       "value": "80ml"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 80ml 읽음"
+    ]
    },
    {
     "row": 51,
@@ -6311,7 +10233,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '용량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 52,
@@ -6329,7 +10256,19 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "50ml",
+     "options": [
+      {
+       "name": "용량",
+       "value": "50ml"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 50ml 읽음"
+    ]
    },
    {
     "row": 53,
@@ -6347,7 +10286,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "500ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "500ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 500ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 54,
@@ -6365,7 +10320,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "500ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "500ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 500ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 55,
@@ -6383,7 +10354,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "1000ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "1000ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 1000ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 56,
@@ -6401,7 +10388,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "2000ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "2000ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 2000ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 57,
@@ -6419,7 +10422,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "70매 · 1팩",
+     "options": [
+      {
+       "name": "매수",
+       "value": "70매"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1팩"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 매수 70매, 묶음 수 1팩 읽음"
+    ]
    },
    {
     "row": 58,
@@ -6437,7 +10456,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 59,
@@ -6455,7 +10479,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 60,
@@ -6473,7 +10502,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 61,
@@ -6491,7 +10525,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "120g · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "120g"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 120g, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 62,
@@ -6509,7 +10559,19 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "100ml",
+     "options": [
+      {
+       "name": "용량",
+       "value": "100ml"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 100ml 읽음"
+    ]
    },
    {
     "row": 63,
@@ -6527,7 +10589,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '용량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 64,
@@ -6545,7 +10612,19 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "70ml",
+     "options": [
+      {
+       "name": "용량",
+       "value": "70ml"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 70ml 읽음"
+    ]
    },
    {
     "row": 65,
@@ -6563,7 +10642,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "1000ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "1000ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 1000ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 66,
@@ -6581,7 +10676,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "900ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "900ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 900ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 67,
@@ -6599,7 +10710,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "1200ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "1200ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 1200ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 68,
@@ -6617,7 +10744,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "3000ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "3000ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 3000ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 69,
@@ -6635,7 +10778,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "100매 · 1팩",
+     "options": [
+      {
+       "name": "매수",
+       "value": "100매"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1팩"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 매수 100매, 묶음 수 1팩 읽음"
+    ]
    },
    {
     "row": 70,
@@ -6653,7 +10812,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 71,
@@ -6671,7 +10835,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 72,
@@ -6689,7 +10858,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 73,
@@ -6707,7 +10881,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "150g · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "150g"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 150g, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 74,
@@ -6725,7 +10915,19 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "50ml",
+     "options": [
+      {
+       "name": "용량",
+       "value": "50ml"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 50ml 읽음"
+    ]
    },
    {
     "row": 75,
@@ -6743,7 +10945,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '용량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 76,
@@ -6761,7 +10968,19 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "50ml",
+     "options": [
+      {
+       "name": "용량",
+       "value": "50ml"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 50ml 읽음"
+    ]
    },
    {
     "row": 77,
@@ -6779,7 +10998,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "500ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "500ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 500ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 78,
@@ -6797,7 +11032,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "500ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "500ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 500ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 79,
@@ -6815,7 +11066,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "500ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "500ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 500ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 80,
@@ -6833,7 +11100,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "2000ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "2000ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 2000ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 81,
@@ -6851,7 +11134,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "70매 · 1팩",
+     "options": [
+      {
+       "name": "매수",
+       "value": "70매"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1팩"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 매수 70매, 묶음 수 1팩 읽음"
+    ]
    },
    {
     "row": 82,
@@ -6869,7 +11168,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 83,
@@ -6887,7 +11191,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 84,
@@ -6905,7 +11214,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 85,
@@ -6923,7 +11237,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "100g · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "100g"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 100g, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 86,
@@ -6941,7 +11271,19 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "80ml",
+     "options": [
+      {
+       "name": "용량",
+       "value": "80ml"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 80ml 읽음"
+    ]
    },
    {
     "row": 87,
@@ -6959,7 +11301,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '용량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 88,
@@ -6977,7 +11324,19 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "70ml",
+     "options": [
+      {
+       "name": "용량",
+       "value": "70ml"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 70ml 읽음"
+    ]
    },
    {
     "row": 89,
@@ -6995,7 +11354,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "1000ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "1000ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 1000ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 90,
@@ -7013,7 +11388,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "900ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "900ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 900ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 91,
@@ -7031,7 +11422,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "1000ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "1000ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 1000ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 92,
@@ -7049,7 +11456,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "3000ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "3000ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 3000ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 93,
@@ -7067,7 +11490,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "100매 · 1팩",
+     "options": [
+      {
+       "name": "매수",
+       "value": "100매"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1팩"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 매수 100매, 묶음 수 1팩 읽음"
+    ]
    },
    {
     "row": 94,
@@ -7085,7 +11524,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 95,
@@ -7103,7 +11547,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 96,
@@ -7121,7 +11570,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 97,
@@ -7139,7 +11593,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "120g · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "120g"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 120g, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 98,
@@ -7157,7 +11627,19 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "100ml",
+     "options": [
+      {
+       "name": "용량",
+       "value": "100ml"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 100ml 읽음"
+    ]
    },
    {
     "row": 99,
@@ -7175,7 +11657,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '용량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 100,
@@ -7193,7 +11680,19 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "50ml",
+     "options": [
+      {
+       "name": "용량",
+       "value": "50ml"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 50ml 읽음"
+    ]
    },
    {
     "row": 101,
@@ -7211,7 +11710,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "500ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "500ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 500ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 102,
@@ -7229,7 +11744,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "500ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "500ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 500ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 103,
@@ -7247,7 +11778,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "1200ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "1200ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 1200ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 104,
@@ -7265,7 +11812,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "2000ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "2000ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 2000ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 105,
@@ -7283,7 +11846,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "70매 · 1팩",
+     "options": [
+      {
+       "name": "매수",
+       "value": "70매"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1팩"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 매수 70매, 묶음 수 1팩 읽음"
+    ]
    },
    {
     "row": 106,
@@ -7301,7 +11880,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 107,
@@ -7319,7 +11903,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 108,
@@ -7337,7 +11926,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 109,
@@ -7355,7 +11949,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "150g · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "150g"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 150g, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 110,
@@ -7373,7 +11983,19 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "50ml",
+     "options": [
+      {
+       "name": "용량",
+       "value": "50ml"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 50ml 읽음"
+    ]
    },
    {
     "row": 111,
@@ -7391,7 +12013,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '용량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 112,
@@ -7409,7 +12036,19 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "70ml",
+     "options": [
+      {
+       "name": "용량",
+       "value": "70ml"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 70ml 읽음"
+    ]
    },
    {
     "row": 113,
@@ -7427,7 +12066,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "1000ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "1000ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 1000ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 114,
@@ -7445,7 +12100,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "900ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "900ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 900ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 115,
@@ -7463,7 +12134,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "500ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "500ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 500ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 116,
@@ -7481,7 +12168,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "3000ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "3000ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 3000ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 117,
@@ -7499,7 +12202,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "100매 · 1팩",
+     "options": [
+      {
+       "name": "매수",
+       "value": "100매"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1팩"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 매수 100매, 묶음 수 1팩 읽음"
+    ]
    },
    {
     "row": 118,
@@ -7517,7 +12236,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 119,
@@ -7535,7 +12259,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 120,
@@ -7553,7 +12282,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 121,
@@ -7571,7 +12305,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "100g · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "100g"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 100g, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 122,
@@ -7589,7 +12339,19 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "80ml",
+     "options": [
+      {
+       "name": "용량",
+       "value": "80ml"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 80ml 읽음"
+    ]
    },
    {
     "row": 123,
@@ -7607,7 +12369,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '용량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 124,
@@ -7625,7 +12392,19 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "50ml",
+     "options": [
+      {
+       "name": "용량",
+       "value": "50ml"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 50ml 읽음"
+    ]
    },
    {
     "row": 125,
@@ -7643,7 +12422,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "500ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "500ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 500ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 126,
@@ -7661,7 +12456,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "500ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "500ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 500ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 127,
@@ -7679,7 +12490,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "1000ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "1000ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 1000ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 128,
@@ -7697,7 +12524,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "2000ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "2000ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 2000ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 129,
@@ -7715,7 +12558,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "70매 · 1팩",
+     "options": [
+      {
+       "name": "매수",
+       "value": "70매"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1팩"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 매수 70매, 묶음 수 1팩 읽음"
+    ]
    },
    {
     "row": 130,
@@ -7733,7 +12592,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 131,
@@ -7751,7 +12615,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 132,
@@ -7769,7 +12638,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 133,
@@ -7787,7 +12661,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "120g · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "120g"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 120g, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 134,
@@ -7805,7 +12695,19 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "100ml",
+     "options": [
+      {
+       "name": "용량",
+       "value": "100ml"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 100ml 읽음"
+    ]
    },
    {
     "row": 135,
@@ -7823,7 +12725,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '용량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 136,
@@ -7841,7 +12748,19 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "70ml",
+     "options": [
+      {
+       "name": "용량",
+       "value": "70ml"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 70ml 읽음"
+    ]
    },
    {
     "row": 137,
@@ -7859,7 +12778,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "1000ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "1000ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 1000ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 138,
@@ -7877,7 +12812,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "900ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "900ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 900ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 139,
@@ -7895,7 +12846,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "1200ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "1200ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 1200ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 140,
@@ -7913,7 +12880,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "3000ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "3000ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 3000ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 141,
@@ -7931,7 +12914,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "100매 · 1팩",
+     "options": [
+      {
+       "name": "매수",
+       "value": "100매"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1팩"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 매수 100매, 묶음 수 1팩 읽음"
+    ]
    },
    {
     "row": 142,
@@ -7949,7 +12948,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 143,
@@ -7967,7 +12971,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 144,
@@ -7985,7 +12994,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 145,
@@ -8003,7 +13017,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "150g · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "150g"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 150g, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 146,
@@ -8021,7 +13051,19 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "50ml",
+     "options": [
+      {
+       "name": "용량",
+       "value": "50ml"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 50ml 읽음"
+    ]
    },
    {
     "row": 147,
@@ -8039,7 +13081,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '용량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 148,
@@ -8057,7 +13104,19 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "50ml",
+     "options": [
+      {
+       "name": "용량",
+       "value": "50ml"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 50ml 읽음"
+    ]
    },
    {
     "row": 149,
@@ -8075,7 +13134,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "500ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "500ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 500ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 150,
@@ -8093,7 +13168,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "500ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "500ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 500ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 151,
@@ -8111,7 +13202,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "500ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "500ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 500ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 152,
@@ -8129,7 +13236,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "2000ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "2000ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 2000ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 153,
@@ -8147,7 +13270,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "70매 · 1팩",
+     "options": [
+      {
+       "name": "매수",
+       "value": "70매"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1팩"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 매수 70매, 묶음 수 1팩 읽음"
+    ]
    },
    {
     "row": 154,
@@ -8165,7 +13304,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 155,
@@ -8183,7 +13327,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 156,
@@ -8201,7 +13350,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 157,
@@ -8219,7 +13373,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "100g · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "100g"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 100g, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 158,
@@ -8237,7 +13407,19 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "80ml",
+     "options": [
+      {
+       "name": "용량",
+       "value": "80ml"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 80ml 읽음"
+    ]
    },
    {
     "row": 159,
@@ -8255,7 +13437,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '용량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 160,
@@ -8273,7 +13460,19 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "70ml",
+     "options": [
+      {
+       "name": "용량",
+       "value": "70ml"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 70ml 읽음"
+    ]
    },
    {
     "row": 161,
@@ -8291,7 +13490,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "1000ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "1000ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 1000ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 162,
@@ -8309,7 +13524,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "900ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "900ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 900ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 163,
@@ -8327,7 +13558,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "1000ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "1000ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 1000ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 164,
@@ -8345,7 +13592,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "3000ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "3000ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 3000ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 165,
@@ -8363,7 +13626,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "100매 · 1팩",
+     "options": [
+      {
+       "name": "매수",
+       "value": "100매"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1팩"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 매수 100매, 묶음 수 1팩 읽음"
+    ]
    },
    {
     "row": 166,
@@ -8381,7 +13660,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 167,
@@ -8399,7 +13683,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 168,
@@ -8417,7 +13706,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 169,
@@ -8435,7 +13729,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "120g · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "120g"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 120g, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 170,
@@ -8453,7 +13763,19 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "100ml",
+     "options": [
+      {
+       "name": "용량",
+       "value": "100ml"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 100ml 읽음"
+    ]
    },
    {
     "row": 171,
@@ -8471,7 +13793,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '용량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 172,
@@ -8489,7 +13816,19 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "50ml",
+     "options": [
+      {
+       "name": "용량",
+       "value": "50ml"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 50ml 읽음"
+    ]
    },
    {
     "row": 173,
@@ -8507,7 +13846,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "500ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "500ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 500ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 174,
@@ -8525,7 +13880,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "500ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "500ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 500ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 175,
@@ -8543,7 +13914,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "1200ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "1200ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 1200ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 176,
@@ -8561,7 +13948,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "2000ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "2000ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 2000ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 177,
@@ -8579,7 +13982,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "70매 · 1팩",
+     "options": [
+      {
+       "name": "매수",
+       "value": "70매"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1팩"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 매수 70매, 묶음 수 1팩 읽음"
+    ]
    },
    {
     "row": 178,
@@ -8597,7 +14016,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 179,
@@ -8615,7 +14039,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 180,
@@ -8633,7 +14062,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 181,
@@ -8651,7 +14085,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "150g · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "150g"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 150g, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 182,
@@ -8669,7 +14119,19 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "50ml",
+     "options": [
+      {
+       "name": "용량",
+       "value": "50ml"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 50ml 읽음"
+    ]
    },
    {
     "row": 183,
@@ -8687,7 +14149,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '용량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 184,
@@ -8705,7 +14172,19 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "70ml",
+     "options": [
+      {
+       "name": "용량",
+       "value": "70ml"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 70ml 읽음"
+    ]
    },
    {
     "row": 185,
@@ -8723,7 +14202,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "1000ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "1000ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 1000ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 186,
@@ -8741,7 +14236,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "900ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "900ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 900ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 187,
@@ -8759,7 +14270,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "500ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "500ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 500ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 188,
@@ -8777,7 +14304,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "3000ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "3000ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 3000ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 189,
@@ -8795,7 +14338,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "100매 · 1팩",
+     "options": [
+      {
+       "name": "매수",
+       "value": "100매"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1팩"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 매수 100매, 묶음 수 1팩 읽음"
+    ]
    },
    {
     "row": 190,
@@ -8813,7 +14372,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 191,
@@ -8831,7 +14395,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 192,
@@ -8849,7 +14418,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 193,
@@ -8867,7 +14441,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "100g · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "100g"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 100g, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 194,
@@ -8885,7 +14475,19 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "80ml",
+     "options": [
+      {
+       "name": "용량",
+       "value": "80ml"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 80ml 읽음"
+    ]
    },
    {
     "row": 195,
@@ -8903,7 +14505,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '용량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 196,
@@ -8921,7 +14528,19 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "50ml",
+     "options": [
+      {
+       "name": "용량",
+       "value": "50ml"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 50ml 읽음"
+    ]
    },
    {
     "row": 197,
@@ -8939,7 +14558,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "500ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "500ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 500ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 198,
@@ -8957,7 +14592,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "500ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "500ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 500ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 199,
@@ -8975,7 +14626,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "1000ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "1000ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 1000ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 200,
@@ -8993,7 +14660,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "2000ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "2000ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 2000ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 201,
@@ -9011,7 +14694,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "70매 · 1팩",
+     "options": [
+      {
+       "name": "매수",
+       "value": "70매"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1팩"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 매수 70매, 묶음 수 1팩 읽음"
+    ]
    },
    {
     "row": 202,
@@ -9029,7 +14728,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 203,
@@ -9047,7 +14751,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 204,
@@ -9065,7 +14774,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 205,
@@ -9083,7 +14797,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "120g · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "120g"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 120g, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 206,
@@ -9101,7 +14831,19 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "100ml",
+     "options": [
+      {
+       "name": "용량",
+       "value": "100ml"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 100ml 읽음"
+    ]
    },
    {
     "row": 207,
@@ -9119,7 +14861,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '용량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 208,
@@ -9137,7 +14884,19 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "70ml",
+     "options": [
+      {
+       "name": "용량",
+       "value": "70ml"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 70ml 읽음"
+    ]
    },
    {
     "row": 209,
@@ -9155,7 +14914,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "1000ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "1000ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 1000ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 210,
@@ -9173,7 +14948,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "900ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "900ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 900ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 211,
@@ -9191,7 +14982,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "1200ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "1200ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 1200ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 212,
@@ -9209,7 +15016,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "3000ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "3000ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 3000ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 213,
@@ -9227,7 +15050,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "100매 · 1팩",
+     "options": [
+      {
+       "name": "매수",
+       "value": "100매"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1팩"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 매수 100매, 묶음 수 1팩 읽음"
+    ]
    },
    {
     "row": 214,
@@ -9245,7 +15084,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 215,
@@ -9263,7 +15107,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 216,
@@ -9281,7 +15130,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 217,
@@ -9299,7 +15153,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "150g · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "150g"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 150g, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 218,
@@ -9317,7 +15187,19 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "50ml",
+     "options": [
+      {
+       "name": "용량",
+       "value": "50ml"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 50ml 읽음"
+    ]
    },
    {
     "row": 219,
@@ -9335,7 +15217,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '용량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 220,
@@ -9353,7 +15240,19 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "50ml",
+     "options": [
+      {
+       "name": "용량",
+       "value": "50ml"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 50ml 읽음"
+    ]
    },
    {
     "row": 221,
@@ -9371,7 +15270,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "500ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "500ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 500ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 222,
@@ -9389,7 +15304,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "500ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "500ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 500ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 223,
@@ -9407,7 +15338,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "500ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "500ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 500ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 224,
@@ -9425,7 +15372,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "2000ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "2000ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 2000ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 225,
@@ -9443,7 +15406,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "70매 · 1팩",
+     "options": [
+      {
+       "name": "매수",
+       "value": "70매"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1팩"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 매수 70매, 묶음 수 1팩 읽음"
+    ]
    },
    {
     "row": 226,
@@ -9461,7 +15440,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 227,
@@ -9479,7 +15463,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 228,
@@ -9497,7 +15486,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 229,
@@ -9515,7 +15509,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "100g · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "100g"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 100g, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 230,
@@ -9533,7 +15543,19 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "80ml",
+     "options": [
+      {
+       "name": "용량",
+       "value": "80ml"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 80ml 읽음"
+    ]
    },
    {
     "row": 231,
@@ -9551,7 +15573,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '용량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 232,
@@ -9569,7 +15596,19 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "70ml",
+     "options": [
+      {
+       "name": "용량",
+       "value": "70ml"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 70ml 읽음"
+    ]
    },
    {
     "row": 233,
@@ -9587,7 +15626,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "1000ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "1000ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 1000ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 234,
@@ -9605,7 +15660,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "900ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "900ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 900ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 235,
@@ -9623,7 +15694,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "1000ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "1000ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 1000ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 236,
@@ -9641,7 +15728,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "3000ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "3000ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 3000ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 237,
@@ -9659,7 +15762,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "100매 · 1팩",
+     "options": [
+      {
+       "name": "매수",
+       "value": "100매"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1팩"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 매수 100매, 묶음 수 1팩 읽음"
+    ]
    },
    {
     "row": 238,
@@ -9677,7 +15796,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 239,
@@ -9695,7 +15819,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 240,
@@ -9713,7 +15842,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 241,
@@ -9731,7 +15865,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "120g · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "120g"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 120g, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 242,
@@ -9749,7 +15899,19 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "100ml",
+     "options": [
+      {
+       "name": "용량",
+       "value": "100ml"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 100ml 읽음"
+    ]
    },
    {
     "row": 243,
@@ -9767,7 +15929,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '용량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 244,
@@ -9785,7 +15952,19 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "50ml",
+     "options": [
+      {
+       "name": "용량",
+       "value": "50ml"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 50ml 읽음"
+    ]
    },
    {
     "row": 245,
@@ -9803,7 +15982,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "500ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "500ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 500ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 246,
@@ -9821,7 +16016,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "500ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "500ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 500ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 247,
@@ -9839,7 +16050,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "1200ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "1200ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 1200ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 248,
@@ -9857,7 +16084,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "2000ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "2000ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 2000ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 249,
@@ -9875,7 +16118,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "70매 · 1팩",
+     "options": [
+      {
+       "name": "매수",
+       "value": "70매"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1팩"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 매수 70매, 묶음 수 1팩 읽음"
+    ]
    },
    {
     "row": 250,
@@ -9893,7 +16152,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 251,
@@ -9911,7 +16175,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 252,
@@ -9929,7 +16198,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 253,
@@ -9947,7 +16221,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "150g · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "150g"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 150g, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 254,
@@ -9965,7 +16255,19 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "50ml",
+     "options": [
+      {
+       "name": "용량",
+       "value": "50ml"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 50ml 읽음"
+    ]
    },
    {
     "row": 255,
@@ -9983,7 +16285,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '용량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 256,
@@ -10001,7 +16308,19 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "70ml",
+     "options": [
+      {
+       "name": "용량",
+       "value": "70ml"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 70ml 읽음"
+    ]
    },
    {
     "row": 257,
@@ -10019,7 +16338,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "1000ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "1000ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 1000ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 258,
@@ -10037,7 +16372,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "900ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "900ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 900ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 259,
@@ -10055,7 +16406,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "500ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "500ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 500ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 260,
@@ -10073,7 +16440,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "3000ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "3000ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 3000ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 261,
@@ -10091,7 +16474,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "100매 · 1팩",
+     "options": [
+      {
+       "name": "매수",
+       "value": "100매"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1팩"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 매수 100매, 묶음 수 1팩 읽음"
+    ]
    },
    {
     "row": 262,
@@ -10109,7 +16508,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 263,
@@ -10127,7 +16531,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 264,
@@ -10145,7 +16554,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 265,
@@ -10163,7 +16577,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "100g · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "100g"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 100g, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 266,
@@ -10181,7 +16611,19 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "80ml",
+     "options": [
+      {
+       "name": "용량",
+       "value": "80ml"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 80ml 읽음"
+    ]
    },
    {
     "row": 267,
@@ -10199,7 +16641,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '용량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 268,
@@ -10217,7 +16664,19 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "50ml",
+     "options": [
+      {
+       "name": "용량",
+       "value": "50ml"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 50ml 읽음"
+    ]
    },
    {
     "row": 269,
@@ -10235,7 +16694,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "500ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "500ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 500ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 270,
@@ -10253,7 +16728,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "500ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "500ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 500ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 271,
@@ -10271,7 +16762,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "1000ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "1000ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 1000ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 272,
@@ -10289,7 +16796,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "2000ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "2000ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 2000ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 273,
@@ -10307,7 +16830,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "70매 · 1팩",
+     "options": [
+      {
+       "name": "매수",
+       "value": "70매"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1팩"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 매수 70매, 묶음 수 1팩 읽음"
+    ]
    },
    {
     "row": 274,
@@ -10325,7 +16864,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 275,
@@ -10343,7 +16887,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 276,
@@ -10361,7 +16910,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 277,
@@ -10379,7 +16933,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "120g · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "120g"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 120g, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 278,
@@ -10397,7 +16967,19 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "100ml",
+     "options": [
+      {
+       "name": "용량",
+       "value": "100ml"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 100ml 읽음"
+    ]
    },
    {
     "row": 279,
@@ -10415,7 +16997,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '용량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 280,
@@ -10433,7 +17020,19 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "70ml",
+     "options": [
+      {
+       "name": "용량",
+       "value": "70ml"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 70ml 읽음"
+    ]
    },
    {
     "row": 281,
@@ -10451,7 +17050,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "1000ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "1000ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 1000ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 282,
@@ -10469,7 +17084,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "900ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "900ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 900ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 283,
@@ -10487,7 +17118,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "1200ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "1200ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 1200ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 284,
@@ -10505,7 +17152,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "3000ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "3000ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 3000ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 285,
@@ -10523,7 +17186,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "100매 · 1팩",
+     "options": [
+      {
+       "name": "매수",
+       "value": "100매"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1팩"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 매수 100매, 묶음 수 1팩 읽음"
+    ]
    },
    {
     "row": 286,
@@ -10541,7 +17220,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 287,
@@ -10559,7 +17243,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 288,
@@ -10577,7 +17266,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 289,
@@ -10595,7 +17289,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "150g · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "150g"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 150g, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 290,
@@ -10613,7 +17323,19 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "50ml",
+     "options": [
+      {
+       "name": "용량",
+       "value": "50ml"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 50ml 읽음"
+    ]
    },
    {
     "row": 291,
@@ -10631,7 +17353,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '용량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 292,
@@ -10649,7 +17376,19 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "50ml",
+     "options": [
+      {
+       "name": "용량",
+       "value": "50ml"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 50ml 읽음"
+    ]
    },
    {
     "row": 293,
@@ -10667,7 +17406,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "500ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "500ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 500ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 294,
@@ -10685,7 +17440,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "500ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "500ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 500ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 295,
@@ -10703,7 +17474,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "500ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "500ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 500ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 296,
@@ -10721,7 +17508,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "2000ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "2000ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 2000ml, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 297,
@@ -10739,7 +17542,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "70매 · 1팩",
+     "options": [
+      {
+       "name": "매수",
+       "value": "70매"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1팩"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 매수 70매, 묶음 수 1팩 읽음"
+    ]
    },
    {
     "row": 298,
@@ -10757,7 +17576,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 299,
@@ -10775,7 +17599,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 300,
@@ -10793,7 +17622,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 301,
@@ -10811,7 +17645,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "100g · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "100g"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 100g, 묶음 수 1개 읽음"
+    ]
    },
    {
     "row": 302,
@@ -10834,7 +17684,12 @@
       "message": "이미 심사 중인 신청이 있음"
      }
     ],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '1회 분량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 303,
@@ -10852,7 +17707,19 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "50ml",
+     "options": [
+      {
+       "name": "용량",
+       "value": "50ml"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 50ml 읽음"
+    ]
    },
    {
     "row": 304,
@@ -10871,6 +17738,10 @@
     },
     "errors": [],
     "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '모델, 색상' 비어 있음 · 상품 걸기에서 채워 주세요"
+     },
      {
       "field": "item_price",
       "message": "최저가보다 83% 낮음 · 확인"
@@ -10893,12 +17764,17 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '모델, 색상' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 306,
     "gtin": "8807777888899",
-    "product_id": "prd_BB0GXJHNJ0VE5ZEQ",
+    "product_id": "prd_9G5DNVAXP3EF4D4C",
     "product_title": "예시 마스크팩 10매",
     "action": "new",
     "values": {
@@ -10911,7 +17787,12 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [
+     {
+      "field": "option1_name",
+      "message": "필수 항목 '용량' 비어 있음 · 상품 걸기에서 채워 주세요"
+     }
+    ]
    },
    {
     "row": 307,
@@ -10929,7 +17810,23 @@
      ]
     },
     "errors": [],
-    "warnings": []
+    "warnings": [],
+    "variant": {
+     "label": "1000ml · 1개",
+     "options": [
+      {
+       "name": "용량",
+       "value": "1000ml"
+      },
+      {
+       "name": "묶음 수",
+       "value": "1개"
+      }
+     ]
+    },
+    "notes": [
+     "상품명에서 용량 1000ml, 묶음 수 1개 읽음"
+    ]
    }
   ]
  },
@@ -10937,7 +17834,7 @@
   "spec_version": "0.2",
   "items": [
    {
-    "job_id": "job_X7SV8Y4ZRCN685MA",
+    "job_id": "job_ZEB17WPVR45EEJNJ",
     "kind": "bulk_listing",
     "file_name": "상품목록_1205.xlsx",
     "requested": 60,

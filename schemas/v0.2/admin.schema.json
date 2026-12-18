@@ -348,6 +348,36 @@
             "string",
             "null"
           ]
+        },
+        "units": {
+          "type": "array",
+          "description": "옵션별 판매 단위 (함께 심사)",
+          "items": {
+            "type": "object",
+            "required": [
+              "label",
+              "item_price",
+              "stock",
+              "active"
+            ],
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "item_price": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "stock": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "active": {
+                "type": "boolean"
+              }
+            },
+            "additionalProperties": false
+          }
         }
       },
       "additionalProperties": false
@@ -5052,6 +5082,111 @@
           "const": "0.2"
         }
       }
+    },
+    "admin.options.get": {
+      "$ref": "#/$defs/options_view"
+    },
+    "admin.options.save": {
+      "$ref": "#/$defs/options_view"
+    },
+    "admin.options.approve": {
+      "$ref": "#/$defs/options_view"
+    },
+    "options_view": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "templates",
+        "axes",
+        "proposals",
+        "proposal_min"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "templates": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "prefix",
+              "name",
+              "required",
+              "optional"
+            ],
+            "properties": {
+              "prefix": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "required": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "optional": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "units": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string"
+                }
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "axes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "proposals": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "prefix",
+              "category_name",
+              "name",
+              "sellers",
+              "ready"
+            ],
+            "properties": {
+              "prefix": {
+                "type": "string"
+              },
+              "category_name": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "sellers": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "ready": {
+                "type": "boolean"
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "proposal_min": {
+          "type": "integer"
+        }
+      },
+      "additionalProperties": false
     }
   }
 }

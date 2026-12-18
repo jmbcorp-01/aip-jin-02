@@ -79,18 +79,61 @@ void main() {
     expect(find.widgetWithText(FilledButton, '등록 요청'), findsOneWidget);
   });
 
-  testWidgets('판매 조건 걸기는 미리보기에서 저장되지 않는다', (t) async {
-    await pumpConsole(t, await previewApi());
+  Future<void> lookup(WidgetTester t, String gtin) async {
     await open(t, '상품 걸기');
-    await t.enterText(find.byType(TextField).first, '8802222333344');
+    await t.enterText(find.byType(TextField).first, gtin);
     await t.tap(find.widgetWithText(FilledButton, '찾기'));
     await t.pumpAndSettle();
-    final fields = find.byType(TextField); // 0 바코드, 1 이름 검색, 2부터 판매 조건
-    await t.enterText(fields.at(2), '55000');
-    await t.enterText(fields.at(4), '5');
-    await t.tap(find.widgetWithText(FilledButton, '이 조건으로 판매하기'));
+  }
+
+  Future<void> addValue(WidgetTester t, String axis, String value) async {
+    await t.ensureVisible(find.byKey(Key('opt-add-$axis')));
+    await t.tap(find.byKey(Key('opt-add-$axis')));
+    await t.pumpAndSettle();
+    await t.enterText(find.byKey(const Key('opt-value-input')), value);
+    await t.tap(find.widgetWithText(FilledButton, '추가'));
+    await t.pumpAndSettle();
+  }
+
+  testWidgets('옵션 걸기: 필수 항목을 채우고 AI 값을 확인해야 판매 단위가 저장된다', (t) async {
+    await pumpConsole(t, await previewApi(), size: const Size(1500, 2400));
+    await lookup(t, '8802222333344'); // 미니 가습기 2L: 모델·색상 필수, 용량은 상품명에서 읽음
+    expect(find.textContaining('모델'), findsWidgets);
+    final save = find.byKey(const Key('opt-save'));
+    expect(t.widget<FilledButton>(save).onPressed, isNull); // 필수 항목이 비어 있으면 저장 못 함
+    await addValue(t, '모델', 'HM-200');
+    await addValue(t, '색상', '화이트');
+    await t.tap(find.byKey(const Key('opt-confirm-all')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('unit-HM-200 · 화이트 · 2000ml')), findsOneWidget);
+    await t.enterText(find.byKey(const Key('price-HM-200 · 화이트 · 2000ml')), '55000');
+    await t.enterText(find.byKey(const Key('stock-HM-200 · 화이트 · 2000ml')), '5');
+    await t.pumpAndSettle();
+    await t.ensureVisible(save);
+    await t.tap(save);
     await t.pumpAndSettle();
     expect(find.textContaining('미리보기라 저장되지 않습니다'), findsOneWidget);
+  });
+
+  testWidgets('옵션 걸기: 사진 등록·비서 검색 말이 초안과 수요 신호로 보인다', (t) async {
+    await pumpConsole(t, await previewApi(), size: const Size(1500, 2400));
+    await lookup(t, '8800050000195'); // 물티슈 100매: 사진 7장에서 3팩·10팩·1팩
+    expect(find.textContaining('물티슈 100매 3팩'), findsWidgets); // 비서 검색 말
+    expect(find.byKey(const Key('chip-묶음 수-3팩')), findsOneWidget);
+    await t.tap(find.byKey(const Key('opt-confirm-all')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('chip-x-형태-캡형')));
+    await t.pumpAndSettle();
+    for (final l in ['100매 · 3팩', '100매 · 10팩', '100매 · 1팩']) {
+      expect(find.byKey(Key('unit-$l')), findsOneWidget);
+    }
+    await t.enterText(find.byKey(const Key('bulk-price')), '5200');
+    await t.enterText(find.byKey(const Key('bulk-stock')), '30');
+    await t.tap(find.byKey(const Key('bulk-fill')));
+    await t.pumpAndSettle();
+    expect(t.widget<TextField>(find.byKey(const Key('price-100매 · 10팩'))).controller!.text, '5200');
+    expect(find.byKey(const Key('agent-preview')), findsOneWidget);
+    expect(find.textContaining('판매 단위 3개'), findsWidgets);
   });
 
   testWidgets('내 판매 조건, 주문, 반품, 정산', (t) async {
@@ -172,6 +215,25 @@ void main() {
       final server = Map<String, dynamic>.from(s['seller.bulk.check:sample'] as Json)..remove('spec_version');
       mine.remove('spec_version');
       expect(jsonEncode(mine), jsonEncode(server));
+    });
+
+    test('옵션 열: 열 이름 짐작, 같은 바코드라도 옵션이 다르면 다른 판매 단위', () {
+      expect(guessField('옵션1 이름'), 'option1_name');
+      expect(guessField('옵션1 값'), 'option1_value');
+      expect(guessField('옵션2명'), 'option2_name');
+      expect(guessField('옵션 바코드'), 'option_gtin');
+      expect(guessField('바코드'), 'gtin');
+      final s = samples();
+      final rows = [
+        for (final (n, pack) in [(2, '1팩'), (3, '3팩'), (4, '3팩')])
+          {'row': n, 'gtin': '8800050000195', 'item_price': '1900', 'stock': '10', 'shipping': '0', 'option1_name': '매수', 'option1_value': '100매', 'option2_name': '묶음 수', 'option2_value': pack},
+      ];
+      final r = sampleBulkCheck(s['seller.bulk.check:catalog'] as Json, rows);
+      final out = [for (final x in r['rows'] as List) x as Json];
+      expect((out[0]['variant'] as Json)['label'], '100매 · 1팩');
+      expect(out[0]['errors'], isEmpty);
+      expect('${(out[1]['errors'] as List).first}', contains('같은 바코드·옵션이 4행'));
+      expect((r['summary'] as Json)['units'], 1);
     });
 
     test('고칠 행만 같은 열로 내려받고, 다시 올리면 같은 양식으로 알아본다', () {
