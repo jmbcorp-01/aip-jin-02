@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:nod_ui/nod_ui.dart' show tr;
 
 import '../api/seller_api.dart';
 import '../ui/kit.dart';
@@ -12,46 +13,46 @@ class OrdersPage extends StatefulWidget {
   State<OrdersPage> createState() => _OrdersPageState();
 }
 
-const statusLabels = {
-  'paid': '출고 대기',
-  'shipped': '배송 중',
-  'delivered': '배송 완료',
-  'confirmed': '구매 확정',
-  'settled': '정산 완료',
-  'disputed': '반품 요청',
-  'refunded': '환불',
-  'cancelled': '취소',
+final statusLabels = {
+  'paid': tr('출고 대기'),
+  'shipped': tr('배송 중'),
+  'delivered': tr('배송 완료'),
+  'confirmed': tr('구매 확정'),
+  'settled': tr('정산 완료'),
+  'disputed': tr('반품 요청'),
+  'refunded': tr('환불'),
+  'cancelled': tr('취소'),
 };
 
 class _OrdersPageState extends State<OrdersPage> {
   String? filter = 'paid';
 
   Future<void> _ship(Json o) async {
-    final carrier = TextEditingController(text: '예시택배');
+    final carrier = TextEditingController(text: tr('예시택배'));
     final number = TextEditingController();
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('송장 등록'),
+        title: Text(tr('송장 등록')),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             TextField(
               controller: carrier,
-              decoration: const InputDecoration(labelText: '택배사'),
+              decoration: InputDecoration(labelText: tr('택배사')),
             ),
             const SizedBox(height: 8),
             TextField(
               controller: number,
               autofocus: true,
               keyboardType: TextInputType.number,
-              decoration: const InputDecoration(labelText: '송장 번호'),
+              decoration: InputDecoration(labelText: tr('송장 번호')),
             ),
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('취소')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('등록')),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(tr('취소'))),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(tr('등록'))),
         ],
       ),
     );
@@ -63,7 +64,7 @@ class _OrdersPageState extends State<OrdersPage> {
         'carrier': carrier.text.trim(),
         'tracking_number': number.text.trim(),
       }),
-      done: '송장을 등록했습니다. 구매자 앱에 배송 알림이 갑니다.',
+      done: tr('송장을 등록했습니다. 구매자 앱에 배송 알림이 갑니다.'),
     );
   }
 
@@ -77,7 +78,7 @@ class _OrdersPageState extends State<OrdersPage> {
           child: Wrap(
             spacing: 8,
             children: [
-              for (final f in [('paid', '출고 대기'), ('shipped', '배송 중'), (null, '전체')])
+              for (final f in [('paid', tr('출고 대기')), ('shipped', tr('배송 중')), (null, tr('전체'))])
                 ChoiceChip(label: Text(f.$2), selected: filter == f.$1, onSelected: (_) => setState(() => filter = f.$1)),
             ],
           ),
@@ -89,7 +90,7 @@ class _OrdersPageState extends State<OrdersPage> {
             load: () => api.read('seller.order.list', {'status': ?filter}),
             builder: (context, d) {
               final orders = [for (final o in d['orders'] as List) o as Json];
-              if (orders.isEmpty) return const EmptyState('해당하는 주문이 없습니다.');
+              if (orders.isEmpty) return EmptyState(tr('해당하는 주문이 없습니다.'));
               return ListView.separated(
                 padding: const EdgeInsets.all(20),
                 itemCount: orders.length,
@@ -104,17 +105,17 @@ class _OrdersPageState extends State<OrdersPage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        KV('주문', '${order['order_id']} · ${when(order['created_at'])}'),
-                        KV('결제 총액', won(order['total'])),
-                        KV('배송지', '${o['ship_to_ref']} (출고 시스템에서 조회)'),
-                        if (o['ship_by'] != null) KV('출고 기한', o['ship_by']),
-                        if (order['tracking'] != null) KV('송장', '${order['tracking']['carrier']} ${order['tracking']['tracking_number']}'),
+                        KV(tr('주문'), '${order['order_id']} · ${when(order['created_at'])}'),
+                        KV(tr('결제 총액'), won(order['total'])),
+                        KV(tr('배송지'), tr('{0} (출고 시스템에서 조회)', [o['ship_to_ref']])),
+                        if (o['ship_by'] != null) KV(tr('출고 기한'), o['ship_by']),
+                        if (order['tracking'] != null) KV(tr('송장'), '${order['tracking']['carrier']} ${order['tracking']['tracking_number']}'),
                         if (st == 'paid') ...[
                           const SizedBox(height: 10),
                           FilledButton.icon(
                             onPressed: api.suspended ? null : () => _ship(o),
                             icon: const Icon(Icons.local_shipping_outlined),
-                            label: const Text('송장 등록'),
+                            label: Text(tr('송장 등록')),
                           ),
                         ],
                       ],

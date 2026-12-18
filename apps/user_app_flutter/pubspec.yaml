@@ -35,6 +35,8 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/i18n/
 
 # 앱 아이콘: `dart run flutter_launcher_icons` 로 android·ios 아이콘을 다시 만든다 (원본은 docs/brand/logo)
 flutter_launcher_icons:

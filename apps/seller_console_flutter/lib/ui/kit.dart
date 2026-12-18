@@ -17,9 +17,9 @@ class ThemeModeButton extends StatelessWidget {
     valueListenable: themeMode,
     builder: (context, mode, _) {
       final (icon, label, next) = switch (mode) {
-        ThemeMode.system => (Icons.brightness_auto_outlined, '화면: 기기 설정', ThemeMode.light),
-        ThemeMode.light => (Icons.light_mode_outlined, '화면: 낮', ThemeMode.dark),
-        ThemeMode.dark => (Icons.dark_mode_outlined, '화면: 밤', ThemeMode.system),
+        ThemeMode.system => (Icons.brightness_auto_outlined, tr('화면: 기기 설정'), ThemeMode.light),
+        ThemeMode.light => (Icons.light_mode_outlined, tr('화면: 낮'), ThemeMode.dark),
+        ThemeMode.dark => (Icons.dark_mode_outlined, tr('화면: 밤'), ThemeMode.system),
       };
       return IconButton(tooltip: label, icon: Icon(icon), onPressed: () => themeMode.value = next);
     },
@@ -52,7 +52,7 @@ class Pill extends StatelessWidget {
   factory Pill.mute(String t) => Pill(t, tone: NodTagTone.neutral);
 
   static Pill status(String s) => switch (s) {
-    'pending' || 'pending_review' || 'pending_approval' || 'disputed' => Pill('대기 · $s'),
+    'pending' || 'pending_review' || 'pending_approval' || 'disputed' => Pill(tr('대기 · {0}', [s])),
     'approved' || 'active' || 'refunded' || 'settled' || 'scheduled' => Pill.ok(s),
     'rejected' || 'revoked' || 'suspended' => Pill.warn(s),
     _ => Pill.mute(s),
@@ -171,7 +171,7 @@ class _LoadedState extends State<Loaded> {
                   children: [
                     Text(e is RpcError ? e.message : '$e', textAlign: TextAlign.center),
                     const SizedBox(height: 12),
-                    OutlinedButton(onPressed: () => setState(_reload), child: const Text('다시 시도')),
+                    OutlinedButton(onPressed: () => setState(_reload), child: Text(tr('다시 시도'))),
                   ],
                 ),
               );
@@ -208,9 +208,9 @@ Future<bool> runAction(BuildContext context, Future<void> Function() action, {St
 Future<String?> askReason(
   BuildContext context, {
   required String title,
-  String hint = '사유 (감사 로그에 남습니다)',
+  String? hint,
   bool required = true,
-  String action = '확인',
+  String? action,
 }) {
   final c = TextEditingController();
   return showDialog<String>(
@@ -224,15 +224,15 @@ Future<String?> askReason(
             controller: c,
             autofocus: true,
             maxLines: 3,
-            decoration: InputDecoration(hintText: hint),
+            decoration: InputDecoration(hintText: hint ?? tr('사유 (감사 로그에 남습니다)')),
             onChanged: (_) => setState(() {}),
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('취소')),
+          TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('취소'))),
           FilledButton(
             onPressed: required && c.text.trim().isEmpty ? null : () => Navigator.pop(context, c.text.trim()),
-            child: Text(action),
+            child: Text(action ?? tr('확인')),
           ),
         ],
       ),

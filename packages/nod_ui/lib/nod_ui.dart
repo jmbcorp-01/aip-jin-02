@@ -2,6 +2,7 @@
 library;
 
 export 'src/i18n.dart';
+export 'src/lang_button.dart';
 export 'src/logo.dart';
 export 'src/motion.dart';
 export 'src/palette.dart';

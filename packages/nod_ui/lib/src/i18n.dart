@@ -88,6 +88,15 @@ class NodI18n extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// 고른 언어를 저장하는 곳 (앱이 정한다: 휴대폰 저장소, 서버 계정)
+  Future<void> Function(String? code)? saver;
+
+  /// 사용자가 언어를 고름 (null = 휴대폰 언어 따르기). 화면이 바로 바뀌고 [saver]로 저장한다.
+  Future<void> pick(String? code) async {
+    await use(code);
+    await saver?.call(chosen);
+  }
+
   /// 시험용: 번역 표를 직접 넣는다.
   @visibleForTesting
   void debugSet(String lang, Map<String, String> table) {

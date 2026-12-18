@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:nod_ui/nod_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'api/seller_api.dart';
 import 'api/session_store.dart';
@@ -23,7 +25,24 @@ import 'ui/page_url.dart';
 /// 기본 서버 주소. 예: flutter run -d chrome --dart-define=AIP_SELLER_URL=http://127.0.0.1:8080/seller/rpc
 const defaultUrl = String.fromEnvironment('AIP_SELLER_URL', defaultValue: 'http://127.0.0.1:8080/seller/rpc');
 
-void main() => runApp(const SellerConsoleApp());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await loadLanguage();
+  runApp(const SellerConsoleApp());
+}
+
+/// 고른 언어(없으면 브라우저 언어)를 읽고, 바꾸면 이 기기에 저장한다.
+Future<void> loadLanguage() async {
+  final prefs = await SharedPreferences.getInstance();
+  await NodI18n.instance.use(prefs.getString('nod.lang'));
+  NodI18n.instance.saver = (c) async {
+    if (c == null) {
+      await prefs.remove('nod.lang');
+    } else {
+      await prefs.setString('nod.lang', c);
+    }
+  };
+}
 
 class SellerConsoleApp extends StatefulWidget {
   const SellerConsoleApp({super.key, this.initial});
@@ -69,14 +88,18 @@ class _SellerConsoleAppState extends State<SellerConsoleApp> {
 
   @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder(
-      valueListenable: themeMode,
-      builder: (context, mode, _) => MaterialApp(
-        title: 'nod. 판매자 센터',
+    return ListenableBuilder(
+      listenable: Listenable.merge([themeMode, NodI18n.instance]),
+      builder: (context, _) => MaterialApp(
+        key: ValueKey(NodI18n.instance.code),
+        title: tr('nod. 판매자 센터'),
+        locale: NodI18n.instance.lang.locale,
+        supportedLocales: [for (final l in nodLangs) l.locale],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
         debugShowCheckedModeBanner: false,
         theme: buildTheme(),
         darkTheme: buildTheme(Brightness.dark),
-        themeMode: mode,
+        themeMode: themeMode.value,
         home: restoring
             ? const Scaffold(body: Center(child: CircularProgressIndicator()))
             : api == null || api!.seller == null
@@ -94,7 +117,7 @@ class _SellerConsoleAppState extends State<SellerConsoleApp> {
   }
 }
 
-const demoSellers = {'demo-seller-newshop': '새로 온 생활용품점 (가입 12일)', 'demo-seller-beauty': '예시 화장품 상점', 'demo-seller-gadget': '예시 가전몰'};
+Map<String, String> get demoSellers => {'demo-seller-newshop': tr('새로 온 생활용품점 (가입 12일)'), 'demo-seller-beauty': tr('예시 화장품 상점'), 'demo-seller-gadget': tr('예시 가전몰')};
 
 /// 운영 서버면(https) 데모 키 로그인은 숨긴다. 미리보기는 어디서나 된다.
 final isProductionUrl = defaultUrl.startsWith('https://');
@@ -154,29 +177,29 @@ class _LoginPageState extends State<LoginPage> {
       child: ExpansionTile(
         key: const Key('login-dev'),
         tilePadding: EdgeInsets.zero,
-        title: Text(isProductionUrl ? '미리보기' : '개발 · 데모 접속', style: TextStyle(color: p.mute, fontSize: 13)),
+        title: Text(isProductionUrl ? tr('미리보기') : tr('개발 · 데모 접속'), style: TextStyle(color: p.mute, fontSize: 13)),
         children: [
           if (!isProductionUrl) ...[
             TextField(
               controller: url,
-              decoration: const InputDecoration(labelText: '서버 주소 (/seller/rpc)'),
+              decoration: InputDecoration(labelText: tr('서버 주소 (/seller/rpc)')),
             ),
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(
               isExpanded: true,
               initialValue: key,
-              decoration: const InputDecoration(labelText: '판매자 (데모 API 키)'),
+              decoration: InputDecoration(labelText: tr('판매자 (데모 API 키)')),
               items: [for (final e in demoSellers.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],
               onChanged: (v) => setState(() => key = v!),
             ),
             const SizedBox(height: 8),
             OutlinedButton(
               onPressed: busy ? null : () => _go(HttpBackend(Uri.parse(url.text.trim()), key)),
-              child: const Text('데모 키로 로그인'),
+              child: Text(tr('데모 키로 로그인')),
             ),
           ],
           if (error != null) ...[const SizedBox(height: 8), Text(error!, style: TextStyle(color: p.red))],
-          TextButton(onPressed: busy ? null : _preview, child: const Text('서버 없이 샘플 데이터로 둘러보기')),
+          TextButton(onPressed: busy ? null : _preview, child: Text(tr('서버 없이 샘플 데이터로 둘러보기'))),
         ],
       ),
     );
@@ -244,7 +267,7 @@ class _ShellState extends State<Shell> {
           const NodLogo(height: 18),
           const SizedBox(width: 10),
           Text(
-            wide ? '판매자 센터' : areaMeta[area]!.$1,
+            wide ? tr('판매자 센터') : areaMeta[area]!.$1,
             style: TextStyle(fontWeight: FontWeight.w600, color: p.ink),
           ),
           const SizedBox(width: 16),
@@ -259,34 +282,50 @@ class _ShellState extends State<Shell> {
             ),
           const Spacer(),
           if (wide) Text(api.backend.label, style: TextStyle(color: p.mute, fontSize: 12)),
+          const NodLanguageButton(),
           const ThemeModeButton(),
-          IconButton(tooltip: '로그아웃', onPressed: widget.onLogout, icon: const Icon(Icons.logout)),
+          IconButton(tooltip: tr('로그아웃'), onPressed: widget.onLogout, icon: const Icon(Icons.logout)),
         ],
       ),
     );
+    // 넓은 화면: 왼쪽 메뉴. 언어마다 메뉴 이름 길이가 달라(러시아어는 한국어의 1.9배) 위쪽 한 줄은 넘친다.
     final menu = Container(
       key: const Key('seller-menu'),
-      height: 42,
-      padding: const EdgeInsets.symmetric(horizontal: 12),
+      width: 232,
+      padding: const EdgeInsets.fromLTRB(12, 16, 12, 12),
       decoration: BoxDecoration(
         color: p.page,
-        border: Border(bottom: BorderSide(color: p.line)),
+        border: Border(right: BorderSide(color: p.line)),
       ),
       child: ListView(
-        scrollDirection: Axis.horizontal,
         children: [
           for (final a in tabs)
-            InkWell(
-              onTap: () => go(a),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  border: Border(bottom: BorderSide(color: a == area ? p.ink : Colors.transparent, width: 2)),
-                ),
-                child: Text(
-                  areaMeta[a]!.$1,
-                  style: TextStyle(fontSize: 14, color: a == area ? p.ink : p.mute, fontWeight: a == area ? FontWeight.w600 : null),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 2),
+              child: Material(
+                color: a == area ? p.fill : Colors.transparent,
+                borderRadius: BorderRadius.circular(10),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(10),
+                  onTap: () => go(a),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 44),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                      child: Row(
+                        children: [
+                          Icon(areaMeta[a]!.$2, size: 20, color: a == area ? p.ink : p.mute),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              areaMeta[a]!.$1,
+                              style: TextStyle(fontSize: 14, height: 1.3, color: a == area ? p.ink : p.mute, fontWeight: a == area ? FontWeight.w600 : null),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -299,21 +338,20 @@ class _ShellState extends State<Shell> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             header,
-            if (wide) menu,
             if (api.pendingReview)
               Container(
                 key: const Key('pending-banner'),
                 color: p.fill,
                 padding: const EdgeInsets.all(12),
-                child: const Text('운영팀이 사업자 정보를 확인하고 있습니다 (보통 1영업일). 그동안 가격·재고를 넣어 두면 확인되는 대로 주문을 받습니다.'),
+                child: Text(tr('운영팀이 사업자 정보를 확인하고 있습니다 (보통 1영업일). 그동안 가격·재고를 넣어 두면 확인되는 대로 주문을 받습니다.')),
               ),
             if (api.suspended)
               Container(
                 color: p.redTint,
                 padding: const EdgeInsets.all(12),
-                child: const Text('운영팀이 판매를 멈췄습니다. 판매 조건 수정과 출고 등록이 막혀 있어요. 운영팀에 문의하세요.'),
+                child: Text(tr('운영팀이 판매를 멈췄습니다. 판매 조건 수정과 출고 등록이 막혀 있어요. 운영팀에 문의하세요.')),
               ),
-            Expanded(child: page),
+            Expanded(child: wide ? Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [menu, Expanded(child: page)]) : page),
           ],
         ),
       ),

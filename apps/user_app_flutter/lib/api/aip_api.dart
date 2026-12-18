@@ -107,6 +107,9 @@ abstract class AipApi extends ChangeNotifier {
   /// 이 로그인으로 새로 만들어진 계정이라 가입 동의가 아직 없음 (로그인 뒤 가입 동의 화면)
   bool get consentNeeded => me?['consent_needed'] == true;
 
+  /// 고른 화면 언어를 계정에 저장 (알림·메일도 이 언어로). null = 휴대폰 언어 따르기. 로그인 전이면 아무것도 안 한다.
+  Future<void> languageSet(String? code) async {}
+
   /// 가입 동의를 서버에 남긴다 (auth.consent).
   Future<void> consent() async {}
 

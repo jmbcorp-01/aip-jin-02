@@ -5,6 +5,7 @@
 library;
 
 import 'dart:convert';
+import 'package:nod_ui/nod_ui.dart' show tr;
 
 import 'package:http/http.dart' as http;
 
@@ -26,18 +27,18 @@ class SellerAuth {
         body: jsonEncode(body),
       );
     } catch (_) {
-      throw RpcError('NETWORK', '서버에 연결할 수 없습니다. 잠시 뒤 다시 시도해 주세요.', retryable: true);
+      throw RpcError('NETWORK', tr('서버에 연결할 수 없습니다. 잠시 뒤 다시 시도해 주세요.'), retryable: true);
     }
     Json out;
     try {
       out = jsonDecode(utf8.decode(res.bodyBytes)) as Json;
     } catch (_) {
-      throw RpcError('INTERNAL', '서버 응답을 읽지 못했습니다.');
+      throw RpcError('INTERNAL', tr('서버 응답을 읽지 못했습니다.'));
     }
     final err = out['error'];
     if (res.statusCode != 200 || err != null) {
       final e = err is Json ? err : const <String, dynamic>{};
-      throw RpcError('${e['reason'] ?? 'INTERNAL'}', '${e['message'] ?? '처리하지 못했습니다.'}');
+      throw RpcError('${e['reason'] ?? 'INTERNAL'}', '${e['message'] ?? tr('처리하지 못했습니다.')}');
     }
     return out;
   }

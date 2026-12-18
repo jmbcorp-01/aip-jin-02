@@ -67,7 +67,7 @@ String rewardKindLabel(Json e) {
   if (parts == null || parts.length < 2) return _type[e['type']] ?? '${e['type']}';
   // 금액이 "50 / 원"처럼 갈라지지 않게 숫자와 '원' 사이를 붙여 둔다(단어 결합자 U+2060)
   return parts
-      .map((p) => '${_short[p['type']] ?? _type[p['type']] ?? p['type']} ${won(p['amount']['amount'] as int).replaceFirst(tr('원'), tr('\u2060원'))}')
+      .map((p) => '${_short[p['type']] ?? _type[p['type']] ?? p['type']} ${won(p['amount']['amount'] as int).replaceFirst('원', '\u2060원')}')
       .join(' + ');
 }
 

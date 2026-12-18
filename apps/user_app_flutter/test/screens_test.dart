@@ -677,6 +677,8 @@ void main() {
     homeTab.value = 3;
     await settle(t);
     await t.scrollUntilVisible(find.byKey(const Key('me-notice')), 200, scrollable: find.byType(Scrollable).last);
+    await t.drag(find.byType(Scrollable).last, const Offset(0, -200)); // 아래 탭 막대에 가리지 않게
+    await settle(t);
     await t.tap(find.byKey(const Key('me-notice')));
     await settle(t);
     expect(find.text('개인정보처리방침 개정 안내'), findsOneWidget);

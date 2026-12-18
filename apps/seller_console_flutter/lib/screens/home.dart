@@ -42,25 +42,24 @@ class HomePage extends StatelessWidget {
 
         final todos = <Widget>[
           _TodoRow(
-            label: '출고할 주문',
-            hint: todo['ship_due_today'] as int > 0 ? '오늘 마감 ${todo['ship_due_today']}건' : '마감 전에 송장을 넣어 주세요',
+            label: tr('출고할 주문'),
+            hint: todo['ship_due_today'] as int > 0 ? tr('오늘 마감 {0}건', [todo['ship_due_today']]) : tr('마감 전에 송장을 넣어 주세요'),
             count: todo['to_ship'] as int,
             urgent: todo['ship_due_today'] as int > 0,
             onTap: () => go(Area.orders),
           ),
           _TodoRow(
-            label: '반품 요청',
-            hint: '2일 안에 답변 · 답이 없으면 운영팀이 중재',
+            label: tr('반품 요청'),
+            hint: tr('2일 안에 답변 · 답이 없으면 운영팀이 중재'),
             count: todo['returns_waiting'] as int,
             urgent: todo['returns_waiting'] as int > 0,
             onTap: () => go(Area.returns),
           ),
           _TodoRow(
-            label: '재고 부족',
+            label: tr('재고 부족'),
             hint: low.isEmpty
-                ? '3개 이하로 남은 상품 없음'
-                : '${low.first['product_title']} ${(low.first['stock_total'] as int) - (low.first['reserved'] as int)}개 남음'
-                      '${low.length > 1 ? ' 외 ${low.length - 1}개' : ''}',
+                ? tr('3개 이하로 남은 상품 없음')
+                : tr('{0} {1}개 남음{2}', [low.first['product_title'], (low.first['stock_total'] as int) - (low.first['reserved'] as int), low.length > 1 ? tr(' 외 {0}개', [low.length - 1]) : '']),
             count: todo['low_stock'] as int,
             urgent: false,
             onTap: () => go(Area.offers),
@@ -76,26 +75,26 @@ class HomePage extends StatelessWidget {
               const SizedBox(height: 16),
             ],
             Section(
-              title: '오늘 할 일',
+              title: tr('오늘 할 일'),
               child: Column(children: todos),
             ),
             const SizedBox(height: 16),
             Section(
-              title: '판매 현황',
+              title: tr('판매 현황'),
               child: Wrap(
                 children: [
-                  stat('판매 중', offers['active']),
-                  stat('일시 중지', offers['paused']),
-                  stat('심사 중', offers['pending_review']),
-                  stat('이번 주 주문', h['orders_week']),
-                  stat('정산 완료', won(st['payout']), sub: '${st['orders']}건 · 수수료 ${won(st['fees'])}'),
+                  stat(tr('판매 중'), offers['active']),
+                  stat(tr('일시 중지'), offers['paused']),
+                  stat(tr('심사 중'), offers['pending_review']),
+                  stat(tr('이번 주 주문'), h['orders_week']),
+                  stat(tr('정산 완료'), won(st['payout']), sub: tr('{0}건 · 수수료 {1}', [st['orders'], won(st['fees'])])),
                 ],
               ),
             ),
             const SizedBox(height: 16),
             Section(
-              title: '수요가 있는 상품',
-              trailing: Text('실제로 가진 사용자가 많은데 아직 안 건 상품', style: TextStyle(color: p.mute, fontSize: 12)),
+              title: tr('수요가 있는 상품'),
+              trailing: Text(tr('실제로 가진 사용자가 많은데 아직 안 건 상품'), style: TextStyle(color: p.mute, fontSize: 12)),
               child: Column(
                 children: [
                   for (final d in demand)
@@ -112,20 +111,20 @@ class HomePage extends StatelessWidget {
                               children: [
                                 Text(d['title'] as String, style: const TextStyle(fontSize: 14)),
                                 Text(
-                                  '${'${d['gtin']}'.isEmpty ? '바코드 없음' : d['gtin']} · 판매자 ${d['sellers']}곳',
+                                  tr('{0} · 판매자 {1}곳', ['${d['gtin']}'.isEmpty ? tr('바코드 없음') : d['gtin'], d['sellers']]),
                                   style: TextStyle(color: p.mute, fontSize: 12),
                                 ),
                               ],
                             ),
                           ),
-                          Text('보유 ${fmt(d['verified_owners'] as int)}명', style: const TextStyle(fontSize: 13)),
+                          Text(tr('보유 {0}명', [fmt(d['verified_owners'] as int)]), style: const TextStyle(fontSize: 13)),
                           const SizedBox(width: 16),
                           OutlinedButton(
                             // 바코드 없는 제품(사진만으로 등록)은 상품 ID로 연다
                             onPressed: () => '${d['gtin']}'.isEmpty
                                 ? go(Area.list, productId: d['product_id'] as String?)
                                 : go(Area.list, gtin: d['gtin'] as String),
-                            child: const Text('판매 시작'),
+                            child: Text(tr('판매 시작')),
                           ),
                         ],
                       ),
@@ -137,9 +136,9 @@ class HomePage extends StatelessWidget {
               const SizedBox(height: 16),
               Row(
                 children: [
-                  Text('상품이 많으면 엑셀로 한꺼번에 거세요.', style: TextStyle(color: p.mute, fontSize: 13)),
+                  Text(tr('상품이 많으면 엑셀로 한꺼번에 거세요.'), style: TextStyle(color: p.mute, fontSize: 13)),
                   const SizedBox(width: 8),
-                  TextButton(onPressed: () => go(Area.bulk), child: const Text('대량 등록')),
+                  TextButton(onPressed: () => go(Area.bulk), child: Text(tr('대량 등록'))),
                 ],
               ),
             ],
@@ -220,8 +219,8 @@ class _Invited extends StatelessWidget {
     final p = context.nod;
     return Section(
       key: const Key('home-invited'),
-      title: '제안받은 제품',
-      trailing: Text('${api.seller?['invite_company'] ?? ''} · 가격과 재고를 넣어 주세요', style: TextStyle(color: p.mute, fontSize: 12)),
+      title: tr('제안받은 제품'),
+      trailing: Text(tr('{0} · 가격과 재고를 넣어 주세요', [api.seller?['invite_company'] ?? '']), style: TextStyle(color: p.mute, fontSize: 12)),
       child: FutureBuilder<List<Json>>(
         future: _load(),
         builder: (context, snap) {
@@ -238,8 +237,8 @@ class _Invited extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('${(r['product'] as Json?)?['title'] ?? '바코드 ${r['gtin']}'}', style: const TextStyle(fontSize: 14)),
-                            Text('${r['gtin']}'.isEmpty ? '바코드 없는 제품' : '${r['gtin']}', style: TextStyle(color: p.mute, fontSize: 12)),
+                            Text('${(r['product'] as Json?)?['title'] ?? tr('바코드 {0}', [r['gtin']])}', style: const TextStyle(fontSize: 14)),
+                            Text('${r['gtin']}'.isEmpty ? tr('바코드 없는 제품') : '${r['gtin']}', style: TextStyle(color: p.mute, fontSize: 12)),
                           ],
                         ),
                       ),
@@ -247,7 +246,7 @@ class _Invited extends StatelessWidget {
                         onPressed: () => '${r['gtin']}'.isEmpty
                             ? go(Area.list, productId: r['product_id'] as String?)
                             : go(Area.list, gtin: '${r['gtin']}'),
-                        child: const Text('가격 넣기'),
+                        child: Text(tr('가격 넣기')),
                       ),
                     ],
                   ),

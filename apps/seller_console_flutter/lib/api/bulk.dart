@@ -5,6 +5,7 @@
 library;
 
 import 'dart:typed_data';
+import 'package:nod_ui/nod_ui.dart' show tr;
 
 import 'package:excel/excel.dart';
 
@@ -13,17 +14,17 @@ import 'seller_api.dart';
 const bulkMaxRows = 10000;
 
 /// 서버가 받는 칸 → 화면 이름.
-const bulkFields = {'gtin': '바코드', 'item_price': '가격', 'shipping': '배송비', 'stock': '재고', 'ship_min': '빠른 도착(일)', 'ship_max': '늦은 도착(일)'};
+Map<String, String> get bulkFields => {'gtin': tr('바코드'), 'item_price': tr('가격'), 'shipping': tr('배송비'), 'stock': tr('재고'), 'ship_min': tr('빠른 도착(일)'), 'ship_max': tr('늦은 도착(일)')};
 
 /// 열 이름으로 칸을 짐작한다. 모르면 null(무시).
 String? guessField(String header) {
   final h = header.replaceAll(' ', '').toLowerCase();
-  if (h.contains('바코드') || h.contains('gtin') || h.contains('ean') || h.contains('barcode')) return 'gtin';
-  if (h.contains('배송비') || h.contains('shipping') || h.contains('택배비')) return 'shipping';
-  if (h.contains('빠른') || h.contains('최소도착') || h.contains('shipmin')) return 'ship_min';
-  if (h.contains('늦은') || h.contains('최대도착') || h.contains('shipmax')) return 'ship_max';
-  if (h.contains('판매가') || h.contains('가격') || h.contains('price') || h == '단가') return 'item_price';
-  if (h.contains('재고') || h.contains('수량') || h.contains('stock') || h.contains('qty')) return 'stock';
+  if (h.contains(tr('바코드')) || h.contains('gtin') || h.contains('ean') || h.contains('barcode')) return 'gtin';
+  if (h.contains(tr('배송비')) || h.contains('shipping') || h.contains(tr('택배비'))) return 'shipping';
+  if (h.contains(tr('빠른')) || h.contains(tr('최소도착')) || h.contains('shipmin')) return 'ship_min';
+  if (h.contains(tr('늦은')) || h.contains(tr('최대도착')) || h.contains('shipmax')) return 'ship_max';
+  if (h.contains(tr('판매가')) || h.contains(tr('가격')) || h.contains('price') || h == '단가') return 'item_price';
+  if (h.contains(tr('재고')) || h.contains(tr('수량')) || h.contains('stock') || h.contains('qty')) return 'stock';
   return null;
 }
 
@@ -112,7 +113,7 @@ class BulkTable {
 // ---------------------------------------------------------------- 고칠 행 내려받기
 
 /// 고칠 행 파일에 덧붙이는 열. 다시 올리면 무시된다(열 이름으로 짐작되지 않고, 양식 열쇠에서도 빠짐).
-const fixColumn = '문제';
+const fixColumn = '문제'; // 파일 열 이름이라 번역하지 않는다
 
 String _csvCell(String v) => RegExp(r'[",\n\r]').hasMatch(v) ? '"${v.replaceAll('"', '""')}"' : v;
 
@@ -149,7 +150,7 @@ String fixRowsCsv(BulkTable t, Map<int, String> mapping, List<Json> checkedRows,
 int? _asInt(Object? v) {
   if (v is int) return v;
   if (v is! String) return null;
-  var s = v.trim().replaceAll(',', '').replaceAll('원', '');
+  var s = v.trim().replaceAll(',', '').replaceAll('원', '').replaceAll('₩', '');
   if (s == '무료' || s == 'free') return 0;
   if (s.endsWith('.0')) s = s.substring(0, s.length - 2);
   final digits = s.startsWith('-') ? s.substring(1) : s;
@@ -185,24 +186,24 @@ Json sampleBulkCheck(Json catalog, List<Json> rows) {
     final g = '${r['gtin'] ?? ''}'.trim();
     Json? cat;
     if (g.isEmpty) {
-      err('gtin', '바코드가 비어 있음');
+      err('gtin', tr('바코드가 비어 있음'));
     } else if (g.split('').any((c) => c.codeUnitAt(0) < 48 || c.codeUnitAt(0) > 57)) {
-      err('gtin', '바코드는 숫자만');
+      err('gtin', tr('바코드는 숫자만'));
     } else if (![8, 12, 13, 14].contains(g.length)) {
-      err('gtin', '바코드 자릿수 ${g.length}자리 (8·12·13·14자리)');
+      err('gtin', tr('바코드 자릿수 {0}자리 (8·12·13·14자리)', [g.length]));
     } else {
       cat = known[g];
-      if (cat == null) err('gtin', _checksumOk(g) ? '카탈로그에 없음 · 상품 걸기에서 등록 요청' : '바코드 체크 숫자가 맞지 않음');
+      if (cat == null) err('gtin', _checksumOk(g) ? tr('카탈로그에 없음 · 상품 걸기에서 등록 요청') : tr('바코드 체크 숫자가 맞지 않음'));
     }
     if (g.isNotEmpty && (seen[g]?.length ?? 0) > 1) {
       final others = seen[g]!.where((x) => x != r['row']).take(3).join(', ');
-      err('gtin', '같은 바코드가 $others행에도 있음');
+      err('gtin', tr('같은 바코드가 {0}행에도 있음', [others]));
     }
     final vals = <String, Object>{};
     for (final (f, empty, nan, neg, low) in [
-      ('item_price', '가격이 비어 있음', '가격은 숫자로', '가격은 0원보다 커야 함', 1),
-      ('shipping', '배송비가 비어 있음 (무료면 0)', '배송비는 숫자로', '배송비가 0보다 작음', 0),
-      ('stock', '재고가 비어 있음', '재고는 숫자로', '재고가 0보다 작음', 0),
+      ('item_price', tr('가격이 비어 있음'), tr('가격은 숫자로'), tr('가격은 0원보다 커야 함'), 1),
+      ('shipping', tr('배송비가 비어 있음 (무료면 0)'), tr('배송비는 숫자로'), tr('배송비가 0보다 작음'), 0),
+      ('stock', tr('재고가 비어 있음'), tr('재고는 숫자로'), tr('재고가 0보다 작음'), 0),
     ]) {
       if (_blank(r[f])) {
         err(f, empty);
@@ -220,7 +221,7 @@ Json sampleBulkCheck(Json catalog, List<Json> rows) {
     final d0 = _blank(r['ship_min']) ? 2 : _asInt(r['ship_min']);
     final d1 = _blank(r['ship_max']) ? ((d0 ?? 0) > 3 ? d0 : 3) : _asInt(r['ship_max']);
     if (d0 == null || d1 == null || !(0 <= d0 && d0 <= d1 && d1 <= 30)) {
-      err('ship_min', '도착일은 0~30일, 빠른 날 ≤ 늦은 날');
+      err('ship_min', tr('도착일은 0~30일, 빠른 날 ≤ 늦은 날'));
     } else {
       vals['ship_days'] = [d0, d1];
     }

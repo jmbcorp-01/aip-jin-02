@@ -19,6 +19,7 @@ class WelcomePage extends StatelessWidget {
     final st = gateway.reward('starter_bonus');
     return StepPage(
       showBack: false,
+      actions: const [NodLanguageButton(), SizedBox(width: 8)],
       title: tr('집에 있는 제품 {0}개를 찍으면\n{1}을 드려요', [st['count'], won(st['amount'] as num)]),
       subtitle: tr('등록한 제품은 내 AI 비서가 떨어질 때쯤 챙겨 줘요.'),
       child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [

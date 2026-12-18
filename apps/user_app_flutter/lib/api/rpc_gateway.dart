@@ -1,5 +1,5 @@
 import 'dart:convert';
-import 'package:nod_ui/nod_ui.dart' show tr;
+import 'package:nod_ui/nod_ui.dart' show tr, NodI18n;
 import 'dart:math';
 import 'dart:typed_data';
 
@@ -85,7 +85,21 @@ class RpcGateway extends AipApi {
   void _setMe(Json? u) {
     me = u;
     accountVerified = u != null && u['phone_verified'] == true;
+    // 로그인 전에 고른 언어를 계정에도 남긴다 (알림·메일 언어)
+    final chosen = NodI18n.instance.chosen;
+    if (u != null && chosen != null && u['lang'] != chosen) languageSet(chosen);
     notifyListeners();
+  }
+
+  @override
+  Future<void> languageSet(String? code) async {
+    if (me == null) return;
+    try {
+      await _rpc('profile.language.set', {'lang': code});
+      me = {...?me, 'lang': code};
+    } catch (_) {
+      // 저장 실패해도 화면 언어는 이미 바뀌었다. 다음 로그인 때 다시 남긴다.
+    }
   }
 
   Future<void> _forget() async {

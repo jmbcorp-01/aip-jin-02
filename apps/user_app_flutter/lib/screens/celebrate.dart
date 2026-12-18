@@ -370,11 +370,14 @@ class _Amount extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final s = won(value);
+    final (number, unit, unitFirst) = formatWonParts(value);
+    final unitSpan = TextSpan(text: unit, style: TextStyle(fontSize: size * 0.65));
     return Text.rich(
       TextSpan(children: [
-        TextSpan(text: '+${s.substring(0, s.length - 1)}'),
-        TextSpan(text: tr('원'), style: TextStyle(fontSize: size * 0.65)),
+        const TextSpan(text: '+'),
+        if (unitFirst) unitSpan,
+        TextSpan(text: number),
+        if (!unitFirst) unitSpan,
       ]),
       key: const Key('celebrate-amount'),
       style: TextStyle(color: color, fontSize: size, fontWeight: NodType.bold, letterSpacing: -1.2, fontFeatures: NodType.tabular),

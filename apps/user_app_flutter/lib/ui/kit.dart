@@ -27,7 +27,11 @@ class StepPage extends StatelessWidget {
     this.onSecondary,
     this.showBack = true,
     this.decision = false,
+    this.actions = const [],
   });
+
+  /// 오른쪽 위 버튼 (예: 첫 화면의 언어 고르기)
+  final List<Widget> actions;
 
   final String title;
   final String? subtitle;
@@ -49,6 +53,7 @@ class StepPage extends StatelessWidget {
       appBar: AppBar(
         automaticallyImplyLeading: showBack,
         actions: [
+          ...actions,
           if (step != null)
             Padding(padding: const EdgeInsets.only(right: 20), child: Center(child: Text(step!, style: t.bodyMedium?.copyWith(color: context.nod.mute)))),
         ],

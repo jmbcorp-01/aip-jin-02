@@ -166,7 +166,7 @@ class _SignInFlowState extends State<SignInFlow> {
                     const NodLogo(height: 24),
                     const SizedBox(width: 10),
                     Text(
-                      '판매자 센터',
+                      tr('판매자 센터'),
                       style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: p.ink, height: 1),
                     ),
                   ],
@@ -237,16 +237,16 @@ class _SignInFlowState extends State<SignInFlow> {
     final inv = invite;
     return [
       if (inv != null) ...[
-        Text('${inv['company']} 제품을\n${fmtInt(inv['households'])}가구가 집에 두고 쓰고 있습니다.', style: _title(context)),
+        Text(tr('{0} 제품을\n{1}가구가 집에 두고 쓰고 있습니다.', [inv['company'], fmtInt(inv['households'])]), style: _title(context)),
         const SizedBox(height: 8),
-        Text('nod. 사용자가 집에 있는 제품을 직접 찍어 등록한 수입니다. 가입하면 이 사람들의 AI 비서가 다시 살 때 바로 주문합니다.', style: _note(context)),
+        Text(tr('nod. 사용자가 집에 있는 제품을 직접 찍어 등록한 수입니다. 가입하면 이 사람들의 AI 비서가 다시 살 때 바로 주문합니다.'), style: _note(context)),
         const SizedBox(height: 16),
         _InviteTable(products: [for (final x in inv['products'] as List) x as Json]),
         const SizedBox(height: 24),
       ] else ...[
-        Text('로그인 · 가입', style: _title(context)),
+        Text(tr('로그인 · 가입'), style: _title(context)),
         const SizedBox(height: 8),
-        Text('업무용 메일로 링크를 보내 드립니다. 처음이면 가입, 이미 가입했으면 로그인으로 이어집니다.', style: _note(context)),
+        Text(tr('업무용 메일로 링크를 보내 드립니다. 처음이면 가입, 이미 가입했으면 로그인으로 이어집니다.'), style: _note(context)),
         const SizedBox(height: 20),
       ],
       TextField(
@@ -254,33 +254,33 @@ class _SignInFlowState extends State<SignInFlow> {
         controller: mail,
         keyboardType: TextInputType.emailAddress,
         autofillHints: const [AutofillHints.email],
-        decoration: const InputDecoration(labelText: '업무용 메일'),
+        decoration: InputDecoration(labelText: tr('업무용 메일')),
         onChanged: (_) => setState(() {}),
         onSubmitted: (_) => ok ? _run(_start) : null,
       ),
       const SizedBox(height: 12),
-      _primary('메일로 링크 받기', ok ? () => _run(_start) : null, key: const Key('join-start')),
+      _primary(tr('메일로 링크 받기'), ok ? () => _run(_start) : null, key: const Key('join-start')),
       const SizedBox(height: 10),
-      Text('비밀번호는 없습니다. 링크는 30분 동안 한 번만 쓸 수 있습니다.', style: TextStyle(color: p.mute, fontSize: 12)),
+      Text(tr('비밀번호는 없습니다. 링크는 30분 동안 한 번만 쓸 수 있습니다.'), style: TextStyle(color: p.mute, fontSize: 12)),
     ];
   }
 
   List<Widget> _sentStep(BuildContext context) => [
-    Text('메일을 보냈습니다', style: _title(context)),
+    Text(tr('메일을 보냈습니다'), style: _title(context)),
     const SizedBox(height: 8),
-    Text('$email 받은편지함에서 nod. 메일의 링크를 눌러 주세요. 30분 안에 한 번만 쓸 수 있습니다.', style: _note(context)),
+    Text(tr('{0} 받은편지함에서 nod. 메일의 링크를 눌러 주세요. 30분 안에 한 번만 쓸 수 있습니다.', [email]), style: _note(context)),
     const SizedBox(height: 20),
     if (devLink != null) ...[
       OutlinedButton(
         key: const Key('join-dev-link'),
         onPressed: busy ? null : () => _run(() => _verify(Uri.parse(devLink!).queryParameters['mail'] ?? '')),
-        child: const Text('데모 서버: 메일 대신 바로 열기'),
+        child: Text(tr('데모 서버: 메일 대신 바로 열기')),
       ),
       const SizedBox(height: 8),
     ],
     TextButton(
       onPressed: busy ? null : () => setState(() => stage = JoinStage.email),
-      child: const Text('메일 주소 바꾸기 · 다시 받기'),
+      child: Text(tr('메일 주소 바꾸기 · 다시 받기')),
     ),
   ];
 
@@ -306,34 +306,34 @@ class _SignInFlowState extends State<SignInFlow> {
       ),
     );
     return [
-      Text('사업자 정보', style: _title(context)),
+      Text(tr('사업자 정보'), style: _title(context)),
       const SizedBox(height: 8),
-      Text('$email 로 가입합니다. 사업자등록증과 같게 적어 주세요. 국세청에 사업자 상태(계속·휴업·폐업)를 조회합니다.', style: _note(context)),
+      Text(tr('{0} 로 가입합니다. 사업자등록증과 같게 적어 주세요. 국세청에 사업자 상태(계속·휴업·폐업)를 조회합니다.', [email]), style: _note(context)),
       const SizedBox(height: 20),
-      field(brn, '사업자등록번호', hint: '000-00-00000', key: const Key('join-brn'), type: TextInputType.number),
-      field(company, '상호', key: const Key('join-company')),
-      field(ceo, '대표자', key: const Key('join-ceo')),
-      field(mailOrder, '통신판매업 신고번호 (있으면)', hint: '예: 2026-서울강남-0000'),
-      field(csPhone, '고객 문의 전화', hint: '구매자에게 보이는 번호', key: const Key('join-phone'), type: TextInputType.phone),
+      field(brn, tr('사업자등록번호'), hint: '000-00-00000', key: const Key('join-brn'), type: TextInputType.number),
+      field(company, tr('상호'), key: const Key('join-company')),
+      field(ceo, tr('대표자'), key: const Key('join-ceo')),
+      field(mailOrder, tr('통신판매업 신고번호 (있으면)'), hint: tr('예: 2026-서울강남-0000')),
+      field(csPhone, tr('고객 문의 전화'), hint: tr('구매자에게 보이는 번호'), key: const Key('join-phone'), type: TextInputType.phone),
       const SizedBox(height: 4),
       _check(
-        '판매자 이용약관 동의 (필수)',
+        tr('판매자 이용약관 동의 (필수)'),
         'https://noddot.app/terms',
         agreeTerms,
         (v) => setState(() => agreeTerms = v),
         key: const Key('join-agree-terms'),
       ),
       _check(
-        '개인정보 수집·이용 동의 (필수)',
+        tr('개인정보 수집·이용 동의 (필수)'),
         'https://noddot.app/privacy',
         agreePrivacy,
         (v) => setState(() => agreePrivacy = v),
         key: const Key('join-agree-privacy'),
       ),
       const SizedBox(height: 16),
-      _primary('다음', ok ? () => _run(_business) : null, key: const Key('join-business')),
+      _primary(tr('다음'), ok ? () => _run(_business) : null, key: const Key('join-business')),
       const SizedBox(height: 10),
-      Text('가입 뒤 운영팀이 확인하면 판매가 시작됩니다. 확인 전에도 가격·재고는 넣어 둘 수 있습니다.', style: TextStyle(color: p.mute, fontSize: 12)),
+      Text(tr('가입 뒤 운영팀이 확인하면 판매가 시작됩니다. 확인 전에도 가격·재고는 넣어 둘 수 있습니다.'), style: TextStyle(color: p.mute, fontSize: 12)),
     ];
   }
 
@@ -351,15 +351,15 @@ class _SignInFlowState extends State<SignInFlow> {
     final s = setup!;
     final nts = s['nts'] as Json?;
     return [
-      Text('인증 앱 연결', style: _title(context)),
+      Text(tr('인증 앱 연결'), style: _title(context)),
       const SizedBox(height: 8),
       Text(
-        '다음부터는 메일 링크 + 인증 앱 6자리로 들어옵니다. Google Authenticator, Microsoft Authenticator 등으로 QR을 찍어 주세요.',
+        tr('다음부터는 메일 링크 + 인증 앱 6자리로 들어옵니다. Google Authenticator, Microsoft Authenticator 등으로 QR을 찍어 주세요.'),
         style: _note(context),
       ),
       if (nts != null) ...[
         const SizedBox(height: 8),
-        Text('국세청 조회: ${nts['status'] ?? '확인됨'}', style: TextStyle(color: p.mute, fontSize: 12)),
+        Text(tr('국세청 조회: {0}', [nts['status'] ?? tr('확인됨')]), style: TextStyle(color: p.mute, fontSize: 12)),
       ],
       const SizedBox(height: 20),
       Row(
@@ -375,7 +375,7 @@ class _SignInFlowState extends State<SignInFlow> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('QR을 못 찍으면 직접 입력', style: TextStyle(color: p.mute, fontSize: 12)),
+                Text(tr('QR을 못 찍으면 직접 입력'), style: TextStyle(color: p.mute, fontSize: 12)),
                 const SizedBox(height: 4),
                 SelectableText(
                   _groups('${s['totp_secret']}'),
@@ -388,7 +388,7 @@ class _SignInFlowState extends State<SignInFlow> {
                   controller: code,
                   keyboardType: TextInputType.number,
                   maxLength: 6,
-                  decoration: const InputDecoration(labelText: '인증 앱의 6자리', counterText: ''),
+                  decoration: InputDecoration(labelText: tr('인증 앱의 6자리'), counterText: ''),
                   onChanged: (_) => setState(() {}),
                   onSubmitted: (_) => code.text.trim().length == 6 ? _run(_otp) : null,
                 ),
@@ -398,7 +398,7 @@ class _SignInFlowState extends State<SignInFlow> {
         ],
       ),
       const SizedBox(height: 16),
-      _primary('연결 확인', code.text.trim().length == 6 ? () => _run(_otp) : null, key: const Key('join-otp')),
+      _primary(tr('연결 확인'), code.text.trim().length == 6 ? () => _run(_otp) : null, key: const Key('join-otp')),
     ];
   }
 
@@ -408,9 +408,9 @@ class _SignInFlowState extends State<SignInFlow> {
   List<Widget> _recoveryStep(BuildContext context) {
     final p = context.nod;
     return [
-      Text('복구 코드 8개', style: _title(context)),
+      Text(tr('복구 코드 8개'), style: _title(context)),
       const SizedBox(height: 8),
-      Text('휴대폰을 잃어버렸을 때 인증 앱 대신 쓰는 코드입니다. 하나씩 한 번만 쓸 수 있고, 지금만 보입니다.', style: _note(context)),
+      Text(tr('휴대폰을 잃어버렸을 때 인증 앱 대신 쓰는 코드입니다. 하나씩 한 번만 쓸 수 있고, 지금만 보입니다.'), style: _note(context)),
       const SizedBox(height: 16),
       Container(
         padding: const EdgeInsets.all(16),
@@ -434,17 +434,17 @@ class _SignInFlowState extends State<SignInFlow> {
         alignment: Alignment.centerLeft,
         child: TextButton(
           onPressed: () => Clipboard.setData(ClipboardData(text: recovery.join('\n'))),
-          child: const Text('복사'),
+          child: Text(tr('복사')),
         ),
       ),
       Row(
         children: [
           Checkbox(key: const Key('join-saved'), value: saved, onChanged: (v) => setState(() => saved = v ?? false)),
-          const Expanded(child: Text('안전한 곳에 적어 두었습니다')),
+          Expanded(child: Text(tr('안전한 곳에 적어 두었습니다'))),
         ],
       ),
       const SizedBox(height: 12),
-      _primary('판매자 센터로', saved ? () => _run(() => widget.onSession(session!)) : null, key: const Key('join-done')),
+      _primary(tr('판매자 센터로'), saved ? () => _run(() => widget.onSession(session!)) : null, key: const Key('join-done')),
     ];
   }
 
@@ -453,20 +453,20 @@ class _SignInFlowState extends State<SignInFlow> {
     final raw = code.text.trim().toLowerCase();
     final ok = RegExp(r'^\d{6}$').hasMatch(raw) || RegExp(r'^[0-9a-f]{4}-[0-9a-f]{4}$').hasMatch(raw);
     return [
-      Text('로그인', style: _title(context)),
+      Text(tr('로그인'), style: _title(context)),
       const SizedBox(height: 8),
-      Text('$email · 인증 앱의 6자리를 넣어 주세요. 휴대폰이 없으면 복구 코드(xxxx-xxxx)를 넣어도 됩니다.', style: _note(context)),
+      Text(tr('{0} · 인증 앱의 6자리를 넣어 주세요. 휴대폰이 없으면 복구 코드(xxxx-xxxx)를 넣어도 됩니다.', [email]), style: _note(context)),
       const SizedBox(height: 20),
       TextField(
         key: const Key('join-code'),
         controller: code,
         autofocus: true,
-        decoration: const InputDecoration(labelText: '6자리 또는 복구 코드'),
+        decoration: InputDecoration(labelText: tr('6자리 또는 복구 코드')),
         onChanged: (_) => setState(() {}),
         onSubmitted: (_) => ok ? _run(_otp) : null,
       ),
       const SizedBox(height: 12),
-      _primary('로그인', ok ? () => _run(_otp) : null, key: const Key('join-otp')),
+      _primary(tr('로그인'), ok ? () => _run(_otp) : null, key: const Key('join-otp')),
     ];
   }
 }
@@ -478,7 +478,7 @@ class _Steps extends StatelessWidget {
   const _Steps({required this.at});
   final int at;
 
-  static const labels = ['메일', '사업자', '인증 앱', '가격'];
+  static List<String> get labels => [tr('메일'), tr('사업자'), tr('인증 앱'), tr('가격')];
 
   @override
   Widget build(BuildContext context) {
@@ -538,13 +538,13 @@ class _InviteTable extends StatelessWidget {
     );
     return Column(
       children: [
-        row([Text('제품', style: head), Text('등록 가구', style: head), Text('다시 살', style: head)], header: true),
+        row([Text(tr('제품'), style: head), Text(tr('등록 가구'), style: head), Text(tr('다시 살'), style: head)], header: true),
         for (final x in products.take(8))
           row([
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('${x['title'] ?? '이름 없는 제품'}', overflow: TextOverflow.ellipsis),
+                Text('${x['title'] ?? tr('이름 없는 제품')}', overflow: TextOverflow.ellipsis),
                 Text(
                   '${x['gtin']}',
                   style: TextStyle(color: p.mute, fontSize: 12, fontFeatures: NodType.tabular),
@@ -559,7 +559,7 @@ class _InviteTable extends StatelessWidget {
             padding: const EdgeInsets.only(top: 8),
             child: Align(
               alignment: Alignment.centerLeft,
-              child: Text('제품 ${products.length - 8}개 더 있음', style: head),
+              child: Text(tr('제품 {0}개 더 있음', [products.length - 8]), style: head),
             ),
           ),
       ],

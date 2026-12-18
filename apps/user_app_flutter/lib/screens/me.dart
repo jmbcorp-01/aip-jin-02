@@ -9,6 +9,7 @@ import '../ui/kit.dart';
 import 'agent.dart';
 import 'invite.dart';
 import 'notify.dart';
+import 'language.dart';
 import 'region.dart';
 import 'support.dart';
 
@@ -76,6 +77,13 @@ class MeTab extends StatelessWidget {
                 title: tr('내 동네'),
                 sub: tr('선택 · 시·구까지만'),
                 onTap: () => open('region', const RegionPage()),
+              ),
+              GroupRow(
+                key: const Key('me-language'),
+                icon: const Icon(Icons.language),
+                title: tr('언어'),
+                sub: NodI18n.instance.chosen == null ? tr('휴대폰 언어 따르기') : NodI18n.instance.lang.native,
+                onTap: () => open('language', const LanguagePage()),
               ),
             ]),
             SectionTitle(tr('AI 비서')),

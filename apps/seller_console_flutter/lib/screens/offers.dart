@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:nod_ui/nod_ui.dart' show tr;
 
 import '../api/seller_api.dart';
 import '../ui/kit.dart';
@@ -13,24 +14,24 @@ class OffersPage extends StatelessWidget {
     final v = await showDialog<int>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('재고 수정'),
+        title: Text(tr('재고 수정')),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('지금 AI 비서들이 잡아 둔 수량 ${o['reserved']}개보다 적게 할 수 없습니다.'),
+            Text(tr('지금 AI 비서들이 잡아 둔 수량 {0}개보다 적게 할 수 없습니다.', [o['reserved']])),
             const SizedBox(height: 12),
             TextField(
               controller: c,
               autofocus: true,
               keyboardType: TextInputType.number,
-              decoration: const InputDecoration(labelText: '전체 재고 (개)'),
+              decoration: InputDecoration(labelText: tr('전체 재고 (개)')),
             ),
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('취소')),
-          FilledButton(onPressed: () => Navigator.pop(context, int.tryParse(c.text.trim())), child: const Text('저장')),
+          TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('취소'))),
+          FilledButton(onPressed: () => Navigator.pop(context, int.tryParse(c.text.trim())), child: Text(tr('저장'))),
         ],
       ),
     );
@@ -38,7 +39,7 @@ class OffersPage extends StatelessWidget {
     await runAction(
       context,
       () => api.write('seller.offer.setStock', {'offer_id': (o['offer'] as Json)['offer_id'], 'stock': v}),
-      done: '재고를 바꿨습니다',
+      done: tr('재고를 바꿨습니다'),
     );
   }
 
@@ -50,22 +51,21 @@ class OffersPage extends StatelessWidget {
       builder: (context, d) {
         final offers = [for (final o in d['offers'] as List) o as Json];
         final claims = [for (final c in d['claims'] as List) c as Json];
-        if (offers.isEmpty && claims.isEmpty) return const EmptyState('아직 건 판매 조건이 없습니다. "상품 걸기"에서 바코드로 찾아 시작하세요.');
+        if (offers.isEmpty && claims.isEmpty) return EmptyState(tr('아직 건 판매 조건이 없습니다. "상품 걸기"에서 바코드로 찾아 시작하세요.'));
         return ListView(
           padding: const EdgeInsets.all(20),
           children: [
             for (final o in offers) ...[_offerCard(context, o), const SizedBox(height: 12)],
             if (claims.isNotEmpty) ...[
               const SizedBox(height: 8),
-              const Text('심사 신청', style: TextStyle(fontWeight: FontWeight.w600)),
+              Text(tr('심사 신청'), style: TextStyle(fontWeight: FontWeight.w600)),
               const SizedBox(height: 8),
               for (final c in claims)
                 Card(
                   child: ListTile(
                     title: Text('${c['product_title']}'),
                     subtitle: Text(
-                      '${won((c['terms'] as Json)['item'])} · 재고 ${(c['terms'] as Json)['stock']}개 · ${when(c['submitted_at'])}'
-                      '${c['note'] == null ? '' : '\n운영팀: ${c['note']}'}',
+                      tr('{0} · 재고 {1}개 · {2}{3}', [won((c['terms'] as Json)['item']), (c['terms'] as Json)['stock'], when(c['submitted_at']), c['note'] == null ? '' : tr('\n운영팀: {0}', [c['note']])]),
                     ),
                     trailing: Pill.status(c['status'] as String),
                   ),
@@ -88,18 +88,18 @@ class OffersPage extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          KV('바코드', o['gtin']),
-          KV('가격 / 배송비', '${won(price['item'])} / ${won(price['shipping'])} (총액 ${won(price['total'])})'),
-          KV('재고', '전체 ${o['stock_total']} · 비서가 잡아 둠 ${o['reserved']} · 살 수 있음 ${stock['available_quantity'] ?? '-'} · 팔림 ${o['sold']}'),
-          KV('도착', '${(o['ship_days'] as List)[0]}~${(o['ship_days'] as List)[1]}일'),
-          if (offer['sponsored'] == true) KV('광고', '켜짐 (검색 결과와 분리되어 광고로 표시됨)'),
-          if (status == 'suspended') const KV('운영팀', '판매가 중지되었습니다. 운영팀에 문의하세요.'),
+          KV(tr('바코드'), o['gtin']),
+          KV(tr('가격 / 배송비'), tr('{0} / {1} (총액 {2})', [won(price['item']), won(price['shipping']), won(price['total'])])),
+          KV(tr('재고'), tr('전체 {0} · 비서가 잡아 둠 {1} · 살 수 있음 {2} · 팔림 {3}', [o['stock_total'], o['reserved'], stock['available_quantity'] ?? '-', o['sold']])),
+          KV(tr('도착'), tr('{0}~{1}일', [(o['ship_days'] as List)[0], (o['ship_days'] as List)[1]])),
+          if (offer['sponsored'] == true) KV(tr('광고'), tr('켜짐 (검색 결과와 분리되어 광고로 표시됨)')),
+          if (status == 'suspended') KV(tr('운영팀'), tr('판매가 중지되었습니다. 운영팀에 문의하세요.')),
           const SizedBox(height: 10),
           if (status != 'suspended')
             Wrap(
               spacing: 8,
               children: [
-                OutlinedButton(onPressed: api.suspended ? null : () => _stock(context, o), child: const Text('재고 수정')),
+                OutlinedButton(onPressed: api.suspended ? null : () => _stock(context, o), child: Text(tr('재고 수정'))),
                 OutlinedButton(
                   onPressed: api.suspended
                       ? null
@@ -109,9 +109,9 @@ class OffersPage extends StatelessWidget {
                             'offer_id': offer['offer_id'],
                             'status': status == 'active' ? 'paused' : 'active',
                           }),
-                          done: status == 'active' ? '판매를 잠시 멈췄습니다' : '판매를 다시 시작했습니다',
+                          done: status == 'active' ? tr('판매를 잠시 멈췄습니다') : tr('판매를 다시 시작했습니다'),
                         ),
-                  child: Text(status == 'active' ? '잠시 멈춤' : '다시 판매'),
+                  child: Text(status == 'active' ? tr('잠시 멈춤') : tr('다시 판매')),
                 ),
               ],
             ),

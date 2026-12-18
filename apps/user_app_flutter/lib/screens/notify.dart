@@ -13,7 +13,7 @@ import 'reorder.dart';
 /// 재구매 알림 화면 (시안: UserNotifyLock·UserReorderAsk·UserAutoOrderAsk·UserNotifySettings).
 /// 서버가 하루 한 번(기본 오전 9시) 모아 보내고, 앱에서는 알림함으로 다시 볼 수 있다.
 
-List<String> get _weekdays => [tr('월'), tr('화'), tr('수'), tr('목'), tr('금'), tr('토'), tr('일')];
+List<String> get _weekdays => [tr('월요일'), tr('화요일'), tr('수요일'), tr('목요일'), tr('금요일'), tr('토요일'), tr('일요일')];
 
 /// "11월 21일 (27일 전)"
 String dayAgo(String iso, {DateTime? today}) {
@@ -30,7 +30,7 @@ String dayAgo(String iso, {DateTime? today}) {
 /// "12월 19일 금요일"
 String dayName(String iso) {
   final d = DateTime.parse(iso);
-  return tr('{0}월 {1}일 {2}요일', [d.month, d.day, _weekdays[d.weekday - 1]]);
+  return tr('{0}월 {1}일 {2}', [d.month, d.day, _weekdays[d.weekday - 1]]);
 }
 
 String hourText(int h) =>
