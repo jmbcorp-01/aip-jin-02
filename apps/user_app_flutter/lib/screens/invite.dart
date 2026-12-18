@@ -119,7 +119,7 @@ class _InvitePageState extends State<InvitePage> {
                 onPressed: () async {
                   await Clipboard.setData(ClipboardData(text: link));
                   if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('링크를 복사했어요'), behavior: SnackBarBehavior.floating));
+                    showNodToast(context, '링크를 복사했어요');
                   }
                 },
                 child: const Text('링크 복사'),
@@ -181,9 +181,8 @@ class _InviteCodePageState extends State<InviteCodePage> {
       onPrimary: () async {
         final r = await run(context, () => gateway.inviteApply(_code.text, mode: _mode));
         if (r != null && context.mounted) {
-          final m = ScaffoldMessenger.of(context);
+          showNodToast(context, '${r['referred_by']} 님과 연결했어요');
           Navigator.of(context).pop();
-          m.showSnackBar(SnackBar(content: Text('${r['referred_by']} 님과 연결했어요'), behavior: SnackBarBehavior.floating));
         }
       },
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [

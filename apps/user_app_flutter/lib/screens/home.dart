@@ -45,7 +45,14 @@ class HomeShell extends StatelessWidget {
             const KokCelebrate(),
             const LegalRevisionNotice(),
           ]),
-          bottomNavigationBar: NodTabBar(selected: tab, onSelect: (i) => homeTab.value = i, onKok: () => startRegistration(context)),
+          bottomNavigationBar: NodTabBar(
+            selected: tab,
+            onSelect: (i) => homeTab.value = i,
+            onKok: () {
+              NodHaptics.tap();
+              startRegistration(context);
+            },
+          ),
         );
       },
     );
@@ -251,8 +258,12 @@ class NodTabBar extends StatelessWidget {
         child: Semantics(
           selected: on,
           button: true,
-          child: InkWell(
-            onTap: () => onSelect(i),
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () {
+              if (i != selected) NodHaptics.select();
+              onSelect(i);
+            },
             child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
               NodIcon(glyph, color: color),
               const SizedBox(height: 3),
@@ -454,6 +465,7 @@ class HomeTab extends StatelessWidget {
         WidgetsBinding.instance.addPostFrameCallback((_) => kokTodo.value = todo);
         void open(Widget page) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
         final nod = context.nod;
+        final mute = onDarkMute(context);
 
         // 첫 10개 진행
         final prog = (ledger['progress'] as Json?) ?? const {};
@@ -468,29 +480,32 @@ class HomeTab extends StatelessWidget {
         final count = (st['count'] as num).toInt();
         final done = ((prog['approved'] as num?) ?? 0).toInt().clamp(0, count);
 
+        // 할 일 한 줄: 높이 64, 오른쪽 작은 버튼 (찍기·확인 = 검정, 보기 = 회색)
         Widget task({Key? key, required Widget icon, required String title, required String sub, required String action, required VoidCallback onTap, bool primary = false}) =>
-            Padding(
+            Pressable(
               key: key,
-              padding: const EdgeInsets.only(bottom: 8),
-              child: NodCard(
-                onTap: onTap,
-                padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
+              onTap: onTap,
+              scale: 0.98,
+              child: Container(
+                constraints: const BoxConstraints(minHeight: 64),
+                padding: const EdgeInsets.fromLTRB(20, 10, 20, 10),
+                color: Colors.transparent,
                 child: Row(children: [
                   IconTile(icon),
                   const SizedBox(width: 14),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, fontWeight: NodType.strong)),
-                      const SizedBox(height: 3),
-                      Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, color: nod.mute)),
+                      const SizedBox(height: 2),
+                      Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, color: nod.mute)),
                     ]),
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: 12),
                   Container(
-                    height: 36,
+                    height: 34,
                     padding: const EdgeInsets.symmetric(horizontal: 14),
                     alignment: Alignment.center,
-                    decoration: BoxDecoration(color: primary ? nod.ink : nod.fill, borderRadius: BorderRadius.circular(18)),
+                    decoration: BoxDecoration(color: primary ? nod.ink : nod.fill, borderRadius: BorderRadius.circular(NodRadius.smallButton)),
                     child: Text(action,
                         style: TextStyle(fontSize: 14, fontWeight: NodType.strong, color: primary ? Theme.of(context).colorScheme.surface : nod.ink)),
                   ),
@@ -498,129 +513,145 @@ class HomeTab extends StatelessWidget {
               ),
             );
 
+        final tasks = <Widget>[
+          if (regs.isEmpty) // 처음 들어온 사람: 할 일 = 첫 제품 찍기
+            task(
+              key: const Key('home-first-scan'),
+              icon: const Icon(Icons.photo_camera_outlined),
+              title: '첫 제품을 찍어 볼까요?',
+              sub: '$count개 찍으면 ${won(st['amount'] as num)}',
+              action: '찍기',
+              primary: true,
+              onTap: () => startRegistration(context),
+            )
+          else if (done < count)
+            task(
+              key: const Key('home-more-scan'),
+              icon: const Icon(Icons.photo_camera_outlined),
+              title: '제품 ${count - done}개 더 찍기',
+              sub: '다 찍으면 ${won(st['amount'] as num)}',
+              action: '찍기',
+              primary: true,
+              onTap: () => startRegistration(context),
+            ),
+          for (final c in confirms)
+            task(
+              icon: const Icon(Icons.shopping_cart_outlined),
+              title: '비서가 사도 되냐고 물어요',
+              sub: '${c['product_title']} · ${won(c['amount']['amount'] as int)}',
+              action: '확인',
+              primary: true,
+              onTap: () => open(ConfirmPage(confirmation: c)),
+            ),
+          for (final r in needPhoto)
+            task(
+              icon: const Icon(Icons.refresh),
+              title: '${(r['extracted']?['title'] as String?) ?? '제품'} 다시 찍기',
+              sub: ((r['requested_photos'] as List?) ?? const []).contains('front') ? '앞면 이름이 잘 안 보였어요' : '바코드가 잘 안 보였어요',
+              action: '보기',
+              onTap: () => open(ResultPage(registration: r, shot: Shot(fingerprint: 'home-${r['registration_id']}'))),
+            ),
+          if (reviewing > 0)
+            task(
+              key: const Key('home-reviewing'),
+              icon: const Icon(Icons.hourglass_empty),
+              title: '확인 중인 등록 $reviewing건',
+              sub: '확인되면 처음 등록한 제품만 쌓여요',
+              action: '보기',
+              onTap: () => homeTab.value = 2,
+            ),
+        ];
+
         return ListView(
           padding: const EdgeInsets.only(bottom: 140),
           children: [
             TabHeader(leading: const NodLogo(height: 20), actions: [InboxBell(unread: d['unread'] as int)]),
-            // 중심 블록: 모은 리워드
+            // 중심 블록: 모은 리워드 (카드 전체가 버튼)
             NodCard(
               key: const Key('home-rewards'),
               dark: true,
-              radius: NodRadius.panel,
               onTap: () => homeTab.value = 2,
-              padding: const EdgeInsets.fromLTRB(22, 18, 22, 18),
-              margin: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+              padding: const EdgeInsets.fromLTRB(22, 20, 22, 20),
+              margin: const EdgeInsets.fromLTRB(20, 4, 20, 0),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Row(children: [
-                  Expanded(child: Text('모은 리워드', style: TextStyle(fontSize: 14, color: onDarkMute(context)))),
-                  Text('내역 ›', style: TextStyle(fontSize: 13, color: onDarkMute(context))),
+                  Expanded(child: Text('모은 리워드', style: TextStyle(fontSize: 15, color: mute))),
+                  Text('내역 ›', style: TextStyle(fontSize: 14, color: mute)),
                 ]),
-                const SizedBox(height: 4),
+                const SizedBox(height: 6),
                 FittedBox(
                   alignment: Alignment.centerLeft,
                   fit: BoxFit.scaleDown,
-                  child: Text.rich(
-                    TextSpan(children: [
-                      TextSpan(text: won(ledger['balance']['amount'] as int)),
-                      TextSpan(text: '.', style: TextStyle(color: nod.red)),
-                    ]),
-                    style: const TextStyle(fontSize: 40, fontWeight: NodType.strong, letterSpacing: -1, fontFeatures: NodType.tabular),
-                  ),
+                  child: BigWon(ledger['balance']['amount'] as int),
                 ),
-                if (pendingAmount > 0)
+                if (pendingAmount > 0) ...[
+                  const SizedBox(height: 4),
                   Text(
                     kw('확인 중 ${won(pendingAmount)}${nextPay == null ? '' : ' · ${nextPay.month}월 ${nextPay.day}일부터 들어와요'}'),
                     key: const Key('home-pending'),
                     semanticsLabel: '확인 중 ${won(pendingAmount)}',
-                    style: TextStyle(fontSize: 13, color: onDarkMute(context), fontFeatures: NodType.tabular),
+                    style: TextStyle(fontSize: 14, color: mute, fontFeatures: NodType.tabular),
                   ),
+                ],
                 if (done < count) ...[
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 18),
                   _StarterBar(done: done, total: count),
                   const SizedBox(height: 10),
                   Row(children: [
-                    Expanded(child: Text('첫 $count개 등록 $done/$count', style: TextStyle(fontSize: 13, color: onDarkMute(context)))),
-                    Text('${count - done}개 더 하면 +${won(st['amount'] as num)}', style: const TextStyle(fontSize: 13, fontWeight: NodType.strong)),
+                    Expanded(child: Text('첫 $count개 $done/$count', style: TextStyle(fontSize: 13, color: mute, fontFeatures: NodType.tabular))),
+                    Text('${count - done}개 더 찍으면 +${won(st['amount'] as num)}', style: const TextStyle(fontSize: 13, fontWeight: NodType.strong)),
                   ]),
                 ],
               ]),
             ),
-            SectionTitle(todo == 0 && reviewing == 0 && regs.isNotEmpty ? '할 일 없음' : '할 일', count: regs.isEmpty ? 1 : todo),
-            if (regs.isEmpty) // 처음 들어온 사람: 할 일 = 첫 제품 찍기
-              task(
-                key: const Key('home-first-scan'),
-                icon: const Icon(Icons.photo_camera_outlined),
-                title: '첫 제품을 찍어 볼까요?',
-                sub: '$count개 찍으면 ${won(st['amount'] as num)}',
-                action: '찍기',
-                primary: true,
-                onTap: () => startRegistration(context),
-              )
-            else if (todo == 0 && reviewing == 0)
+            SectionTitle(tasks.isEmpty ? '할 일 없음' : '할 일', count: regs.isEmpty ? 1 : todo),
+            if (tasks.isEmpty)
               Padding(
-                padding: const EdgeInsets.fromLTRB(24, 0, 24, 4),
-                child: Text('새로 할 일이 생기면 콕이 알려 드려요.', style: TextStyle(color: nod.mute)),
-              ),
-            for (final c in confirms)
-              task(
-                icon: const Icon(Icons.shopping_cart_outlined),
-                title: '비서가 사도 되냐고 물어요',
-                sub: '${c['product_title']} · ${won(c['amount']['amount'] as int)}',
-                action: '확인',
-                primary: true,
-                onTap: () => open(ConfirmPage(confirmation: c)),
-              ),
-            for (final r in needPhoto)
-              task(
-                icon: const Icon(Icons.photo_camera_outlined),
-                title: ((r['requested_photos'] as List?) ?? const []).contains('front') ? '앞면 사진이 필요해요' : '바코드 사진이 필요해요',
-                sub: (r['extracted']?['title'] as String?) ?? _shotLabel(r['created_at'] as String?),
-                action: '찍기',
-                onTap: () => open(ResultPage(registration: r, shot: Shot(fingerprint: 'home-${r['registration_id']}'))),
-              ),
-            if (reviewing > 0)
-              NodCard(
-                padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-                child: Row(children: [
-                  IconTile(const Icon(Icons.hourglass_empty)),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text('확인 중인 등록 $reviewing건', style: const TextStyle(fontSize: 16, fontWeight: NodType.medium)),
-                      const SizedBox(height: 3),
-                      Text('승인되면 처음 등록한 제품만 적립돼요', style: TextStyle(fontSize: 13, color: nod.mute)),
-                    ]),
-                  ),
-                ]),
-              ),
-            SectionTitle('곧 떨어져요', action: reorder.isEmpty ? null : '전체 ${reorder.length} ›', onAction: () => homeTab.value = 1),
-            if (due.isEmpty)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(24, 0, 24, 0),
-                child: Text('등록한 제품에 주기를 정하면 떨어질 때쯤 알려 드려요.', style: TextStyle(color: nod.mute)),
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
+                child: Text('새로 할 일이 생기면 콕이 알려 드려요.', style: TextStyle(fontSize: 15, color: nod.mute)),
               )
             else
-              SizedBox(
-                height: 144,
-                child: ListView(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  children: [
-                    for (final it in due.take(6))
-                      Padding(
-                        padding: const EdgeInsets.only(right: 8),
-                        child: SizedBox(
-                          width: 148,
-                          child: NodCard(
-                            margin: EdgeInsets.zero,
-                            padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
-                            onTap: () => open(ReorderDetailPage(productId: it['product_id'] as String)),
-                            child: _DueCard(item: it),
-                          ),
-                        ),
+              NodCard(padding: const EdgeInsets.symmetric(vertical: 8), child: Column(children: tasks)),
+            SectionTitle('곧 떨어져요', action: reorder.isEmpty ? null : '전체 ${reorder.length} ›', onAction: () => homeTab.value = 1),
+            if (due.isEmpty)
+              NodCard(
+                key: const Key('home-due-empty'),
+                child: Row(children: [
+                  const SizedBox(width: 52, height: 52, child: FittedBox(child: Jelly(JellyPose.sleep, size: 52))),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Text(kw('제품에 주기를 정하면 떨어지기 전에 알려 드려요'),
+                        style: TextStyle(fontSize: 15, color: nod.mute, height: 1.4)),
+                  ),
+                  const SizedBox(width: 12),
+                  Pressable(
+                    key: const Key('home-set-cycle'),
+                    onTap: () => homeTab.value = 1,
+                    child: Container(
+                      height: 34,
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(color: nod.fill, borderRadius: BorderRadius.circular(NodRadius.smallButton)),
+                      child: const Text('주기 정하기', style: TextStyle(fontSize: 14, fontWeight: NodType.strong)),
+                    ),
+                  ),
+                ]),
+              )
+            else
+              NodCard(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Column(children: [
+                  for (final it in due.take(4))
+                    Pressable(
+                      onTap: () => open(ReorderDetailPage(productId: it['product_id'] as String)),
+                      scale: 0.98,
+                      child: Container(
+                        color: Colors.transparent,
+                        padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+                        child: _DueRow(item: it),
                       ),
-                  ],
-                ),
+                    ),
+                ]),
               ),
           ],
         );
@@ -628,6 +659,7 @@ class HomeTab extends StatelessWidget {
     );
   }
 }
+
 
 /// 남은 날 (오늘 기준). 지난 것은 음수.
 int daysLeft(String due, {DateTime? today}) {
@@ -643,26 +675,28 @@ double leftRatio(Json it) {
   return (daysLeft(due) / c).clamp(0.0, 1.0);
 }
 
-class _DueCard extends StatelessWidget {
-  const _DueCard({required this.item});
+class _DueRow extends StatelessWidget {
+  const _DueRow({required this.item});
   final Json item;
   @override
   Widget build(BuildContext context) {
     final d = daysLeft(item['due_at'] as String);
     final soon = d <= 7;
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Expanded(child: Text(dueText(item['due_at'] as String), style: TextStyle(fontSize: 22, fontWeight: NodType.strong, letterSpacing: -0.4, color: soon ? null : context.nod.mute, fontFeatures: NodType.tabular))),
-        if (item['auto_order'] == true)
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Row(children: [
+        Expanded(child: Text(item['title'] as String, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, fontWeight: NodType.medium))),
+        if (item['auto_order'] == true) ...[
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-            decoration: BoxDecoration(color: context.nod.ink, borderRadius: BorderRadius.circular(8)),
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+            decoration: BoxDecoration(color: context.nod.ink, borderRadius: BorderRadius.circular(NodRadius.chip)),
             child: Text('비서', style: TextStyle(fontSize: 11, fontWeight: NodType.strong, color: Theme.of(context).colorScheme.surface)),
           ),
+          const SizedBox(width: 8),
+        ],
+        Text(dueText(item['due_at'] as String),
+            style: TextStyle(fontSize: 15, fontWeight: NodType.strong, color: soon ? context.nod.red : context.nod.mute, fontFeatures: NodType.tabular)),
       ]),
-      const Spacer(),
-      Text(item['title'] as String, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: NodType.medium, height: 1.35)),
-      const SizedBox(height: 10),
+      const SizedBox(height: 8),
       RemainBar(leftRatio(item), strong: soon),
     ]);
   }
@@ -694,11 +728,3 @@ class _StarterBar extends StatelessWidget {
   }
 }
 
-/// 이름을 아직 모르는 제품: "12월 16일 오후 3:05에 찍은 제품"
-String _shotLabel(String? iso) {
-  final t = iso == null ? null : DateTime.tryParse(iso)?.toLocal();
-  if (t == null) return '이름을 확인 중인 제품';
-  final h = t.hour % 12 == 0 ? 12 : t.hour % 12;
-  final m = t.minute.toString().padLeft(2, '0');
-  return '${t.month}월 ${t.day}일 ${t.hour < 12 ? '오전' : '오후'} $h:$m에 찍은 제품';
-}

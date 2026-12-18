@@ -501,8 +501,27 @@ class MockGateway extends AipApi {
         return {'registration': reg};
       });
 
-  /// 중복 사진 → 바코드 없음(앞면 있으면 검수) → 기존 상품 → 바코드 DB(신뢰도) → 검수
+  /// 처리한 뒤 "처음 보는 제품인지"를 서버(registration_view)와 같은 말로 붙인다
   void _process(Json reg, String? frontFingerprint) {
+    _process0(reg, frontFingerprint);
+    reg.remove('novelty');
+    reg.remove('expected_reward');
+    switch (reg['status']) {
+      case 'approved':
+        reg['novelty'] = reg['is_first_registrant'] == true ? 'first' : 'known';
+      case 'pending_review':
+        final gtin = _barcodes[reg['registration_id']];
+        if (gtin != null && _catalog.containsKey(gtin)) {
+          reg['novelty'] = 'known';
+        } else {
+          reg['novelty'] = 'likely_first';
+          reg['expected_reward'] = {'amount': rewardAmount('first_registration'), 'currency': 'KRW'};
+        }
+    }
+  }
+
+  /// 중복 사진 → 바코드 없음(앞면 있으면 검수) → 기존 상품 → 바코드 DB(신뢰도) → 검수
+  void _process0(Json reg, String? frontFingerprint) {
     if (frontFingerprint != null) {
       if (_fingerprints.contains(frontFingerprint)) {
         reg['status'] = 'rejected';

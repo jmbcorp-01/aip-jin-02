@@ -493,20 +493,13 @@ class FamilyItemsView extends StatelessWidget {
                   FilledButton(
                     key: const Key('family-nudge'),
                     onPressed: () async {
-                      final m = ScaffoldMessenger.of(context);
                       Navigator.of(c).pop();
                       final r = await run(
                         context,
                         () =>
                             gateway.familyNudge(id, it['product_id'] as String),
                       );
-                      if (r != null)
-                        m.showSnackBar(
-                          SnackBar(
-                            content: Text('$name 님에게 알렸어요'),
-                            behavior: SnackBarBehavior.floating,
-                          ),
-                        );
+                      if (r != null && context.mounted) showNodToast(context, '$name 님에게 알렸어요');
                     },
                     child: Text('$name 님에게 알려 주기'),
                   ),

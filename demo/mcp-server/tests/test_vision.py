@@ -346,3 +346,52 @@ def test_weak_reading_is_retried_with_better_model(monkeypatch):
     assert calls == ["claude-haiku-5-5"]
     monkeypatch.setenv("AIP_VISION_RETRY_MODEL", "off")
     assert vision.ClaudeRecognizer(client=types.SimpleNamespace(messages=Msgs())).retry_model is None
+
+
+# ---------------------------------------------------------------- 찍자마자 '처음 보는 제품' 판단
+
+def test_novelty_front_only_new_name_is_likely_first(make):
+    """바코드 없이 앞면만: 카탈로그·다른 등록에 같은 이름이 없으면 likely_first + 확인되면 받을 금액."""
+    gw, c, _ = make(reading(title="처음 보는 수제 비누 100g", brand="숲공방"))
+    with c:
+        reg = register(c)
+    assert reg["status"] == "pending_review" and reg["novelty"] == "likely_first"
+    assert reg["expected_reward"] == {"amount": 500, "currency": "KRW"}
+
+
+def test_novelty_same_name_in_catalog_is_known(make):
+    gw, c, _ = make(reading())
+    p = gw.products["prd_VISIONTEST1"]
+    p["title"], p["brand"] = "테스트 섬유유연제 2.5 L", "테스트"  # 띄어쓰기가 달라도 같은 제품
+    with c:
+        reg = register(c)
+    assert reg["novelty"] == "known" and "expected_reward" not in reg
+
+
+def test_novelty_someone_else_waiting_with_same_name_is_known(make):
+    gw, c, _ = make(reading(title="처음 보는 수제 비누 100g", brand="숲공방"))
+    with c:
+        first = register(c, key="vision-nov-0001", seed=21)
+    other = next(u for u in gw.users if u != gw.registrations[first["registration_id"]]["user_id"])
+    gw.registrations[first["registration_id"]]["user_id"] = other  # 다른 사람이 먼저 올린 것으로
+    with c:
+        second = register(c, key="vision-nov-0002", seed=22)
+    assert second["novelty"] == "known"
+
+
+def test_novelty_unread_photo_is_checking(make):
+    gw, c, _ = make(reading(title="", brand=""))
+    with c:
+        reg = register(c)
+    assert reg["novelty"] == "checking"
+
+
+def test_novelty_known_barcode_and_new_barcode(gw):
+    from aip_demo import schemas
+    front = [{"upload_ref": "upl_FRONT00001", "kind": "front"}]
+    new = gw.registration_create(front, "nov-gw-0001", barcode="8804444555566")["registration"]
+    assert new["status"] == "approved" and new["novelty"] == "first"
+    old = gw.registration_create([{"upload_ref": "upl_FRONT00002", "kind": "front"}], "nov-gw-0002",
+                                 barcode="8802222333344")["registration"]
+    assert old["novelty"] == "known"
+    assert schemas.errors("registration", new) == [] and schemas.errors("registration", old) == []
