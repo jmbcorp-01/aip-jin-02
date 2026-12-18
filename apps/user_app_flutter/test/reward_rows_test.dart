@@ -13,7 +13,7 @@ Map<String, dynamic> e(String id, String type, int amount, {String? reg, String 
     };
 
 void main() {
-  test('같은 등록의 처음 올린 제품 500원 + 11~20번째 50원은 한 줄 550원', () {
+  test('같은 등록의 처음 올린 제품 500원 + 추가 등록 50원은 한 줄 550원', () {
     final rows = mergeRewardRows([
       e('a', 'extra_registration', 50, reg: 'reg_1', pid: 'p1'),
       e('b', 'first_registration', 500, reg: 'reg_1', pid: 'p1'),
@@ -22,9 +22,9 @@ void main() {
     ]);
     expect(rows.length, 3);
     expect(rows[0]['amount']['amount'], 550);
-    expect(rewardKindLabel(rows[0]), '처음 올린 제품 500원 + 11~20번째 50원');
+    expect(rewardKindLabel(rows[0]), '처음 올린 제품 500\u2060원 + 추가 등록 50\u2060원');
     expect(rows[1]['amount']['amount'], 50);
-    expect(rewardKindLabel(rows[1]), '11~20번째 등록');
+    expect(rewardKindLabel(rows[1]), '추가 등록');
     expect(rewardKindLabel(rows[2]), '첫 10개 등록');
   });
 

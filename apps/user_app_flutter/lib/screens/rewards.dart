@@ -13,7 +13,7 @@ import 'support.dart';
 const _type = {
   'first_registration': '아무도 안 올린 제품',
   'starter_bonus': '첫 10개 등록',
-  'extra_registration': '11~20번째 등록',
+  'extra_registration': '추가 등록', // 구간(몇 번째)은 관제 설정이라 바뀔 수 있어 내역에는 적지 않는다
   'referral_bonus': '가족·친구 초대',
   'sale_share': '내가 올린 제품 판매',
   'research_thanks': '연구 감사 리워드',
@@ -25,7 +25,7 @@ const _type = {
 /// "2026-12-10..." → "12.10"
 String _md(String iso) => iso.substring(5, 10).replaceAll('-', '.');
 
-/// 한 등록에 함께 붙는 리워드 (아무도 안 올린 제품 + 11~20번째 등록)
+/// 한 등록에 함께 붙는 리워드 (아무도 안 올린 제품 + 추가 등록)
 const _perRegistration = {'first_registration', 'extra_registration'};
 
 /// 내역 한 줄: 같은 등록·같은 상태의 [_perRegistration] 리워드는 한 줄로 합친다.
@@ -59,13 +59,16 @@ List<Json> mergeRewardRows(List<Json> entries) {
 }
 
 /// 합친 줄에 쓰는 짧은 이름 (한 줄에 들어가게)
-const _short = {'first_registration': '처음 올린 제품', 'extra_registration': '11~20번째'};
+const _short = {'first_registration': '처음 올린 제품', 'extra_registration': '추가 등록'};
 
-/// 줄의 종류 설명: 합친 줄이면 "처음 올린 제품 500원 + 11~20번째 50원"
+/// 줄의 종류 설명: 합친 줄이면 "처음 올린 제품 500원 + 추가 등록 50원"
 String rewardKindLabel(Json e) {
   final parts = (e['parts'] as List?)?.cast<Json>();
   if (parts == null || parts.length < 2) return _type[e['type']] ?? '${e['type']}';
-  return parts.map((p) => '${_short[p['type']] ?? _type[p['type']] ?? p['type']} ${won(p['amount']['amount'] as int)}').join(' + ');
+  // 금액이 "50 / 원"처럼 갈라지지 않게 숫자와 '원' 사이를 붙여 둔다(단어 결합자 U+2060)
+  return parts
+      .map((p) => '${_short[p['type']] ?? _type[p['type']] ?? p['type']} ${won(p['amount']['amount'] as int).replaceFirst('원', '\u2060원')}')
+      .join(' + ');
 }
 
 class RewardsTab extends StatefulWidget {
