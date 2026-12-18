@@ -31,6 +31,14 @@
       "type": "boolean",
       "description": "이 상품(GTIN)을 처음 등록한 사람인지. 최초 등록 리워드 대상"
     },
+    "novelty": {
+      "enum": ["first", "likely_first", "known", "checking"],
+      "description": "등록 직후 서버가 판단한 '처음 보는 제품' 여부. first=확정(리워드 대기 적립됨), likely_first=카탈로그·다른 등록에 같은 제품이 없어 처음으로 보임(검수 승인되면 확정), known=이미 있는 제품, checking=사진만으로 아직 판단 못 함"
+    },
+    "expected_reward": {
+      "$ref": "common.schema.json#/$defs/money",
+      "description": "novelty가 likely_first일 때, 확인되면 받을 최초 등록 리워드(정책 금액)"
+    },
     "images": {
       "type": "array",
       "minItems": 1,

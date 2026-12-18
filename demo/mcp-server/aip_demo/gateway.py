@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import copy
+import re
 import threading
 import hashlib
 import json
@@ -824,9 +825,55 @@ class Gateway:
                   "rejection_reason", "repurchase_intent"):
             if r.get(k) is not None:
                 v[k] = copy.deepcopy(r[k])
+        nov = self._novelty(r)
+        if nov:
+            v["novelty"] = nov
+            amount = (self.reward_policy().get("first_registration") or {}).get("amount", 0)
+            if nov == "likely_first" and amount:
+                v["expected_reward"] = money(amount)
         v["created_at"] = ts(r["created_at"])
         v["updated_at"] = ts(r["updated_at"])
         return v
+
+    @staticmethod
+    def _name_key(brand: str | None, title: str | None) -> str:
+        """같은 제품인지 볼 이름 열쇠: 브랜드+상품명에서 띄어쓰기·기호를 빼고 소문자로."""
+        return re.sub(r"[\W_]+", "", f"{brand or ''}{title or ''}".lower())
+
+    def _novelty(self, r: dict) -> str | None:
+        """등록 직후 '처음 보는 제품'인지 서버가 판단한다 (앱이 찍자마자 보여 줌).
+        first: 확정(최초 등록 리워드 대기 적립됨). known: 이미 있는 제품.
+        likely_first: 바코드 없이 사진만 왔고, 카탈로그와 다른 사람의 등록에 같은 이름(브랜드+상품명)이 없다.
+            사람 검수 승인 때 확정된다 (같은 제품으로 연결되면 처음이 아님).
+        checking: 사진으로 이름을 못 읽었거나 제품 사진인지 의심돼 아직 판단할 수 없다."""
+        st = r.get("status")
+        if r.get("source") == "seller":
+            return None
+        if st == "approved":
+            return "first" if r.get("is_first_registrant") else "known"
+        if st != "pending_review":
+            return None
+        if {"photo_not_product", "duplicate_photo"} & set(r.get("signals") or []):
+            return "checking"
+        ex = r.get("extracted") or {}
+        gtin = ex.get("gtin") or r.get("barcode")
+        if gtin and self._product_by_gtin(gtin):
+            return "known"
+        key = self._name_key(ex.get("brand"), ex.get("title"))
+        if len(key) < 2:
+            return "checking"
+        if any(p.get("catalog_status") == "approved" and self._name_key(p.get("brand"), p.get("title")) == key
+               for p in self.products.values()):
+            return "known"
+        for x in self.registrations.values():  # 다른 사람이 먼저 올려 검수를 기다리는 같은 제품
+            if (x["registration_id"] != r["registration_id"] and x["user_id"] != r["user_id"]
+                    and x.get("source") != "seller" and x["created_at"] <= r["created_at"]
+                    and x["status"] in ("pending_review", "processing", "needs_photo", "approved")):
+                xe = x.get("extracted") or {}
+                if (gtin and (xe.get("gtin") or x.get("barcode")) == gtin) or \
+                        self._name_key(xe.get("brand"), xe.get("title")) == key:
+                    return "known"
+        return "likely_first"
 
     def _check_phone(self) -> None:
         if self.require_phone and not self.users.get(self.user_id, {}).get("phone_hash"):
