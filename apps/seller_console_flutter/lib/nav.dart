@@ -18,4 +18,4 @@ const areaMeta = {
 const phoneAreas = [Area.home, Area.list, Area.orders, Area.offers, Area.settlement];
 
 /// 다른 화면으로 보내기. 상품 걸기로 갈 때는 바코드를 채워 보낼 수 있다.
-typedef GoTo = void Function(Area area, {String? gtin});
+typedef GoTo = void Function(Area area, {String? gtin, String? productId});

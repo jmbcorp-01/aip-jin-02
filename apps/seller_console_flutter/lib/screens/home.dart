@@ -70,7 +70,8 @@ class HomePage extends StatelessWidget {
         return ListView(
           padding: EdgeInsets.all(wide ? 24 : 16),
           children: [
-            if ((api.seller?['invited_gtins'] as List?)?.isNotEmpty ?? false) ...[
+            if (((api.seller?['invited_gtins'] as List?)?.isNotEmpty ?? false) ||
+                ((api.seller?['invited_product_ids'] as List?)?.isNotEmpty ?? false)) ...[
               _Invited(api: api, go: go),
               const SizedBox(height: 16),
             ],
@@ -110,14 +111,20 @@ class HomePage extends StatelessWidget {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(d['title'] as String, style: const TextStyle(fontSize: 14)),
-                                Text('${d['gtin']} · 판매자 ${d['sellers']}곳', style: TextStyle(color: p.mute, fontSize: 12)),
+                                Text(
+                                  '${'${d['gtin']}'.isEmpty ? '바코드 없음' : d['gtin']} · 판매자 ${d['sellers']}곳',
+                                  style: TextStyle(color: p.mute, fontSize: 12),
+                                ),
                               ],
                             ),
                           ),
                           Text('보유 ${fmt(d['verified_owners'] as int)}명', style: const TextStyle(fontSize: 13)),
                           const SizedBox(width: 16),
                           OutlinedButton(
-                            onPressed: () => go(Area.list, gtin: d['gtin'] as String),
+                            // 바코드 없는 제품(사진만으로 등록)은 상품 ID로 연다
+                            onPressed: () => '${d['gtin']}'.isEmpty
+                                ? go(Area.list, productId: d['product_id'] as String?)
+                                : go(Area.list, gtin: d['gtin'] as String),
                             child: const Text('판매 시작'),
                           ),
                         ],
@@ -192,11 +199,19 @@ class _Invited extends StatelessWidget {
   final SellerApi api;
   final GoTo go;
 
+  /// 바코드 제품은 번호로, 바코드 없는 제품(사진만으로 등록)은 상품 ID로 찾는다.
+  List<Json> get _targets => [
+    for (final g in (api.seller!['invited_gtins'] as List? ?? const [])) <String, dynamic>{'gtin': '$g'},
+    for (final id in (api.seller!['invited_product_ids'] as List? ?? const [])) <String, dynamic>{'gtin': '', 'product_id': '$id'},
+  ].take(20).toList();
+
   Future<List<Json>> _load() async {
-    final gtins = [for (final g in api.seller!['invited_gtins'] as List) '$g'].take(20);
     return Future.wait([
-      for (final g in gtins)
-        api.read('seller.catalog.lookup', {'gtin': g}).then<Json>((r) => {'gtin': g, ...r}).catchError((_) => <String, dynamic>{'gtin': g}),
+      for (final t in _targets)
+        api
+            .read('seller.catalog.lookup', t['product_id'] != null ? {'product_id': t['product_id']} : {'gtin': t['gtin']})
+            .then<Json>((r) => {...t, ...r})
+            .catchError((_) => t),
     ]);
   }
 
@@ -210,7 +225,7 @@ class _Invited extends StatelessWidget {
       child: FutureBuilder<List<Json>>(
         future: _load(),
         builder: (context, snap) {
-          final rows = snap.data ?? [for (final g in api.seller!['invited_gtins'] as List) <String, dynamic>{'gtin': '$g'}];
+          final rows = snap.data ?? _targets;
           return Column(
             children: [
               for (final r in rows)
@@ -224,12 +239,14 @@ class _Invited extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text('${(r['product'] as Json?)?['title'] ?? '바코드 ${r['gtin']}'}', style: const TextStyle(fontSize: 14)),
-                            Text('${r['gtin']}', style: TextStyle(color: p.mute, fontSize: 12)),
+                            Text('${r['gtin']}'.isEmpty ? '바코드 없는 제품' : '${r['gtin']}', style: TextStyle(color: p.mute, fontSize: 12)),
                           ],
                         ),
                       ),
                       OutlinedButton(
-                        onPressed: () => go(Area.list, gtin: '${r['gtin']}'),
+                        onPressed: () => '${r['gtin']}'.isEmpty
+                            ? go(Area.list, productId: r['product_id'] as String?)
+                            : go(Area.list, gtin: '${r['gtin']}'),
                         child: const Text('가격 넣기'),
                       ),
                     ],

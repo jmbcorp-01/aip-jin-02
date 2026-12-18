@@ -2663,6 +2663,13 @@
             }
           },
           "additionalProperties": false
+        },
+        "invited_product_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "제안받은 바코드 없는 제품(사진만으로 등록)의 상품 ID"
         }
       },
       "additionalProperties": false

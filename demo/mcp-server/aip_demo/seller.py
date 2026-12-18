@@ -61,16 +61,53 @@ class Seller(SellerBulkOps):
               "joined_at": ts(s["joined_at"]), "trust": copy.deepcopy(s["trust"])}
         if s.get("email"):  # 스스로 가입한 판매자: 제안 받은 바코드는 가입 후 바로 가격을 넣을 수 있게
             me.update(email=s["email"], invited_gtins=list(s.get("invited_gtins") or []),
+                      invited_product_ids=list(s.get("invited_product_ids") or []),  # 바코드 없는 제안 제품
                       invite_company=s.get("invite_company"))
         return self._env(seller=me)
 
     # ------------------------------------------------------------ 카탈로그 찾기
 
-    def m_catalog_lookup(self, gtin: str) -> dict:
-        """바코드로 상품을 찾는다. 판매자는 여기서 나온 상품에 판매 조건만 건다."""
-        self._gtin_ok(gtin)
+    def m_catalog_search(self, query: str, limit: int = 20) -> dict:
+        """이름·브랜드로 상품 찾기. 바코드가 없는 제품(사진만으로 등록된 제품)도 여기서 찾는다.
+        승인된 상품만, 실제로 가진 가구가 많은 순."""
+        if not isinstance(query, str) or len(query.strip()) < 2 or len(query) > 100:
+            raise invalid("검색어는 2~100자입니다.")
+        if not isinstance(limit, int) or not 1 <= limit <= 50:
+            raise invalid("limit은 1~50입니다.")
         gw = self.gw
-        pid = gw._product_by_gtin(gtin)
+
+        def norm(x) -> str:
+            return "".join(str(x or "").lower().split())
+        words = [norm(w) for w in query.split() if norm(w)]
+        hits = []
+        for pid, p in gw.products.items():
+            if p.get("catalog_status") != "approved":
+                continue
+            text = norm(p.get("title")) + " " + norm(p.get("brand"))
+            if all(w in text for w in words):
+                hits.append((pid, p))
+        hits.sort(key=lambda x: (-x[1]["demand"].get("verified_owners", 0), x[1]["title"]))
+        mine = {o.product_id for o in gw.offers.values() if o.seller_id == self.sid}
+        items = [{"product_id": pid, "gtin": (p.get("gtins") or [""])[0], "title": p["title"],
+                  "brand": p.get("brand", ""), "category": p["category"]["internal"],
+                  "verified_owners": p["demand"].get("verified_owners", 0), "my_offer": pid in mine}
+                 for pid, p in hits[:limit]]
+        return self._env(items=items, total=len(hits))
+
+    def m_catalog_lookup(self, gtin: str | None = None, product_id: str | None = None) -> dict:
+        """바코드(또는 이름 검색에서 고른 product_id)로 상품을 찾는다. 판매자는 여기서 나온 상품에 판매 조건만 건다."""
+        gw = self.gw
+        if product_id is not None:
+            if not isinstance(product_id, str) or product_id not in gw.products \
+                    or gw.products[product_id].get("catalog_status") != "approved":
+                raise not_found("카탈로그에 없는 상품입니다.")
+            pid = product_id
+            gtin = (gw.products[pid].get("gtins") or [""])[0]
+        else:
+            if gtin is None:
+                raise invalid("gtin 또는 product_id 중 하나가 필요합니다.")
+            self._gtin_ok(gtin)
+            pid = gw._product_by_gtin(gtin)
         if not pid:
             pending = any(r.get("source") == "seller" and r.get("barcode") == gtin and r["user_id"] == self.sid
                           and r["status"] == "pending_review" for r in gw.registrations.values())

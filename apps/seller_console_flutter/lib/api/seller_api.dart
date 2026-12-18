@@ -97,7 +97,8 @@ class SampleBackend extends SellerBackend {
       return sampleBulkCheck(catalog, [for (final r in params['rows'] as List) r as Json]);
     }
     final key = switch (method) {
-      'seller.catalog.lookup' => '$method:${params['gtin']}',
+      'seller.catalog.lookup' => '$method:${params['gtin'] ?? params['product_id']}',
+      'seller.catalog.search' => method,
       'seller.order.list' when params['status'] != null => '$method:${params['status']}',
       _ => method,
     };

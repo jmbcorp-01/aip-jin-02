@@ -85,9 +85,9 @@ void main() {
     await t.enterText(find.byType(TextField).first, '8802222333344');
     await t.tap(find.widgetWithText(FilledButton, '찾기'));
     await t.pumpAndSettle();
-    final fields = find.byType(TextField);
-    await t.enterText(fields.at(1), '55000');
-    await t.enterText(fields.at(3), '5');
+    final fields = find.byType(TextField); // 0 바코드, 1 이름 검색, 2부터 판매 조건
+    await t.enterText(fields.at(2), '55000');
+    await t.enterText(fields.at(4), '5');
     await t.tap(find.widgetWithText(FilledButton, '이 조건으로 판매하기'));
     await t.pumpAndSettle();
     expect(find.textContaining('미리보기라 저장되지 않습니다'), findsOneWidget);

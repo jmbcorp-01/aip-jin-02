@@ -14,7 +14,7 @@
 
 판매자는 스스로 가입합니다. 서버 `aip_demo/seller_signup.py`, 판매자 콘솔 `screens/join.dart`.
 
-1. **제안 링크** (선택): 관제가 확정한 회사에 `admin.maker.invite`로 만든 `https://seller.<도메인>/?invite=nod_inv_…`(30일). `POST /auth/seller/invite {invite}` → 회사, 등록 가구 수, 제품별 등록·다시 살 가구 수. 개인 정보 없음.
+1. **제안 링크** (선택): 관제가 확정한 회사에 `admin.maker.invite`로 만든 `https://seller.<도메인>/?invite=nod_inv_…`(30일). `POST /auth/seller/invite {invite}` → 회사, 등록 가구 수, 제품별 등록·다시 살 가구 수(바코드 없는 제품은 `gtin` 빈 문자열 + `product_id`). 개인 정보 없음. 가입하면 `seller.me`의 `invited_gtins`·`invited_product_ids`로 이어짐.
 2. **메일 링크**: `POST /auth/seller/start {email, invite?}` → 업무용 메일로 `?mail=nod_ml_…`(30분, 한 번). 가입·로그인 같은 답, 같은 메일은 1분에 한 번. 메일 발송은 SES(`AIP_MAIL_FROM`, `deploy/ses-aws.sh`). 메일이 없으면 로컬 데모만 응답에 `dev_link`, 실제 도메인 서버는 `MAIL_NOT_CONFIGURED`(503).
 3. `POST /auth/seller/verify {token}` → `{stage: business|otp, ticket, email, invite?}`. 가입한 메일이면 `otp`.
 4. **사업자 정보**: `POST /auth/seller/business {ticket, brn, company, ceo, cs_phone, mail_order_no?, agree_terms, agree_privacy}`. 사업자번호 검증 숫자 확인, 국세청 상태 조회(`NTS_SERVICE_KEY`, 공공데이터포털): 휴업·폐업·미등록이면 거절, 키가 없으면 운영자가 확인. 같은 사업자번호는 `CONFLICT`. → 인증 앱 비밀값(`otpauth_uri`).
@@ -26,7 +26,8 @@
 | 메서드 | 쓰기 | 설명 |
 | --- | --- | --- |
 | `seller.me` | | 판매자 정보, 상태, 신뢰 지표 |
-| `seller.catalog.lookup` | | GTIN으로 상품 찾기. 상품 정보, 실수요(`verified_owners`, 재구매 의향), 시장(다른 조건 수, 최저 총액, 역주문만 있는지), 심사 필요 여부, 내 조건, 심사 중 신청. 없으면 `found: false` |
+| `seller.catalog.search` | | 이름·브랜드로 상품 찾기(`query` 2자 이상, `limit` 최대 50). 바코드 없는 제품(사진만으로 등록)도 나옴. 실제로 가진 가구 많은 순, 내가 건 상품 표시 |
+| `seller.catalog.lookup` | | GTIN 또는 `product_id`(이름 검색에서 고른 것)로 상품 찾기. 바코드 없는 제품은 `gtin`이 빈 문자열. 상품 정보, 실수요(`verified_owners`, 재구매 의향), 시장(다른 조건 수, 최저 총액, 역주문만 있는지), 심사 필요 여부, 내 조건, 심사 중 신청. 없으면 `found: false` |
 | `seller.offer.upsert` | 예 | GTIN 또는 `product_id`에 `item_price`·`shipping`·`stock`·`ship_days` 걸기. 처음이면 Claim 신청: 정책의 `claim_review_categories`면 `pending_review`(관제 심사), 아니면 `live`. 이미 걸었으면 `updated`. 잡힌 홀드의 가격은 바뀌지 않음 |
 | `seller.offer.setStock` | 예 | 전체 재고. 진행 중 홀드 수량보다 적게 할 수 없음 |
 | `seller.offer.setStatus` | 예 | `active` ↔ `paused`. 관제가 `suspended`로 만든 조건은 되살릴 수 없음 |
