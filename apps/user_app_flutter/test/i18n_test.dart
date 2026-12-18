@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:aip_user_app/api/mock_gateway.dart';
 import 'package:aip_user_app/main.dart';
 import 'package:aip_user_app/screens/language.dart';
+import 'package:aip_user_app/screens/rewards.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nod_ui/nod_ui.dart';
@@ -56,5 +57,28 @@ void main() {
     expect(saved, 'en');
     expect(find.text('Language'), findsOneWidget);
     expect(find.text('Use phone language'), findsOneWidget);
+  });
+
+  test('나라별 통화: 꺼져 있으면 원화, 켜고 베트남에 살면 ≈ 동(₫), 한국은 원화', () async {
+    final g = MockGateway();
+    gateway = g;
+    expect(rewardLocal(12500), isNull);
+    expect(rewardWon(12500), '12,500원');
+    g.policy['fx'] = {
+      'enabled': true,
+      'margin': {'reward_pct': -1.0, 'sale_pct': 2.0},
+      'countries': {
+        'VN': {'currency': 'VND', 'digits': 0, 'round': 100, 'reward': true, 'sale': true, 'per_krw': 17.9},
+        'US': {'currency': 'USD', 'digits': 2, 'reward': false, 'sale': true, 'per_krw': 0.00069},
+      },
+    };
+    expect(rewardLocal(12500), isNull); // 한국에 사는 사람
+    g.me = {'country': 'VN'};
+    expect(rewardLocal(12500), '≈ 221,500\u00A0₫'); // 12,500 × 17.9 × 0.99 → 100동 단위
+    await NodI18n.instance.use('vi');
+    expect(rewardWon(12500), '≈ 221.500\u00A0₫');
+    await NodI18n.instance.use('ko');
+    g.me = {'country': 'US'};
+    expect(rewardLocal(1000), isNull); // 미국은 리워드 꺼짐
   });
 }

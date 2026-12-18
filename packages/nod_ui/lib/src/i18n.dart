@@ -176,3 +176,26 @@ String formatWon(num n, {String? lang}) {
     _ => (_group(n, ','), '₩', true),
   };
 }
+
+const _moneySymbols = {
+  'USD': r'$', 'CNY': '¥', 'VND': '₫', 'THB': '฿', 'RUB': '₽', 'MNT': '₮', 'NPR': 'रू', 'IDR': 'Rp', 'PHP': '₱', 'JPY': '¥', 'KRW': '₩',
+};
+
+/// 나라 통화 금액 (나라별 통화를 켰을 때). 천 단위 구분은 화면 언어를 따르고,
+/// 동(₫)은 숫자 뒤, 나머지는 앞에 기호. 예: "$2.79", "221.500 ₫", "Rp45.500".
+String formatMoney(num v, String currency, {int digits = 0, String? lang}) {
+  if (currency == 'KRW') return formatWon(v, lang: lang);
+  final l = lang ?? NodI18n.instance.code;
+  final (sep, dot) = switch (l) {
+    'vi' || 'id' => ('.', ','),
+    'ru' => ('\u00A0', ','),
+    _ => (',', '.'),
+  };
+  final neg = v < 0;
+  final fixed = v.abs().toStringAsFixed(digits);
+  final parts = fixed.split('.');
+  final whole = _group(int.parse(parts[0]), sep);
+  final n = '${neg ? '-' : ''}$whole${parts.length > 1 ? '$dot${parts[1]}' : ''}';
+  final sym = _moneySymbols[currency] ?? currency;
+  return currency == 'VND' || l == 'ru' ? '$n\u00A0$sym' : '$sym$n';
+}

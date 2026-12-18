@@ -195,7 +195,63 @@ class _OfferFormState extends State<OfferForm> {
   late final late_ = TextEditingController(text: '${(mine?['ship_days'] as List?)?[1] ?? 2}');
   String? result;
 
+  /// 나라별 통화 (관제에서 '판매 가격'을 켠 나라). 꺼져 있으면 null → 미리 보기를 안 보인다.
+  Json? fx;
+
+  @override
+  void initState() {
+    super.initState();
+    item.addListener(() => setState(() {}));
+    widget.api.read('seller.fx.view').then((v) {
+      if (mounted && v['enabled'] == true && (v['countries'] as Map?)?.isNotEmpty == true) setState(() => fx = v);
+    }, onError: (_) {});
+  }
+
   int? _n(TextEditingController c) => int.tryParse(c.text.replaceAll(',', '').trim());
+
+  static Map<String, String> get _countryNames => {
+        'US': tr('미국'), 'CN': tr('중국'), 'VN': tr('베트남'), 'TH': tr('태국'), 'MN': tr('몽골'), 'NP': tr('네팔'),
+        'ID': tr('인도네시아'), 'PH': tr('필리핀'), 'JP': tr('일본'), 'RU': tr('러시아'),
+      };
+
+  /// 해외 구매자에게 보이는 값: 판매가(원) × 오늘 환율 × (1 + 여유). 정산은 늘 원화.
+  Widget _fxPreview(BuildContext context) {
+    final f = fx!;
+    final krw = _n(item) ?? 0;
+    final pct = ((f['margin'] as Map?)?['sale_pct'] as num?) ?? 2;
+    final mute = TextStyle(fontSize: 12, color: context.nod.mute);
+    String local(Map c) {
+      num v = krw * (c['per_krw'] as num) * (1 + pct / 100);
+      final round = c['round'] as num?;
+      if (round != null) v = (v / round).round() * round;
+      final s = formatMoney(v, c['currency'] as String, digits: (c['digits'] as num?)?.toInt() ?? 0);
+      return round != null ? '≈ $s' : s;
+    }
+    return Container(
+      key: const Key('fx-preview'),
+      width: 420,
+      margin: const EdgeInsets.only(top: 12),
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
+      decoration: BoxDecoration(color: context.nod.fill),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Row(children: [
+          Expanded(child: Text(tr('해외 구매자에게 보이는 값'), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700))),
+          Text(tr('오늘 환율 + 여유 {0}%', [pct]), style: mute),
+        ]),
+        const SizedBox(height: 6),
+        for (final e in (f['countries'] as Map).entries)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 5),
+            child: Row(children: [
+              Expanded(child: Text(_countryNames[e.key] ?? '${e.key}', style: const TextStyle(fontSize: 13))),
+              Text(local(e.value as Map), style: const TextStyle(fontSize: 13, fontFeatures: [FontFeature.tabularFigures()])),
+            ]),
+          ),
+        const SizedBox(height: 4),
+        Text(tr('정산은 어느 나라에서 팔려도 원화로 받아요. 주문 금액은 구매자가 결제하는 순간의 환율로 고정돼요.'), style: mute),
+      ]),
+    );
+  }
 
   Future<void> _submit() async {
     final values = [_n(item), _n(shipping), _n(stock), _n(early), _n(late_)];
@@ -289,6 +345,7 @@ class _OfferFormState extends State<OfferForm> {
                         _num(late_, tr('도착 늦으면 (일)')),
                       ],
                     ),
+                    if (fx != null) _fxPreview(context),
                     const SizedBox(height: 16),
                     FilledButton(onPressed: widget.api.suspended ? null : _submit, child: Text(mine == null ? tr('이 조건으로 판매하기') : tr('바꾸기'))),
                     if (result != null) ...[const SizedBox(height: 10), Text(result!, style: TextStyle(color: context.nod.ink))],

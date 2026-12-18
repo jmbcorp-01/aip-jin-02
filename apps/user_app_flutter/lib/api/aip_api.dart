@@ -269,6 +269,7 @@ String newIdempotencyKey() => 'idem_${DateTime.now().microsecondsSinceEpoch.toRa
 
 String won(num n) => formatWon(n);
 
+
 Map<String, String> get _categoryTop => {'beauty': tr('화장품'), 'health': tr('건강식품'), 'household': tr('생활용품'), 'appliance': tr('소형가전'), 'electronics': tr('전자기기'), 'food': tr('식품')};
 
 /// 내부 분류(예: health/supplement/probiotics)의 화면 표시

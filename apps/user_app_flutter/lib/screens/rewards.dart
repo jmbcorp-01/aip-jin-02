@@ -58,6 +58,30 @@ List<Json> mergeRewardRows(List<Json> entries) {
   return out;
 }
 
+/// 나라별 통화 (관제 설정에서 켬, 서버 aip_demo/fx.py): 이 사람이 사는 나라의 리워드 통화.
+/// 꺼져 있거나 한국이면 null (원화만 보인다).
+Map? get rewardFx {
+  final fx = gateway.policy['fx'];
+  if (fx is! Map || fx['enabled'] != true) return null;
+  final c = (fx['countries'] as Map?)?[gateway.me?['country'] ?? 'KR'];
+  if (c is! Map || c['reward'] != true || c['currency'] == 'KRW') return null;
+  return c;
+}
+
+/// 리워드 원화 금액을 그 나라 통화로 (≈, 환율 여유 포함). 나라별 통화가 꺼져 있으면 null.
+String? rewardLocal(num krw) {
+  final c = rewardFx;
+  if (c == null) return null;
+  final pct = ((gateway.policy['fx'] as Map)['margin'] as Map?)?['reward_pct'] as num? ?? -1;
+  num v = krw * (c['per_krw'] as num) * (1 + pct / 100);
+  final round = c['round'] as num?;
+  if (round != null) v = (v / round).round() * round;
+  return '≈ ${formatMoney(v, c['currency'] as String, digits: (c['digits'] as num?)?.toInt() ?? 0)}';
+}
+
+/// 리워드 금액 표시: 나라별 통화가 켜져 있으면 "≈ 그 나라 돈", 아니면 원화.
+String rewardWon(num krw) => rewardLocal(krw) ?? won(krw);
+
 /// 합친 줄에 쓰는 짧은 이름 (한 줄에 들어가게)
 Map<String, String> get _short => {'first_registration': tr('처음 올린 제품'), 'extra_registration': tr('추가 등록')};
 
@@ -120,8 +144,8 @@ class _RewardsTabState extends State<RewardsTab> {
         final saleShareConfirmed = pg['sale_share_confirmed'] == true; // 비율이 정해지기 전엔 숫자를 숨김
         final nod = context.nod;
         final mute = TextStyle(fontSize: 14, color: nod.mute);
-        final referral = won(((pg['referral_bonus'] as Map?)?['amount'] as num?) ?? 2000);
-        final first = won((pg['first_registration'] as num?) ?? gateway.rewardAmount('first_registration'));
+        final referral = rewardWon(((pg['referral_bonus'] as Map?)?['amount'] as num?) ?? 2000);
+        final first = rewardWon((pg['first_registration'] as num?) ?? gateway.rewardAmount('first_registration'));
         final pct = (bps / 100).toStringAsFixed(bps % 100 == 0 ? 0 : (bps % 10 == 0 ? 1 : 2));
         final pendingAmount = ((l['pending'] as Json?)?['amount'] as num? ?? 0).toInt();
         final pendingDates = [
@@ -147,8 +171,18 @@ class _RewardsTabState extends State<RewardsTab> {
                 FittedBox(
                   alignment: Alignment.centerLeft,
                   fit: BoxFit.scaleDown,
-                  child: BigWon(l['balance']['amount'] as int, key: const Key('reward-balance')),
+                  // 나라별 통화: 그 나라 돈을 크게(≈, 환율이 바뀌면 조금 달라짐), 원화는 아래 작게
+                  child: rewardFx != null
+                      ? Text(rewardLocal(l['balance']['amount'] as int)!, key: const Key('reward-balance-local'),
+                          style: const TextStyle(fontSize: 36, fontWeight: NodType.bold, letterSpacing: -1.2, height: 1.2, fontFeatures: NodType.tabular))
+                      : BigWon(l['balance']['amount'] as int, key: const Key('reward-balance')),
                 ),
+                if (rewardFx != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Text(tr('= {0} · 오늘 환율, 받을 때 그날 환율로 정해져요', [won(l['balance']['amount'] as int)]),
+                        key: const Key('reward-balance-krw'), style: TextStyle(fontSize: 13, color: nod.mute)),
+                  ),
                 const SizedBox(height: 16),
                 Container(
                   key: const Key('reward-pending'),
@@ -157,7 +191,7 @@ class _RewardsTabState extends State<RewardsTab> {
                   child: Row(children: [
                     Expanded(child: Text(tr('들어올 리워드'), style: TextStyle(fontSize: 15, color: nod.mute))),
                     Text(
-                      '${won(pendingAmount)}${nextPay == null ? '' : tr(' · {0}월 {1}일부터', [nextPay.month, nextPay.day])}',
+                      '${rewardWon(pendingAmount)}${nextPay == null ? '' : tr(' · {0}월 {1}일부터', [nextPay.month, nextPay.day])}',
                       style: const TextStyle(fontSize: 15, fontWeight: NodType.strong, fontFeatures: NodType.tabular),
                     ),
                   ]),
@@ -193,10 +227,10 @@ class _RewardsTabState extends State<RewardsTab> {
                 if (done < count)
                   Text.rich(TextSpan(children: [
                     TextSpan(text: tr('{0}개 더 확인되면 ', [count - done]), style: TextStyle(color: onDarkMute(context))),
-                    TextSpan(text: '+${won(st['amount'] as num)}', style: const TextStyle(fontWeight: NodType.bold)),
+                    TextSpan(text: '+${rewardWon(st['amount'] as num)}', style: const TextStyle(fontWeight: NodType.bold)),
                   ]), style: const TextStyle(fontSize: 15))
                 else
-                  Text(tr('{0}을 받았어요. {1}번째까지는 개당 {2}', [won(st['amount'] as num), ex['to'], won(ex['amount'] as num)]), style: const TextStyle(fontSize: 15)),
+                  Text(tr('{0}을 받았어요. {1}번째까지는 개당 {2}', [rewardWon(st['amount'] as num), ex['to'], rewardWon(ex['amount'] as num)]), style: const TextStyle(fontSize: 15)),
                 const SizedBox(height: 4),
                 Text(tr('확인이 끝난 등록만 세요.{0}', [reviewing > 0 ? tr(' 확인 중 {0}개', [reviewing]) : '']), style: TextStyle(fontSize: 13, color: onDarkMute(context))),
               ]),
@@ -214,13 +248,13 @@ class _RewardsTabState extends State<RewardsTab> {
                 trailing: amount('+$referral'),
                 onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const InvitePage())),
               ),
-              GroupRow(title: tr('{0}~{1}번째 등록', [ex['from'], ex['to']]), sub: missionOn ? tr('{0}개 넘으면 사용기로 칸을 열어요', [ex['to']]) : tr('{0}개 넘으면 등록만 돼요', [ex['to']]), trailing: amount(tr('개당 {0}', [won(ex['amount'] as num)]))),
+              GroupRow(title: tr('{0}~{1}번째 등록', [ex['from'], ex['to']]), sub: missionOn ? tr('{0}개 넘으면 사용기로 칸을 열어요', [ex['to']]) : tr('{0}개 넘으면 등록만 돼요', [ex['to']]), trailing: amount(tr('개당 {0}', [rewardWon(ex['amount'] as num)]))),
               if (missionOn)
                 GroupRow(
                   key: const Key('reward-research'),
                   title: tr('연구 감사 리워드'),
                   sub: tr('처음 {0}개 제품 사용기마다 · 등록 칸도 늘어요', [mission['base_slots']]),
-                  trailing: amount(tr('개당 {0}', [won(((mission['review_amount'] as Map?)?['amount'] as num?) ?? 0)])),
+                  trailing: amount(tr('개당 {0}', [rewardWon(((mission['review_amount'] as Map?)?['amount'] as num?) ?? 0)])),
                   onTap: mission['level'] != null && (mission['level'] as num) >= 2 ? () => openReviews(context) : null,
                 ),
               GroupRow(
@@ -260,7 +294,7 @@ class _RewardsTabState extends State<RewardsTab> {
               SectionHead(
                 tr('{0}월', [int.parse(m.key.substring(5))]),
                 trailing:
-                    '+${won(m.value.where((e) => e['status'] != 'revoked').fold<int>(0, (s, e) => s + (e['amount']['amount'] as int)))}',
+                    '+${rewardWon(m.value.where((e) => e['status'] != 'revoked').fold<int>(0, (s, e) => s + (e['amount']['amount'] as int)))}',
               ),
               ListGroup(children: [
                 for (final e in m.value)
@@ -274,7 +308,7 @@ class _RewardsTabState extends State<RewardsTab> {
                       _ => tr('취소됨'),
                     }}',
                     trailing: Text(
-                      won(e['amount']['amount'] as int),
+                      rewardWon(e['amount']['amount'] as int),
                       style: TextStyle(
                         fontSize: 15,
                         fontWeight: NodType.strong,
