@@ -60,6 +60,10 @@ ROLES: dict[str, str | None] = {
     "admin.mission.review.decide": "reviewer",
     "admin.mission.stats": None,
     "admin.settings.update": "policy_admin",
+    # 분류별 옵션 항목 (aip_demo/options.py)
+    "admin.options.get": None,
+    "admin.options.save": "policy_admin",
+    "admin.options.approve": "policy_admin",
     # 앱 안내 글 (aip_demo/content.py)
     "admin.content.get": None,
     "admin.content.faq.save": "policy_admin",
@@ -379,7 +383,10 @@ class Admin(ProxyOps, CatalogOps, MakerOps, MemberOps, CompanyOps):
                 "competing_offers": competing,
                 "submitted_at": ts(c["submitted_at"]),
                 "decided_at": ts(c["decided_at"]) if c["decided_at"] else None,
-                "decided_by": c["decided_by"], "offer_id": c["offer_id"], "note": c["note"]}
+                "decided_by": c["decided_by"], "offer_id": c["offer_id"], "note": c["note"],
+                **({"units": [{"label": (u.get("variant") or {}).get("label") or "단일", "item_price": u["item"],
+                               "stock": u["stock"], "active": u.get("active", True)} for u in c["units"]]}
+                   if c.get("units") else {})}
 
     def m_claim_list(self, status: str | None = "pending") -> dict:
         cs = sorted((c for c in self.gw.claims.values() if not status or c["status"] == status),
@@ -767,6 +774,41 @@ class Admin(ProxyOps, CatalogOps, MakerOps, MemberOps, CompanyOps):
         return self._write("admin.settings.update", idempotency_key,
                            {"pending_days": pending_days, "values": values, "reason": reason,
                             "apply_to_pending": apply_to_pending}, run)
+
+    # ------------------------------------------------------------ 분류별 옵션 항목 (판매자 '상품 걸기')
+
+    def m_options_get(self) -> dict:
+        from . import options
+        return self._env(**options.admin_view(self.gw))
+
+    def m_options_save(self, templates: list, reason: str, idempotency_key: str) -> dict:
+        """분류별 필수·선택 항목 표를 바꾼다. 이미 판매 중인 판매 단위는 그대로(다음 저장 때 새 표로 검사)."""
+        from . import options
+
+        def run():
+            why = self._need_reason(reason)
+            before = copy.deepcopy(options.templates(self.gw))
+            after = options.save_templates(self.gw, templates)
+            changed = [a["prefix"] or "(그 밖의 분류)" for a in after
+                       if a not in before] + [b["prefix"] or "(그 밖의 분류)" for b in before
+                                              if b["prefix"] not in {a["prefix"] for a in after}]
+            self._log("options.save", "option_templates", "all", why, changed=sorted(set(changed)))
+            return self._env(**options.admin_view(self.gw))
+
+        return self._write("admin.options.save", idempotency_key, {"templates": templates, "reason": reason}, run)
+
+    def m_options_approve(self, prefix: str, name: str, reason: str, idempotency_key: str) -> dict:
+        """판매자들이 만든 새 항목을 그 분류의 선택 항목으로 올린다."""
+        from . import options
+
+        def run():
+            why = self._need_reason(reason)
+            options.approve_proposal(self.gw, prefix, name)
+            self._log("options.approve", "option_templates", prefix or "(그 밖의 분류)", why, name=name)
+            return self._env(**options.admin_view(self.gw))
+
+        return self._write("admin.options.approve", idempotency_key,
+                           {"prefix": prefix, "name": name, "reason": reason}, run)
 
     # ------------------------------------------------------------ 앱 안내 글 (FAQ·공지·사업자 정보·약관)
 

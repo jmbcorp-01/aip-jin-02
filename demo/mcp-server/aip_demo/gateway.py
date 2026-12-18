@@ -126,6 +126,8 @@ class OfferState:
     status: str = "active"
     reserved: int = 0
     checked_at: datetime | None = None
+    # 판매 단위의 옵션 (options.py). None = 옵션 없는 '단일'. {key, label, options:[{name, value}], gtin}
+    variant: dict | None = None
 
     @property
     def available(self) -> int | None:
@@ -422,6 +424,9 @@ class Gateway:
             view["seller"] = {"seller_id": offer.seller_id, "name": s["name"], "trust": s["trust"]}
         if offer.sponsored:
             view["sponsored"] = True
+        if getattr(offer, "variant", None):
+            from . import options
+            view["variant"] = options.variant_view(offer.variant, offer.item)
         return view
 
     def _buyable(self, offer: OfferState) -> bool:
@@ -442,10 +447,26 @@ class Gateway:
         best = self._best_offer(product_id)
         if best:
             p["best_offer"] = self.offer_view(best)
+        opts = self._product_options(product_id)
+        if opts:
+            p["options"] = opts
         if fields:
             keep = set(fields) | {"product_id"}
             p = {k: v for k, v in p.items() if k in keep}
         return p
+
+    def _product_options(self, product_id: str) -> list[dict]:
+        """살 수 있는 판매 단위들의 옵션 항목과 값 (비서가 offers_list 전에 고를 수 있는 규격을 보게)."""
+        axes: dict[str, list[str]] = {}
+        for o in self.offers.values():
+            v = getattr(o, "variant", None)
+            if o.product_id != product_id or not v or not self._buyable(o):
+                continue
+            for opt in v["options"]:
+                vals = axes.setdefault(opt["name"], [])
+                if opt["value"] not in vals:
+                    vals.append(opt["value"])
+        return [{"name": k, "values": v} for k, v in axes.items()]
 
     def hold_view(self, h: HoldState) -> dict:
         return {
@@ -523,6 +544,9 @@ class Gateway:
         page = scored[start:start + limit]
         next_cursor = str(start + limit) if start + limit < len(scored) else None
         matched = {pid for _, _, pid in scored}
+        if query and start == 0:
+            from . import options
+            options.log_search(self, query, [pid for _, _, pid in page])
         sponsored = [self.offer_view(o) for o in self.offers.values()
                      if o.sponsored and o.product_id in matched and self._buyable(o)]
         return self._envelope(
@@ -1484,7 +1508,8 @@ class Gateway:
 
     def claim_submit(self, seller_id: str, product_id: str, item: int, shipping: int, stock: int,
                      ship_days: tuple[int, int] = (2, 3), documents: list[dict] | None = None,
-                     at: datetime | None = None, claim_id: str | None = None) -> dict:
+                     at: datetime | None = None, claim_id: str | None = None,
+                     units: list[dict] | None = None) -> dict:
         """판매자가 상품에 판매 조건을 걸겠다고 신청한다 (seller.offer.upsert의 첫 단계).
         정책의 claim_review_categories에 드는 카테고리면 관제 심사, 아니면 바로 판매 시작."""
         if product_id not in self.products or self.products[product_id]["catalog_status"] != "approved":
@@ -1504,6 +1529,7 @@ class Gateway:
         cid = claim_id or new_id("clm")
         c = {"claim_id": cid, "seller_id": seller_id, "product_id": product_id,
              "terms": {"item": item, "shipping": shipping, "stock": stock, "ship_days": list(ship_days)},
+             **({"units": copy.deepcopy(units)} if units else {}),
              "documents": copy.deepcopy(documents or []), "status": "pending" if review else "approved",
              "submitted_at": now, "decided_at": None, "decided_by": None, "offer_id": None, "note": None}
         self.claims[cid] = c
@@ -1513,10 +1539,19 @@ class Gateway:
 
     def _activate_claim(self, c: dict, by: str) -> None:
         t = c["terms"]
-        oid = new_id("off")
-        self.offers[oid] = OfferState(offer_id=oid, product_id=c["product_id"], fulfillment_type="partner",
-                                      item=t["item"], shipping=t["shipping"], ship_days=tuple(t["ship_days"]),
-                                      stock=t["stock"], seller_id=c["seller_id"])
+        units = c.get("units") or [{"variant": None, "item": t["item"], "stock": t["stock"], "active": True}]
+        first = None
+        for u in units:
+            oid = new_id("off")
+            self.offers[oid] = OfferState(offer_id=oid, product_id=c["product_id"], fulfillment_type="partner",
+                                          item=u["item"], shipping=u.get("shipping", t["shipping"]),
+                                          ship_days=tuple(u.get("ship_days") or t["ship_days"]),
+                                          stock=u["stock"], seller_id=c["seller_id"],
+                                          status="active" if u.get("active", True) else "paused",
+                                          variant=copy.deepcopy(u.get("variant")))
+            if first is None and u.get("active", True):
+                first = oid
+        oid = first or oid
         c.update(status="approved", offer_id=oid, decided_at=self.clock.now(), decided_by=by)
         self._grant_reward(c["product_id"], "claim_bonus")
 

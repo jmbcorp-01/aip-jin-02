@@ -59,6 +59,37 @@
       "additionalProperties": false
     },
     "sponsored": { "type": "boolean", "default": false },
+    "variant": {
+      "type": "object",
+      "description": "판매 단위의 옵션 (판매자가 정함). 없으면 옵션 없는 '단일'. 같은 상품의 판매 단위마다 offer가 따로 있다",
+      "required": ["label", "options"],
+      "properties": {
+        "label": { "type": "string", "description": "예: 100매 · 3팩" },
+        "options": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["name", "value"],
+            "properties": { "name": { "type": "string", "maxLength": 20 }, "value": { "type": "string", "maxLength": 30 } },
+            "additionalProperties": false
+          }
+        },
+        "gtin": { "$ref": "common.schema.json#/$defs/gtin" },
+        "unit_price": {
+          "type": "object",
+          "description": "총량(매수 × 묶음 수 등)으로 나눈 단위 가격. '매당·100ml당'으로 비교할 때 쓴다",
+          "required": ["per", "amount", "currency", "total_quantity"],
+          "properties": {
+            "per": { "type": "string", "description": "예: 1매, 100ml" },
+            "amount": { "type": "integer", "minimum": 0 },
+            "currency": { "const": "KRW" },
+            "total_quantity": { "type": "string", "description": "예: 300매" }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
     "status": { "enum": ["draft", "active", "paused", "suspended"] }
   },
   "allOf": [

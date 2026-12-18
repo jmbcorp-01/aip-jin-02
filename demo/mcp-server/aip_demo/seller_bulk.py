@@ -7,11 +7,14 @@ from __future__ import annotations
 
 from datetime import timedelta
 
+from . import options
 from .gateway import KST, GatewayError, invalid, money, new_id, ts
 
 BULK_MAX = 10_000
 LOW_STOCK = 3  # 남은 수량이 이 값 이하면 재고 부족
-FIELDS = ("gtin", "item_price", "shipping", "stock", "ship_min", "ship_max")
+FIELDS = ("gtin", "item_price", "shipping", "stock", "ship_min", "ship_max",
+          "option1_name", "option1_value", "option2_name", "option2_value", "option_gtin")
+OPT_SLOTS = (("option1_name", "option1_value"), ("option2_name", "option2_value"))
 CHEAP_WARN = 0.5  # 다른 판매자 최저가의 절반 미만이면 확인 요청 (막지는 않음)
 
 
@@ -105,9 +108,25 @@ class SellerBulkOps:
             if o.seller_id != self.sid and gw._buyable(o):
                 lowest[o.product_id] = min(lowest.get(o.product_id, 1 << 62), o.item + o.shipping)
         seen: dict[str, list[int]] = {}
+
+        def raw_opts(r) -> list[tuple[str, str, str, str]]:
+            """(이름, 값, 이름 칸, 값 칸). 이름도 값도 빈 칸은 뺀다."""
+            out = []
+            for nf, vf in OPT_SLOTS:
+                n, v = str(r.get(nf) or "").strip(), str(r.get(vf) or "").strip()
+                if n or v:
+                    out.append((n, v, nf, vf))
+            return out
+
         for r in rows:
             g = str(r.get("gtin") or "").strip()
-            seen.setdefault(g, []).append(r["row"])
+            k = g + "#" + "|".join(f"{n}={v.lower().replace(' ', '')}" for n, v, _, _ in raw_opts(r))
+            seen.setdefault(k, []).append(r["row"])
+        has_variants = {o.product_id for o in gw.offers.values()
+                        if o.seller_id == self.sid and getattr(o, "variant", None)}
+        mine_keys = {(o.product_id, ((getattr(o, "variant", None) or {}).get("key") or "")): o
+                     for o in gw.offers.values() if o.seller_id == self.sid}
+        drafts: dict[str, dict] = {}
 
         out = []
         for r in rows:
@@ -129,9 +148,12 @@ class SellerBulkOps:
                 if pid is None:
                     err("gtin", "카탈로그에 없음 · 상품 걸기에서 등록 요청" if _gtin_checksum_ok(g)
                         else "바코드 체크 숫자가 맞지 않음")
-            if g and len(seen.get(g, [])) > 1:
-                others = [str(x) for x in seen[g] if x != r["row"]]
-                err("gtin", f"같은 바코드가 {', '.join(others[:3])}행에도 있음")
+            ro = raw_opts(r)
+            dkey = g + "#" + "|".join(f"{n}={v.lower().replace(' ', '')}" for n, v, _, _ in ro)
+            if g and len(seen.get(dkey, [])) > 1:
+                others = [str(x) for x in seen[dkey] if x != r["row"]]
+                err("gtin", f"같은 바코드·옵션이 {', '.join(others[:3])}행에도 있음" if ro
+                    else f"같은 바코드가 {', '.join(others[:3])}행에도 있음")
 
             vals = {}
             for f, empty, nan, neg, low in (
@@ -156,31 +178,88 @@ class SellerBulkOps:
             else:
                 vals["ship_days"] = [d0, d1]
 
-            action, title = None, None
+            action, title, variant, notes, suggest = None, None, None, [], []
+            og = str(r.get("option_gtin") or "").strip()
+            if og and (not og.isdigit() or len(og) not in (8, 12, 13, 14)):
+                err("option_gtin", "옵션 바코드는 숫자 8·12·13·14자리")
             if pid:
                 p = gw.products[pid]
+                cat = p["category"]["internal"]
+                t = options.template_for(gw, cat)
+                if pid not in drafts:
+                    drafts[pid] = options.draft(gw, pid)["values"]
+                guess = {k: v[0]["value"] for k, v in drafts[pid].items() if v}
+                opts = []
+                for n, v, nf, vf in ro:
+                    if not n:
+                        err(nf, "옵션 이름이 비어 있음")
+                        continue
+                    if not v:
+                        hint = guess.get(n)
+                        err(vf, f"'{n}' 값이 비어 있음" + (f" · 사용자 사진에서 {hint}로 읽힘" if hint else ""))
+                        if hint:
+                            suggest.append({"field": vf, "values": [hint]})
+                        continue
+                    val, e, sug = options.normalize(n, v, options.axis_spec(t, n))
+                    if e:
+                        err(vf, e)
+                        if sug:
+                            suggest.append({"field": vf, "values": sug})
+                        continue
+                    if val != v:
+                        notes.append(f"'{v}' → {val}")
+                    opts.append({"name": n, "value": val})
+                if ro and not errs:
+                    missing = [n for n in t["required"] if n not in {o["name"] for o in opts}]
+                    if missing:
+                        hint = ", ".join(f"{n} {guess[n]}" for n in missing if n in guess)
+                        err("option1_name", f"필수 항목 '{', '.join(missing)}' 없음" + (f" · 사진에서 {hint}로 읽힘" if hint else ""))
+                elif not ro:
+                    found = [{"name": n, "value": guess[n]} for n in t["required"] if n in guess]
+                    if len(found) == len(t["required"]):
+                        opts = found
+                        notes.append("상품명에서 " + ", ".join(f"{o['name']} {o['value']}" for o in found) + " 읽음")
+                    elif pid in has_variants:
+                        err("option1_name", "옵션별로 파는 상품 · 옵션 열을 채워 주세요")
+                    else:
+                        warns.append({"field": "option1_name",
+                                      "message": f"필수 항목 '{', '.join(n for n in t['required'] if n not in guess)}' 비어 있음 · 상품 걸기에서 채워 주세요"})
+                known = [*t["required"], *t["optional"]]
+                opts.sort(key=lambda o: (known.index(o["name"]) if o["name"] in known else 99, o["name"]))
+                if opts or og:
+                    variant = {"label": options.label(opts), "options": opts, **({"gtin": og} if og else {})}
+                o = mine_keys.get((pid, options.variant_key(opts))) or (
+                    mine_keys.get((pid, "")) if opts and pid not in has_variants else None)
                 title = p["title"]
-                o = mine.get(pid)
                 if o and o.status == "suspended":
                     err("gtin", "관제에서 중지한 판매 조건 · 운영팀 문의")
                 elif o and "stock" in vals and vals["stock"] < o.reserved:
                     err("stock", f"비서들이 잡아 둔 {o.reserved}개보다 적음")
-                elif not o and pid in pending:
+                elif pid in pending:
                     err("gtin", "이미 심사 중인 신청이 있음")
-                action = "update" if o else ("review" if p["category"]["internal"].split("/")[0] in review_tops
-                                             else "new")
+                action = "update" if o else ("new" if pid in mine
+                                             else "review" if cat.split("/")[0] in review_tops else "new")
                 if "item_price" in vals and "shipping" in vals and pid in lowest:
                     mine_total = vals["item_price"] + vals["shipping"]
                     if mine_total < lowest[pid] * CHEAP_WARN:
                         pct = round(100 - mine_total * 100 / lowest[pid])
                         warns.append({"field": "item_price", "message": f"최저가보다 {pct}% 낮음 · 확인"})
-            out.append({"row": r["row"], "gtin": g, "product_id": pid, "product_title": title,
-                        "action": None if errs else action, "values": vals, "errors": errs, "warnings": warns})
+            row = {"row": r["row"], "gtin": g, "product_id": pid, "product_title": title,
+                   "action": None if errs else action, "values": vals, "errors": errs, "warnings": warns}
+            if variant:
+                row["variant"] = variant
+            if notes:
+                row["notes"] = notes
+            if suggest:
+                row["suggestions"] = suggest
+            out.append(row)
         return out
 
     @staticmethod
     def _summary(checked: list[dict]) -> dict:
-        s = {"rows": len(checked), "ready": 0, "review": 0, "update": 0, "errors": 0, "by_field": {}}
+        ok = [c for c in checked if not c["errors"]]
+        s = {"rows": len(checked), "ready": 0, "review": 0, "update": 0, "errors": 0, "by_field": {},
+             "products": len({c["product_id"] for c in ok}), "units": len(ok)}
         for c in checked:
             if c["errors"]:
                 s["errors"] += 1
@@ -209,26 +288,33 @@ class SellerBulkOps:
             checked = self._check_rows(self._bulk_rows(rows))
             live = updated = review = 0
             failed = []
+            groups: dict[str, list[dict]] = {}
             for c in checked:
                 if c["errors"]:
                     failed.append({"row": c["row"], "gtin": c["gtin"], "message": c["errors"][0]["message"]})
                     continue
-                v, pid = c["values"], c["product_id"]
-                mine = next((o for o in gw.offers.values() if o.product_id == pid and o.seller_id == self.sid), None)
+                groups.setdefault(c["product_id"], []).append(c)
+            for pid, cs in groups.items():
+                units = []
+                for c in cs:
+                    v, var = c["values"], c.get("variant") or {}
+                    opts = var.get("options") or []
+                    units.append({"options": opts, "key": options.variant_key(opts), "label": options.label(opts),
+                                  "gtin": var.get("gtin"), "active": True, "item_price": v["item_price"],
+                                  "stock": v["stock"], "shipping": v["shipping"], "ship_days": list(v["ship_days"])})
+                first = cs[0]["values"]
                 try:
-                    if mine:
-                        mine.item, mine.shipping, mine.stock = v["item_price"], v["shipping"], v["stock"]
-                        mine.ship_days = tuple(v["ship_days"])
-                        updated += 1
-                    else:
-                        cl = gw.claim_submit(self.sid, pid, v["item_price"], v["shipping"], v["stock"],
-                                             tuple(v["ship_days"]))
-                        if cl["status"] == "approved":
-                            live += 1
-                        else:
-                            review += 1
+                    out = self.save_units(pid, units, first["shipping"], first["ship_days"], replace=False)
                 except GatewayError as e:
-                    failed.append({"row": c["row"], "gtin": c["gtin"], "message": e.message})
+                    failed.extend({"row": c["row"], "gtin": c["gtin"], "message": e.message} for c in cs)
+                    continue
+                for c in cs:
+                    if out["result"] == "updated" and c["action"] == "update":
+                        updated += 1
+                    elif out["result"] == "pending_review":
+                        review += 1
+                    else:
+                        live += 1
             job = {"job_id": new_id("job"), "kind": "bulk_listing", "file_name": (file_name or "")[:120],
                    "requested": len(checked), "live": live, "updated": updated, "pending_review": review,
                    "failed": failed, "created_at": ts(gw.clock.now()), "status": "done"}

@@ -44,6 +44,12 @@
           },
           "minItems": 2,
           "maxItems": 2
+        },
+        "variant_label": {
+          "type": [
+            "string",
+            "null"
+          ]
         }
       },
       "additionalProperties": false
@@ -114,6 +120,35 @@
             "string",
             "null"
           ]
+        },
+        "units": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "label",
+              "item_price",
+              "stock",
+              "active"
+            ],
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "item_price": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "stock": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "active": {
+                "type": "boolean"
+              }
+            },
+            "additionalProperties": false
+          }
         }
       },
       "additionalProperties": false
@@ -376,6 +411,181 @@
               "type": "null"
             }
           ]
+        },
+        "options": {
+          "type": "object",
+          "required": [
+            "template",
+            "values",
+            "photos_read",
+            "demand",
+            "units"
+          ],
+          "properties": {
+            "template": {
+              "type": "object",
+              "required": [
+                "category",
+                "name",
+                "prefix",
+                "axes"
+              ],
+              "properties": {
+                "category": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "prefix": {
+                  "type": "string"
+                },
+                "axes": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "name",
+                      "required",
+                      "kind"
+                    ],
+                    "properties": {
+                      "name": {
+                        "type": "string"
+                      },
+                      "required": {
+                        "type": "boolean"
+                      },
+                      "kind": {
+                        "enum": [
+                          "count",
+                          "measure",
+                          "color",
+                          "cloth_size",
+                          "shoe_size",
+                          "text"
+                        ]
+                      },
+                      "unit": {
+                        "type": "string"
+                      },
+                      "standard": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "additionalProperties": false
+            },
+            "values": {
+              "type": "object",
+              "description": "AI 초안: 항목마다 후보 값 (판매자가 확인 전엔 비서에게 안 감)",
+              "additionalProperties": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "value",
+                    "source",
+                    "count"
+                  ],
+                  "properties": {
+                    "value": {
+                      "type": "string"
+                    },
+                    "source": {
+                      "enum": [
+                        "title",
+                        "attribute",
+                        "photos"
+                      ]
+                    },
+                    "count": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            },
+            "photos_read": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "demand": {
+              "type": "object",
+              "required": [
+                "verified_owners",
+                "sellers",
+                "photo_values",
+                "agent_queries"
+              ],
+              "properties": {
+                "verified_owners": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "sellers": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "photo_values": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "value",
+                      "count"
+                    ],
+                    "properties": {
+                      "value": {
+                        "type": "string"
+                      },
+                      "count": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                },
+                "agent_queries": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "query",
+                      "count"
+                    ],
+                    "properties": {
+                      "query": {
+                        "type": "string"
+                      },
+                      "count": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "additionalProperties": false
+            },
+            "units": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/unit"
+              }
+            }
+          },
+          "additionalProperties": false
         }
       },
       "additionalProperties": false,
@@ -933,13 +1143,26 @@
                   "item_price",
                   "shipping",
                   "stock",
-                  "ship_min"
+                  "ship_min",
+                  "option1_name",
+                  "option1_value",
+                  "option2_name",
+                  "option2_value",
+                  "option_gtin"
                 ]
               },
               "additionalProperties": {
                 "type": "integer",
                 "minimum": 0
               }
+            },
+            "products": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "units": {
+              "type": "integer",
+              "minimum": 0
             }
           },
           "additionalProperties": false
@@ -1042,7 +1265,12 @@
                         "item_price",
                         "shipping",
                         "stock",
-                        "ship_min"
+                        "ship_min",
+                        "option1_name",
+                        "option1_value",
+                        "option2_name",
+                        "option2_value",
+                        "option_gtin"
                       ]
                     },
                     "message": {
@@ -1067,11 +1295,78 @@
                         "item_price",
                         "shipping",
                         "stock",
-                        "ship_min"
+                        "ship_min",
+                        "option1_name",
+                        "option1_value",
+                        "option2_name",
+                        "option2_value",
+                        "option_gtin"
                       ]
                     },
                     "message": {
                       "type": "string"
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              },
+              "variant": {
+                "type": "object",
+                "required": [
+                  "label",
+                  "options"
+                ],
+                "properties": {
+                  "label": {
+                    "type": "string"
+                  },
+                  "options": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/$defs/option"
+                    }
+                  },
+                  "gtin": {
+                    "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/gtin"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "notes": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "값을 표준으로 바꾼 것 등 알림 (막지 않음)"
+              },
+              "suggestions": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "field",
+                    "values"
+                  ],
+                  "properties": {
+                    "field": {
+                      "enum": [
+                        "gtin",
+                        "item_price",
+                        "shipping",
+                        "stock",
+                        "ship_min",
+                        "option1_name",
+                        "option1_value",
+                        "option2_name",
+                        "option2_value",
+                        "option_gtin"
+                      ]
+                    },
+                    "values": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
                     }
                   },
                   "additionalProperties": false
@@ -1248,6 +1543,166 @@
         "total": {
           "type": "integer",
           "minimum": 0
+        }
+      },
+      "additionalProperties": false
+    },
+    "option": {
+      "type": "object",
+      "required": [
+        "name",
+        "value"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "value": {
+          "type": "string",
+          "maxLength": 30
+        }
+      },
+      "additionalProperties": false
+    },
+    "unit_price": {
+      "type": "object",
+      "required": [
+        "per",
+        "amount",
+        "currency",
+        "total_quantity"
+      ],
+      "description": "총량(매수 × 묶음 수 등)으로 나눈 단위 가격. 비서가 '매당·100ml당'으로 비교할 때 쓴다",
+      "properties": {
+        "per": {
+          "type": "string",
+          "description": "예: 1매, 100ml"
+        },
+        "amount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "currency": {
+          "const": "KRW"
+        },
+        "total_quantity": {
+          "type": "string",
+          "description": "예: 300매"
+        }
+      },
+      "additionalProperties": false
+    },
+    "unit": {
+      "type": "object",
+      "description": "판매 단위 하나 (판매자 화면)",
+      "required": [
+        "offer_id",
+        "label",
+        "options",
+        "gtin",
+        "item_price",
+        "shipping",
+        "stock_total",
+        "reserved",
+        "status",
+        "ship_days"
+      ],
+      "properties": {
+        "offer_id": {
+          "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/id"
+        },
+        "label": {
+          "type": "string"
+        },
+        "options": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/option"
+          }
+        },
+        "gtin": {
+          "oneOf": [
+            {
+              "$ref": "https://schemas.aip.invalid/v0.2/common.schema.json#/$defs/gtin"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "item_price": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "shipping": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "stock_total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "reserved": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "status": {
+          "enum": [
+            "active",
+            "paused",
+            "suspended",
+            "draft"
+          ]
+        },
+        "ship_days": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "unit_price": {
+          "$ref": "#/$defs/unit_price"
+        }
+      },
+      "additionalProperties": false
+    },
+    "seller.offer.saveUnits": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "result",
+        "claim",
+        "units"
+      ],
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "result": {
+          "enum": [
+            "live",
+            "updated",
+            "pending_review"
+          ]
+        },
+        "claim": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/claim"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "units": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/unit"
+          }
         }
       },
       "additionalProperties": false
