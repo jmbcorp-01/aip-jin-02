@@ -281,6 +281,13 @@ out["admin.mission.review.list"] = alice.call("admin.mission.review.list", {})
 out["admin.mission.review.list:approved"] = alice.call("admin.mission.review.list", {"status": "approved"})
 out["admin.dashboard"]["counts"]["mission_reviews"] = out["admin.mission.review.list"]["stats"]["reviews"]["pending_review"]
 
+# 나라별 통화: 꺼진 상태 + 보기용 환율 (네트워크 없이 고정 값)
+from aip_demo import fx  # noqa: E402
+_RATES = {"USD": 0.00069, "CNY": 0.005, "VND": 17.9, "THB": 0.024, "RUB": 0.056, "MNT": 2.4, "NPR": 0.094,
+          "IDR": 11.3, "PHP": 0.04, "JPY": 0.105}
+fx.refresh(gw, fetch=lambda url: {"rates": _RATES})
+out["admin.fx.get"] = alice.call("admin.fx.get", {})
+
 dest = HERE.parent / "assets" / "sample_responses.json"
 dest.write_text(json.dumps(out, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
 print(f"{dest.relative_to(HERE.parents[2])}: {len(out)}개 응답")

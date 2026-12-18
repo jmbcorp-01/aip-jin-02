@@ -3,21 +3,37 @@ import 'package:flutter/material.dart';
 
 import '../api/admin_api.dart';
 import '../ui/kit.dart';
+import 'fx.dart';
 
 /// 관제 설정: 리워드 금액·조건. policy_admin 한 사람이 사유를 남기고 바로 바꾼다 (새 정책 버전 + 감사 로그).
 /// 사용자 앱의 '리워드 이용 안내'·알림 문구가 이 값을 그대로 읽는다.
-class SettingsPage extends StatelessWidget {
+class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key, required this.api});
   final AdminApi api;
 
   @override
+  State<SettingsPage> createState() => _SettingsPageState();
+}
+
+class _SettingsPageState extends State<SettingsPage> {
+  int tab = 0;
+
+  @override
   Widget build(BuildContext context) {
+    final api = widget.api;
+    final tabs = Wrap(spacing: 8, children: [
+      for (final (i, label) in const ['리워드', '나라별 통화'].indexed)
+        ChoiceChip(key: Key('settings-tab-$i'), label: Text(label), selected: tab == i, onSelected: (_) => setState(() => tab = i)),
+    ]);
+    if (tab == 1) {
+      return ListView(padding: const EdgeInsets.all(24), children: [tabs, const SizedBox(height: 16), FxSettings(api: api)]);
+    }
     return Loaded(
       api: api,
       load: () => api.read('admin.settings.get'),
       builder: (context, d) => ListView(
         padding: const EdgeInsets.all(24),
-        children: [_RewardSettings(api: api, settings: d['settings'] as Json)],
+        children: [tabs, const SizedBox(height: 16), _RewardSettings(api: api, settings: d['settings'] as Json)],
       ),
     );
   }
