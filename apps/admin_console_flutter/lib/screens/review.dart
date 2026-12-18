@@ -302,6 +302,8 @@ class _ReviewDetailState extends State<ReviewDetail> {
   }
   /// 바코드 없는 등록이 이미 있는 상품이면 그 상품 ID (상품 조회 화면에서 찾음). 넣으면 그 상품으로 확정, 리워드 없음
   final linkTo = TextEditingController();
+  /// 이름이 비슷한 상품이 있어도 다른 제품이 맞다고 검수자가 확인함 (서버 confirm_new)
+  bool confirmNew = false;
   String rejection = 'fraud_suspected';
 
   /// 키보드 단축키에서 부른다. 권한이 없으면 아무것도 하지 않는다.
@@ -330,6 +332,7 @@ class _ReviewDetailState extends State<ReviewDetail> {
         if (approve && linkTo.text.trim().isNotEmpty)
           'product_id': linkTo.text.trim()
         else if (approve) ...{
+          if (confirmNew) 'confirm_new': true,
           if (title.text.trim().isNotEmpty) 'title': title.text.trim(),
           'brand': brand.text.trim(),
           'manufacturer': maker.text.trim(),
@@ -452,6 +455,22 @@ class _ReviewDetailState extends State<ReviewDetail> {
                   ),
                 ],
               ),
+              if (i['gtin'] == null && (i['similar_products'] as List?)?.isNotEmpty == true) ...[
+                const SizedBox(height: 12),
+                _SimilarProducts(
+                  items: [for (final c in i['similar_products'] as List) c as Json],
+                  linked: linkTo.text.trim(),
+                  confirmNew: confirmNew,
+                  onLink: (id) => setState(() {
+                    linkTo.text = id;
+                    confirmNew = false;
+                  }),
+                  onConfirmNew: (v) => setState(() {
+                    confirmNew = v;
+                    if (v) linkTo.clear();
+                  }),
+                ),
+              ],
               if (i['gtin'] == null) ...[
                 const SizedBox(height: 8),
                 TextField(
@@ -551,6 +570,72 @@ class _PhotoState extends State<_Photo> {
           ),
         );
       },
+    );
+  }
+}
+
+
+/// 바코드 없는 등록과 이름이 비슷한 승인 상품. 같은 제품이면 그 상품으로 연결(리워드 없음),
+/// 등록자 본인이 이미 올린 상품이면 서버가 새 상품 승인을 막는다.
+class _SimilarProducts extends StatelessWidget {
+  const _SimilarProducts({required this.items, required this.linked, required this.confirmNew, required this.onLink, required this.onConfirmNew});
+  final List<Json> items;
+  final String linked;
+  final bool confirmNew;
+  final ValueChanged<String> onLink;
+  final ValueChanged<bool> onConfirmNew;
+
+  @override
+  Widget build(BuildContext context) {
+    final mine = items.any((c) => c['mine'] == true);
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(border: Border.all(color: context.nod.line), borderRadius: BorderRadius.circular(12)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('이름이 비슷한 상품이 있어요', style: const TextStyle(fontWeight: FontWeight.w700)),
+          const SizedBox(height: 4),
+          Text(
+            mine
+                ? '등록자가 이미 올린 상품이 있습니다. 같은 제품이면 그 상품으로 연결하거나 중복으로 거절하세요. 새 상품으로는 승인되지 않습니다.'
+                : '같은 제품이면 그 상품으로 연결하세요 (최초 등록 리워드 없음). 다른 제품이 맞으면 아래에서 확인하고 승인하세요.',
+            style: TextStyle(color: context.nod.mute, fontSize: 13),
+          ),
+          const SizedBox(height: 8),
+          for (final c in items)
+            Padding(
+              key: ValueKey('similar-${c['product_id']}'),
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      '${c['brand'] ?? ''} ${c['title']}'.trim(),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Text('${((c['score'] as num) * 100).round()}%', style: TextStyle(color: context.nod.mute, fontSize: 12)),
+                  const SizedBox(width: 8),
+                  if (c['mine'] == true) ...[Pill.warn('등록자가 이미 등록'), const SizedBox(width: 8)],
+                  linked == c['product_id']
+                      ? Pill.ok('연결함')
+                      : OutlinedButton(onPressed: () => onLink(c['product_id'] as String), child: const Text('이 상품과 같아요')),
+                ],
+              ),
+            ),
+          if (!mine)
+            CheckboxListTile(
+              key: const ValueKey('confirm-new'),
+              contentPadding: EdgeInsets.zero,
+              controlAffinity: ListTileControlAffinity.leading,
+              value: confirmNew,
+              onChanged: (v) => onConfirmNew(v ?? false),
+              title: const Text('다른 제품이 맞아요 (새 상품으로 승인, 최초 등록 리워드)'),
+            ),
+        ],
+      ),
     );
   }
 }

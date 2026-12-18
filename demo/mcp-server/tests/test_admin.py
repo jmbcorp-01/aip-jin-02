@@ -338,6 +338,50 @@ def test_review_link_to_existing_product(admin, gw):
     assert admin("admin.audit.list")["result"]["items"][0]["action"] == "review.approve"
 
 
+def test_same_user_same_product_twice_gets_first_reward_once(admin, gw):
+    """같은 사람이 같은 제품(바코드 없음)을 어제·오늘 올렸고 사진 AI가 이름을 조금 다르게 읽음:
+    두 번째는 새 상품(최초 등록 500원)으로 승인할 수 없고, 비슷한 상품으로 보여 준다."""
+    def upload(n, title):
+        r = gw.registration_create([{"upload_ref": f"upl_DENTAL{n:04d}", "kind": "front"}], f"dental-key-{n:04d}")["registration"]
+        gw.registrations[r["registration_id"]]["extracted"] = {"title": title, "brand": "메디안"}
+        return r["registration_id"]
+    first = upload(1, "메디안 덴탈 IQ 치석케어 WHITE 120g")
+    res = admin("admin.review.decide", registration_id=first, approve=True, category="beauty/oral/toothpaste")["result"]["item"]
+    assert gw.registrations[first]["is_first_registrant"]
+    second = upload(2, "메디안 덴탈 IQ 치석케어 플러스 화이트 120g")
+    # 앱에도 처음 보는 제품이 아니라고 바로 알린다
+    assert gw.registration_view(gw.registrations[second])["novelty"] == "known"
+    item = next(i for i in admin("admin.review.list")["result"]["items"] if i["registration_id"] == second)
+    assert item["similar_products"][0] == {**item["similar_products"][0], "product_id": res["product_id"], "mine": True}
+    out = admin("admin.review.decide", registration_id=second, approve=True, category="beauty/oral/toothpaste", confirm_new=True)
+    assert reason(out) == "INVALID_REQUEST" and "이미 등록한 비슷한 상품" in str(out["error"])
+    rewards = [e for e in gw.rewards if e["type"] == "first_registration" and e["user_id"] == gw.user_id]
+    assert len(rewards) == 1
+    # 중복으로 거절하거나, 같은 상품 연결은 이미 막혀 있다(같은 사람이 이미 등록한 상품)
+    assert reason(admin("admin.review.decide", registration_id=second, approve=True, product_id=res["product_id"])) == "INVALID_REQUEST"
+
+
+def test_similar_product_of_another_user_needs_confirm(admin, gw):
+    pid = gw.catalog_get(gtin="8802222333344")["product"]["product_id"]
+    title = gw.products[pid]["title"]
+    r = gw.registration_create([{"upload_ref": "upl_SIMILAR001", "kind": "front"}], "similar-key-0001")["registration"]
+    gw.registrations[r["registration_id"]]["extracted"] = {"title": title + " 새 버전", "brand": gw.products[pid].get("brand", "")}
+    item = next(i for i in admin("admin.review.list")["result"]["items"] if i["registration_id"] == r["registration_id"])
+    assert item["similar_products"][0]["product_id"] == pid and not item["similar_products"][0]["mine"]
+    out = admin("admin.review.decide", registration_id=r["registration_id"], approve=True, category="appliance/humidifier")
+    assert reason(out) == "INVALID_REQUEST" and "비슷한 상품" in str(out["error"])
+    ok = admin("admin.review.decide", registration_id=r["registration_id"], approve=True, category="appliance/humidifier",
+               confirm_new=True)["result"]["item"]
+    assert ok["status"] == "approved" and gw.registrations[r["registration_id"]]["is_first_registrant"]
+
+
+def test_name_similarity():
+    sim = Gateway.name_similarity
+    assert sim(("메디안", "덴탈 IQ 치석케어 WHITE 120g"), ("메디안", "덴탈 IQ 치석케어 플러스 화이트 120g")) >= Gateway.SIMILAR_AT
+    assert sim(("메디안", "치약 120g"), ("페리오", "칫솔")) < Gateway.SIMILAR_AT
+    assert sim((None, "수제 비누 100g"), (None, "핸드크림 50ml")) < Gateway.SIMILAR_AT
+
+
 def test_operator_photo_endpoint_needs_operator(client):
     assert client.get("/admin/photo/upl_NOPE").status_code == 401
     assert client.get("/admin/photo/upl_NOPE", headers={"Authorization": f"Bearer {ALICE}"}).status_code in (404,)

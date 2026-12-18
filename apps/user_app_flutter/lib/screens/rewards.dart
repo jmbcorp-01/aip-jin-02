@@ -105,9 +105,9 @@ class _RewardsTabState extends State<RewardsTab> {
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                   decoration: BoxDecoration(color: nod.fill, borderRadius: BorderRadius.circular(NodRadius.field)),
                   child: Row(children: [
-                    Expanded(child: Text('확인 중', style: TextStyle(fontSize: 15, color: nod.mute))),
+                    Expanded(child: Text('들어올 리워드', style: TextStyle(fontSize: 15, color: nod.mute))),
                     Text(
-                      '${won(pendingAmount)}${nextPay == null ? '' : ' · ${nextPay.month}월 ${nextPay.day}일'}',
+                      '${won(pendingAmount)}${nextPay == null ? '' : ' · ${nextPay.month}월 ${nextPay.day}일부터'}',
                       style: const TextStyle(fontSize: 15, fontWeight: NodType.strong, fontFeatures: NodType.tabular),
                     ),
                   ]),

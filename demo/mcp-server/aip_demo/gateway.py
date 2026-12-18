@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import copy
+import difflib
 import re
 import threading
 import hashlib
@@ -840,6 +841,47 @@ class Gateway:
         """같은 제품인지 볼 이름 열쇠: 브랜드+상품명에서 띄어쓰기·기호를 빼고 소문자로."""
         return re.sub(r"[\W_]+", "", f"{brand or ''}{title or ''}".lower())
 
+    @staticmethod
+    def _name_tokens(brand: str | None, title: str | None) -> set[str]:
+        """이름 낱말 (소문자, 기호 빼고). 'WHITE 120g'과 '화이트 120g'처럼 표기가 달라도 겹치는 낱말로 비교한다."""
+        return {t for t in re.split(r"[\W_]+", f"{brand or ''} {title or ''}".lower()) if t}
+
+    @classmethod
+    def name_similarity(cls, a: tuple, b: tuple) -> float:
+        """두 제품 이름이 같은 제품일 가능성 (0~1). 사진 AI가 같은 제품을 조금씩 다르게 읽어도 잡히게:
+        겹치는 낱말 비율(짧은 쪽 기준, 두 낱말 이상 겹칠 때)과 붙인 글자 비슷함 중 큰 값."""
+        ta, tb = cls._name_tokens(*a), cls._name_tokens(*b)
+        if not ta or not tb:
+            return 0.0
+        shared = len(ta & tb)
+        overlap = shared / min(len(ta), len(tb)) if shared >= 2 else 0.0
+        ka, kb = cls._name_key(*a), cls._name_key(*b)
+        ratio = difflib.SequenceMatcher(None, ka, kb).ratio() if len(ka) >= 4 and len(kb) >= 4 else 0.0
+        return round(max(overlap, ratio), 2)
+
+    SIMILAR_AT = 0.6  # 이 이상이면 "비슷한 상품"으로 검수자에게 보여 주고, 새 상품 승인 전에 확인을 받는다
+
+    def similar_products(self, r: dict, limit: int = 5) -> list[dict]:
+        """바코드 없는 등록과 이름이 비슷한 카탈로그 상품 (검수자가 같은 제품인지 고르게).
+        mine: 이 등록자가 이미 등록해 승인받은 상품 (같은 사람이 같은 제품을 다시 올린 것)."""
+        ex = r.get("extracted") or {}
+        me = (ex.get("brand"), ex.get("title"))
+        if not (me[0] or me[1]):
+            return []
+        mine = {x.get("product_id") for x in self.registrations.values()
+                if x["user_id"] == r["user_id"] and x["registration_id"] != r["registration_id"]
+                and x["status"] == "approved"}
+        out = []
+        for pid, p in self.products.items():
+            if p.get("catalog_status") != "approved":
+                continue
+            score = self.name_similarity(me, (p.get("brand"), p.get("title")))
+            if score >= self.SIMILAR_AT:
+                out.append({"product_id": pid, "title": p["title"], "brand": p.get("brand", ""),
+                            "score": score, "mine": pid in mine})
+        out.sort(key=lambda c: (not c["mine"], -c["score"]))
+        return out[:limit]
+
     def _novelty(self, r: dict) -> str | None:
         """등록 직후 '처음 보는 제품'인지 서버가 판단한다 (앱이 찍자마자 보여 줌).
         first: 확정(최초 등록 리워드 대기 적립됨). known: 이미 있는 제품.
@@ -862,16 +904,18 @@ class Gateway:
         key = self._name_key(ex.get("brand"), ex.get("title"))
         if len(key) < 2:
             return "checking"
-        if any(p.get("catalog_status") == "approved" and self._name_key(p.get("brand"), p.get("title")) == key
+        me = (ex.get("brand"), ex.get("title"))
+        if any(p.get("catalog_status") == "approved"
+               and self.name_similarity(me, (p.get("brand"), p.get("title"))) >= self.SIMILAR_AT
                for p in self.products.values()):
             return "known"
-        for x in self.registrations.values():  # 다른 사람이 먼저 올려 검수를 기다리는 같은 제품
-            if (x["registration_id"] != r["registration_id"] and x["user_id"] != r["user_id"]
+        for x in self.registrations.values():  # 먼저 올라와 검수를 기다리는 같은 제품 (내가 전에 올린 것도)
+            if (x["registration_id"] != r["registration_id"]
                     and x.get("source") != "seller" and x["created_at"] <= r["created_at"]
                     and x["status"] in ("pending_review", "processing", "needs_photo", "approved")):
                 xe = x.get("extracted") or {}
                 if (gtin and (xe.get("gtin") or x.get("barcode")) == gtin) or \
-                        self._name_key(xe.get("brand"), xe.get("title")) == key:
+                        self.name_similarity(me, (xe.get("brand"), xe.get("title"))) >= self.SIMILAR_AT:
                     return "known"
         return "likely_first"
 
@@ -1544,7 +1588,8 @@ class Gateway:
     def review_registration_demo(self, registration_id: str, approve: bool,
                                  title: str | None = None, category: str | None = None,
                                  rejection_reason: str = "not_a_product", product_id: str | None = None,
-                                 category_names: list | None = None, category_by: str | None = None) -> dict:
+                                 category_names: list | None = None, category_by: str | None = None,
+                                 confirm_new: bool = False) -> dict:
         self._sweep()
         r = self.registrations.get(registration_id)
         if not r or r["status"] != "pending_review":
@@ -1585,6 +1630,19 @@ class Gateway:
             raise invalid("승인하려면 title과 category가 필요합니다.")
         ex.setdefault("brand", "")
         pid = self._product_by_gtin(ex["gtin"]) if ex.get("gtin") else None
+        if not pid and not ex.get("gtin") and r.get("source") != "seller":
+            # 바코드 없는 제품을 새 상품(최초 등록 리워드)으로 올리기 전에: 이름이 비슷한 상품이 있으면 확인을 받는다.
+            # 같은 사람이 이미 등록한 비슷한 상품이면 새 상품으로 올릴 수 없다 (같은 제품을 다시 올려 리워드를 두 번 받는 것을 막음).
+            similar = self.similar_products(r)
+            own = [c for c in similar if c["mine"]]
+            if own:
+                c = own[0]
+                raise invalid(f"이 사용자가 이미 등록한 비슷한 상품이 있습니다: {c['title']} ({c['product_id']}). "
+                              "같은 제품이면 그 상품으로 연결하거나 중복으로 거절하세요.")
+            if similar and not confirm_new:
+                c = similar[0]
+                raise invalid(f"이름이 비슷한 상품이 있습니다: {c['title']} ({c['product_id']}). "
+                              "같은 제품이면 그 상품으로 연결하세요(리워드 없음). 다른 제품이 맞으면 '다른 제품이 맞아요'를 고르고 다시 승인하세요.")
         if pid:  # 검수 중에 다른 사람이 먼저 승인받음
             self._approve_registration(r, pid, first=False)
         else:

@@ -143,6 +143,55 @@ void main() {
       expect(find.textContaining('미리보기라 저장되지 않습니다'), findsOneWidget);
     });
 
+    testWidgets('검수: 바코드 없는 등록에 비슷한 상품이 있으면 연결하거나 다른 제품이라고 확인한다', (t) async {
+      final s = samples();
+      final item = ((s['admin.review.list'] as Json)['items'] as List)[0] as Json;
+      item['gtin'] = null;
+      item['similar_products'] = [
+        {'product_id': 'prd_SIMILAR00001', 'title': '치석케어 WHITE 120g', 'brand': '메디안', 'score': 0.83, 'mine': false},
+      ];
+      final backend = _Recording(s);
+      final api = AdminApi(backend);
+      await api.login();
+      await pumpConsole(t, api);
+      await openTab(t, '등록 검수');
+      expect(find.text('이름이 비슷한 상품이 있어요'), findsOneWidget);
+      // 다른 제품이 맞다고 확인하고 승인 → confirm_new
+      await t.ensureVisible(find.byKey(const ValueKey('confirm-new')));
+      await t.tap(find.byKey(const ValueKey('confirm-new')));
+      await t.pumpAndSettle();
+      await t.tap(find.widgetWithText(FilledButton, '승인'));
+      await t.pumpAndSettle();
+      final first = backend.writes.lastWhere((w) => w.$1 == 'admin.review.decide').$2;
+      expect(first['confirm_new'], isTrue);
+      expect(first.containsKey('product_id'), isFalse);
+      // 같은 상품이면 연결 → product_id, confirm_new 없음
+      await t.ensureVisible(find.text('이 상품과 같아요'));
+      await t.tap(find.text('이 상품과 같아요'));
+      await t.pumpAndSettle();
+      expect(find.text('연결함'), findsOneWidget);
+      await t.tap(find.widgetWithText(FilledButton, '승인'));
+      await t.pumpAndSettle();
+      final second = backend.writes.lastWhere((w) => w.$1 == 'admin.review.decide').$2;
+      expect(second['product_id'], 'prd_SIMILAR00001');
+      expect(second.containsKey('confirm_new'), isFalse);
+    });
+
+    testWidgets('검수: 등록자가 이미 올린 비슷한 상품이면 새 상품 확인 칸이 없다', (t) async {
+      final s = samples();
+      final item = ((s['admin.review.list'] as Json)['items'] as List)[0] as Json;
+      item['gtin'] = null;
+      item['similar_products'] = [
+        {'product_id': 'prd_SIMILAR00001', 'title': '치석케어 WHITE 120g', 'brand': '메디안', 'score': 0.83, 'mine': true},
+      ];
+      final api = AdminApi(SampleBackend(s));
+      await api.login();
+      await pumpConsole(t, api);
+      await openTab(t, '등록 검수');
+      expect(find.text('등록자가 이미 등록'), findsOneWidget);
+      expect(find.byKey(const ValueKey('confirm-new')), findsNothing);
+    });
+
     testWidgets('검수: J·K로 옮기고 A로 승인한다 (입력 칸에서는 글자로 들어간다)', (t) async {
       final ids = [for (final i in (samples()['admin.review.list'] as Json)['items'] as List) (i as Json)['registration_id'] as String];
       await pumpConsole(t, await previewApi());

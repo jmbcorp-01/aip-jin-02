@@ -587,9 +587,9 @@ class HomeTab extends StatelessWidget {
                 if (pendingAmount > 0) ...[
                   const SizedBox(height: 4),
                   Text(
-                    kw('확인 중 ${won(pendingAmount)}${nextPay == null ? '' : ' · ${nextPay.month}월 ${nextPay.day}일부터 들어와요'}'),
+                    kw('들어올 리워드 ${won(pendingAmount)}${nextPay == null ? '' : ' · ${nextPay.month}월 ${nextPay.day}일부터'}'),
                     key: const Key('home-pending'),
-                    semanticsLabel: '확인 중 ${won(pendingAmount)}',
+                    semanticsLabel: '들어올 리워드 ${won(pendingAmount)}',
                     style: TextStyle(fontSize: 14, color: mute, fontFeatures: NodType.tabular),
                   ),
                 ],
