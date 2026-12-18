@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>nod. · 모든 제품이, 여기에!</title>
-<meta name="description" content="모든 제품이, 여기에! nod.는 AI가 장을 보는 시대, 얽힌 유통의 미로 대신 우리 집과 만든 곳을 AI 비서로 바로 잇는 플랫폼입니다.">
+<meta name="description" content="nod.는 집에 있는 제품을 사진으로 찍어 올리면 리워드를 드리고, 떨어질 때쯤 다시 살 수 있게 챙겨 주는 앱입니다. 우리 집과 만든 곳을 AI 비서로 바로 잇습니다.">
 <meta property="og:title" content="nod. · 모든 제품이, 여기에!">
 <meta property="og:description" content="새로운 시대, 새로운 연결. 우리 집과 만든 곳을 AI 비서로 바로 잇습니다.">
 <meta property="og:image" content="https://noddot.app/img/og.jpg">
@@ -60,6 +60,19 @@
   .fcols a.strong { color: #fff; font-weight: 650; }
   footer address { font-style: normal; line-height: 1.8; margin-top: 40px; padding-top: 24px; border-top: 1px solid #23252A; word-break: keep-all; }
   @media (max-width: 720px) { .fcols { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .about { position: relative; z-index: 15; background: #F4F4F2; color: #16181B; padding: clamp(64px, 10vh, 112px) 0; }
+  .about .wrap { max-width: 1040px; margin: 0 auto; padding: 0 clamp(20px, 4vw, 40px); word-break: keep-all; }
+  .about h2 { font-size: clamp(26px, 3vw, 40px); font-weight: 650; letter-spacing: -0.02em; line-height: 1.25; }
+  .about h2 b { color: var(--red); }
+  .about .lead { margin-top: 16px; font-size: clamp(16px, 1.4vw, 19px); line-height: 1.7; color: #3B3E44; max-width: 720px; }
+  .about .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 40px; }
+  .about .card { background: #fff; border-radius: 20px; padding: 24px; }
+  .about .card h3 { font-size: 18px; font-weight: 650; }
+  .about .card p, .about .note p { margin-top: 8px; font-size: 15px; line-height: 1.7; color: #4A4D53; }
+  .about .note { margin-top: 40px; padding-top: 28px; border-top: 1px solid #DADBDD; }
+  .about .note h3 { font-size: 17px; font-weight: 650; }
+  .about a { color: #16181B; font-weight: 600; }
+  @media (max-width: 720px) { .about .cards { grid-template-columns: minmax(0, 1fr); } }
   #stage-loader { position: fixed; inset: 0; background: var(--bg); z-index: 20; transition: opacity .5s; }
   #stage-loader.done { opacity: 0; pointer-events: none; }
 </style>
@@ -73,6 +86,22 @@
 
 <div class="stage" id="stage"></div>
 <div class="spacer" id="spacer" aria-hidden="true"></div>
+<section class="about" id="about" aria-labelledby="about-h">
+  <div class="wrap">
+    <h2 id="about-h">nod. 앱은 이런 앱이에요<b>.</b></h2>
+    <p class="lead">nod.는 집에 있는 제품을 사진으로 찍어 올리면 리워드를 드리고, 등록한 제품이 떨어질 때쯤 다시 살 수 있게 챙겨 주는 앱입니다. 모아진 제품 정보로 그 제품을 만든 곳(제조사)과 고객을 바로 이어, 중간 유통 없이 주문할 수 있게 합니다.</p>
+    <div class="cards">
+      <div class="card"><h3>제품 등록과 리워드</h3><p>제품 정면 사진을 찍으면 상품명과 브랜드를 찾아 등록하고, 확인이 끝나면 리워드를 적립해 드려요.</p></div>
+      <div class="card"><h3>재구매 알림</h3><p>등록한 제품이 떨어질 때쯤 알려 드리고, 원하면 연결한 AI 비서가 대신 주문해요.</p></div>
+      <div class="card"><h3>만든 곳과 바로 연결</h3><p>제조사가 판매자로 입점해 고객에게 직접 제품을 보내요.</p></div>
+    </div>
+    <div class="note">
+      <h3>로그인과 개인정보</h3>
+      <p>카카오, 네이버, Google, Apple 계정으로 로그인합니다. Google 로그인에서는 회원을 구분하고 이름을 보여 주기 위한 기본 프로필(이름)만 받으며, 그 밖의 Google 계정 데이터에는 접근하지 않습니다. 받은 정보는 로그인과 회원 관리에만 쓰고 광고나 다른 목적으로 팔거나 넘기지 않습니다.</p>
+      <p>앱이 받는 사진은 제품을 알아보는 데만 쓰며, nod.는 사람의 모습을 담은 이미지를 AI로 만들거나 공유하지 않습니다. 자세한 내용은 <a href="/privacy">개인정보처리방침</a>과 <a href="/terms">이용약관</a>에서 볼 수 있습니다. 문의: <a href="mailto:help@noddot.app">help@noddot.app</a></p>
+    </div>
+  </div>
+</section>
 <footer>
   <div class="wrap">
     <div class="fcols">
