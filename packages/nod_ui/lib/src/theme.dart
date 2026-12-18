@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 
 import 'palette.dart';
@@ -19,12 +20,12 @@ ThemeData buildNodTheme({NodDensity density = NodDensity.app, Brightness brightn
   // 레드: 글자·점은 밤에 밝게, 결정 버튼 면은 낮과 같은 레드에 흰 글자.
   final red = dark ? NodColors.redOnDark : NodColors.red;
   final palette = NodPalette.of(brightness);
-  final btnRadius = BorderRadius.circular(app ? NodRadius.pill : NodRadius.sm);
-  final OutlinedBorder btnShape = app ? const StadiumBorder() : RoundedRectangleBorder(borderRadius: btnRadius);
+  final btnRadius = BorderRadius.circular(app ? NodRadius.button : NodRadius.sm);
+  final OutlinedBorder btnShape = RoundedRectangleBorder(borderRadius: btnRadius);
   // 사용자 앱은 회색 바닥 위에 흰 패널을 얹는다. 콘솔은 그대로 흰 바탕.
-  final floor = app ? (dark ? NodColors.darkPage : NodColors.gray100) : surface;
+  final floor = app ? (dark ? NodColors.darkPage : NodGray.g50) : surface;
   final fieldRadius = BorderRadius.circular(app ? NodRadius.field : NodRadius.sm);
-  const strong = TextStyle(fontWeight: NodType.strong);
+  const strong = TextStyle(fontFamily: NodType.family, fontWeight: NodType.strong);
 
   final scheme = ColorScheme(
     brightness: brightness,
@@ -58,27 +59,46 @@ ThemeData buildNodTheme({NodDensity density = NodDensity.app, Brightness brightn
     surfaceTint: Colors.transparent,
   );
 
+  // 사용자 앱 글자 8단계 (2026-12-18): 36(금액)·30·24·20·17·16·15·13·11. 큰 글자는 자간을 좁힌다.
   final text = TextTheme(
-    displaySmall: TextStyle(fontSize: 40, fontWeight: NodType.strong, height: 1.15, letterSpacing: -1.4, color: ink, fontFeatures: NodType.tabular),
-    headlineMedium: TextStyle(fontSize: NodType.display, fontWeight: NodType.strong, height: 1.3, letterSpacing: app ? -0.7 : 0, color: ink),
-    headlineSmall: TextStyle(fontSize: 24, fontWeight: NodType.strong, height: 1.3, color: ink),
-    titleLarge: TextStyle(fontSize: NodType.title, fontWeight: NodType.strong, color: ink),
-    titleMedium: TextStyle(fontSize: app ? 18 : NodType.heading, fontWeight: NodType.strong, color: ink),
-    titleSmall: TextStyle(fontSize: 14, fontWeight: NodType.strong, color: ink),
-    bodyLarge: TextStyle(fontSize: app ? 17 : NodType.body, height: 1.5, color: ink),
-    bodyMedium: TextStyle(fontSize: app ? NodType.body : 14, height: 1.5, color: ink),
-    bodySmall: TextStyle(fontSize: NodType.bodySmall, height: 1.45, color: mute),
-    labelLarge: const TextStyle(fontSize: 15, fontWeight: NodType.strong),
-    labelMedium: const TextStyle(fontSize: 13, fontWeight: NodType.medium),
-    labelSmall: const TextStyle(fontSize: NodType.caption, fontWeight: NodType.medium),
+    displaySmall: TextStyle(fontFamily: NodType.family, fontSize: app ? 36 : 40, fontWeight: app ? NodType.bold : NodType.strong, height: 1.15, letterSpacing: app ? -1.2 : -1.4, color: ink, fontFeatures: NodType.tabular),
+    headlineMedium: TextStyle(fontFamily: NodType.family, fontSize: app ? 26 : NodType.display, fontWeight: app ? NodType.bold : NodType.strong, height: 1.3, letterSpacing: app ? -0.7 : 0, color: ink),
+    headlineSmall: TextStyle(fontFamily: NodType.family, fontSize: 24, fontWeight: app ? NodType.bold : NodType.strong, height: 1.3, letterSpacing: app ? -0.6 : 0, color: ink),
+    titleLarge: TextStyle(fontFamily: NodType.family, fontSize: NodType.title, fontWeight: app ? NodType.bold : NodType.strong, letterSpacing: app ? -0.4 : 0, color: ink),
+    titleMedium: TextStyle(fontFamily: NodType.family, fontSize: app ? 17 : NodType.heading, fontWeight: NodType.strong, letterSpacing: app ? -0.2 : 0, color: ink),
+    titleSmall: TextStyle(fontFamily: NodType.family, fontSize: 14, fontWeight: NodType.strong, color: ink),
+    bodyLarge: TextStyle(fontFamily: NodType.family, fontSize: app ? 16 : NodType.body, height: 1.5, letterSpacing: app ? -0.1 : 0, color: ink),
+    bodyMedium: TextStyle(fontFamily: NodType.family, fontSize: app ? NodType.body : 14, height: 1.5, color: ink),
+    bodySmall: TextStyle(fontFamily: NodType.family, fontSize: NodType.bodySmall, height: 1.45, color: mute),
+    labelLarge: const TextStyle(fontFamily: NodType.family, fontSize: 15, fontWeight: NodType.strong),
+    labelMedium: const TextStyle(fontFamily: NodType.family, fontSize: 13, fontWeight: NodType.medium),
+    labelSmall: const TextStyle(fontFamily: NodType.family, fontSize: NodType.caption, fontWeight: NodType.medium),
   );
 
   final btnSize = app ? const Size.fromHeight(56) : const Size(64, 40);
-  final btnText = TextStyle(fontSize: app ? 17 : 14, fontWeight: NodType.strong);
+  final btnText = TextStyle(fontFamily: NodType.family, fontSize: app ? 17 : 14, fontWeight: NodType.strong);
 
   return ThemeData(
     useMaterial3: true,
     brightness: brightness,
+    fontFamily: NodType.family,
+    // 화면 넘김: 오른쪽에서 밀려 들어오고 끝에서 부드럽게 멈춤 (안드로이드도 같게)
+    pageTransitionsTheme: app
+        ? const PageTransitionsTheme(builders: {
+            TargetPlatform.android: CupertinoPageTransitionsBuilder(),
+            TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+          })
+        : null,
+    bottomSheetTheme: BottomSheetThemeData(
+      backgroundColor: surface,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      modalBarrierColor: const Color(0x66141416),
+      showDragHandle: app,
+      dragHandleColor: dark ? NodColors.darkLineStrong : NodGray.g300,
+      dragHandleSize: const Size(36, 4),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(app ? NodRadius.sheet : NodRadius.sm))),
+    ),
     extensions: [palette],
     colorScheme: scheme,
     textTheme: text,
@@ -93,7 +113,7 @@ ThemeData buildNodTheme({NodDensity density = NodDensity.app, Brightness brightn
       elevation: 0,
       scrolledUnderElevation: 0,
       centerTitle: false,
-      titleTextStyle: TextStyle(fontSize: app ? 17 : NodType.title, fontWeight: NodType.strong, color: ink),
+      titleTextStyle: TextStyle(fontFamily: NodType.family, fontSize: app ? 17 : NodType.title, fontWeight: NodType.strong, color: ink),
       shape: app ? null : Border(bottom: BorderSide(color: line)),
     ),
     cardTheme: CardThemeData(
@@ -101,7 +121,7 @@ ThemeData buildNodTheme({NodDensity density = NodDensity.app, Brightness brightn
       elevation: 0,
       margin: EdgeInsets.zero,
       shape: app
-          ? RoundedRectangleBorder(borderRadius: BorderRadius.circular(NodRadius.panel))
+          ? RoundedRectangleBorder(borderRadius: BorderRadius.circular(NodRadius.card))
           : RoundedRectangleBorder(borderRadius: BorderRadius.zero, side: BorderSide(color: line)),
     ),
     dividerTheme: DividerThemeData(color: line, thickness: 1, space: 1),
@@ -121,20 +141,30 @@ ThemeData buildNodTheme({NodDensity density = NodDensity.app, Brightness brightn
       style: ElevatedButton.styleFrom(minimumSize: btnSize, shape: btnShape, textStyle: btnText, elevation: 0),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
-      style: OutlinedButton.styleFrom(
-        foregroundColor: ink,
-        minimumSize: btnSize,
-        shape: btnShape,
-        side: BorderSide(color: strongLine),
-        textStyle: btnText.copyWith(fontWeight: NodType.medium),
-      ),
+      // 사용자 앱의 보조 버튼은 테두리 대신 연한 회색 면 (2026-12-18)
+      style: app
+          ? OutlinedButton.styleFrom(
+              foregroundColor: ink,
+              backgroundColor: dark ? NodColors.darkSunk : NodGray.g100,
+              minimumSize: btnSize,
+              shape: btnShape,
+              side: BorderSide.none,
+              textStyle: btnText,
+            )
+          : OutlinedButton.styleFrom(
+              foregroundColor: ink,
+              minimumSize: btnSize,
+              shape: btnShape,
+              side: BorderSide(color: strongLine),
+              textStyle: btnText.copyWith(fontWeight: NodType.medium),
+            ),
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
         foregroundColor: ink,
         minimumSize: app ? const Size.fromHeight(48) : const Size(48, 36),
         shape: btnShape,
-        textStyle: TextStyle(fontSize: app ? 16 : 14, fontWeight: NodType.medium),
+        textStyle: TextStyle(fontFamily: NodType.family, fontSize: app ? 16 : 14, fontWeight: NodType.medium),
       ),
     ),
     iconButtonTheme: IconButtonThemeData(
@@ -163,8 +193,8 @@ ThemeData buildNodTheme({NodDensity density = NodDensity.app, Brightness brightn
         borderRadius: fieldRadius,
         borderSide: BorderSide(color: red),
       ),
-      labelStyle: TextStyle(color: mute),
-      hintStyle: TextStyle(color: dark ? NodColors.darkMute : NodColors.gray400),
+      labelStyle: TextStyle(fontFamily: NodType.family, color: mute),
+      hintStyle: TextStyle(fontFamily: NodType.family, color: dark ? NodColors.darkMute : NodColors.gray400),
     ),
     chipTheme: ChipThemeData(
       backgroundColor: surface,
@@ -174,11 +204,11 @@ ThemeData buildNodTheme({NodDensity density = NodDensity.app, Brightness brightn
       side: BorderSide(color: line),
       shape: app ? const StadiumBorder() : RoundedRectangleBorder(borderRadius: BorderRadius.circular(NodRadius.sm)),
       // 고른 칩은 검정 바탕이라 글자를 흰색으로 (FilterChip은 이 색을 상태별로 읽는다)
-      labelStyle: TextStyle(
+      labelStyle: TextStyle(fontFamily: NodType.family, 
           fontSize: 13,
           fontWeight: NodType.medium,
           color: WidgetStateColor.resolveWith((s) => s.contains(WidgetState.selected) ? surface : ink)),
-      secondaryLabelStyle: TextStyle(fontSize: 13, fontWeight: NodType.medium, color: surface),
+      secondaryLabelStyle: TextStyle(fontFamily: NodType.family, fontSize: 13, fontWeight: NodType.medium, color: surface),
     ),
     navigationRailTheme: NavigationRailThemeData(
       backgroundColor: surface,
@@ -186,8 +216,8 @@ ThemeData buildNodTheme({NodDensity density = NodDensity.app, Brightness brightn
       indicatorShape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(NodRadius.sm)),
       selectedIconTheme: IconThemeData(color: ink),
       unselectedIconTheme: IconThemeData(color: mute),
-      selectedLabelTextStyle: TextStyle(fontSize: 12, fontWeight: NodType.strong, color: ink),
-      unselectedLabelTextStyle: TextStyle(fontSize: 12, color: mute),
+      selectedLabelTextStyle: TextStyle(fontFamily: NodType.family, fontSize: 12, fontWeight: NodType.strong, color: ink),
+      unselectedLabelTextStyle: TextStyle(fontFamily: NodType.family, fontSize: 12, color: mute),
     ),
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: surface,
@@ -195,7 +225,7 @@ ThemeData buildNodTheme({NodDensity density = NodDensity.app, Brightness brightn
       indicatorShape: app ? const StadiumBorder() : RoundedRectangleBorder(borderRadius: BorderRadius.circular(NodRadius.sm)),
       elevation: 0,
       labelTextStyle: WidgetStateProperty.resolveWith(
-        (s) => TextStyle(
+        (s) => TextStyle(fontFamily: NodType.family, 
           fontSize: 12,
           fontWeight: s.contains(WidgetState.selected) ? NodType.strong : NodType.regular,
           color: s.contains(WidgetState.selected) ? ink : mute,
@@ -215,11 +245,11 @@ ThemeData buildNodTheme({NodDensity density = NodDensity.app, Brightness brightn
       shape: app
           ? RoundedRectangleBorder(borderRadius: BorderRadius.circular(NodRadius.panel))
           : RoundedRectangleBorder(borderRadius: BorderRadius.zero, side: BorderSide(color: line)),
-      titleTextStyle: TextStyle(fontSize: 18, fontWeight: NodType.strong, color: ink),
+      titleTextStyle: TextStyle(fontFamily: NodType.family, fontSize: 18, fontWeight: NodType.strong, color: ink),
     ),
     snackBarTheme: SnackBarThemeData(
-      backgroundColor: ink,
-      contentTextStyle: TextStyle(color: surface, fontSize: 14),
+      backgroundColor: app && !dark ? NodGray.g800 : ink,
+      contentTextStyle: TextStyle(fontFamily: NodType.family, color: surface, fontSize: 14),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(app ? 16 : NodRadius.sm)),
       behavior: SnackBarBehavior.floating,
     ),
@@ -236,13 +266,13 @@ ThemeData buildNodTheme({NodDensity density = NodDensity.app, Brightness brightn
     progressIndicatorTheme: ProgressIndicatorThemeData(color: ink, linearTrackColor: line),
     listTileTheme: ListTileThemeData(iconColor: ink, textColor: ink),
     dataTableTheme: DataTableThemeData(
-      headingTextStyle: TextStyle(fontSize: 12, fontWeight: NodType.strong, color: mute),
-      dataTextStyle: TextStyle(fontSize: 13, color: ink),
+      headingTextStyle: TextStyle(fontFamily: NodType.family, fontSize: 12, fontWeight: NodType.strong, color: mute),
+      dataTextStyle: TextStyle(fontFamily: NodType.family, fontSize: 13, color: ink),
       dividerThickness: 1,
     ),
     tooltipTheme: TooltipThemeData(
       decoration: BoxDecoration(color: ink, borderRadius: BorderRadius.circular(NodRadius.sm)),
-      textStyle: TextStyle(color: surface, fontSize: 12),
+      textStyle: TextStyle(fontFamily: NodType.family, color: surface, fontSize: 12),
     ),
   );
 }

@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:aip_user_app/api/aip_api.dart';
 import 'package:aip_user_app/api/mock_gateway.dart';
 import 'package:aip_user_app/main.dart';
@@ -84,14 +86,20 @@ void main() {
     await settle(t);
     expect(find.text('카메라 열기'), findsOneWidget); // 카메라를 못 띄우면 찍는 법 화면
     await sample(t, '핸드크림', next: false);
-    expect(find.text('처음 등록한 제품이에요'), findsOneWidget);
-    expect(find.text('최초 등록 '), findsOneWidget);
+    // 서버가 바로 판단: 바코드로 처음 보는 제품이 확정되면 금액을 빨강으로
+    expect(find.text('처음 보는 제품이에요'), findsOneWidget);
+    expect(t.widget<Text>(find.byKey(const Key('scan-result-reward'))).data, '+500원');
     await t.tap(find.byKey(const Key('scan-next')));
     await settle(t);
     expect(find.text('방금 1개'), findsOneWidget);
     expect(find.text('다음 제품 찍기'), findsOneWidget);
 
-    await sample(t, '주방세제');
+    await sample(t, '주방세제', next: false);
+    // 바코드 없이 사진만: 아직 확정은 아니지만 같은 이름이 없으면 "처음 보는 제품 같아요"와 받을 금액
+    expect(find.text('처음 보는 제품 같아요'), findsOneWidget);
+    expect(find.text('확인되면 500원이 쌓여요'), findsOneWidget);
+    await t.tap(find.byKey(const Key('scan-next')));
+    await settle(t);
     await sample(t, '유산균', again: false); // 유산균은 다시 안 삼
     expect(find.text('방금 3개'), findsOneWidget);
 
@@ -125,6 +133,44 @@ void main() {
     expect(find.text('곧 떨어져요'), findsOneWidget);
     expect(find.text('예시 핸드크림 50ml'), findsOneWidget);
     expect(find.text('45일 뒤'), findsOneWidget);
+  });
+
+  testWidgets('카메라 화면: 앞면 → 바코드 없이 올리기 → 위에 결과 카드 "처음 보는 제품 같아요", 멈추지 않고 다음 제품', (t) async {
+    t.view.physicalSize = const Size(390, 844);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    ScanPage.debugCamera = const ColoredBox(color: Color(0xFF333333));
+    // 1x1 회색 PNG
+    ScanPage.debugShot = base64Decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAACklEQVR4nGNoAAAAggCBd81ytgAAAABJRU5ErkJggg==');
+    addTearDown(() {
+      ScanPage.debugCamera = null;
+      ScanPage.debugShot = null;
+    });
+    await t.pumpWidget(const AipApp());
+    await settle(t);
+    await t.tap(find.byKey(const Key('shoot')));
+    await settle(t);
+    expect(find.text('제품 이름이 보이게\n앞면을 담아 주세요'), findsOneWidget);
+    expect(find.text('바코드는 없어도 괜찮아요'), findsOneWidget);
+    expect(find.byKey(const Key('scan-done')), findsNothing); // 아직 찍은 게 없으면 끝내기 없음
+
+    await t.tap(find.byKey(const Key('scan-shutter')));
+    await settle(t);
+    expect(find.text('바코드가 있으면 비춰 주세요'), findsOneWidget); // ② 바코드는 있으면
+    expect(find.byKey(const Key('scan-retake')), findsOneWidget);
+    await t.tap(find.byKey(const Key('scan-nobarcode')));
+    await t.pump(const Duration(milliseconds: 400));
+    expect(find.byKey(const Key('scan-result-top')), findsOneWidget); // 시트로 멈추지 않는다
+    expect(find.text('처음 보는 제품 같아요'), findsOneWidget);
+    expect(find.text('+500원'), findsOneWidget);
+    expect(find.byKey(const Key('scan-stack')), findsOneWidget);
+    expect(find.text('제품 이름이 보이게\n앞면을 담아 주세요'), findsOneWidget); // 바로 다음 제품
+    await t.pump(const Duration(seconds: 4));
+    await settle(t);
+    expect(find.text('처음 보는 제품 같아요'), findsNothing); // 잠시 뒤 접힌다
+    await t.tap(find.byKey(const Key('scan-done')));
+    await settle(t);
+    expect(find.text('1개 찍었어요'), findsOneWidget);
   });
 
   testWidgets('내 정보 > 연결된 AI 비서: 목록 → 연결 끊기 → 빈 목록', (t) async {
@@ -379,7 +425,8 @@ void main() {
 
     await t.pumpWidget(const AipApp());
     await settle(t);
-    expect(find.descendant(of: find.byKey(const Key('inbox')), matching: find.text('2')), findsOneWidget);
+    // 종에는 숫자 대신 빨간 점 (읽어 주기에는 개수)
+    expect(find.byWidgetPredicate((w) => w is Semantics && w.properties.label == '안 읽은 알림 2개'), findsOneWidget);
 
     await t.tap(find.byKey(const Key('inbox')));
     await settle(t);
@@ -407,10 +454,12 @@ void main() {
 
     await t.tap(find.byKey(const Key('inbox-settings')));
     await settle(t);
-    expect(find.text('밤 9시부터 아침 8시까지는 보내지 않아요.\n휴대폰 설정에서 nod. 알림이 꺼져 있으면 아무것도 오지 않아요.'), findsOneWidget);
     // 테스트 빌드엔 Firebase 값이 없다: 푸시가 왜 안 오는지 알려 주고, 알림함은 그대로라고 말한다
     expect(find.byKey(const Key('push-status')), findsOneWidget);
     expect(find.text('이 버전은 휴대폰 알림을 아직 못 받아요'), findsOneWidget);
+    final night = find.text('밤 9시부터 아침 8시까지는 보내지 않아요.\n휴대폰 설정에서 nod. 알림이 꺼져 있으면 아무것도 오지 않아요.');
+    await t.scrollUntilVisible(night, 200);
+    expect(night, findsOneWidget);
     await t.ensureVisible(find.byKey(const Key('pref-marketing')));
     await settle(t);
     await t.tap(find.byKey(const Key('pref-marketing')));
@@ -489,6 +538,8 @@ void main() {
     await settle(t);
     final share = find.text('엄마 님에게 내 목록 보여주기');
     await t.scrollUntilVisible(share, 200);
+    await t.ensureVisible(share);
+    await settle(t);
     expect(t.widget<SwitchListTile>(find.ancestor(of: share, matching: find.byType(SwitchListTile))).value, isFalse);
     await t.tap(share);
     await settle(t);

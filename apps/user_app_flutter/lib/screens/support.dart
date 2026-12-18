@@ -245,7 +245,7 @@ class _CompanyInfoPageState extends State<CompanyInfoPage> {
       body: FutureBuilder<Json>(
         future: _load,
         builder: (context, s) {
-          if (s.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
+          if (s.connectionState != ConnectionState.done) return const NodSkeleton(card: false, lines: 5);
           final rows = s.data?['company'] as List?;
           return list(rows == null
               ? companyInfo

@@ -1,3 +1,4 @@
+import 'package:flutter/animation.dart';
 import 'package:flutter/painting.dart';
 
 /// 색. 화면의 대부분은 흑백과 그레이, 레드는 '결정' 한 곳에만.
@@ -28,6 +29,31 @@ abstract final class NodColors {
   static const darkSidebar = Color(0xFF070707); // 콘솔 사이드바(밤)
 }
 
+/// 회색 10단계 (2026-12-18 사용자 앱 고도화). 숫자가 클수록 진하다.
+/// 사용자 앱의 새 부품은 이 단계만 쓴다. 위 이름(gray100 등)은 콘솔과 예전 화면용으로 그대로 둔다.
+abstract final class NodGray {
+  static const g50 = Color(0xFFF6F6F7); // 앱 바닥
+  static const g100 = Color(0xFFEEEEF0); // 들어간 면, 보조 버튼
+  static const g200 = Color(0xFFE2E2E5); // 선, 비활성 버튼
+  static const g300 = Color(0xFFCACACE); // 손잡이, 진한 선
+  static const g400 = Color(0xFF9E9EA4); // 꺼진 아이콘
+  static const g500 = Color(0xFF7C7C82); // 보조 글자 (흰 바탕 4.2:1, 큰 글자·설명에만)
+  static const g600 = Color(0xFF5E5E64); // 설명 글자
+  static const g700 = Color(0xFF44444A);
+  static const g800 = Color(0xFF2B2B30); // 토스트 바탕
+  static const g900 = Color(0xFF141416);
+}
+
+/// 움직임. 짧게, 끝에서 부드럽게 멈춘다. 기기에서 '동작 줄이기'를 켜면 바로 끝난 모습.
+abstract final class NodMotion {
+  static const press = Duration(milliseconds: 100); // 누를 때 작아짐
+  static const quick = Duration(milliseconds: 200);
+  static const page = Duration(milliseconds: 280); // 화면 넘김, 토스트
+  static const count = Duration(milliseconds: 600); // 숫자 굴러감
+  static const pressScale = 0.97;
+  static const ease = Cubic(0.2, 0.8, 0.2, 1); // 끝에서 부드럽게
+}
+
 /// 모서리. 둥근 카드 대신 거의 직각.
 abstract final class NodRadius {
   static const none = 0.0; // 카드, 표, 구역
@@ -38,7 +64,12 @@ abstract final class NodRadius {
   static const field = 12.0; // 입력칸
   static const inner = 20.0; // 패널 안의 칸
   static const panel = 24.0; // 흰 패널
-  static const pill = 999.0; // 버튼, 선택 칩
+  static const pill = 999.0; // 선택 칩
+  static const button = 16.0; // 사용자 앱 큰 버튼 (2026-12-18)
+  static const smallButton = 10.0; // 사용자 앱 작은 버튼(찍기·보기)
+  static const chip = 8.0; // 사용자 앱 작은 표시(비서·새 것)
+  static const card = 20.0; // 사용자 앱 카드
+  static const sheet = 28.0; // 아래에서 올라오는 창
 }
 
 /// 간격. 4의 배수만 쓴다.
@@ -51,9 +82,11 @@ abstract final class NodSpace {
   static const xxl = 32.0;
 }
 
-/// 글자. 웹폰트를 받지 않고 기기 기본 글꼴(Apple SD Gothic Neo, 맑은 고딕, Roboto 등)을 쓴다.
-/// 굵기는 400·500·600 세 가지만. 로고만 예외(윤곽선 그림).
+/// 글자. Pretendard를 앱에 넣어 기종마다 같은 글자로 보인다 (2026-12-18, 그 전엔 기기 글꼴).
+/// 굵기는 400·500·600·700. 로고만 예외(윤곽선 그림).
 abstract final class NodType {
+  static const family = 'packages/nod_ui/Pretendard';
+  static const bold = FontWeight.w700;
   static const regular = FontWeight.w400;
   static const medium = FontWeight.w500;
   static const strong = FontWeight.w600;

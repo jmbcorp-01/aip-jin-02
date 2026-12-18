@@ -38,7 +38,9 @@ String hourText(int h) =>
 
 void _open(BuildContext context, Json n) {
   if (n['kind'] == 'registration' || n['product_id'] == null) {
-    Navigator.of(context).push(MaterialPageRoute(builder: (_) => NoticeDetailPage(item: n)));
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute(builder: (_) => NoticeDetailPage(item: n)));
     return;
   }
   final page = n['kind'] == 'auto_order_heads_up'
@@ -64,7 +66,8 @@ class NoticeDetailPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final status = _status;
-    final rewarded = status == 'approved' && (item['body'] as String? ?? '').contains('원');
+    final rewarded =
+        status == 'approved' && (item['body'] as String? ?? '').contains('원');
     void toTab(int i) {
       Navigator.of(context).popUntil((r) => r.isFirst);
       homeTab.value = i;
@@ -79,7 +82,10 @@ class NoticeDetailPage extends StatelessWidget {
           ? null
           : Align(
               alignment: Alignment.topLeft,
-              child: Text(dayAgo(created), style: TextStyle(color: context.nod.mute)),
+              child: Text(
+                dayAgo(created),
+                style: TextStyle(color: context.nod.mute),
+              ),
             ),
       primaryLabel: switch (status) {
         'rejected' => '다시 찍기',
@@ -91,7 +97,11 @@ class NoticeDetailPage extends StatelessWidget {
           case 'rejected':
             final nav = Navigator.of(context);
             nav.popUntil((r) => r.isFirst);
-            nav.push(MaterialPageRoute(builder: (_) => const TrackScreen('scan', child: ScanPage())));
+            nav.push(
+              MaterialPageRoute(
+                builder: (_) => const TrackScreen('scan', child: ScanPage()),
+              ),
+            );
           case 'approved':
             toTab(rewarded ? 2 : 1);
           default:
@@ -104,11 +114,9 @@ class NoticeDetailPage extends StatelessWidget {
 
 /// 화면을 닫고 아래에 한 줄 알림
 void _doneWith(BuildContext context, String msg) {
-  final m = ScaffoldMessenger.of(context);
+  showNodToast(context, msg);
+  NodHaptics.success();
   Navigator.of(context).pop();
-  m.showSnackBar(
-    SnackBar(content: Text(msg), behavior: SnackBarBehavior.floating),
-  );
 }
 
 /// 홈 위 종 + 안 읽은 수
@@ -122,14 +130,16 @@ class InboxBell extends StatelessWidget {
     onPressed: () => Navigator.of(
       context,
     ).push(MaterialPageRoute(builder: (_) => const InboxPage())),
+    // 숫자 대신 빨간 점 하나 (하단 메뉴의 선택 점과 같은 말투)
     icon: Badge(
+      key: const Key('inbox-dot'),
       isLabelVisible: unread > 0,
       backgroundColor: context.nod.red,
-      label: Text(
-        '$unread',
-        style: const TextStyle(fontFeatures: NodType.tabular),
+      smallSize: 8,
+      child: Semantics(
+        label: unread > 0 ? '안 읽은 알림 $unread개' : null,
+        child: const NodIcon(NodGlyph.bell),
       ),
-      child: const NodIcon(NodGlyph.bell),
     ),
   );
 }
@@ -155,60 +165,299 @@ class _InboxPageState extends State<InboxPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: Theme.of(context).colorScheme.surface,
       appBar: AppBar(
+        backgroundColor: Theme.of(context).colorScheme.surface,
         title: const Text('알림'),
         actions: [
-          TextButton(
+          IconButton(
             key: const Key('inbox-settings'),
-            style: TextButton.styleFrom(minimumSize: const Size(0, 44)),
+            tooltip: '알림 설정',
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute(builder: (_) => const NotifySettingsPage()),
             ),
-            child: const Text('설정'),
+            icon: const Icon(Icons.settings_outlined),
           ),
         ],
       ),
       body: Loaded(
         load: gateway.inboxList,
         builder: (context, d) {
-          final items = (d['items'] as List).cast<Json>();
+          final items = (d['items'] as List).cast<Json>().toList()
+            ..sort(
+              (a, b) => ((b['created_at'] as String?) ?? '').compareTo(
+                (a['created_at'] as String?) ?? '',
+              ),
+            );
           if (items.isEmpty) {
             return Center(
               child: Padding(
                 padding: const EdgeInsets.all(32),
-                child: Text(
-                  '받은 알림이 없어요.\n제품이 떨어질 때쯤 아침에 한 번 알려 드려요.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: context.nod.mute),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Jelly(JellyPose.sleep, size: 96),
+                    const SizedBox(height: 16),
+                    Text(
+                      '받은 알림이 없어요.\n제품이 떨어질 때쯤 아침에 한 번 알려 드려요.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 15,
+                        height: 1.5,
+                        color: context.nod.mute,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             );
           }
+          // 오늘 · 이번 주 · 지난 알림으로 묶는다
+          final groups = <String, List<Json>>{};
+          for (final n in items) {
+            final c = n['created_at'] as String?;
+            final days = c == null ? 99 : _daysAgo(c);
+            groups
+                .putIfAbsent(
+                  days <= 0 ? '오늘' : (days < 7 ? '이번 주' : '지난 알림'),
+                  () => [],
+                )
+                .add(n);
+          }
           return ListView(
-            padding: const EdgeInsets.only(top: 8, bottom: 24),
+            padding: const EdgeInsets.only(bottom: 32),
             children: [
-              NodCard(
-                padding: EdgeInsets.zero,
-                child: Column(
-                  children: [
-                    for (final n in items)
-                      Row2(
-                        key: Key('ntf-${n['product_id'] ?? n['notification_id']}'),
-                        dot: n['read_at'] == null ? context.nod.red : null,
-                        title: n['title'] as String,
-                        sub: n['body'] as String,
-                        strong: n['read_at'] == null,
-                        onTap: () => _open(context, n),
-                      ),
-                  ],
-                ),
-              ),
+              for (final g in groups.entries) ...[
+                SectionTitle(g.key, small: true),
+                for (final n in g.value)
+                  _InboxRow(
+                    key: Key('ntf-${n['product_id'] ?? n['notification_id']}'),
+                    item: n,
+                    onTap: () => _open(context, n),
+                  ),
+              ],
             ],
           );
         },
       ),
     );
   }
+}
+
+int _daysAgo(String iso) {
+  final d = DateTime.parse(iso).toLocal();
+  final t = DateTime.now();
+  return DateTime(
+    t.year,
+    t.month,
+    t.day,
+  ).difference(DateTime(d.year, d.month, d.day)).inDays;
+}
+
+/// 알림 한 줄: 왼쪽 동그란 표시, 종류·시간, 제목 두 줄, 본문 전부, 안 읽으면 빨간 점
+class _InboxRow extends StatelessWidget {
+  const _InboxRow({super.key, required this.item, required this.onTap});
+  final Json item;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final nod = context.nod;
+    final unread = item['read_at'] == null;
+    final kind = item['kind'] as String?;
+    final status =
+        item['status'] as String? ??
+        ((item['title'] as String? ?? '').startsWith('등록하지 못했어요')
+            ? 'rejected'
+            : null);
+    final bad = kind == 'registration' && status == 'rejected';
+    final (label, Widget mark) = switch (kind) {
+      'registration' when bad => (
+        '등록',
+        _Mark(
+          bg: NodColors.redTint,
+          child: Text(
+            '!',
+            style: TextStyle(
+              fontSize: 17,
+              fontWeight: NodType.bold,
+              color: nod.red,
+            ),
+          ),
+        ),
+      ),
+      'registration' => (
+        '등록',
+        _Mark(
+          bg: nod.ink,
+          child: Icon(
+            Icons.check_rounded,
+            size: 20,
+            color: Theme.of(context).colorScheme.surface,
+          ),
+        ),
+      ),
+      'auto_order_heads_up' => (
+        '비서 주문',
+        _Mark(
+          bg: nod.fill,
+          child: Icon(Icons.shopping_cart_outlined, size: 19, color: nod.ink),
+        ),
+      ),
+      'reorder_due' => (
+        '재구매',
+        _Mark(
+          bg: nod.fill,
+          child: Icon(Icons.inventory_2_outlined, size: 19, color: nod.ink),
+        ),
+      ),
+      'family' || 'referral' => (
+        '가족',
+        _Mark(
+          bg: nod.fill,
+          child: Icon(Icons.person_outline, size: 20, color: nod.ink),
+        ),
+      ),
+      _ => (
+        '알림',
+        _Mark(
+          bg: nod.fill,
+          child: Icon(Icons.notifications_none, size: 20, color: nod.ink),
+        ),
+      ),
+    };
+    final created = item['created_at'] as String?;
+    String when() {
+      if (created == null) return '';
+      final d = DateTime.parse(created).toLocal();
+      final days = _daysAgo(created);
+      if (days <= 0) {
+        final h = d.hour % 12 == 0 ? 12 : d.hour % 12;
+        return '${d.hour < 12 ? '오전' : '오후'} $h:${d.minute.toString().padLeft(2, '0')}';
+      }
+      return days < 7 ? '$days일 전' : '${d.month}월 ${d.day}일';
+    }
+
+    return Pressable(
+      onTap: onTap,
+      scale: 0.98,
+      child: Container(
+        color: Colors.transparent,
+        padding: const EdgeInsets.fromLTRB(20, 14, 20, 14),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            mark,
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Text(
+                        '$label · ${when()}',
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: nod.mute,
+                          fontFeatures: NodType.tabular,
+                        ),
+                      ),
+                      const Spacer(),
+                      if (unread)
+                        Container(
+                          width: 7,
+                          height: 7,
+                          decoration: BoxDecoration(
+                            color: nod.red,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    item['title'] as String,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 16,
+                      height: 1.4,
+                      fontWeight: unread ? NodType.bold : NodType.strong,
+                    ),
+                  ),
+                  if ((item['body'] as String?)?.isNotEmpty ?? false) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      kw(item['body'] as String),
+                      style: TextStyle(
+                        fontSize: 14,
+                        height: 1.5,
+                        color: nod.mute,
+                      ),
+                    ),
+                  ],
+                  if (bad) ...[
+                    const SizedBox(height: 10),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: Pressable(
+                        key: Key('ntf-retake-${item['notification_id']}'),
+                        onTap: () {
+                          final nav = Navigator.of(context);
+                          nav.popUntil((r) => r.isFirst);
+                          nav.push(
+                            MaterialPageRoute(
+                              builder: (_) =>
+                                  const TrackScreen('scan', child: ScanPage()),
+                            ),
+                          );
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 8,
+                          ),
+                          decoration: BoxDecoration(
+                            color: nod.ink,
+                            borderRadius: BorderRadius.circular(
+                              NodRadius.smallButton,
+                            ),
+                          ),
+                          child: Text(
+                            '다시 찍기',
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: NodType.strong,
+                              color: Theme.of(context).colorScheme.surface,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Mark extends StatelessWidget {
+  const _Mark({required this.bg, required this.child});
+  final Color bg;
+  final Widget child;
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 40,
+    height: 40,
+    alignment: Alignment.center,
+    decoration: BoxDecoration(color: bg, shape: BoxShape.circle),
+    child: child,
+  );
 }
 
 Future<Json> _loadItem() async {
@@ -524,14 +773,16 @@ class NotifySettingsPage extends StatelessWidget {
             // 광고성 정보 수신 동의·철회는 보낸 곳·날짜·결과를 알린다 (정보통신망법 제50조 제7항)
             if (k == 'marketing' && context.mounted) {
               final n = DateTime.now();
-              ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+              showNodToast(
+                context,
+                '${n.year}년 ${n.month}월 ${n.day}일, nod.(주식회사 제이엠비코퍼레이션)의 '
+                '광고성 정보 수신에 ${v == true ? '동의' : '동의를 철회'}했어요.',
                 key: const Key('marketing-receipt'),
-                behavior: SnackBarBehavior.floating,
-                content: Text('${n.year}년 ${n.month}월 ${n.day}일, nod.(주식회사 제이엠비코퍼레이션)의 '
-                    '광고성 정보 수신에 ${v == true ? '동의' : '동의를 철회'}했어요.'),
-              ));
+                duration: const Duration(seconds: 5),
+              );
             }
           }
+
           Widget sw(String k, String title, String sub) => SwitchListTile(
             key: Key('pref-$k'),
             contentPadding: const EdgeInsets.symmetric(horizontal: 16),
@@ -547,7 +798,9 @@ class NotifySettingsPage extends StatelessWidget {
           return ListView(
             padding: const EdgeInsets.only(bottom: 8),
             children: [
-              _PushStatus(devices: (d['push'] as Json?)?['devices'] as int? ?? 0),
+              _PushStatus(
+                devices: (d['push'] as Json?)?['devices'] as int? ?? 0,
+              ),
               const SectionTitle('재구매', small: true),
               ListGroup(
                 children: [
@@ -628,28 +881,61 @@ class _PushStatus extends StatelessWidget {
         final on = s == 'on' || (s == null && devices > 0);
         final (title, sub) = switch (s) {
           _ when on => ('이 휴대폰으로 알림이 와요', '꺼도 앱 안 알림함에는 그대로 쌓여요'),
-          'denied' => ('휴대폰 알림이 꺼져 있어요', '휴대폰 설정 > 알림 > nod.에서 켜 주세요. 그동안은 앱 안 알림함에서 볼 수 있어요'),
-          'unavailable' => ('이 버전은 휴대폰 알림을 아직 못 받아요', '앱 안 알림함에서 볼 수 있어요. 다음 업데이트에서 켜져요'),
+          'denied' => (
+            '휴대폰 알림이 꺼져 있어요',
+            '휴대폰 설정 > 알림 > nod.에서 켜 주세요. 그동안은 앱 안 알림함에서 볼 수 있어요',
+          ),
+          'unavailable' => (
+            '이 버전은 휴대폰 알림을 아직 못 받아요',
+            '앱 안 알림함에서 볼 수 있어요. 다음 업데이트에서 켜져요',
+          ),
           _ => ('휴대폰 알림을 켜지 못했어요', '잠시 뒤 다시 해 보세요. 그동안은 앱 안 알림함에서 볼 수 있어요'),
         };
         return Container(
           key: const Key('push-status'),
           margin: const EdgeInsets.fromLTRB(16, 8, 16, 4),
           padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
-          decoration: BoxDecoration(color: context.nod.fill, borderRadius: BorderRadius.circular(8)),
-          child: Row(children: [
-            Icon(on ? Icons.notifications_active_outlined : Icons.notifications_off_outlined, color: on ? context.nod.ink : context.nod.mute),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
-                const SizedBox(height: 2),
-                Text(sub, style: TextStyle(fontSize: 13, color: context.nod.mute)),
-              ]),
-            ),
-            if (!on && s != 'unavailable')
-              TextButton(key: const Key('push-retry'), style: TextButton.styleFrom(minimumSize: const Size(48, 48)), onPressed: () => Push.start(force: true), child: const Text('다시')),
-          ]),
+          decoration: BoxDecoration(
+            color: context.nod.fill,
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Row(
+            children: [
+              Icon(
+                on
+                    ? Icons.notifications_active_outlined
+                    : Icons.notifications_off_outlined,
+                color: on ? context.nod.ink : context.nod.mute,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      sub,
+                      style: TextStyle(fontSize: 13, color: context.nod.mute),
+                    ),
+                  ],
+                ),
+              ),
+              if (!on && s != 'unavailable')
+                TextButton(
+                  key: const Key('push-retry'),
+                  style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+                  onPressed: () => Push.start(force: true),
+                  child: const Text('다시'),
+                ),
+            ],
+          ),
         );
       },
     );

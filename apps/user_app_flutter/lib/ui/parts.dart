@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:nod_ui/nod_ui.dart';
 
+import '../api/aip_api.dart' show won;
 import 'jelly.dart';
 
 /// 한글 낱말이 줄 끝에서 반으로 잘리지 않게(CSS word-break: keep-all 처럼) 글자 사이에 줄바꿈 금지 표시를 넣는다.
@@ -20,11 +21,11 @@ class NodCard extends StatelessWidget {
   const NodCard({
     super.key,
     required this.child,
-    this.padding = const EdgeInsets.all(16),
-    this.margin = const EdgeInsets.symmetric(horizontal: 16),
+    this.padding = const EdgeInsets.all(20),
+    this.margin = const EdgeInsets.symmetric(horizontal: 20),
     this.onTap,
     this.dark = false,
-    this.radius = NodRadius.inner,
+    this.radius = NodRadius.card,
   });
   final Widget child;
   final EdgeInsets padding;
@@ -37,14 +38,15 @@ class NodCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final fg = dark ? cs.surface : context.nod.ink;
+    // 누르면 살짝 작아지고 톡 진동 (Pressable). 물결 효과는 쓰지 않는다.
     return Padding(
       padding: margin,
-      child: Material(
-        color: dark ? context.nod.ink : cs.surface,
-        borderRadius: BorderRadius.circular(radius),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
+      child: Pressable(
+        onTap: onTap,
+        child: Material(
+          color: dark ? context.nod.ink : cs.surface,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radius)),
+          clipBehavior: Clip.antiAlias,
           child: Padding(
             padding: padding,
             child: DefaultTextStyle.merge(style: TextStyle(color: fg), child: IconTheme.merge(data: IconThemeData(color: fg), child: child)),
@@ -69,12 +71,12 @@ class TabHeader extends StatelessWidget {
   Widget build(BuildContext context) => SizedBox(
         height: 56,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(24, 0, 8, 0),
+          padding: const EdgeInsets.fromLTRB(20, 0, 8, 0),
           child: Row(children: [
             Expanded(
               child: Align(
                 alignment: Alignment.centerLeft,
-                child: leading ?? Text(title ?? '', style: const TextStyle(fontSize: 24, fontWeight: NodType.strong, letterSpacing: -0.4)),
+                child: leading ?? Text(title ?? '', style: const TextStyle(fontSize: 24, fontWeight: NodType.bold, letterSpacing: -0.6)),
               ),
             ),
             ...actions,
@@ -98,12 +100,12 @@ class SectionTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: EdgeInsets.fromLTRB(24, small ? 18 : 24, action == null ? 24 : 12, small ? 8 : 10),
+      padding: EdgeInsets.fromLTRB(20, small ? 20 : 32, action == null ? 20 : 8, small ? 8 : 12),
       child: Row(children: [
         Text(text,
             style: small
                 ? TextStyle(fontSize: 14, fontWeight: NodType.strong, color: context.nod.mute)
-                : const TextStyle(fontSize: 20, fontWeight: NodType.strong, letterSpacing: -0.2)),
+                : const TextStyle(fontSize: 20, fontWeight: NodType.bold, letterSpacing: -0.4)),
         if (count != null && count! > 0) ...[const SizedBox(width: 8), CountBadge(count!)],
         const Spacer(),
         if (action != null)
@@ -111,7 +113,7 @@ class SectionTitle extends StatelessWidget {
             key: actionKey,
             onPressed: onAction,
             style: TextButton.styleFrom(foregroundColor: context.nod.mute, minimumSize: const Size(0, 36), padding: const EdgeInsets.symmetric(horizontal: 12)),
-            child: Text(action!, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w400)),
+            child: Text(action!, style: const TextStyle(fontSize: 14, fontWeight: NodType.strong)),
           ),
       ]),
     );
@@ -143,14 +145,14 @@ class IconTile extends StatelessWidget {
         width: size,
         height: size,
         alignment: Alignment.center,
-        decoration: BoxDecoration(color: context.nod.fill, borderRadius: BorderRadius.circular(size >= 44 ? 12 : 10)),
+        decoration: BoxDecoration(color: context.nod.dark ? context.nod.fill : NodGray.g50, borderRadius: BorderRadius.circular(size >= 44 ? 14 : 12)),
         child: IconTheme.merge(data: IconThemeData(size: size >= 44 ? 22 : 20, color: context.nod.ink), child: icon),
       );
 }
 
-/// 흰 카드 하나에 여러 줄 (가는 선으로 나눔)
+/// 흰 카드 하나에 여러 줄 (2026-12-18: 줄 사이 선 없이, 줄 높이로 나눔)
 class ListGroup extends StatelessWidget {
-  const ListGroup({super.key, required this.children, this.margin = const EdgeInsets.fromLTRB(16, 0, 16, 10)});
+  const ListGroup({super.key, required this.children, this.margin = const EdgeInsets.fromLTRB(20, 0, 20, 12)});
   final List<Widget> children;
   final EdgeInsets margin;
   @override
@@ -158,13 +160,8 @@ class ListGroup extends StatelessWidget {
     final rows = children.where((w) => w is! SizedBox || w.child != null).toList();
     return NodCard(
       margin: margin,
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        for (final (i, r) in rows.indexed) ...[
-          if (i > 0) Divider(height: 1, thickness: 1, indent: 16, endIndent: 16, color: context.nod.fill),
-          r,
-        ],
-      ]),
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: rows),
     );
   }
 }
@@ -184,23 +181,24 @@ class GroupRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final mute = context.nod.mute;
-    return InkWell(
+    return Pressable(
       onTap: onTap,
+      scale: 0.98,
       child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 56),
+        constraints: const BoxConstraints(minHeight: 64),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 12, 8),
+          padding: const EdgeInsets.fromLTRB(20, 10, 16, 10),
           child: Row(children: [
-            if (icon != null) ...[IconTile(icon!, size: 36), const SizedBox(width: 14)],
+            if (icon != null) ...[IconTile(icon!, size: 40), const SizedBox(width: 14)],
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                Text(kw(title), semanticsLabel: title, style: TextStyle(fontSize: 16, fontWeight: NodType.medium, color: muted ? mute : null)),
-                if (sub != null) Padding(padding: const EdgeInsets.only(top: 2), child: Text(kw(sub!), semanticsLabel: sub!, style: TextStyle(fontSize: 13, color: mute))),
+                Text(kw(title), semanticsLabel: title, style: TextStyle(fontSize: 16, fontWeight: NodType.strong, letterSpacing: -0.1, color: muted ? mute : null)),
+                if (sub != null) Padding(padding: const EdgeInsets.only(top: 3), child: Text(kw(sub!), semanticsLabel: sub!, style: TextStyle(fontSize: 14, height: 1.4, color: mute))),
               ]),
             ),
-            if (value != null) Padding(padding: const EdgeInsets.only(left: 8), child: Text(value!, style: TextStyle(fontSize: 14, color: mute, fontFeatures: NodType.tabular))),
+            if (value != null) Padding(padding: const EdgeInsets.only(left: 8), child: Text(value!, style: TextStyle(fontSize: 15, color: mute, fontFeatures: NodType.tabular))),
             if (trailing != null) Padding(padding: const EdgeInsets.only(left: 8), child: trailing!),
-            if (onTap != null) Padding(padding: const EdgeInsets.only(left: 4), child: Icon(external ? Icons.north_east : Icons.chevron_right, size: external ? 16 : 20, color: context.nod.faint)),
+            if (onTap != null) Padding(padding: const EdgeInsets.only(left: 4), child: Icon(external ? Icons.north_east : Icons.chevron_right, size: external ? 16 : 20, color: NodGray.g400)),
           ]),
         ),
       ),
@@ -215,9 +213,9 @@ class RemainBar extends StatelessWidget {
   final bool strong;
   @override
   Widget build(BuildContext context) => ClipRRect(
-        borderRadius: BorderRadius.circular(2),
+        borderRadius: BorderRadius.circular(3),
         child: SizedBox(
-          height: 4,
+          height: 5,
           child: Stack(children: [
             Container(color: context.nod.fill),
             FractionallySizedBox(
@@ -338,4 +336,25 @@ class KokPeek extends StatelessWidget {
           ),
         ),
       );
+}
+
+/// 큰 금액: 숫자는 크게, "원"은 작게 붙여 숫자가 먼저 읽힌다
+class BigWon extends StatelessWidget {
+  const BigWon(this.amount, {super.key, this.size = 36, this.color});
+  final int amount;
+  final double size;
+  final Color? color;
+  @override
+  Widget build(BuildContext context) {
+    final w = won(amount);
+    final n = w.endsWith('원') ? w.substring(0, w.length - 1) : w;
+    return Text.rich(
+      TextSpan(children: [
+        TextSpan(text: n),
+        TextSpan(text: ' 원', style: TextStyle(fontSize: size * 0.56, fontWeight: NodType.strong, letterSpacing: 0)),
+      ]),
+      semanticsLabel: w,
+      style: TextStyle(fontSize: size, fontWeight: NodType.bold, letterSpacing: -1.2, height: 1.2, color: color, fontFeatures: NodType.tabular),
+    );
+  }
 }

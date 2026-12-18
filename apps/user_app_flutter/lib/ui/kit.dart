@@ -114,10 +114,8 @@ class BigMessage extends StatelessWidget {
 }
 
 void showError(BuildContext context, Object e) {
-  ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-    content: Text(kw(e is RpcError ? e.message : '$e'), semanticsLabel: e is RpcError ? e.message : '$e'),
-    backgroundColor: context.nod.red,
-  ));
+  // 검정 토스트 + 빨간 느낌표 (화면 아래 빨간 막대 대신, 2026-12-18)
+  showNodToast(context, e is RpcError ? e.message : '$e', error: true);
 }
 
 /// 게이트웨이에서 데이터를 불러와 그리는 틀. 쓰기가 일어나면(게이트웨이 알림) 다시 불러옵니다.
@@ -173,7 +171,8 @@ class _LoadedState extends State<Loaded> {
         ),
       );
     }
-    return const Center(child: CircularProgressIndicator());
+    // 불러오는 동안 화면 모양대로 회색 뼈대 (빙글 도는 원 대신, 2026-12-18)
+    return const SingleChildScrollView(physics: NeverScrollableScrollPhysics(), child: NodSkeleton());
   }
 }
 
@@ -230,12 +229,12 @@ class Row2 extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
+    return Pressable(
       onTap: onTap,
+      scale: 0.98,
       child: Container(
-        constraints: const BoxConstraints(minHeight: 58),
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-        decoration: BoxDecoration(border: Border(top: BorderSide(color: context.nod.fill))),
+        constraints: const BoxConstraints(minHeight: 64),
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
         child: Row(children: [
           if (dot != null) ...[
             Container(width: 8, height: 8, decoration: BoxDecoration(color: dot, shape: BoxShape.circle)),
@@ -283,7 +282,10 @@ class Segments extends StatelessWidget {
             clipBehavior: Clip.antiAlias,
             child: InkWell(
               key: Key('$keyPrefix-$i'),
-              onTap: () => onSelect(i),
+              onTap: () {
+                if (i != selected) NodHaptics.select();
+                onSelect(i);
+              },
               child: Container(
                 height: 36,
                 padding: const EdgeInsets.symmetric(horizontal: 14),

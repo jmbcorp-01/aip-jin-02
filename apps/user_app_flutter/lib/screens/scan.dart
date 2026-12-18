@@ -31,12 +31,67 @@ bool needsFront(Json? r) => ((r?['requested_photos'] as List?) ?? const []).cont
   return switch (r['status']) {
     'approved' when r['is_first_registrant'] == true => ('처음 등록 +${won(gateway.rewardAmount('first_registration'))} · 아무도 안 올린 제품', false),
     'approved' => ('등록됨 · 다른 분이 먼저 등록', false),
+    'pending_review' when r['novelty'] == 'likely_first' =>
+      ('처음 보는 제품 같아요 · 확인되면 +${won(((r['expected_reward'] as Map?)?['amount'] as num?) ?? gateway.rewardAmount('first_registration'))}', false),
     'pending_review' when waitsWithoutBarcode(r) => ('사진으로 확인 중 · 확인되면 적립하고 알려 드려요', false),
     'pending_review' => ('확인 중 · 확인되면 알려 드려요', false),
     'needs_photo' when needsFront(r) => ('앞면 사진 필요 · 제품 앞면이 보이게 다시 찍어 주세요', true),
     'needs_photo' => ('바코드 필요 · 바코드가 보이게 한 장 더', true),
     _ => (r['rejection_reason'] == 'duplicate_photo' ? '이미 쓰인 사진이라 등록 못 함' : '등록 못 함 · 제품 사진인지 확인', true),
   };
+}
+
+/// 찍은 제품 하나를 화면에서 어떻게 말할지 (결과 카드·결과 시트가 같이 씀)
+/// 서버가 바로 판단한 novelty(first·likely_first·known·checking)를 그대로 쓴다.
+class ShotView {
+  const ShotView(this.pose, this.title, this.sub, {this.reward, this.red = false, this.sure = false});
+  final JellyPose pose;
+  final String title;
+  final String sub;
+
+  /// 받을(받을 수도 있는) 리워드 금액
+  final int? reward;
+
+  /// 사용자가 할 일이 있음 (빨강)
+  final bool red;
+
+  /// 리워드가 확정됨 (처음 보는 제품으로 승인)
+  final bool sure;
+}
+
+ShotView shotView(ShotItem it) {
+  if (it.busy) return const ShotView(JellyPose.think, '확인하고 있어요', '잠깐이면 돼요');
+  final e = it.error;
+  if (e != null) {
+    return e.reason == 'ALREADY_REGISTERED'
+        ? const ShotView(JellyPose.nod, '이미 등록한 제품이에요', '재구매 목록에서 볼 수 있어요')
+        : ShotView(JellyPose.oops, '보내지 못했어요', e.message, red: true);
+  }
+  final r = it.reg!;
+  final novelty = r['novelty'] as String?;
+  final first = gateway.rewardAmount('first_registration');
+  int? amount(Object? m) => m is Map ? (m['amount'] as num?)?.toInt() : null;
+  switch (r['status']) {
+    case 'approved' when r['is_first_registrant'] == true || novelty == 'first':
+      return ShotView(JellyPose.reward, '처음 보는 제품이에요', '확인 기간 ${gateway.pendingDays}일 뒤 쓸 수 있어요',
+          reward: amount((r['reward'] as Map?)?['amount']) ?? first, sure: true);
+    case 'approved':
+      return const ShotView(JellyPose.nod, '이미 있는 제품이에요', '재구매 목록에 넣었어요');
+    case 'pending_review' when novelty == 'likely_first':
+      final v = amount(r['expected_reward']) ?? first;
+      return ShotView(JellyPose.think, '처음 보는 제품 같아요', '확인되면 ${won(v)}이 쌓여요', reward: v);
+    case 'pending_review' when novelty == 'known':
+      return const ShotView(JellyPose.think, '이미 있는 제품 같아요', '확인되면 재구매 목록에 넣어요');
+    case 'pending_review':
+      return const ShotView(JellyPose.think, '확인하고 있어요', '확인되면 알려 드려요');
+    case 'needs_photo' when needsFront(r):
+      return const ShotView(JellyPose.hello, '앞면 사진이 필요해요', '제품 이름이 보이게 다시 찍어 주세요', red: true);
+    case 'needs_photo':
+      return const ShotView(JellyPose.hello, '바코드가 필요해요', '홈의 할 일에서 나중에 더할 수 있어요', red: true);
+    default:
+      return ShotView(JellyPose.oops, '등록하지 못했어요',
+          r['rejection_reason'] == 'duplicate_photo' ? '이미 쓰인 사진이에요' : '제품 사진인지 확인해 주세요', red: true);
+  }
 }
 
 Future<void> _register(ShotItem it) async {
@@ -118,6 +173,12 @@ class ScanPage extends StatefulWidget {
 
   /// 화면 안에 실제 카메라를 띄울지. 위젯 테스트는 끈다(카메라 없음 → 찍는 법 화면).
   static bool liveCamera = true;
+
+  /// 테스트·화면 캡처용: 진짜 카메라 대신 이 그림을 깔고, 셔터를 누르면 [debugShot]을 찍은 사진으로 쓴다
+  @visibleForTesting
+  static Widget? debugCamera;
+  @visibleForTesting
+  static Uint8List? debugShot;
   @override
   State<ScanPage> createState() => _ScanPageState();
 }
@@ -140,13 +201,15 @@ class _ScanPageState extends State<ScanPage> {
   // 두 컨트롤러가 같은 카메라를 쓰므로 한 번에 하나만 켠다.
   CameraController? _cam1;
   MobileScannerController? _scanner;
-  bool _camOk = ScanPage.liveCamera;
+  bool _camOk = ScanPage.liveCamera || ScanPage.debugCamera != null;
   bool _barcodeStep = false;
   Uint8List? _front; // 찍어 둔 앞면 (바코드 단계에서 기다리는 중)
   String _frontSource = 'camera';
   String? _gtin; // 바코드 단계에서 읽힌 번호
   bool _shooting = false;
   bool _torch = false;
+  ShotItem? _shown; // 위에 떠 있는 결과 카드 (카메라 화면)
+  Timer? _hideT;
 
   @override
   void initState() {
@@ -165,12 +228,17 @@ class _ScanPageState extends State<ScanPage> {
     if (!_finished && _items.isEmpty) {
       track.event('scan_abandon', {'step': 'camera', 'seconds': DateTime.now().difference(_opened).inSeconds.clamp(0, 86400)});
     }
+    _hideT?.cancel();
     _cam1?.dispose();
     _scanner?.dispose();
     super.dispose();
   }
 
   Future<void> _openFront() async {
+    if (ScanPage.debugCamera != null) {
+      if (_barcodeStep && mounted) setState(() => _barcodeStep = false);
+      return;
+    }
     final old = _scanner;
     _scanner = null;
     await old?.dispose();
@@ -203,7 +271,7 @@ class _ScanPageState extends State<ScanPage> {
       _torch = false;
     });
     await old?.dispose();
-    if (!mounted) return;
+    if (!mounted || ScanPage.debugCamera != null) return;
     setState(() => _scanner = MobileScannerController(formats: productFormats, detectionSpeed: DetectionSpeed.noDuplicates));
   }
 
@@ -218,10 +286,20 @@ class _ScanPageState extends State<ScanPage> {
   }
 
   ShotItem _add(Shot shot, {String intent = 'yes'}) {
-    final it = ShotItem(shot, intent)
-      ..onChange = () {
-        if (mounted) setState(() {});
-      };
+    final it = ShotItem(shot, intent);
+    it.onChange = () {
+      if (!it.busy) {
+        // 결과가 나오면 진동으로 알린다: 처음 보는 제품은 성공, 할 일이 생기면 주의
+        final v = shotView(it);
+        if (v.red) {
+          NodHaptics.warning();
+        } else if (v.reward != null) {
+          NodHaptics.success();
+        }
+        if (_shown == it) _hideLater();
+      }
+      if (mounted) setState(() {});
+    };
     setState(() => _items.add(it));
     _register(it);
     return it;
@@ -251,16 +329,34 @@ class _ScanPageState extends State<ScanPage> {
     }
     if (!mounted) return;
     final it = _add(shot);
-    final again = await _showResult(it);
-    if (again && mounted && _camOk) await _openFront();
+    if (_camOk) {
+      // 카메라 화면: 시트로 멈추지 않고 위에 결과 카드만 띄운 채 바로 다음 제품을 찍는다
+      _hideT?.cancel();
+      setState(() => _shown = it);
+      if (!it.busy) _hideLater();
+      await _openFront();
+      return;
+    }
+    await _showResult(it);
+  }
+
+  void _hideLater() {
+    _hideT?.cancel();
+    _hideT = Timer(const Duration(milliseconds: 3500), () {
+      if (mounted) setState(() => _shown = null);
+    });
   }
 
   Future<void> _shoot() async {
     if (_shooting) return;
     _shooting = true;
+    NodHaptics.shutter();
     try {
       final c = _cam1;
-      if (_camOk && c != null && c.value.isInitialized) {
+      final fake = ScanPage.debugShot;
+      if (_camOk && ScanPage.debugCamera != null && fake != null) {
+        await _gotFront(fake, null, 'camera_live');
+      } else if (_camOk && c != null && c.value.isInitialized) {
         final f = await c.takePicture();
         final bytes = await f.readAsBytes();
         final barcode = kIsWeb ? null : await readGtinFromImage(f.path);
@@ -270,7 +366,7 @@ class _ScanPageState extends State<ScanPage> {
         if (s != null && mounted) await _complete(s);
       }
     } catch (_) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('사진을 찍지 못했어요. 다시 눌러 주세요.')));
+      if (mounted) showNodToast(context, '사진을 찍지 못했어요. 다시 눌러 주세요.', error: true);
     } finally {
       _shooting = false;
     }
@@ -371,8 +467,7 @@ class _ScanPageState extends State<ScanPage> {
     final next = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
+      showDragHandle: true,
       builder: (_) => _ResultSheet(item: it, done: () => _done),
     );
     if (!mounted) return false;
@@ -396,24 +491,11 @@ class _ScanPageState extends State<ScanPage> {
     }
   }
 
-  String get _kokSays {
-    if (_barcodeStep) {
-      if (_gtin != null) return '바코드 읽었어요! 등록할게요.';
-      return '박스에 바코드가 있으면 비춰 주세요. 없으면 "바코드가 없어요"를 눌러요. 사진으로 확인해요.';
-    }
-    if (_items.isNotEmpty) {
-      final last = _items.last;
-      if (!last.busy && last.reg?['is_first_registrant'] == true && last.status == 'approved') {
-        return '처음 보는 제품이었어요! 다음 제품도 앞면부터 찍어 주세요.';
-      }
-    }
-    return '제품 이름이 보이게 앞면을 찍어 주세요.';
-  }
-
+  /// 첫 10개 진행: 3px 가는 막대 + 한 줄 ("첫 10개 3/10 · 7개 더 찍으면 +5,000원")
   Widget _progress({required bool dark}) {
     final st = gateway.reward('starter_bonus'), ex = gateway.reward('extra_registration');
     final count = (st['count'] as num).toInt(), done = _done;
-    final ink = dark ? Colors.white : context.nod.ink, mute = dark ? const Color(0xFFD0D0D0) : context.nod.mute;
+    final ink = dark ? Colors.white : context.nod.ink, mute = dark ? _camMute : context.nod.mute;
     final String right;
     if (done < count) {
       right = '${count - done}개 더 찍으면 +${won(st['amount'] as num)}';
@@ -428,21 +510,15 @@ class _ScanPageState extends State<ScanPage> {
       mainAxisSize: MainAxisSize.min,
       children: [
         if (done < count)
-          Row(
-            children: [
-              for (var i = 0; i < count; i++) ...[
-                if (i > 0) const SizedBox(width: 3),
-                Expanded(
-                  child: Container(
-                    height: 4,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(2),
-                      color: i < done ? (done >= count && i == count - 1 ? context.nod.red : ink) : (dark ? const Color(0x55FFFFFF) : context.nod.line),
-                    ),
-                  ),
-                ),
-              ],
-            ],
+          ClipRRect(
+            borderRadius: BorderRadius.circular(2),
+            child: SizedBox(
+              height: 3,
+              child: Stack(children: [
+                Container(color: dark ? const Color(0x40FFFFFF) : context.nod.fill),
+                FractionallySizedBox(widthFactor: (done / count).clamp(0.0, 1.0), child: Container(color: ink)),
+              ]),
+            ),
           ),
         const SizedBox(height: 8),
         Row(
@@ -510,7 +586,7 @@ class _ScanPageState extends State<ScanPage> {
               minimumSize: const Size(0, 40),
               padding: const EdgeInsets.symmetric(horizontal: 14),
               shape: const StadiumBorder(),
-              textStyle: const TextStyle(fontSize: 14, fontWeight: NodType.strong),
+              textStyle: const TextStyle(fontFamily: NodType.family, fontSize: 14, fontWeight: NodType.strong),
             ),
             child: const Text('끝내기 ›'),
           ),
@@ -535,56 +611,41 @@ class _ScanPageState extends State<ScanPage> {
             child: Text(
               '제품 찍기',
               textAlign: TextAlign.center,
-              style: TextStyle(color: c, fontSize: 15, fontWeight: NodType.strong),
+              style: TextStyle(color: c, fontSize: 16, fontWeight: NodType.strong),
             ),
           ),
+          // 데모 앱만: 샘플 사진 (로그인 앱은 카메라로만 찍는다. 앨범 사진은 집에 있는 제품인지 알 수 없음)
+          if (dark && !gateway.loginRequired && !_barcodeStep)
+            IconButton(
+              key: const Key('scan-sample'),
+              tooltip: '샘플 사진에서 고르기',
+              onPressed: _album,
+              icon: Icon(Icons.photo_library_outlined, color: c, size: 22),
+            ),
           if (dark && !kIsWeb)
             IconButton(
               tooltip: '플래시',
               onPressed: _toggleTorch,
               icon: Icon(_torch ? Icons.flash_on : Icons.flash_off_outlined, color: c, size: 22),
             )
-          else
+          else if (!(dark && !gateway.loginRequired && !_barcodeStep))
             const SizedBox(width: 48),
         ],
       ),
     );
   }
 
-  Widget _kokBubble({required bool dark}) => Row(
-    crossAxisAlignment: CrossAxisAlignment.end,
-    children: [
-      const SizedBox(width: 56, height: 52, child: FittedBox(child: Jelly(JellyPose.hello, size: 56))),
-      const SizedBox(width: 10),
-      Flexible(
-        child: Container(
-          key: const Key('scan-kok'),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-          decoration: BoxDecoration(
-            color: dark ? Colors.white : context.nod.ink,
-            borderRadius: const BorderRadius.only(
-              topLeft: Radius.circular(16),
-              topRight: Radius.circular(16),
-              bottomRight: Radius.circular(16),
-              bottomLeft: Radius.circular(4),
-            ),
-          ),
-          child: Text(_kokSays, style: TextStyle(fontSize: 15, height: 1.4, color: dark ? _cam : Colors.white)),
-        ),
-      ),
-    ],
-  );
-
   Widget _shutter() => Semantics(
     button: true,
     label: '앞면 찍기',
-    child: InkResponse(
+    child: Pressable(
       key: const Key('scan-shutter'),
       onTap: _shoot,
-      radius: 44,
+      haptic: false,
+      scale: 0.92,
       child: Container(
-        width: 78,
-        height: 78,
+        width: 80,
+        height: 80,
         padding: const EdgeInsets.all(5),
         decoration: BoxDecoration(
           shape: BoxShape.circle,
@@ -597,87 +658,125 @@ class _ScanPageState extends State<ScanPage> {
     ),
   );
 
+  /// 셔터 왼쪽: 방금 찍은 사진 묶음과 개수
+  Widget _stack() {
+    final recent = _items.reversed.take(3).toList();
+    return Semantics(
+      label: '방금 ${_items.length}개',
+      child: SizedBox(
+        key: const Key('scan-stack'),
+        width: 64,
+        height: 64,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            for (var i = recent.length - 1; i >= 0; i--)
+              Positioned(
+                left: 4.0 + i * 5,
+                top: 8.0 - i * 4,
+                child: Transform.rotate(
+                  angle: i * 0.08,
+                  child: Container(
+                    width: 48,
+                    height: 48,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: Colors.white, width: 2),
+                      color: const Color(0xFF2A2A2A),
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    child: recent[i].shot.bytes != null
+                        ? Image.memory(recent[i].shot.bytes!, fit: BoxFit.cover)
+                        : const ColoredBox(color: Color(0xFFE9E2D6), child: Center(child: Icon(Icons.inventory_2_outlined, size: 18, color: Color(0xFF6A6A6A)))),
+                  ),
+                ),
+              ),
+            Positioned(
+              right: 0,
+              top: -2,
+              child: Container(
+                constraints: const BoxConstraints(minWidth: 22),
+                height: 22,
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(color: context.nod.red, borderRadius: BorderRadius.circular(11)),
+                child: Text('${_items.length}', style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: NodType.bold, fontFeatures: NodType.tabular)),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _controls() {
     if (!_barcodeStep) {
+      // ① 앞면: [콕 또는 방금 찍은 사진] [셔터] [끝내기]
       return Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 40),
+        padding: const EdgeInsets.symmetric(horizontal: 28),
         child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            // 로그인 앱은 카메라로만 찍는다 (앨범 사진은 집에 있는 제품인지 알 수 없음)
-            if (gateway.loginRequired)
-              const SizedBox(width: 48)
-            else
-              _RoundIcon(
-                key: const Key('scan-sample'),
-                label: '앨범·샘플에서 고르기',
-                onTap: _album,
-                child: const Icon(Icons.photo_library_outlined, color: Colors.white, size: 22),
+            SizedBox(
+              width: 80,
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: _items.isEmpty
+                    ? const SizedBox(key: Key('scan-kok'), width: 56, height: 56, child: FittedBox(child: Jelly(JellyPose.hello, size: 56)))
+                    : _stack(),
               ),
+            ),
+            const Spacer(),
             _shutter(),
-            const SizedBox(width: 48),
+            const Spacer(),
+            SizedBox(
+              width: 80,
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: _items.isEmpty
+                    ? null
+                    : Pressable(
+                        key: const Key('scan-done'),
+                        onTap: _finish,
+                        child: Container(
+                          height: 40,
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(color: const Color(0x33FFFFFF), borderRadius: BorderRadius.circular(20)),
+                          child: const Text('끝내기', style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: NodType.strong)),
+                        ),
+                      ),
+              ),
+            ),
           ],
         ),
       );
     }
-    // 바코드 단계: 셔터 없음(비추면 저절로 읽힘). 다시 찍기 · 바코드 없어요 · 번호 입력
-    final front = _front;
+    // ② 바코드 (있으면): 셔터 없음(비추면 저절로 읽힘). 바코드 없이 올리기 · 번호로 입력
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 24),
-      child: Row(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Semantics(
-            button: true,
-            label: '앞면 다시 찍기',
-            child: InkWell(
-              key: const Key('scan-retake'),
-              onTap: _retake,
-              borderRadius: BorderRadius.circular(12),
-              child: Container(
-                width: 56,
-                height: 56,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: Colors.white, width: 2),
-                ),
-                clipBehavior: Clip.antiAlias,
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    if (front != null) Image.memory(front, fit: BoxFit.cover),
-                    const ColoredBox(color: Color(0x66000000)),
-                    const Center(child: Icon(Icons.refresh, color: Colors.white, size: 20)),
-                  ],
-                ),
+          SizedBox(
+            height: 56,
+            child: FilledButton(
+              key: const Key('scan-nobarcode'),
+              onPressed: _noBarcode,
+              style: FilledButton.styleFrom(
+                backgroundColor: Colors.white,
+                foregroundColor: _cam,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(NodRadius.button)),
+                textStyle: const TextStyle(fontFamily: NodType.family, fontSize: 17, fontWeight: NodType.bold),
               ),
+              child: const Text('바코드 없이 올리기'),
             ),
           ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: SizedBox(
-              height: 52,
-              child: OutlinedButton(
-                key: const Key('scan-nobarcode'),
-                onPressed: _noBarcode,
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: Colors.white,
-                  side: const BorderSide(color: Color(0x66FFFFFF)),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26)),
-                  textStyle: const TextStyle(fontSize: 15, fontWeight: NodType.strong),
-                ),
-                child: const Text('바코드가 없어요'),
-              ),
-            ),
-          ),
-          const SizedBox(width: 12),
-          _RoundIcon(
+          const SizedBox(height: 6),
+          TextButton(
             key: const Key('scan-number'),
-            label: '바코드 번호 직접 입력',
-            onTap: _number,
-            child: const Text(
-              '123',
-              style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: NodType.strong),
-            ),
+            onPressed: _number,
+            style: TextButton.styleFrom(foregroundColor: _camMute, minimumSize: const Size(0, 44), textStyle: const TextStyle(fontFamily: NodType.family, fontSize: 15, fontWeight: NodType.medium)),
+            child: const Text('번호로 입력할게요'),
           ),
         ],
       ),
@@ -708,32 +807,40 @@ class _ScanPageState extends State<ScanPage> {
     );
   }
 
-  Widget _stepPill() => Container(
-    key: const Key('scan-step'),
-    height: 28,
-    padding: const EdgeInsets.symmetric(horizontal: 12),
-    decoration: BoxDecoration(color: const Color(0x33FFFFFF), borderRadius: BorderRadius.circular(14)),
-    child: Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(
-          _barcodeStep ? '2/2' : '1/2',
-          style: const TextStyle(color: _camMute, fontSize: 12, fontFeatures: NodType.tabular),
+  /// ② 위: 찍어 둔 앞면 표시. 누르면 앞면을 다시 찍는다
+  Widget _frontChip() {
+    final front = _front;
+    return Semantics(
+      button: true,
+      label: '앞면 다시 찍기',
+      child: Pressable(
+        key: const Key('scan-retake'),
+        onTap: _retake,
+        child: Container(
+          height: 36,
+          padding: const EdgeInsets.fromLTRB(4, 4, 14, 4),
+          decoration: BoxDecoration(color: const Color(0x33FFFFFF), borderRadius: BorderRadius.circular(18)),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            ClipOval(child: SizedBox(width: 28, height: 28, child: front != null ? Image.memory(front, fit: BoxFit.cover) : const ColoredBox(color: Color(0xFF2A2A2A)))),
+            const SizedBox(width: 8),
+            const Text('앞면 찍었어요', style: TextStyle(color: Colors.white, fontSize: 14, fontWeight: NodType.strong)),
+            const SizedBox(width: 4),
+            const Icon(Icons.check_rounded, color: Colors.white, size: 16),
+            const SizedBox(width: 10),
+            const Text('다시', style: TextStyle(color: _camMute, fontSize: 13)),
+          ]),
         ),
-        const SizedBox(width: 6),
-        Text(
-          _barcodeStep ? '바코드 (있으면)' : '앞면',
-          style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: NodType.strong),
-        ),
-      ],
-    ),
-  );
+      ),
+    );
+  }
 
   Widget _live() {
     final read = _barcodeStep && _gtin != null;
     final c = _cam1;
     final Widget camera;
-    if (_barcodeStep) {
+    if (ScanPage.debugCamera != null) {
+      camera = ScanPage.debugCamera!;
+    } else if (_barcodeStep) {
       camera = _scanner == null
           ? const ColoredBox(color: _cam)
           : MobileScanner(
@@ -748,104 +855,91 @@ class _ScanPageState extends State<ScanPage> {
     } else {
       camera = c == null || !c.value.isInitialized ? const ColoredBox(color: _cam) : _preview(c);
     }
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        camera,
-        // 위·아래를 어둡게 해서 글자가 잘 보이게
-        const IgnorePointer(
-          child: Column(
-            children: [
-              SizedBox(
-                height: 170,
-                width: double.infinity,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [Color(0xCC000000), Color(0x00000000)],
-                    ),
-                  ),
-                ),
-              ),
-              Spacer(),
-              SizedBox(
-                height: 340,
-                width: double.infinity,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [Color(0x00000000), Color(0xE6000000)],
-                      stops: [0, .45],
-                    ),
-                  ),
-                ),
-              ),
-            ],
+    final shown = _shown;
+    return LayoutBuilder(builder: (context, box) {
+      final w = box.maxWidth, h = box.maxHeight;
+      final frame = _barcodeStep
+          ? Size(math.min(320, w - 56), 170)
+          : Size(math.min(280, w - 80), math.min(340, h * 0.38));
+      final cy = h * 0.47;
+      final rect = Rect.fromCenter(center: Offset(w / 2, cy), width: frame.width, height: frame.height);
+      return Stack(
+        fit: StackFit.expand,
+        children: [
+          camera,
+          // 네모 밖은 어둡게: 어디에 담을지 한눈에
+          IgnorePointer(child: CustomPaint(painter: _DimPainter(rect, radius: 24))),
+          Positioned.fromRect(
+            rect: rect,
+            child: IgnorePointer(child: CustomPaint(painter: _FramePainter(read: read, red: context.nod.red, line: _barcodeStep))),
           ),
-        ),
-        // 앞면: 세로로 긴 네모. 바코드: 가로 네모 + 빨간 선, 읽히면 흰 선으로 꽉 차고 "읽었어요"
-        IgnorePointer(
-          child: Align(
-            alignment: const Alignment(0, -.22),
+          // 네모 위: 큰 안내
+          Positioned(
+            left: 24,
+            right: 24,
+            bottom: h - rect.top + 20,
+            child: IgnorePointer(
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                Text(
+                  _barcodeStep ? '바코드가 있으면 비춰 주세요' : '제품 이름이 보이게\n앞면을 담아 주세요',
+                  key: const Key('scan-guide'),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: NodType.bold, height: 1.35, letterSpacing: -0.4),
+                ),
+                if (_barcodeStep) ...[
+                  const SizedBox(height: 6),
+                  const Text('읽히면 바로 올라가요', textAlign: TextAlign.center, style: TextStyle(color: _camMute, fontSize: 15)),
+                ],
+              ]),
+            ),
+          ),
+          // 네모 아래: 작은 한 줄 (바코드를 읽으면 "읽었어요")
+          Positioned(
+            left: 24,
+            right: 24,
+            top: rect.bottom + 16,
+            child: IgnorePointer(
+              child: Center(
+                child: read
+                    ? Container(
+                        key: const Key('scan-read'),
+                        height: 30,
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(15)),
+                        child: Row(mainAxisSize: MainAxisSize.min, children: [
+                          Icon(Icons.check, size: 16, color: context.nod.red),
+                          const SizedBox(width: 4),
+                          const Text('바코드 읽었어요', style: TextStyle(color: _cam, fontSize: 13, fontWeight: NodType.strong)),
+                        ]),
+                      )
+                    : Text(_barcodeStep ? '' : '바코드는 없어도 괜찮아요', style: const TextStyle(color: _camMute, fontSize: 14)),
+              ),
+            ),
+          ),
+          SafeArea(
             child: Column(
-              mainAxisSize: MainAxisSize.min,
               children: [
-                AnimatedOpacity(
-                  opacity: read ? 1 : 0,
-                  duration: const Duration(milliseconds: 150),
-                  child: Container(
-                    key: const Key('scan-read'),
-                    height: 28,
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14)),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.check, size: 15, color: context.nod.red),
-                        const SizedBox(width: 4),
-                        const Text(
-                          '바코드 읽었어요',
-                          style: TextStyle(color: _cam, fontSize: 12, fontWeight: NodType.strong),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                SizedBox(
-                  width: _barcodeStep ? 260 : 230,
-                  height: _barcodeStep ? 150 : 300,
-                  child: CustomPaint(
-                    painter: _FramePainter(read: read, red: context.nod.red, line: _barcodeStep),
-                  ),
-                ),
+                _header(dark: true),
+                Padding(padding: const EdgeInsets.fromLTRB(20, 0, 20, 0), child: _progress(dark: true)),
+                if (_barcodeStep) ...[const SizedBox(height: 12), _frontChip()],
+                const Spacer(),
+                _controls(),
+                const SizedBox(height: 20),
               ],
             ),
           ),
-        ),
-        SafeArea(
-          child: Column(
-            children: [
-              _header(dark: true),
-              Padding(padding: const EdgeInsets.fromLTRB(24, 4, 24, 0), child: _progress(dark: true)),
-              const SizedBox(height: 14),
-              _stepPill(),
-              const Spacer(),
-              Padding(padding: const EdgeInsets.symmetric(horizontal: 20), child: _kokBubble(dark: true)),
-              const SizedBox(height: 14),
-              Padding(padding: const EdgeInsets.symmetric(horizontal: 20), child: _tray(dark: true)),
-              const SizedBox(height: 14),
-              _controls(),
-              const SizedBox(height: 24),
-            ],
+          // ③ 올린 뒤: 위에서 내려오는 흰 카드 (서버가 바로 판단한 "처음 보는 제품")
+          AnimatedPositioned(
+            duration: NodMotion.page,
+            curve: NodMotion.ease,
+            left: 16,
+            right: 16,
+            top: shown == null ? -160 : MediaQuery.paddingOf(context).top + 56, // 닫기 버튼은 가리지 않게
+            child: shown == null ? const SizedBox.shrink() : _LiveResult(item: shown, onTap: () => setState(() => _shown = null)),
           ),
-        ),
-      ],
-    );
+        ],
+      );
+    });
   }
 
   /// 카메라를 못 쓸 때: 찍는 법 3단계 + 카메라 열기 (폰 카메라 앱)
@@ -952,7 +1046,7 @@ class _ScanPageState extends State<ScanPage> {
                   backgroundColor: nod.ink,
                   foregroundColor: nod.page,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                  textStyle: const TextStyle(fontSize: 17, fontWeight: NodType.strong),
+                  textStyle: const TextStyle(fontFamily: NodType.family, fontSize: 17, fontWeight: NodType.strong),
                 ),
                 icon: const Icon(Icons.photo_camera_outlined, size: 22),
                 label: Text(_items.isEmpty ? '카메라 열기' : '다음 제품 찍기'),
@@ -1009,79 +1103,48 @@ class _ResultSheetState extends State<_ResultSheet> {
   @override
   Widget build(BuildContext context) {
     final nod = context.nod, it = widget.item;
-    final (status, red) = shotStatus(it);
-    final first = it.status == 'approved' && it.reg?['is_first_registrant'] == true;
-    final (pose, title) = it.busy
-        ? (JellyPose.think, '확인하고 있어요')
-        : first
-        ? (JellyPose.reward, '처음 등록한 제품이에요')
-        : it.status == 'approved'
-        ? (JellyPose.nod, '등록했어요')
-        : it.status == 'pending_review'
-        ? (JellyPose.think, '사람이 한 번 더 볼게요')
-        : it.status == 'needs_photo' && needsFront(it.reg)
-        ? (JellyPose.hello, '앞면 사진이 필요해요')
-        : it.status == 'needs_photo'
-        ? (JellyPose.hello, '바코드가 필요해요')
-        : (JellyPose.oops, '등록하지 못했어요');
+    final v = shotView(it);
     final gtin = (it.reg?['extracted']?['gtin'] as String?) ?? it.shot.barcode ?? it.shot.sample?.frontBarcode;
     final st = gateway.reward('starter_bonus');
     final count = (st['count'] as num).toInt(), done = widget.done();
     return SafeArea(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+        padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
         child: Column(
           key: const Key('scan-result'),
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(color: nod.line, borderRadius: BorderRadius.circular(2)),
-              ),
-            ),
-            const SizedBox(height: 16),
             Row(
               children: [
-                SizedBox(width: 64, height: 58, child: FittedBox(child: Jelly(pose, size: 64))),
+                SizedBox(width: 64, height: 58, child: FittedBox(child: Jelly(v.pose, size: 64))),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(title, style: const TextStyle(fontSize: 21, fontWeight: NodType.strong, letterSpacing: -0.4)),
-                      const SizedBox(height: 3),
-                      Text(
-                        it.busy
-                            ? '잠깐이면 돼요'
-                            : (it.status == 'needs_photo' && !needsFront(it.reg)
-                                  ? '홈의 할 일에서 나중에 바코드를 더할 수 있어요'
-                                  : status.split(' · ').last),
-                        style: TextStyle(fontSize: 14, color: red ? nod.red : nod.mute),
-                      ),
+                      Text(v.title, key: const Key('scan-result-title'), style: const TextStyle(fontSize: 22, fontWeight: NodType.bold, letterSpacing: -0.5)),
+                      const SizedBox(height: 4),
+                      Text(kw(v.sub), style: TextStyle(fontSize: 15, color: v.red ? nod.red : nod.mute)),
                     ],
                   ),
                 ),
               ],
             ),
             const SizedBox(height: 16),
-            NodCard(
-              margin: EdgeInsets.zero,
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(color: nod.fill, borderRadius: BorderRadius.circular(NodRadius.card)),
               child: Row(
                 children: [
                   ClipRRect(
                     borderRadius: BorderRadius.circular(12),
                     child: SizedBox(
-                      width: 80,
-                      height: 100,
+                      width: 64,
+                      height: 80,
                       child: it.shot.bytes != null
                           ? Image.memory(it.shot.bytes!, fit: BoxFit.cover)
-                          : ColoredBox(
-                              color: nod.fill,
-                              child: const Center(child: _MiniBox()),
-                            ),
+                          : ColoredBox(color: nod.page, child: const Center(child: _MiniBox())),
                     ),
                   ),
                   const SizedBox(width: 14),
@@ -1089,56 +1152,30 @@ class _ResultSheetState extends State<_ResultSheet> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          it.title,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 17, fontWeight: NodType.strong, height: 1.3),
-                        ),
+                        Text(it.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 17, fontWeight: NodType.strong, height: 1.35)),
                         if (gtin != null) ...[
                           const SizedBox(height: 4),
-                          Text(
-                            '바코드 $gtin',
-                            style: TextStyle(fontSize: 13, color: nod.mute, fontFeatures: NodType.tabular),
-                          ),
+                          Text('바코드 $gtin', style: TextStyle(fontSize: 13, color: nod.mute, fontFeatures: NodType.tabular)),
                         ],
-                        const SizedBox(height: 10),
-                        if (first)
-                          Container(
-                            height: 30,
-                            padding: const EdgeInsets.symmetric(horizontal: 12),
-                            decoration: BoxDecoration(color: nod.ink, borderRadius: BorderRadius.circular(15)),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  '최초 등록 ',
-                                  style: TextStyle(color: nod.page, fontSize: 14, fontWeight: NodType.strong),
-                                ),
-                                Text(
-                                  '+${won(gateway.rewardAmount('first_registration'))}',
-                                  style: const TextStyle(color: Color(0xFFFF5A5F), fontSize: 14, fontWeight: NodType.strong),
-                                ),
-                              ],
-                            ),
-                          )
-                        else if (it.busy)
-                          SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: nod.mute))
-                        else
-                          Text(
-                            status.split(' · ').first,
-                            style: TextStyle(fontSize: 14, fontWeight: NodType.strong, color: red ? nod.red : nod.ink),
-                          ),
                       ],
                     ),
                   ),
+                  if (it.busy)
+                    SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: nod.mute))
+                  else if (v.reward != null)
+                    Text(
+                      '+${won(v.reward!)}',
+                      key: const Key('scan-result-reward'),
+                      style: TextStyle(fontSize: 18, fontWeight: NodType.bold, color: v.sure ? nod.red : nod.ink, fontFeatures: NodType.tabular),
+                    ),
                 ],
               ),
             ),
             const SizedBox(height: 8),
-            NodCard(
-              margin: EdgeInsets.zero,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+            Container(
+              padding: const EdgeInsets.fromLTRB(16, 4, 8, 4),
+              constraints: const BoxConstraints(minHeight: 56),
+              decoration: BoxDecoration(color: nod.fill, borderRadius: BorderRadius.circular(NodRadius.card)),
               child: Row(
                 children: [
                   const Expanded(child: Text('다 쓰면 다시 살 거예요', style: TextStyle(fontSize: 16))),
@@ -1150,7 +1187,7 @@ class _ResultSheetState extends State<_ResultSheet> {
                 ],
               ),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 16),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 4),
               child: Column(
@@ -1164,7 +1201,7 @@ class _ResultSheetState extends State<_ResultSheet> {
                             TextSpan(text: done < count ? '첫 $count개 ' : '등록 '),
                             TextSpan(
                               text: done < count ? '$done/$count' : '$done개',
-                              style: TextStyle(color: nod.ink, fontWeight: NodType.strong),
+                              style: TextStyle(color: nod.ink, fontWeight: NodType.strong, fontFeatures: NodType.tabular),
                             ),
                           ],
                         ),
@@ -1182,25 +1219,19 @@ class _ResultSheetState extends State<_ResultSheet> {
                         ),
                     ],
                   ),
-                  if (done < count) ...[const SizedBox(height: 8), StepBar(done: done, total: count, height: 5)],
+                  if (done < count) ...[const SizedBox(height: 8), StepBar(done: done, total: count, height: 4)],
                 ],
               ),
             ),
-            const SizedBox(height: 18),
+            const SizedBox(height: 20),
             Row(
               children: [
                 Expanded(
                   child: SizedBox(
                     height: 56,
-                    child: TextButton(
+                    child: OutlinedButton(
                       key: const Key('scan-stop'),
                       onPressed: () => Navigator.of(context).pop(false),
-                      style: TextButton.styleFrom(
-                        backgroundColor: nod.fill,
-                        foregroundColor: nod.ink,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                        textStyle: const TextStyle(fontSize: 16, fontWeight: NodType.strong),
-                      ),
                       child: const Text('그만 찍기'),
                     ),
                   ),
@@ -1210,17 +1241,10 @@ class _ResultSheetState extends State<_ResultSheet> {
                   flex: 2,
                   child: SizedBox(
                     height: 56,
-                    child: FilledButton.icon(
+                    child: FilledButton(
                       key: const Key('scan-next'),
                       onPressed: () => Navigator.of(context).pop(true),
-                      style: FilledButton.styleFrom(
-                        backgroundColor: nod.ink,
-                        foregroundColor: nod.page,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                        textStyle: const TextStyle(fontSize: 16, fontWeight: NodType.strong),
-                      ),
-                      icon: const Icon(Icons.photo_camera_outlined, size: 20),
-                      label: const Text('다음 제품 찍기'),
+                      child: const Text('다음 제품 찍기'),
                     ),
                   ),
                 ),
@@ -1233,28 +1257,64 @@ class _ResultSheetState extends State<_ResultSheet> {
   }
 }
 
-class _RoundIcon extends StatelessWidget {
-  const _RoundIcon({super.key, required this.label, required this.onTap, required this.child});
-  final String label;
+/// 카메라 화면 위 결과 카드: 콕 + "처음 보는 제품이에요" + 금액. 누르면 접힌다
+class _LiveResult extends StatelessWidget {
+  const _LiveResult({required this.item, required this.onTap});
+  final ShotItem item;
   final VoidCallback onTap;
-  final Widget child;
   @override
-  Widget build(BuildContext context) => Semantics(
-    button: true,
-    label: label,
-    child: Material(
-      color: const Color(0x14FFFFFF),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: const BorderSide(color: Color(0x44FFFFFF)),
+  Widget build(BuildContext context) {
+    final nod = context.nod, v = shotView(item);
+    return Pressable(
+      key: const Key('scan-result-top'),
+      onTap: onTap,
+      haptic: false,
+      child: Material(
+        color: Colors.white,
+        elevation: 0,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(NodRadius.card)),
+        child: Semantics(
+          liveRegion: true,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(14, 14, 18, 14),
+            child: Row(children: [
+              SizedBox(width: 48, height: 44, child: FittedBox(child: Jelly(v.pose, size: 48))),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                  Text(v.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 17, fontWeight: NodType.bold, color: NodGray.g900)),
+                  const SizedBox(height: 2),
+                  Text(v.sub, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, color: v.red ? nod.red : NodGray.g500)),
+                ]),
+              ),
+              if (v.reward != null) ...[
+                const SizedBox(width: 10),
+                Text('+${won(v.reward!)}', style: TextStyle(fontSize: 18, fontWeight: NodType.bold, color: v.sure ? nod.red : NodGray.g900, fontFeatures: NodType.tabular)),
+              ],
+            ]),
+          ),
+        ),
       ),
-      child: InkWell(
-        onTap: onTap,
-        customBorder: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        child: SizedBox(width: 48, height: 48, child: Center(child: child)),
-      ),
-    ),
-  );
+    );
+  }
+}
+
+/// 네모 밖을 어둡게
+class _DimPainter extends CustomPainter {
+  _DimPainter(this.hole, {this.radius = 24});
+  final Rect hole;
+  final double radius;
+  @override
+  void paint(Canvas canvas, Size s) {
+    final path = Path()
+      ..fillType = PathFillType.evenOdd
+      ..addRect(Offset.zero & s)
+      ..addRRect(RRect.fromRectAndRadius(hole, Radius.circular(radius)));
+    canvas.drawPath(path, Paint()..color = const Color(0x8C000000));
+  }
+
+  @override
+  bool shouldRepaint(_DimPainter old) => old.hole != hole;
 }
 
 /// "방금" 줄의 작은 사진: 최초 등록이면 +500, 등록됐으면 체크, 확인 중이면 점선
@@ -1319,49 +1379,27 @@ class _TrayThumb extends StatelessWidget {
   }
 }
 
-/// 바코드 네모: 모서리 4개, 읽기 전엔 빨간 선이 가운데에
+/// 담을 네모: 둥근 흰 테두리. 바코드 단계는 가운데 빨간 선, 읽히면 테두리가 굵어진다
 class _FramePainter extends CustomPainter {
   _FramePainter({required this.read, required this.red, this.line = true});
   final bool read;
   final Color red;
-  final bool line; // 바코드 단계: 가운데 빨간 선
+  final bool line;
   @override
   void paint(Canvas canvas, Size s) {
     final p = Paint()
       ..color = Colors.white
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 3
-      ..strokeCap = StrokeCap.round;
-    if (read) {
-      canvas.drawRRect(RRect.fromRectAndRadius(Offset.zero & s, const Radius.circular(10)), p..strokeWidth = 2.5);
-      return;
-    }
-    const l = 28.0, r = 8.0;
-    final path = Path()
-      ..moveTo(0, l)
-      ..lineTo(0, r)
-      ..arcToPoint(const Offset(r, 0), radius: const Radius.circular(r))
-      ..lineTo(l, 0)
-      ..moveTo(s.width - l, 0)
-      ..lineTo(s.width - r, 0)
-      ..arcToPoint(Offset(s.width, r), radius: const Radius.circular(r))
-      ..lineTo(s.width, l)
-      ..moveTo(s.width, s.height - l)
-      ..lineTo(s.width, s.height - r)
-      ..arcToPoint(Offset(s.width - r, s.height), radius: const Radius.circular(r))
-      ..lineTo(s.width - l, s.height)
-      ..moveTo(l, s.height)
-      ..lineTo(r, s.height)
-      ..arcToPoint(Offset(0, s.height - r), radius: const Radius.circular(r))
-      ..lineTo(0, s.height - l);
-    canvas.drawPath(path, p);
-    if (!line) return;
+      ..strokeWidth = read ? 4 : 2.5;
+    canvas.drawRRect(RRect.fromRectAndRadius((Offset.zero & s).deflate(1), const Radius.circular(24)), p);
+    if (!line || read) return;
     canvas.drawLine(
-      Offset(20, s.height / 2),
-      Offset(s.width - 20, s.height / 2),
+      Offset(24, s.height / 2),
+      Offset(s.width - 24, s.height / 2),
       Paint()
         ..color = red
-        ..strokeWidth = 2,
+        ..strokeWidth = 2
+        ..strokeCap = StrokeCap.round,
     );
   }
 

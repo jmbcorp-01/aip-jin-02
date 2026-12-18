@@ -74,12 +74,22 @@ void main() {
     expect(ratio(NodColors.redOnDark, NodColors.black), greaterThanOrEqualTo(4.5));
   });
 
-  test('테마 글자 굵기는 600을 넘지 않는다', () {
+  test('테마 글자 굵기: 콘솔은 600까지, 사용자 앱은 제목만 700까지 (2026-12-18)', () {
     for (final d in NodDensity.values) {
       final t = buildNodTheme(density: d).textTheme;
+      final max = d == NodDensity.app ? 700 : 600;
       for (final s in [t.headlineMedium, t.titleLarge, t.titleMedium, t.bodyLarge, t.labelLarge]) {
-        expect((s!.fontWeight ?? FontWeight.w400).value, lessThanOrEqualTo(600));
+        expect((s!.fontWeight ?? FontWeight.w400).value, lessThanOrEqualTo(max));
       }
+      expect((t.bodyLarge!.fontWeight ?? FontWeight.w400).value, 400);
+    }
+  });
+
+  test('사용자 앱은 Pretendard를 쓰고 글꼴 파일이 있다', () {
+    final t = buildNodTheme(density: NodDensity.app);
+    expect(t.textTheme.bodyLarge!.fontFamily, NodType.family);
+    for (final w in ['Regular', 'Medium', 'SemiBold', 'Bold']) {
+      expect(File('fonts/Pretendard-$w.otf').existsSync(), isTrue, reason: w);
     }
   });
 

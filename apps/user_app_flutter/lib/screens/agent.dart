@@ -350,9 +350,8 @@ class _AgentLimitsPageState extends State<AgentLimitsPage> {
     if (!mounted) return;
     setState(() => _saving = false);
     if (r != null) {
-      final m = ScaffoldMessenger.of(context);
+      showNodToast(context, '한도를 바꿨어요. 바로 적용돼요.');
       Navigator.of(context).pop();
-      m.showSnackBar(const SnackBar(content: Text('한도를 바꿨어요. 바로 적용돼요.'), behavior: SnackBarBehavior.floating));
     }
   }
 

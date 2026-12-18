@@ -69,137 +69,109 @@ class _RewardsTabState extends State<RewardsTab> {
         final bps = ((pg['sale_share_bps'] as num?) ?? 50).toInt();
         final saleShareConfirmed = pg['sale_share_confirmed'] == true; // 비율이 정해지기 전엔 숫자를 숨김
         final nod = context.nod;
-        final mute = TextStyle(fontSize: 13, color: nod.mute);
+        final mute = TextStyle(fontSize: 14, color: nod.mute);
         final referral = won(((pg['referral_bonus'] as Map?)?['amount'] as num?) ?? 2000);
         final first = won((pg['first_registration'] as num?) ?? gateway.rewardAmount('first_registration'));
         final pct = (bps / 100).toStringAsFixed(bps % 100 == 0 ? 0 : (bps % 10 == 0 ? 1 : 2));
-        Widget tile(String value, String title, String sub, {VoidCallback? onTap, Key? key}) => NodCard(
-              key: key,
-              margin: EdgeInsets.zero,
-              onTap: onTap,
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Text(value, style: const TextStyle(fontSize: 22, fontWeight: NodType.strong, letterSpacing: -0.4, fontFeatures: NodType.tabular)),
-                ),
-                const SizedBox(height: 10),
-                Text(title, style: const TextStyle(fontSize: 14, fontWeight: NodType.medium)),
-                const SizedBox(height: 3),
-                Text(sub + (onTap != null ? ' ›' : ''), style: TextStyle(fontSize: 12, color: nod.mute, height: 1.4)),
-              ]),
-            );
-        Widget chip(String text, {bool outline = false}) => Container(
-              height: 30,
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              decoration: BoxDecoration(
-                color: outline ? null : nod.fill,
-                border: outline ? Border.all(color: nod.line) : null,
-                borderRadius: BorderRadius.circular(15),
-              ),
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Text(text, style: TextStyle(fontSize: 13, color: outline ? nod.mute : nod.ink, fontFeatures: NodType.tabular)),
-              ]),
-            );
+        final pendingAmount = ((l['pending'] as Json?)?['amount'] as num? ?? 0).toInt();
+        final pendingDates = [
+          for (final e in (l['entries'] as List? ?? const []).cast<Json>())
+            if (e['status'] == 'pending' && e['available_at'] is String) DateTime.tryParse(e['available_at'] as String)?.toLocal(),
+        ].whereType<DateTime>().toList()..sort();
+        final nextPay = pendingDates.isEmpty ? null : pendingDates.first;
+        Widget amount(String text, {bool strong = true}) => Text(text,
+            style: TextStyle(fontSize: 16, fontWeight: strong ? NodType.bold : NodType.medium, fontFeatures: NodType.tabular, color: strong ? nod.ink : nod.mute));
 
         return ListView(
           key: const Key('rewards-list'),
           padding: const EdgeInsets.only(bottom: 140),
           children: [
             TabHeader(title: '리워드', actions: [InboxBell(unread: (d['unread'] as int?) ?? 0)]),
-            // 중심 블록: 모은 금액
+            // 중심 블록: 쓸 수 있는 금액
             NodCard(
-              radius: NodRadius.panel,
-              margin: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-              padding: const EdgeInsets.fromLTRB(22, 20, 22, 20),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('모은 리워드', style: TextStyle(fontSize: 14, color: nod.mute)),
-                const SizedBox(height: 2),
+              margin: const EdgeInsets.fromLTRB(20, 4, 20, 0),
+              padding: const EdgeInsets.fromLTRB(22, 22, 22, 22),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Text('쓸 수 있는 리워드', style: TextStyle(fontSize: 15, color: nod.mute)),
+                const SizedBox(height: 6),
                 FittedBox(
                   alignment: Alignment.centerLeft,
                   fit: BoxFit.scaleDown,
-                  child: Text.rich(
-                    TextSpan(children: [
-                      TextSpan(text: won(l['balance']['amount'] as int)),
-                      TextSpan(text: '.', style: TextStyle(color: nod.red)),
-                    ]),
-                    key: const Key('reward-balance'),
-                    style: const TextStyle(fontSize: 44, fontWeight: NodType.strong, letterSpacing: -1, fontFeatures: NodType.tabular),
-                  ),
+                  child: BigWon(l['balance']['amount'] as int, key: const Key('reward-balance')),
                 ),
-                const SizedBox(height: 14),
-                Wrap(spacing: 8, runSpacing: 8, children: [
-                  chip('확인 중 ${won(l['pending']['amount'] as int)}'),
-                  if (payout['bank_withdraw'] == true)
-                    OutlinedButton(
-                      key: const Key('reward-withdraw'),
-                      style: OutlinedButton.styleFrom(minimumSize: const Size(0, 36)),
-                      onPressed: null, // 본인 확인·계좌 확인 화면은 출금 기능에서
-                      child: const Text('내 계좌로 받기'),
-                    )
-                  else
-                    chip('계좌로 받기 · 곧 열려요', outline: true),
-                ]),
+                const SizedBox(height: 16),
+                Container(
+                  key: const Key('reward-pending'),
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                  decoration: BoxDecoration(color: nod.fill, borderRadius: BorderRadius.circular(NodRadius.field)),
+                  child: Row(children: [
+                    Expanded(child: Text('확인 중', style: TextStyle(fontSize: 15, color: nod.mute))),
+                    Text(
+                      '${won(pendingAmount)}${nextPay == null ? '' : ' · ${nextPay.month}월 ${nextPay.day}일'}',
+                      style: const TextStyle(fontSize: 15, fontWeight: NodType.strong, fontFeatures: NodType.tabular),
+                    ),
+                  ]),
+                ),
+                const SizedBox(height: 12),
+                if (payout['bank_withdraw'] == true)
+                  FilledButton(
+                    key: const Key('reward-withdraw'),
+                    onPressed: null, // 본인 확인·계좌 확인 화면은 출금 기능에서
+                    child: const Text('내 계좌로 받기'),
+                  )
+                else
+                  FilledButton(onPressed: null, child: const Text('계좌로 받기 · 곧 열려요')),
               ]),
             ),
-            // 첫 10개 등록 (검정 카드, 마지막 칸 빨강)
+            // 첫 10개 등록 (검정 카드, 마지막 점 빨강)
             NodCard(
               key: const Key('starter-card'),
               dark: true,
-              radius: NodRadius.panel,
-              margin: const EdgeInsets.fromLTRB(16, 10, 16, 0),
-              padding: const EdgeInsets.fromLTRB(22, 18, 22, 20),
+              margin: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+              padding: const EdgeInsets.fromLTRB(22, 20, 22, 20),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
-                  Expanded(child: Text('첫 $count개 등록', style: const TextStyle(fontSize: 16, fontWeight: NodType.strong))),
+                  Expanded(child: Text('첫 $count개 등록', style: const TextStyle(fontSize: 17, fontWeight: NodType.bold))),
                   Text.rich(TextSpan(children: [
-                    TextSpan(text: '${done.clamp(0, count)}', style: const TextStyle(fontSize: 26, fontWeight: NodType.strong)),
+                    TextSpan(text: '${done.clamp(0, count)}', style: const TextStyle(fontSize: 24, fontWeight: NodType.bold)),
                     TextSpan(text: ' / $count', style: TextStyle(fontSize: 15, color: onDarkMute(context))),
                   ]), style: const TextStyle(fontFeatures: NodType.tabular)),
                 ]),
-                const SizedBox(height: 14),
+                const SizedBox(height: 16),
                 _Dots(done: done, total: count),
-                const SizedBox(height: 14),
+                const SizedBox(height: 16),
                 if (done < count)
                   Text.rich(TextSpan(children: [
                     TextSpan(text: '${count - done}개 더 확인되면 ', style: TextStyle(color: onDarkMute(context))),
-                    TextSpan(text: '+${won(st['amount'] as num)}', style: const TextStyle(fontWeight: NodType.strong)),
-                  ]), style: const TextStyle(fontSize: 14))
+                    TextSpan(text: '+${won(st['amount'] as num)}', style: const TextStyle(fontWeight: NodType.bold)),
+                  ]), style: const TextStyle(fontSize: 15))
                 else
-                  Text('${won(st['amount'] as num)}을 받았어요. ${ex['to']}번째까지는 개당 ${won(ex['amount'] as num)}', style: const TextStyle(fontSize: 14)),
+                  Text('${won(st['amount'] as num)}을 받았어요. ${ex['to']}번째까지는 개당 ${won(ex['amount'] as num)}', style: const TextStyle(fontSize: 15)),
                 const SizedBox(height: 4),
-                Text('확인이 끝난 등록만 세요.${reviewing > 0 ? ' 확인 중 $reviewing개' : ''}', style: TextStyle(fontSize: 12, color: onDarkMute(context))),
+                Text('확인이 끝난 등록만 세요.${reviewing > 0 ? ' 확인 중 $reviewing개' : ''}', style: TextStyle(fontSize: 13, color: onDarkMute(context))),
               ]),
             ),
             SectionTitle('이렇게 쌓여요', action: '이용 안내', actionKey: const Key('reward-guide'),
                 onAction: () => Navigator.of(context).push(MaterialPageRoute(
                     builder: (_) => const TrackScreen('reward_guide', child: RewardGuidePage())))),
+            ListGroup(children: [
+              GroupRow(title: '아무도 안 올린 제품', sub: '그 제품을 처음 올린 사람만', trailing: amount('+$first')),
+              GroupRow(
+                key: const Key('reward-invite'),
+                title: '가족·친구 초대',
+                sub: '둘 다 받아요',
+                trailing: amount('+$referral'),
+                onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const InvitePage())),
+              ),
+              GroupRow(title: '${ex['from']}~${ex['to']}번째 등록', sub: '${ex['to']}개 넘으면 등록만 돼요', trailing: amount('개당 ${won(ex['amount'] as num)}')),
+              GroupRow(
+                title: '내가 올린 제품이 팔리면',
+                sub: saleShareConfirmed ? 'nod.에서 팔릴 때마다 계속' : '비율은 곧 알려 드려요',
+                trailing: amount(saleShareConfirmed ? '$pct%' : '판매의 일부', strong: saleShareConfirmed),
+              ),
+            ]),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Column(children: [
-                IntrinsicHeight(
-                  child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                    Expanded(child: tile('+$first', '아무도 안 올린 제품', '그 바코드를 처음 올린 사람만')),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: tile(referral, '가족·친구 초대', '둘 다 받아요',
-                          key: const Key('reward-invite'),
-                          onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const InvitePage()))),
-                    ),
-                  ]),
-                ),
-                const SizedBox(height: 8),
-                IntrinsicHeight(
-                  child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                    Expanded(child: tile('개당 ${won(ex['amount'] as num)}', '${ex['from']}~${ex['to']}번째 등록', '${ex['to']}개 넘으면 등록만 돼요')),
-                    const SizedBox(width: 8),
-                    Expanded(child: tile(saleShareConfirmed ? '$pct%' : '판매 금액의 일부', '내가 올린 제품이 팔리면', saleShareConfirmed ? 'nod.에서 팔릴 때마다 계속' : '비율은 곧 알려 드려요')),
-                  ]),
-                ),
-              ]),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 12, 24, 0),
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 0),
               child: Text(
                 payout['bank_withdraw'] == true
                     ? '본인 확인 후 내 계좌로 받을 수 있어요 (${won((payout['min_withdraw'] as num?) ?? 5000)}부터).'
@@ -209,12 +181,12 @@ class _RewardsTabState extends State<RewardsTab> {
             ),
             const SectionTitle('내역'),
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
               child: Segments(labels: const ['전체', '지급 대기', '지급 완료'], selected: _filter, onSelect: (i) => setState(() => _filter = i)),
             ),
             if (entries.isEmpty)
               Padding(
-                padding: const EdgeInsets.fromLTRB(24, 16, 0, 16),
+                padding: const EdgeInsets.fromLTRB(20, 16, 0, 16),
                 child: Row(children: [
                   Expanded(
                     child: Text(
@@ -281,10 +253,8 @@ class _Dots extends StatelessWidget {
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 // 마지막(목표) 칸: 아직이면 빨간 테두리만, 다 채우면 빨강
-                color: i < done ? (i == total - 1 ? context.nod.red : surface) : null,
-                border: i < done
-                    ? null
-                    : Border.all(color: i == total - 1 ? context.nod.red : surface.withValues(alpha: 0.35), width: 1.5),
+                color: i < done ? (i == total - 1 ? context.nod.red : surface) : (i == total - 1 ? null : surface.withValues(alpha: 0.18)),
+                border: i >= done && i == total - 1 ? Border.all(color: context.nod.red, width: 1.5) : null,
               ),
             ),
           ),

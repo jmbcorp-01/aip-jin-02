@@ -177,7 +177,7 @@ class DemoPage extends StatelessWidget {
     Future<void> act(Future<String> Function() fn) async {
       final msg = await run(context, fn);
       if (msg != null && context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg), behavior: SnackBarBehavior.floating));
+        showNodToast(context, msg);
       }
     }
 

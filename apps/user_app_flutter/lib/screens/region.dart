@@ -55,7 +55,7 @@ class _RegionPageState extends State<RegionPage> {
     return Scaffold(
       appBar: AppBar(title: const Text('내 동네')),
       body: !_loaded
-          ? const Center(child: CircularProgressIndicator())
+          ? const NodSkeleton(card: false, lines: 6)
           : ListView(padding: const EdgeInsets.fromLTRB(24, 8, 24, 32), children: [
               Text('어느 지역에 어떤 제품이 많은지 알아보는 통계에만 써요. 시·구까지만 받고, 위치(GPS)는 쓰지 않아요. '
                   '5명보다 적게 모인 지역은 통계에서도 숨겨요. 안 골라도 앱은 그대로 쓸 수 있어요.', style: mute),
