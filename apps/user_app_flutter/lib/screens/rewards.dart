@@ -154,6 +154,7 @@ class _RewardsTabState extends State<RewardsTab> {
         ].whereType<DateTime>().toList()..sort();
         final nextPay = pendingDates.isEmpty ? null : pendingDates.first;
         Widget amount(String text, {bool strong = true}) => Text(text,
+            textAlign: TextAlign.end,
             style: TextStyle(fontSize: 16, fontWeight: strong ? NodType.bold : NodType.medium, fontFeatures: NodType.tabular, color: strong ? nod.ink : nod.mute));
 
         return ListView(
@@ -337,23 +338,36 @@ class _Dots extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final surface = Theme.of(context).colorScheme.surface;
-    return Row(children: [
-      for (var i = 0; i < total; i++) ...[
-        if (i > 0) const SizedBox(width: 6),
-        Expanded(
-          child: AspectRatio(
-            aspectRatio: 1,
-            child: Container(
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                // 마지막(목표) 칸: 아직이면 빨간 테두리만, 다 채우면 빨강
-                color: i < done ? (i == total - 1 ? context.nod.red : surface) : (i == total - 1 ? null : surface.withValues(alpha: 0.18)),
-                border: i >= done && i == total - 1 ? Border.all(color: context.nod.red, width: 1.5) : null,
+    final dark = Theme.of(context).colorScheme.onSurface;
+    // 색만으로 구분하지 않는다: 채운 칸엔 체크, 빈 칸은 점선 느낌의 테두리, 마지막 칸엔 "+" 표시
+    return Semantics(
+      label: tr('첫 {0}개 중 {1}개 등록', [total, done.clamp(0, total)]),
+      excludeSemantics: true,
+      child: Row(children: [
+        for (var i = 0; i < total; i++) ...[
+          if (i > 0) const SizedBox(width: 6),
+          Expanded(
+            child: AspectRatio(
+              aspectRatio: 1,
+              child: Container(
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  // 마지막(목표) 칸: 아직이면 빨간 테두리만, 다 채우면 빨강
+                  color: i < done ? (i == total - 1 ? context.nod.red : surface) : null,
+                  border: i >= done ? Border.all(color: i == total - 1 ? context.nod.red : surface.withValues(alpha: 0.45), width: 1.5) : null,
+                ),
+                child: LayoutBuilder(builder: (context, c) {
+                  final size = c.maxWidth * 0.62;
+                  if (i < done) return Icon(Icons.check_rounded, size: size, color: i == total - 1 ? Colors.white : dark);
+                  if (i == total - 1) return Icon(Icons.add_rounded, size: size, color: context.nod.red);
+                  return const SizedBox.shrink();
+                }),
               ),
             ),
           ),
-        ),
-      ],
-    ]);
+        ],
+      ]),
+    );
   }
 }

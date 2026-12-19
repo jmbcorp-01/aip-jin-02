@@ -30,7 +30,7 @@ class RpcError implements Exception {
 class PhotoInput {
   PhotoInput({required this.kind, required this.fingerprint, this.bytes, this.source});
   final String kind; // front, barcode, label
-  final String? source; // camera, gallery (앨범 사진은 서버가 검수로 보냄)
+  final String? source; // camera, gallery, assist (앨범 사진은 서버가 검수로 보냄. assist = 찍기 도움)
   final String fingerprint; // 사진 지문 (데모 서버·앱 안 가짜 게이트웨이에서 upload_ref 대용)
   final Uint8List? bytes; // 찍은 사진 (JPEG)
   /// 사진을 받지 않는 데모 서버용 가짜 upload_ref
@@ -78,6 +78,9 @@ abstract class AipApi extends ChangeNotifier {
   String pendingInviteMode = 'reward_only';
   bool pendingInviteShare = true;
   int get pendingDays => ((policy['reward'] as Map)['pending_days'] as num).toInt();
+
+  /// 찍기 도움(앨범) 등록 하루 한도 (관제 설정 > 리워드)
+  int get assistDailyLimit => ((policy['reward'] as Map)['assist_daily_limit'] as num?)?.toInt() ?? 20;
 
   // ---- 로그인: 서버가 login_required면 네이버·카카오·애플·구글 + 휴대폰 확인 (RpcGateway) ----
   /// 실제 로그인이 필요한 서버인지. 아니면 아래 데모 본인인증(번호 형식만 확인)을 쓴다.

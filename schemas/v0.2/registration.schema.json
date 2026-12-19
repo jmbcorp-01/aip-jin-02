@@ -64,9 +64,10 @@
           "source": {
             "enum": [
               "camera",
-              "gallery"
+              "gallery",
+              "assist"
             ],
-            "description": "gallery: 앨범에서 고른 사진. 자동 승인하지 않고 검수로 보낸다"
+            "description": "gallery: 앨범에서 고른 사진. 자동 승인하지 않고 검수로 보낸다. assist: 찍기 도움(접근성 설정)으로 고른 앨범 사진. gallery처럼 검수로 보내고 하루 한도(assist_daily_limit)를 따로 센다"
           }
         },
         "additionalProperties": false

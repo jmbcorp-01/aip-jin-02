@@ -44,7 +44,7 @@ EVENTS: dict[str, dict[str, Any]] = {
     "screen_view": {"screen": SCREENS, "prev_screen": SCREENS, "prev_seconds": ("int", 0, 86_400)},
     # 등록 단계 (촬영 → 사진 → 바코드 → 보내기 → 결과, 중간에 그만두기)
     "scan_start": {"entry": ["home", "tab", "needs_photo", "other"]},
-    "photo_taken": {"kind": ["front", "barcode", "label", "other"], "source": ["camera", "gallery"]},
+    "photo_taken": {"kind": ["front", "barcode", "label", "other"], "source": ["camera", "gallery", "assist"]},
     "barcode_read": {"ok": "bool", "method": ["camera_live", "photo", "manual", "server"]},
     "registration_submit": {"photos": ("int", 0, 6), "has_barcode": "bool", "intent": ["yes", "no", "unknown"]},
     "registration_result": {"status": ["approved", "pending_review", "needs_photo", "rejected", "processing", "error"],

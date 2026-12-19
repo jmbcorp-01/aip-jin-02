@@ -5,6 +5,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:nod_ui/nod_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'a11y.dart';
 import 'api/aip_api.dart';
 import 'api/mock_gateway.dart';
 import 'api/rpc_gateway.dart';
@@ -68,6 +69,7 @@ Future<void> main() async {
   }
   await loadLanguage();
   await IntroPage.load();
+  await A11ySettings.load();
   track.appOpened();
   runApp(const AipApp());
 }

@@ -55,7 +55,8 @@
   footer .wrap { max-width: 1240px; margin: 0 auto; padding: 0 clamp(20px, 4vw, 40px); }
   .fcols { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; }
   .fcols h4 { margin: 0 0 12px; font-size: 13px; color: #8A8C91; font-weight: 500; }
-  .fcols a { display: block; text-decoration: none; color: #C9CACC; padding: 3px 0; }
+  .fcols a { display: block; text-decoration: none; color: #C9CACC; padding: 8px 0; }
+  .skip { position: absolute; left: -9999px; z-index: 100; } .skip:focus { left: 16px; top: 16px; background: #fff; color: #0A0A0A; padding: 10px 14px; border-radius: 8px; }
   .fcols a:hover { color: #fff; }
   .fcols a.strong { color: #fff; font-weight: 650; }
   footer address { font-style: normal; line-height: 1.8; margin-top: 40px; padding-top: 24px; border-top: 1px solid #23252A; word-break: keep-all; }
@@ -78,6 +79,7 @@
 </style>
 </head>
 <body>
+<a class="skip" href="#about">nod. 소개 바로가기</a>
 <div id="stage-loader"></div>
 <header id="hdr" inert>
   <a href="#" id="toTop" aria-label="nod. 처음으로"><img class="mark" id="mark" src="/img/logo.svg" alt="nod."></a>
@@ -108,7 +110,7 @@
       <div><h4>nod.</h4><a href="#" data-top>처음으로</a><a href="/story/">만든 사람</a></div>
       <div><h4>제품</h4><a href="https://app.noddot.app/">사용자 앱</a><a href="/developers/">AI 비서 연결</a><a href="mailto:help@noddot.app?subject=nod.%20입점%20문의">판매자 입점</a></div>
       <div><h4>개발</h4><a href="/developers/">개발 문서</a><a href="/llms.txt">llms.txt</a></div>
-      <div><h4>약관 및 정책</h4><a href="/terms">이용약관</a><a class="strong" href="/privacy">개인정보처리방침</a><a href="/account-delete">계정 삭제</a></div>
+      <div><h4>약관 및 정책</h4><a href="/terms">이용약관</a><a class="strong" href="/privacy">개인정보처리방침</a><a href="/account-delete">계정 삭제</a><a href="/accessibility">접근성 안내</a></div>
     </div>
     <address>
       주식회사 제이엠비코퍼레이션 | 대표 서진호 | 사업자등록번호 109-87-02378 | 통신판매업 신고 2022-고양일산동-1250<br>

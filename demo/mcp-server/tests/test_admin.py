@@ -6,7 +6,7 @@ import pytest
 from starlette.testclient import TestClient
 
 from aip_demo import schemas
-from aip_demo.gateway import POLICY_PATH, Clock, Gateway
+from aip_demo.gateway import POLICY_PATH, Clock, Gateway, GatewayError
 from aip_demo.rpc_http import build_app
 
 from conftest import START
@@ -300,6 +300,33 @@ def test_gallery_photo_goes_to_review_then_reward(admin, gw):
     cam = gw.registration_create([{"upload_ref": "upl_CAMERA0001", "kind": "front", "source": "camera"}],
                                  "key-gal-0003", barcode="8805555666677")["registration"]
     assert cam["status"] == "approved"
+
+
+def test_assist_photo_review_limit_and_repeat(admin, gw):
+    """찍기 도움(접근성): 앨범 사진은 검수로, 관제 표시, 하루 한도 따로, 내 사진 재사용은 중복 의심."""
+    a = gw.registration_create([{"upload_ref": "upl_ASSIST0001", "kind": "front", "source": "assist"}],
+                               "key-ast-0001", barcode="8804444555566")["registration"]
+    assert a["status"] == "pending_review" and a["reward"] == {"status": "none"}
+    sig = lambda r: set(gw.registrations[r["registration_id"]]["signals"])  # noqa: E731
+    assert {"gallery_photo", "assist_photo"} <= sig(a) and "assist_repeat" not in sig(a)
+    assert not schemas.errors("registration", a)
+    item = next(i for i in admin("admin.review.list")["result"]["items"] if i["registration_id"] == a["registration_id"])
+    assert "assist_photo" in str(item["signals"])
+    # 같은 사진을 다시 쓰면 거절하지 않고 중복 의심
+    b = gw.registration_create([{"upload_ref": "upl_ASSIST0001", "kind": "front", "source": "assist"}],
+                               "key-ast-0002", barcode="8805555666677")["registration"]
+    assert b["status"] == "pending_review" and "assist_repeat" in sig(b)
+    # 관제 설정에서 하루 한도를 2로: 세 번째 앨범 등록은 막히고 카메라는 계속
+    admin("admin.settings.update", values={"assist_daily_limit": 2}, reason="찍기 도움 한도 시험",
+          idempotency_key="set-ast-0001")
+    assert admin("admin.settings.get")["result"]["settings"]["values"]["assist_daily_limit"] == 2
+    with pytest.raises(GatewayError) as e:
+        gw.registration_create([{"upload_ref": "upl_ASSIST0003", "kind": "front", "source": "assist"}],
+                               "key-ast-0003", barcode="8802222333344")
+    assert e.value.reason == "REGISTRATION_LIMIT_EXCEEDED"
+    cam = gw.registration_create([{"upload_ref": "upl_ASSIST0004", "kind": "front", "source": "camera"}],
+                                 "key-ast-0004", barcode="8802222333344")["registration"]
+    assert cam["status"] != "rejected"
 
 
 def test_front_only_registration_review_notifies_and_groups_maker_by_brand(admin, gw):

@@ -54,6 +54,7 @@
         "currency": "KRW"
       },
       "daily_registration_limit": 20,
+      "assist_daily_limit": 20,
       "claim_bonus": {
         "amount": 0,
         "currency": "KRW"

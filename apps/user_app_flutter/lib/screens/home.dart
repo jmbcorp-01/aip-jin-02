@@ -301,7 +301,10 @@ class NodTabBar extends StatelessWidget {
     final nod = context.nod;
     final cs = Theme.of(context).colorScheme;
     // 콕이 메뉴 위로 올라오는 만큼(28) 위쪽을 비워 둔다. 그 자리도 눌러진다.
-    return SizedBox(
+    // 휴대폰 글자를 아주 크게 해도 메뉴 글자는 1.5배까지만 (메뉴 높이는 그대로, 화면 내용은 끝까지 커진다)
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.5,
+      child: SizedBox(
       height: b + 28 + 64 + bottom,
       child: Stack(clipBehavior: Clip.none, children: [
         if (bubble != null)
@@ -360,14 +363,19 @@ class NodTabBar extends StatelessWidget {
                 width: 80,
                 child: Column(children: [
                   TabKok(onTap: onKok),
-                  const Spacer(),
-                  GestureDetector(
-                    onTap: onKok,
-                    child: Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(tr('콕 찍기'), maxLines: 1, softWrap: false, style: TextStyle(fontSize: 11, height: 1.25, fontWeight: NodType.strong, color: nod.ink)),
+                  // 남은 높이 안에서: 글자를 크게 해도 넘치지 않고, 넘칠 만큼이면 조금 줄인다
+                  Expanded(
+                    child: GestureDetector(
+                      onTap: onKok,
+                      child: Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: Align(
+                          alignment: Alignment.bottomCenter,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(tr('콕 찍기'), maxLines: 1, softWrap: false, style: TextStyle(fontSize: 11, height: 1.25, fontWeight: NodType.strong, color: nod.ink)),
+                          ),
+                        ),
                       ),
                     ),
                   ),
@@ -377,6 +385,7 @@ class NodTabBar extends StatelessWidget {
           ),
         ),
       ]),
+    ),
     );
   }
 }
@@ -504,26 +513,32 @@ class HomeTab extends StatelessWidget {
                 constraints: const BoxConstraints(minHeight: 64),
                 padding: const EdgeInsets.fromLTRB(20, 10, 20, 10),
                 color: Colors.transparent,
-                child: Row(children: [
-                  IconTile(icon),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, fontWeight: NodType.strong, height: 1.3)), // 외국어는 길어서 두 줄까지
-                      const SizedBox(height: 2),
-                      Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, color: nod.mute)),
-                    ]),
-                  ),
-                  const SizedBox(width: 12),
-                  Container(
-                    height: 34,
-                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                child: Builder(builder: (context) {
+                  final big = bigText(context);
+                  final button = Container(
+                    constraints: const BoxConstraints(minHeight: 34),
+                    padding: EdgeInsets.symmetric(horizontal: 14, vertical: big ? 8 : 0),
                     alignment: Alignment.center,
                     decoration: BoxDecoration(color: primary ? nod.ink : nod.fill, borderRadius: BorderRadius.circular(NodRadius.smallButton)),
                     child: Text(action,
                         style: TextStyle(fontSize: 14, fontWeight: NodType.strong, color: primary ? Theme.of(context).colorScheme.surface : nod.ink)),
-                  ),
-                ]),
+                  );
+                  final texts = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    // 외국어는 길어서 두 줄까지 (글자를 크게 하면 줄 수 제한 없이)
+                    Text(title, maxLines: big ? null : 2, overflow: big ? null : TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, fontWeight: NodType.strong, height: 1.3)),
+                    const SizedBox(height: 2),
+                    Text(sub, maxLines: big ? null : 1, overflow: big ? null : TextOverflow.ellipsis, style: TextStyle(fontSize: 14, color: nod.mute)),
+                  ]);
+                  // 글자를 크게 하면 버튼을 글 아래로 내린다 (옆에 두면 글이 한두 글자씩 세로로 깨진다)
+                  if (big) {
+                    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [IconTile(icon), const SizedBox(width: 14), Expanded(child: texts)]),
+                      const SizedBox(height: 8),
+                      Align(alignment: Alignment.centerRight, child: button),
+                    ]);
+                  }
+                  return Row(children: [IconTile(icon), const SizedBox(width: 14), Expanded(child: texts), const SizedBox(width: 12), button]);
+                }),
               ),
             );
 
@@ -621,8 +636,9 @@ class HomeTab extends StatelessWidget {
                   const SizedBox(height: 18),
                   _StarterBar(done: done, total: count),
                   const SizedBox(height: 10),
-                  Row(children: [
-                    Expanded(child: Text(tr('첫 {0}개 {1}/{2}', [count, done, count]), style: TextStyle(fontSize: 13, color: mute, fontFeatures: NodType.tabular))),
+                  // 한 줄에 안 들어가면(긴 언어·큰 글자) 두 줄로: 억지로 넣으면 글자가 세로로 깨진다
+                  Wrap(alignment: WrapAlignment.spaceBetween, spacing: 12, runSpacing: 2, children: [
+                    Text(tr('첫 {0}개 {1}/{2}', [count, done, count]), style: TextStyle(fontSize: 13, color: mute, fontFeatures: NodType.tabular)),
                     Text(tr('{0}개 더 찍으면 +{1}', [count - done, won(st['amount'] as num)]), style: const TextStyle(fontSize: 13, fontWeight: NodType.strong)),
                   ]),
                 ],
@@ -641,26 +657,37 @@ class HomeTab extends StatelessWidget {
             if (due.isEmpty)
               NodCard(
                 key: const Key('home-due-empty'),
-                child: Row(children: [
-                  const SizedBox(width: 52, height: 52, child: FittedBox(child: Jelly(JellyPose.sleep, size: 52))),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Text(kw(tr('제품에 주기를 정하면 떨어지기 전에 알려 드려요')),
-                        style: TextStyle(fontSize: 15, color: nod.mute, height: 1.4)),
-                  ),
-                  const SizedBox(width: 12),
-                  Pressable(
+                child: Builder(builder: (context) {
+                  final big = bigText(context);
+                  final button = Pressable(
                     key: const Key('home-set-cycle'),
                     onTap: () => homeTab.value = 1,
                     child: Container(
-                      height: 34,
-                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      constraints: const BoxConstraints(minHeight: 34),
+                      padding: EdgeInsets.symmetric(horizontal: 14, vertical: big ? 8 : 0),
                       alignment: Alignment.center,
                       decoration: BoxDecoration(color: nod.fill, borderRadius: BorderRadius.circular(NodRadius.smallButton)),
                       child: Text(tr('주기 정하기'), style: TextStyle(fontSize: 14, fontWeight: NodType.strong)),
                     ),
-                  ),
-                ]),
+                  );
+                  final text = Text(kw(tr('제품에 주기를 정하면 떨어지기 전에 알려 드려요')), style: TextStyle(fontSize: 15, color: nod.mute, height: 1.4));
+                  const kok = SizedBox(width: 52, height: 52, child: FittedBox(child: Jelly(JellyPose.sleep, size: 52)));
+                  // 글자를 크게 하면 버튼을 글 아래로
+                  if (big) {
+                    return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      kok,
+                      const SizedBox(width: 14),
+                      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [text, const SizedBox(height: 8), button])),
+                    ]);
+                  }
+                  return Row(children: [
+                    kok,
+                    const SizedBox(width: 14),
+                    Expanded(child: text),
+                    const SizedBox(width: 12),
+                    Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: button)),
+                  ]);
+                }),
               )
             else
               NodCard(

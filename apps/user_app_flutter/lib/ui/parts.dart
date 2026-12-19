@@ -101,19 +101,30 @@ class SectionTitle extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: EdgeInsets.fromLTRB(20, small ? 20 : 32, action == null ? 20 : 8, small ? 8 : 12),
+      // 긴 언어·큰 글자: 제목과 오른쪽 버튼이 각자 줄을 바꾼다 (넘치지 않게)
       child: Row(children: [
-        Text(text,
-            style: small
-                ? TextStyle(fontSize: 14, fontWeight: NodType.strong, color: context.nod.mute)
-                : const TextStyle(fontSize: 20, fontWeight: NodType.bold, letterSpacing: -0.4)),
-        if (count != null && count! > 0) ...[const SizedBox(width: 8), CountBadge(count!)],
-        const Spacer(),
+        Expanded(
+          child: Row(children: [
+            Flexible(
+              child: Semantics(
+                header: !small,
+                child: Text(text,
+                    style: small
+                        ? TextStyle(fontSize: 14, fontWeight: NodType.strong, color: context.nod.mute)
+                        : const TextStyle(fontSize: 20, fontWeight: NodType.bold, letterSpacing: -0.4)),
+              ),
+            ),
+            if (count != null && count! > 0) ...[const SizedBox(width: 8), CountBadge(count!)],
+          ]),
+        ),
         if (action != null)
-          TextButton(
-            key: actionKey,
-            onPressed: onAction,
-            style: TextButton.styleFrom(foregroundColor: context.nod.mute, minimumSize: const Size(0, 36), padding: const EdgeInsets.symmetric(horizontal: 12)),
-            child: Text(action!, style: const TextStyle(fontSize: 14, fontWeight: NodType.strong)),
+          Flexible(
+            child: TextButton(
+              key: actionKey,
+              onPressed: onAction,
+              style: TextButton.styleFrom(foregroundColor: context.nod.mute, minimumSize: const Size(0, 36), padding: const EdgeInsets.symmetric(horizontal: 12)),
+              child: Text(action!, textAlign: TextAlign.end, style: const TextStyle(fontSize: 14, fontWeight: NodType.strong)),
+            ),
           ),
       ]),
     );
@@ -196,8 +207,9 @@ class GroupRow extends StatelessWidget {
                 if (sub != null) Padding(padding: const EdgeInsets.only(top: 3), child: Text(kw(sub!), semanticsLabel: sub!, style: TextStyle(fontSize: 14, height: 1.4, color: mute))),
               ]),
             ),
-            if (value != null) Padding(padding: const EdgeInsets.only(left: 8), child: Text(value!, style: TextStyle(fontSize: 15, color: mute, fontFeatures: NodType.tabular))),
-            if (trailing != null) Padding(padding: const EdgeInsets.only(left: 8), child: trailing!),
+            // 오른쪽 값이 긴 언어(몽골어 등)는 줄을 바꾼다 (절반 넘게 차지하지 않음)
+            if (value != null) Flexible(child: Padding(padding: const EdgeInsets.only(left: 8), child: Text(value!, textAlign: TextAlign.end, style: TextStyle(fontSize: 15, color: mute, fontFeatures: NodType.tabular)))),
+            if (trailing != null) Flexible(child: Padding(padding: const EdgeInsets.only(left: 8), child: trailing!)),
             if (onTap != null) Padding(padding: const EdgeInsets.only(left: 4), child: Icon(external ? Icons.north_east : Icons.chevron_right, size: external ? 16 : 20, color: NodGray.g400)),
           ]),
         ),

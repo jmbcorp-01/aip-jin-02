@@ -32,7 +32,10 @@ import 'ui/kit.dart';
 /// 기본 서버 주소. 예: flutter run -d chrome --dart-define=AIP_ADMIN_URL=http://127.0.0.1:8080/admin/rpc
 const defaultUrl = String.fromEnvironment('AIP_ADMIN_URL', defaultValue: 'http://127.0.0.1:8080/admin/rpc');
 
-void main() => runApp(const AdminConsoleApp());
+void main() {
+  nodEnableWebSemantics();
+  runApp(const AdminConsoleApp());
+}
 
 class AdminConsoleApp extends StatefulWidget {
   const AdminConsoleApp({super.key, this.initial});

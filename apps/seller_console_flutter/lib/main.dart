@@ -27,6 +27,7 @@ const defaultUrl = String.fromEnvironment('AIP_SELLER_URL', defaultValue: 'http:
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  nodEnableWebSemantics();
   await loadLanguage();
   runApp(const SellerConsoleApp());
 }

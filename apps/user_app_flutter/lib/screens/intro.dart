@@ -7,8 +7,10 @@ import 'package:nod_ui/nod_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:video_player/video_player.dart';
 
+import '../a11y.dart';
 import '../api/aip_api.dart';
 import '../main.dart';
+import '../ui/jelly.dart';
 import 'onboarding.dart';
 
 /// 앱을 처음 켰을 때 한 번 보는 콕 소개 예고편 (23초).
@@ -54,6 +56,12 @@ class _IntroPageState extends State<IntroPage> with SingleTickerProviderStateMix
   double _clockFrom = IntroPage.startAt;
   Duration _lastNow = Duration.zero;
   bool _still = false;
+  bool _muted = false;
+  bool _paused = false;
+
+  /// 글로 보기: 화면낭독기를 쓰거나, 내 정보 › 접근성에서 "소개 영상 자동 재생"을 끈 사람
+  bool _text = false;
+  bool _textDecided = false;
 
   @override
   void initState() {
@@ -64,6 +72,7 @@ class _IntroPageState extends State<IntroPage> with SingleTickerProviderStateMix
         ..initialize().then((_) {
           if (!mounted) return;
           setState(() {});
+          if (_text) return; // 글로 보는 사람에게는 소리가 저절로 나오지 않게
           if (_still) {
             _video!.seekTo(const Duration(milliseconds: 22000));
           } else {
@@ -81,6 +90,14 @@ class _IntroPageState extends State<IntroPage> with SingleTickerProviderStateMix
     super.didChangeDependencies();
     // 움직임 줄이기: 영상을 틀지 않고 끝인사 장면에 멈춰 둔다
     _still = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    if (!_textDecided) {
+      _textDecided = true;
+      _text = (MediaQuery.maybeAccessibleNavigationOf(context) ?? false) || !A11ySettings.introAuto.value;
+    }
+    if (_text) {
+      _ticker.stop();
+      return;
+    }
     if (_still) {
       _t = _end;
       _ticker.stop();
@@ -101,6 +118,43 @@ class _IntroPageState extends State<IntroPage> with SingleTickerProviderStateMix
     }
     t = math.min(t, _end);
     if (t != _t) setState(() => _t = t);
+  }
+
+  /// 글로 보다가 "영상으로 보기"
+  void _watch() {
+    setState(() {
+      _text = false;
+      _t = 0;
+      _clockFrom = 0;
+      _clockBase = _lastNow;
+    });
+    final v = _video;
+    if (v != null && v.value.isInitialized && !_still) {
+      v.seekTo(Duration.zero);
+      v.play();
+    }
+    if (!_still && !_ticker.isActive) _ticker.start();
+    if (_still) setState(() => _t = _end);
+  }
+
+  void _toggleMute() {
+    setState(() => _muted = !_muted);
+    _video?.setVolume(_muted ? 0 : 1);
+  }
+
+  /// 멈춤·다시 재생. 멈추면 자막도 그 자리에 멈춘다.
+  void _togglePause() {
+    final v = _video;
+    setState(() => _paused = !_paused);
+    if (v != null) {
+      _paused ? v.pause() : v.play();
+    } else if (_paused) {
+      _ticker.stop();
+    } else {
+      _clockFrom = _t;
+      _clockBase = Duration.zero;
+      _ticker.start();
+    }
   }
 
   void _skip() {
@@ -186,8 +240,93 @@ class _IntroPageState extends State<IntroPage> with SingleTickerProviderStateMix
     return Text(s, style: st, textAlign: align);
   }
 
+  Widget _roundButton({required Key key, required IconData icon, required String label, required VoidCallback onTap}) {
+    final dark = _t < 2.9;
+    return Semantics(
+      button: true,
+      label: label,
+      excludeSemantics: true,
+      child: Tooltip(
+        message: label,
+        child: InkResponse(
+          key: key,
+          onTap: onTap,
+          radius: 24,
+          child: SizedBox(
+            width: 48,
+            height: 48,
+            child: Center(
+              child: Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(shape: BoxShape.circle, color: dark ? const Color(0x33FFFFFF) : const Color(0xFFF0F0F2)),
+                child: Icon(icon, size: 20, color: dark ? Colors.white : const Color(0xFF141416)),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// 영상 속 말을 그대로 적은 글 (화면낭독기가 읽는다)
+  static List<String> get lines => [
+        tr('우리 집에는') + ' ' + tr('놓치고 있던 돈이 있어요.'),
+        tr('안녕하세요!\n저는 nod.의 콕이에요').replaceAll('\n', ' '),
+        tr('같이 찾아볼까요?'),
+        tr('집에 있는 제품을 찍어 올리면,\n놓치던 돈이 하나둘 모이고요,').replaceAll('\n', ' '),
+        tr('다 떨어질 때쯤엔,') + ' ' + tr('제가 제조사와\n바로 이어 드려요').replaceAll('\n', ' '),
+        tr('모든 제품이, 여기에!') + ' nod.',
+        tr('오늘도\n행복하세요!').replaceAll('\n', ' '),
+      ];
+
+  Widget _textView(BuildContext context) {
+    const ink = Color(0xFF141416);
+    return Scaffold(
+      backgroundColor: Colors.white,
+      body: SafeArea(
+        child: ListView(
+          key: const Key('intro-text'),
+          padding: const EdgeInsets.fromLTRB(24, 32, 24, 24),
+          children: [
+            const Align(alignment: Alignment.centerLeft, child: SizedBox(width: 56, height: 56, child: FittedBox(child: Jelly(JellyPose.hello, size: 56)))),
+            const SizedBox(height: 16),
+            Semantics(header: true, child: Text(tr('콕 소개'), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: ink))),
+            const SizedBox(height: 16),
+            for (final (i, l) in lines.indexed)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Text('${i + 1}. $l', style: const TextStyle(fontSize: 17, height: 1.5, color: ink)),
+              ),
+            const SizedBox(height: 20),
+            SizedBox(
+                height: 52,
+                child: OutlinedButton(
+                  key: const Key('intro-watch'),
+                  onPressed: _watch,
+                  style: OutlinedButton.styleFrom(foregroundColor: ink, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
+                  child: Text(tr('영상으로 보기 (소리 있음)'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                ),
+              ),
+            const SizedBox(height: 10),
+            SizedBox(
+              height: 56,
+              child: FilledButton(
+                key: const Key('intro-go'),
+                onPressed: _done,
+                style: FilledButton.styleFrom(backgroundColor: ink, foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
+                child: Text(widget.replay ? tr('닫기') : tr('시작하기'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (_text) return _textView(context);
     final st = gateway.reward('starter_bonus');
     final count = ((st['count'] as num?) ?? 10).toInt().clamp(1, 12);
     final total = (st['amount'] as num?) ?? 5000;
@@ -323,9 +462,31 @@ class _IntroPageState extends State<IntroPage> with SingleTickerProviderStateMix
                 child: TextButton(
                   key: const Key('intro-skip'),
                   onPressed: _skip,
-                  style: TextButton.styleFrom(minimumSize: const Size(64, 44), foregroundColor: _t < 2.9 ? const Color(0xFFCACACE) : const Color(0xFF7C7C82)),
+                  // 흰 바탕에서도 글자 대비 4.5:1 이상 (#4A4A50)
+                  style: TextButton.styleFrom(minimumSize: const Size(64, 48), foregroundColor: _t < 2.9 ? const Color(0xFFCACACE) : const Color(0xFF4A4A50)),
                   child: Text(tr('건너뛰기'), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
                 ),
+              ),
+            // 소리 끄기·멈춤 (영상이 저절로 소리를 내므로 누구나 멈출 수 있어야 한다)
+            if (!showGo)
+              Positioned(
+                top: 6,
+                left: 6,
+                child: Row(children: [
+                  _roundButton(
+                    key: const Key('intro-mute'),
+                    icon: _muted ? Icons.volume_off_outlined : Icons.volume_up_outlined,
+                    label: _muted ? tr('소리 켜기') : tr('소리 끄기'),
+                    onTap: _toggleMute,
+                  ),
+                  const SizedBox(width: 4),
+                  _roundButton(
+                    key: const Key('intro-pause'),
+                    icon: _paused ? Icons.play_arrow_rounded : Icons.pause_rounded,
+                    label: _paused ? tr('다시 재생') : tr('멈춤'),
+                    onTap: _togglePause,
+                  ),
+                ]),
               ),
             if (showGo)
               Positioned(

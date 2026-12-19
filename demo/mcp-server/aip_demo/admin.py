@@ -122,6 +122,8 @@ SIGNAL_LABELS = {
     "gtin_burst": "같은 상품을 짧은 시간에 여러 계정이 등록",
     "shared_device": "한 기기에서 여러 계정",
     "gallery_photo": "앨범에서 고른 사진",
+    "assist_photo": "찍기 도움: 카메라가 어려운 분이 앨범 사진으로 등록",
+    "assist_repeat": "중복 의심: 이 회원이 전에 쓴 사진과 같음",
     "operator_flag": "검수자가 어뷰징 의심으로 보냄",
     "barcode_mismatch": "앱이 읽은 바코드와 사진의 바코드가 다름",
     "photo_not_product": "사진 인식: 상품 사진이 아닌 것 같음",
@@ -417,7 +419,7 @@ class Admin(ProxyOps, CatalogOps, MakerOps, MemberOps, CompanyOps):
         """신호가 있는 등록을 기기 단위로 묶는다. 같은 기기를 쓰는 계정은 한 사건으로 본다."""
         gw = self.gw
         # 앨범 사진은 검수로 보내는 표시일 뿐이라 그것만으로는 사건을 만들지 않는다
-        flagged = [r for r in gw.registrations.values() if set(r.get("signals") or []) - {"gallery_photo", "no_barcode"}]
+        flagged = [r for r in gw.registrations.values() if set(r.get("signals") or []) - {"gallery_photo", "no_barcode", "assist_photo"}]
         groups: dict[str, set[str]] = {}
         for r in flagged:
             dev = gw.users.get(r["user_id"], {}).get("device_id") or r["user_id"]
@@ -610,6 +612,7 @@ class Admin(ProxyOps, CatalogOps, MakerOps, MemberOps, CompanyOps):
     SETTINGS = [
         ("pending_days", int, 0, 30, "리워드 확인 기간(일)"),
         ("daily_registration_limit", int, 1, 200, "하루 등록 한도(개)"),
+        ("assist_daily_limit", int, 0, 200, "찍기 도움(앨범) 하루 한도(개)"),
         ("starter_bonus.count", int, 1, 50, "처음 등록 보너스 개수"),
         ("starter_bonus.amount", int, 0, 100_000, "처음 등록 보너스(원)"),
         ("first_registration.amount", int, 0, 10_000, "아무도 안 올린 제품(원)"),
@@ -651,7 +654,7 @@ class Admin(ProxyOps, CatalogOps, MakerOps, MemberOps, CompanyOps):
             for part in key.split("."):
                 node = node.get(part) if isinstance(node, dict) else None
         if node is None:
-            node = 7 if key == "pending_days" else 20 if key == "daily_registration_limit" else 0
+            node = 7 if key == "pending_days" else 20 if key in ("daily_registration_limit", "assist_daily_limit") else 0
         return node
 
     def _settings_view(self) -> dict:

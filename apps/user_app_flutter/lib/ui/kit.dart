@@ -363,3 +363,6 @@ class StepBar extends StatelessWidget {
     ],
   ]);
 }
+
+/// 휴대폰 글자를 크게 해 둔 사람인지 (1.3배 넘게). 한 줄에 둘을 나란히 두던 곳을 위아래로 바꿀 때 쓴다.
+bool bigText(BuildContext context) => MediaQuery.textScalerOf(context).scale(10) > 13;

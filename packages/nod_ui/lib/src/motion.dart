@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import 'palette.dart';
 import 'tokens.dart';
+import 'a11y.dart';
 
 /// 진동. 상황마다 종류를 다르게 쓴다 (디자인 기준: 시안 캔버스 2번 '움직임·진동').
 abstract final class NodHaptics {
@@ -129,12 +130,22 @@ class _Toast extends StatefulWidget {
 class _ToastState extends State<_Toast> with SingleTickerProviderStateMixin {
   late final AnimationController _c = AnimationController(vsync: this, duration: NodMotion.page);
   Timer? _t;
+  bool _held = false;
+
+  Future<void> _close() async {
+    _t?.cancel();
+    if (!mounted) return;
+    await _c.reverse();
+    widget.onDone();
+  }
 
   @override
   void initState() {
     super.initState();
     _c.forward();
-    _t = Timer(widget.duration, () async {
+    // 화면낭독기를 쓰거나 "결과 오래 보여 주기"를 켠 사람: 10초 두고, 눌러서 닫는다
+    _held = NodA11y.holding;
+    _t = Timer(_held && widget.duration < NodA11y.holdToast ? NodA11y.holdToast : widget.duration, () async {
       if (!mounted) return;
       await _c.reverse();
       widget.onDone();
@@ -166,9 +177,12 @@ class _ToastState extends State<_Toast> with SingleTickerProviderStateMixin {
       left: 16,
       right: 16,
       top: top,
-      // 알림 한 줄은 눌리지 않는다: 아래 화면 버튼을 가리지 않게
+      // 알림 한 줄은 눌리지 않는다: 아래 화면 버튼을 가리지 않게. 오래 두는 경우만 눌러서 닫는다
       child: IgnorePointer(
-        child: FadeTransition(
+        ignoring: !_held,
+        child: GestureDetector(
+          onTap: _held ? _close : null,
+          child: FadeTransition(
           opacity: anim,
           child: SlideTransition(
             position: Tween(begin: const Offset(0, -0.4), end: Offset.zero).animate(anim),
@@ -193,6 +207,7 @@ class _ToastState extends State<_Toast> with SingleTickerProviderStateMixin {
               ),
             ),
           ),
+        ),
         ),
       ),
     );

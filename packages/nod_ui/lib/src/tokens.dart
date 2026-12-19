@@ -21,7 +21,7 @@ abstract final class NodColors {
   static const darkSunk = Color(0xFF1B1B1B); // 들어간 면, 선택된 행
   static const darkInk = Color(0xFFEDEDED); // 글자, 기본 버튼(반전)
   static const darkInk2 = Color(0xFFA8A8A8); // 보조 글자
-  static const darkMute = Color(0xFF7A7A7A); // 흐린 글자
+  static const darkMute = Color(0xFF8A8A8A); // 흐린 글자 (어두운 바탕 4.9:1, 접근성 기준 4.5:1 이상)
   static const darkLine = Color(0xFF2A2A2A); // 선
   static const darkLineStrong = Color(0xFF3A3A3A); // 입력칸 테두리
   static const darkRedTint = Color(0xFF2A1515); // 오류·주의 바탕

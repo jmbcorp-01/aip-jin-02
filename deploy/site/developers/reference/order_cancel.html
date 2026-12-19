@@ -10,12 +10,12 @@
 <link rel="alternate" type="application/json" href="../tools.json" title="tools.json">
 <link rel="stylesheet" href="/fonts/pretendard/pretendard.css">
 <style>
-:root { --ink:#0A0A0A; --g8:#3A3A3A; --g6:#5E5E5E; --g4:#9B9B9B; --g2:#E4E4E4; --g1:#F4F4F4; --bg:#FFFFFF; --side:#FAFAFA;
-  --code:#111111; --codefg:#EDEDED; --red:#D7191F; --hl:rgba(215,25,31,.08);
+:root { --ink:#0A0A0A; --g8:#3A3A3A; --g6:#5E5E5E; --g4:#6B6B6B; --g2:#E4E4E4; --g1:#F4F4F4; --bg:#FFFFFF; --side:#FAFAFA;
+  --code:#111111; --codefg:#EDEDED; --red:#D7191F; --redtext:#B3141A; --hl:rgba(215,25,31,.08);
   --sans:"Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
   --mono:ui-monospace, "SF Mono", Menlo, Consolas, monospace; color-scheme:light; }
-@media (prefers-color-scheme:dark) { :root { --ink:#EDEDED; --g8:#CFCFCF; --g6:#A8A8A8; --g4:#6E6E6E; --g2:#2A2A2A; --g1:#1E1E1E;
-  --bg:#151515; --side:#111111; --code:#0B0B0B; --codefg:#E6E6E6; --red:#FF3B3B; --hl:rgba(255,59,59,.12); color-scheme:dark; } }
+@media (prefers-color-scheme:dark) { :root { --ink:#EDEDED; --g8:#CFCFCF; --g6:#A8A8A8; --g4:#9A9A9A; --g2:#2A2A2A; --g1:#1E1E1E;
+  --bg:#151515; --side:#111111; --code:#0B0B0B; --codefg:#E6E6E6; --red:#FF3B3B; --redtext:#FF6B6B; --hl:rgba(255,59,59,.12); color-scheme:dark; } }
 * { box-sizing:border-box; }
 html { scroll-padding-top:80px; -webkit-text-size-adjust:100%; }
 body { margin:0; color:var(--ink); background:var(--bg); font:16px/1.7 var(--sans); -webkit-font-smoothing:antialiased; word-break:keep-all; letter-spacing:-0.005em; }
@@ -46,9 +46,10 @@ code { font-family:var(--mono); font-size:.86em; background:var(--g1); padding:1
 .side h5:first-child { margin-top:0; }
 .side a { display:flex; align-items:center; gap:8px; text-decoration:none; color:var(--g8); padding:5px 10px; border-radius:5px; line-height:1.45; }
 .side a:hover { background:var(--g1); color:var(--ink); }
-.side a.on { background:var(--hl); color:var(--red); font-weight:500; }
+.side a.on { background:var(--hl); color:var(--redtext); font-weight:500; }
 .side a.tool { font-family:var(--mono); font-size:12px; letter-spacing:-0.02em; }
 .side a .rw { margin-left:auto; flex:none; font-family:var(--sans); font-size:10.5px; color:var(--g4); }
+.side a.on .rw { color:var(--g6); }
 main { min-width:0; padding:40px 56px 96px; max-width:880px; }
 .crumb { font-size:13px; color:var(--g6); margin-bottom:10px; }
 .headrow { display:flex; align-items:flex-start; gap:16px; }
@@ -161,7 +162,7 @@ dialog.sd::backdrop { background:rgba(0,0,0,.35); }
     <a href="../reference/index.html" class="on">도구 레퍼런스</a>
     <a href="../changes.html">변경 이력</a>
   </nav>
-  <button class="search" type="button" aria-label="문서 검색">문서 검색<kbd>⌘K</kbd></button>
+  <button class="search" type="button" aria-keyshortcuts="Meta+K Control+K">문서 검색<kbd aria-hidden="true">⌘K</kbd></button>
   <a class="ext" href="/llms.txt">llms.txt</a><a class="ext" href="/">서비스 소개</a>
 </div></header>
 <div class="layout">
@@ -170,16 +171,16 @@ dialog.sd::backdrop { background:rgba(0,0,0,.35); }
   <div class="crumb">도구 레퍼런스</div>
   <div class="headrow"><h1><code>order_cancel</code><span class="badge w">쓰기</span></h1><button class="copy-page" type="button">페이지 복사</button></div>
   <p class="lede">출고 전 주문 취소. 이미 출고됐으면 NOT_CANCELLABLE과 함께 반품을 안내합니다.</p>
-  <p class="method">규약 메서드 order.cancel</p><div class="callout"><b class="lbl">쓰기</b><div><p>상태를 바꾸는 도구입니다. 실패 뒤 다시 보낼 때는 같은 <code>idempotency_key</code>를 씁니다.</p></div></div><h2 id="입력">입력<a class="anchor" href="#입력" aria-label="이 제목 링크">#</a></h2><div class="tbl"><table class="params"><colgroup><col style="width:30%"><col style="width:24%"><col></colgroup><thead><tr><th>입력</th><th>형식</th><th>설명</th></tr></thead><tbody><tr><td><code>order_id</code><i class=req>필수</i></td><td>string</td><td>주문 ID</td></tr><tr><td><code>reason</code><i class=req>필수</i></td><td>string</td><td>취소 이유. 판매자와 관제에 보입니다</td></tr><tr><td><code>idempotency_key</code><i class=req>필수</i></td><td>string (8~128자)</td><td>쓰기 요청마다 새로 만들고, 같은 요청을 다시 보낼 때는 그대로 재사용</td></tr></tbody></table></div><h2 id="예시-요청">예시 요청<a class="anchor" href="#예시-요청" aria-label="이 제목 링크">#</a></h2><div class="code"><div class="bar"><div role="tablist" style="display:flex"><button class="t" role="tab" aria-selected="true">Python</button><button class="t" role="tab" aria-selected="false">TypeScript</button><button class="t" role="tab" aria-selected="false">JSON-RPC</button></div><button class="cp" type="button">복사</button></div><pre><code>result = <span class="tok-k">await</span> client.call_tool(<span class="tok-s">"order_cancel"</span>, {
+  <p class="method">규약 메서드 order.cancel</p><div class="callout"><b class="lbl">쓰기</b><div><p>상태를 바꾸는 도구입니다. 실패 뒤 다시 보낼 때는 같은 <code>idempotency_key</code>를 씁니다.</p></div></div><h2 id="입력">입력<a class="anchor" href="#입력" aria-label="이 제목 링크">#</a></h2><div class="tbl"><table class="params"><colgroup><col style="width:30%"><col style="width:24%"><col></colgroup><thead><tr><th>입력</th><th>형식</th><th>설명</th></tr></thead><tbody><tr><td><code>order_id</code><i class=req>필수</i></td><td>string</td><td>주문 ID</td></tr><tr><td><code>reason</code><i class=req>필수</i></td><td>string</td><td>취소 이유. 판매자와 관제에 보입니다</td></tr><tr><td><code>idempotency_key</code><i class=req>필수</i></td><td>string (8~128자)</td><td>쓰기 요청마다 새로 만들고, 같은 요청을 다시 보낼 때는 그대로 재사용</td></tr></tbody></table></div><h2 id="예시-요청">예시 요청<a class="anchor" href="#예시-요청" aria-label="이 제목 링크">#</a></h2><div class="code"><div class="bar"><div role="tablist" style="display:flex"><button class="t" role="tab" aria-selected="true">Python</button><button class="t" role="tab" aria-selected="false">TypeScript</button><button class="t" role="tab" aria-selected="false">JSON-RPC</button></div><button class="cp" type="button">복사</button></div><pre tabindex="0"><code>result = <span class="tok-k">await</span> client.call_tool(<span class="tok-s">"order_cancel"</span>, {
     <span class="tok-s">"order_id"</span>: <span class="tok-s">"ord_01JORDER00001"</span>,
     <span class="tok-s">"reason"</span>: <span class="tok-s">"주문 실수"</span>,
     <span class="tok-s">"idempotency_key"</span>: <span class="tok-s">"6f1c2e0a-2b7d-4c55-9a1e-7d0c3b9f2a41"</span>
 })
-<span class="tok-k">print</span>(result.structured_content)</code></pre><pre hidden><code><span class="tok-k">const</span> result = <span class="tok-k">await</span> client.callTool({
+<span class="tok-k">print</span>(result.structured_content)</code></pre><pre tabindex="0" hidden><code><span class="tok-k">const</span> result = <span class="tok-k">await</span> client.callTool({
   name: <span class="tok-s">"order_cancel"</span>,
   arguments: { order_id: <span class="tok-s">"ord_01JORDER00001"</span>, reason: <span class="tok-s">"주문 실수"</span>, idempotency_key: <span class="tok-s">"6f1c2e0a-2b7d-4c55-9a1e-7d0c3b9f2a41"</span> },
 });
-console.log(result.structuredContent);</code></pre><pre hidden><code>{
+console.log(result.structuredContent);</code></pre><pre tabindex="0" hidden><code>{
   "jsonrpc": <span class="tok-s">"2.0"</span>,
   "id": 1,
   "method": <span class="tok-s">"tools/call"</span>,

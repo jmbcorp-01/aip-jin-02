@@ -129,6 +129,11 @@
             "first_order_bonus": {
               "$ref": "common.schema.json#/$defs/money"
             },
+            "assist_daily_limit": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "찍기 도움(접근성, 앨범 사진) 등록 하루 한도. 없으면 20"
+            },
             "daily_registration_limit": {
               "type": "integer",
               "minimum": 1

@@ -32,12 +32,16 @@ class NodLanguageButton extends StatelessWidget {
               ])),
             ),
         ],
-        child: Padding(
+        // 누르는 곳은 48×48 이상 (접근성 지침: 손가락으로 누르기 쉬운 크기)
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+          child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             const Icon(Icons.language, size: 20),
             if (showName) ...[const SizedBox(width: 6), Text(i18n.lang.native, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600))],
           ]),
+          ),
         ),
       ),
     );
