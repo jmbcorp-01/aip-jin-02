@@ -100,7 +100,7 @@ jobs:
           chmod 600 ~/.ssh/id_lightsail
           printf 'Host *\n  IdentityFile ~/.ssh/id_lightsail\n  CertificateFile ~/.ssh/id_lightsail-cert.pub\n  StrictHostKeyChecking yes\n' > ~/.ssh/config
       - name: Upload
-        run: rsync -az --delete --exclude .env --exclude .caddy.applied bundle/ "$SSH_USER@$HOST:/opt/noddot/"
+        run: rsync -az --delete --exclude .env --exclude .caddy.applied --exclude web/site/app-latest.json bundle/ "$SSH_USER@$HOST:/opt/noddot/"
       - name: Write .env and start
         run: |
           aws secretsmanager get-secret-value --secret-id noddot/alpha/app-tokens --query SecretString --output text > tokens.json

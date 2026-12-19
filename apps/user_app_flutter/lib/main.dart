@@ -15,6 +15,7 @@ import 'screens/invite.dart';
 import 'screens/onboarding.dart';
 import 'screens/support.dart';
 import 'track.dart';
+import 'update_check.dart';
 import 'ui/kit.dart';
 
 /// 서버 주소를 주면 실제 서버, 없으면 앱 안 데모로 돕니다.
@@ -127,7 +128,7 @@ class AipApp extends StatelessWidget {
             : gateway.me != null && gateway.consentNeeded
             ? const TrackScreen('signup_consent', child: SignupTermsPage(afterLogin: true)) // '이미 회원이에요'로 온 새 사람
             : gateway.accountVerified
-            ? const HomeShell()
+            ? const UpdateCheck(child: HomeShell()) // 새 빌드가 나왔으면 한 번 안내 (lib/update_check.dart)
             : gateway.me != null
                 ? const TrackScreen('sms', child: SmsPage()) // 로그인했지만 휴대폰 확인 전 (애플·구글)
                 : IntroPage.seen

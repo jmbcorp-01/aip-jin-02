@@ -186,3 +186,67 @@ jobs:
       - name: Clean key
         if: always()
         run: rm -rf ~/.appstoreconnect
+
+  # 새 버전 안내: 올린 빌드 번호를 noddot.app/app-latest.json 에 적는다. 사용자 앱이 홈에서 이 번호와
+  # 자기 빌드 번호를 비교해 "새 버전이 나왔어요"를 띄운다 (apps/user_app_flutter/lib/update_check.dart).
+  # 스토어에 올리지 않은 실행(play_track none)이나 실패한 플랫폼은 적지 않는다. 서버 접속은 deploy.yml과 같은 방식.
+  announce:
+    needs: [android, ios]
+    if: always() && ((needs.android.result == 'success' && inputs.play_track != 'none') || needs.ios.result == 'success')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      ROLE_ARN: ${{ vars.AWS_DEPLOY_ROLE_ARN || 'arn:aws:iam::242126391246:role/noddot-github-deploy' }}
+      INSTANCE: ${{ vars.DEPLOY_INSTANCE || 'noddot-alpha' }}
+      NUM: ${{ inputs.build_number || github.run_number }}
+      ANDROID_OK: ${{ needs.android.result == 'success' && inputs.play_track != 'none' }}
+      IOS_OK: ${{ needs.ios.result == 'success' }}
+    concurrency:
+      group: deploy
+      cancel-in-progress: false
+    steps:
+      - uses: aws-actions/configure-aws-credentials@7474bc4690e29a8392af63c5b98e7449536d5c3a # v4
+        with:
+          role-to-assume: ${{ env.ROLE_ARN }}
+          aws-region: ap-northeast-2
+      - name: SSH access (Lightsail 임시 키)
+        run: |
+          install -m 700 -d ~/.ssh
+          aws lightsail get-instance-access-details --instance-name "$INSTANCE" --protocol ssh --output json > access.json
+          python3 - <<'PY'
+          import json, os
+          d = json.load(open("access.json"))["accessDetails"]
+          home = os.path.expanduser("~/.ssh")
+          open(f"{home}/id_lightsail", "w").write(d["privateKey"])
+          open(f"{home}/id_lightsail-cert.pub", "w").write(d["certKey"])
+          with open(f"{home}/known_hosts", "a") as f:
+              for k in d.get("hostKeys", []):
+                  f.write(f"{d['ipAddress']} {k['algorithm']} {k['publicKey']}\n")
+          with open(os.environ["GITHUB_ENV"], "a") as f:
+              f.write(f"HOST={d['ipAddress']}\nSSH_USER={d['username']}\n")
+          PY
+          rm access.json
+          chmod 600 ~/.ssh/id_lightsail
+          printf 'Host *\n  IdentityFile ~/.ssh/id_lightsail\n  CertificateFile ~/.ssh/id_lightsail-cert.pub\n  StrictHostKeyChecking yes\n' > ~/.ssh/config
+      - name: Write app-latest.json
+        run: |
+          # 서버에 있는 값과 합친다(한쪽 플랫폼만 올린 실행도 다른 쪽 번호를 지우지 않게). 번호는 내려가지 않는다.
+          ssh "$SSH_USER@$HOST" "NUM=$NUM ANDROID_OK=$ANDROID_OK IOS_OK=$IOS_OK python3 -" <<'PY'
+          import json, os, datetime
+          p = "/opt/noddot/web/site/app-latest.json"
+          try:
+              cur = json.load(open(p))
+          except Exception:
+              cur = {}
+          n = int(os.environ["NUM"])
+          for key, ok in (("android", os.environ["ANDROID_OK"]), ("ios", os.environ["IOS_OK"])):
+              if ok == "true" and n > int(cur.get(key) or 0):
+                  cur[key] = n
+          cur["at"] = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")
+          tmp = p + ".tmp"
+          json.dump(cur, open(tmp, "w"))
+          os.replace(tmp, p)
+          print(json.dumps(cur))
+          PY
