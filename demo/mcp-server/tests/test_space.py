@@ -34,7 +34,8 @@ def test_room_for_longest_prefix_and_fallback(gw):
 def test_admin_override_map(gw):
     gw.current_policy()["operational"]["space_map"] = {"home": {"health": "bath", "x": "nope"}}
     m = space.space_map(gw)
-    assert m["home"]["health"] == "bath" and "x" not in m["home"]
+    assert m["home"] == {"health": "bath"}  # 고친 공간은 고친 표 전체 (없는 방은 버림)
+    assert m["office"] == space.DEFAULT_MAP["office"]
 
 
 def test_update_saves_each_preset(gw):

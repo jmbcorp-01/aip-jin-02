@@ -464,9 +464,9 @@ class MockGateway extends AipApi {
     'office': [['meeting', '회의실', 0, 0, 1], ['restroom', '화장실', 1, 0, 1], ['storage', '창고', 2, 0, 1], ['desk', '사무 공간', 0, 1, 2], ['pantry', '탕비실', 2, 1, 1]],
   };
   static const spaceMap = {
-    'home': {'beauty': 'bath', 'household/bath': 'bath', 'household/kitchen': 'kitchen', 'food': 'kitchen', 'health': 'kitchen',
+    'home': {'beauty': 'bath', 'household/bath': 'bath', 'household/oral': 'bath', 'household/kitchen': 'kitchen', 'food': 'kitchen', 'health': 'kitchen',
         'household/laundry': 'laundry', 'household': 'living', 'appliance': 'living', 'electronics': 'study', 'office': 'study'},
-    'office': {'beauty': 'restroom', 'household/bath': 'restroom', 'household/kitchen': 'pantry', 'food': 'pantry', 'health': 'pantry',
+    'office': {'beauty': 'restroom', 'household/bath': 'restroom', 'household/oral': 'restroom', 'household/kitchen': 'pantry', 'food': 'pantry', 'health': 'pantry',
         'household/laundry': 'storage', 'household': 'storage', 'appliance': 'storage', 'electronics': 'desk', 'office': 'desk'},
   };
   Json? _space;

@@ -522,3 +522,48 @@ def test_similar_photo_of_same_product_goes_to_review_not_rejected(admin, gw):
     r2 = gw.registration_create([{"upload_ref": "upl_MINESHOT02", "kind": "front"}], "sim-0002",
                                 barcode="8806666777788")["registration"]
     assert r2["status"] == "rejected" and r2["notice"] == "photo_seen"
+
+
+def test_space_map_view_and_update(admin, gw):
+    v = admin("admin.space.get", token=VIEWER)["result"]
+    assert v["custom"] == {"home": False, "office": False}
+    assert v["map"]["home"]["beauty"] == "bath"
+    assert {r["type"] for r in v["rooms"]["home"]} >= {"bath", "kitchen", "dress"}
+    assert v["categories"] and all(c["home"]["room"] for c in v["categories"])
+    before = gw.current_policy()["version"]
+
+    # 보는 사람은 못 바꾼다, 사유 필수, 없는 방·이상한 분류는 거절
+    assert reason(admin("admin.space.update", token=VIEWER, preset="home", map={"pets": "living"},
+                        reason="x", idempotency_key="space-key-0001")) == "PERMISSION_DENIED"
+    assert reason(admin("admin.space.update", preset="home", map={"pets": "living"}, reason="",
+                        idempotency_key="space-key-0002")) == "INVALID_REQUEST"
+    assert reason(admin("admin.space.update", preset="home", map={"pets": "desk"}, reason="반려",
+                        idempotency_key="space-key-0003")) == "INVALID_REQUEST"
+    assert reason(admin("admin.space.update", preset="home", map={"Pets Food!": "living"}, reason="반려",
+                        idempotency_key="space-key-0004")) == "INVALID_REQUEST"
+    assert gw.current_policy()["version"] == before
+
+    new = {**v["defaults"]["home"], "pets": "veranda", "health": "bath"}
+    r = admin("admin.space.update", preset="home", map=new, reason="반려용품 베란다", idempotency_key="space-key-0005")["result"]
+    assert r["custom"]["home"] is True and r["map"]["home"]["pets"] == "veranda"
+    assert gw.current_policy()["version"] == before + "-s1"
+    assert gw.current_policy()["operational"]["space_map"]["home"]["health"] == "bath"
+    log = admin("admin.audit.list")["result"]["items"][0]
+    assert log["action"] == "space.update" and log["detail"]["changed"]["health"] == {"before": "kitchen", "after": "bath"}
+    # 사용자 앱도 새 표를 받는다
+    from aip_demo import space
+    assert space.view(gw, gw.user_id)["map"]["home"]["pets"] == "veranda"
+    assert space.room_for(gw, "home", "pets/snack", ["living", "veranda"]) == "veranda"
+
+    # 기본 표로
+    r = admin("admin.space.update", preset="home", reset=True, reason="되돌림", idempotency_key="space-key-0006")["result"]
+    assert r["custom"]["home"] is False and r["map"]["home"] == r["defaults"]["home"]
+    assert "space_map" not in gw.current_policy()["operational"]
+
+
+def test_policy_with_bad_space_map_is_rejected(admin, gw):
+    p = copy.deepcopy(gw.current_policy())
+    p["version"] = "bad-space"
+    p["effective_from"] = "2099-01-01T00:00:00+09:00"
+    p["operational"]["space_map"] = {"home": {"pets": "desk"}}
+    assert reason(admin("admin.policy.propose", policy=p)) == "INVALID_REQUEST"

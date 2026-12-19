@@ -11,7 +11,7 @@ import re
 from datetime import datetime, timedelta
 from typing import Any, Callable
 
-from . import accounts, analytics, billing, categories, content, fx, notify, referral, schemas, seed
+from . import accounts, analytics, billing, categories, content, fx, notify, referral, schemas, seed, space
 from .catalog_admin import CatalogOps
 from .company_admin import CompanyOps
 from .maker_admin import MakerOps
@@ -55,6 +55,9 @@ ROLES: dict[str, str | None] = {
     "admin.review.flag": "reviewer",
     "admin.review.recognize": "reviewer",
     "admin.settings.get": None,
+    # 우리 집 3D 공간: 분류→방 표 (aip_demo/space.py)
+    "admin.space.get": None,
+    "admin.space.update": "policy_admin",
     # 미션·레벨 사용기 검수·통계 (aip_demo/missions.py)
     "admin.mission.review.list": None,
     "admin.mission.review.decide": "reviewer",
@@ -717,6 +720,49 @@ class Admin(ProxyOps, CatalogOps, MakerOps, MemberOps, CompanyOps):
         out = fx.refresh(self.gw)
         self._log("fx.refresh", "settings", "fx", None, **out)
         return self._env(fx=fx.admin_view(self.gw), refresh=out)
+
+    def m_space_get(self) -> dict:
+        return self._env(**space.admin_view(self.gw))
+
+    def m_space_update(self, preset: str, reason: str, idempotency_key: str, map: dict | None = None,
+                       reset: bool = False) -> dict:
+        """분류→방 표를 바로 바꾼다 (policy_admin 한 사람, 사유 필수, 새 정책 버전 + 감사 로그).
+        reset이면 그 공간은 서버 기본 표로 돌아간다. 사용자 앱은 다음에 3D 화면을 열 때부터 새 표를 쓴다."""
+        def run():
+            why = self._need_reason(reason)
+            if preset not in space.TYPES:
+                raise invalid("공간은 home 또는 office예요.")
+            new = None if reset else space.check_map(preset, map)
+            gw = self.gw
+            cur = gw.current_policy()
+            before = space.space_map(gw)[preset]
+            after = space.DEFAULT_MAP[preset] if new is None else new
+            p = copy.deepcopy(cur)
+            sm = p.setdefault("operational", {}).setdefault("space_map", {})
+            if new is None:
+                sm.pop(preset, None)
+                if not sm:
+                    p["operational"].pop("space_map")
+            else:
+                sm[preset] = new
+            if p["operational"] != cur["operational"]:
+                base = re.sub(r"-s\d+$", "", cur["version"])
+                n = 1
+                while any(x["version"] == f"{base}-s{n}" for x in gw.policies):
+                    n += 1
+                p["version"] = f"{base}-s{n}"
+                p["effective_from"] = gw.clock.now().isoformat(timespec="seconds")
+                p["approved_by"] = self.op["operator_id"]
+                gw.set_fee_policy(p, status="approved", proposed_by=self.op["operator_id"])
+                label = "집" if preset == "home" else "사무실"
+                gw.policy_meta[p["version"]]["note"] = f"3D 공간 {label} 분류→방 표" + (" 기본값으로" if new is None else "") + f" ({why})"
+            changed = {k: {"before": before.get(k), "after": after.get(k)} for k in sorted(set(before) | set(after))
+                       if before.get(k) != after.get(k)}
+            self._log("space.update", "policy", gw.current_policy()["version"], why, preset=preset, reset=reset, changed=changed)
+            return self._env(**space.admin_view(gw))
+
+        return self._write("admin.space.update", idempotency_key,
+                           {"preset": preset, "map": map, "reason": reason, "reset": reset}, run)
 
     def m_settings_get(self) -> dict:
         return self._env(settings=self._settings_view())

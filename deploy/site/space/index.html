@@ -129,10 +129,15 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import I18N from './i18n.js';
 {
 const $ = (i) => document.getElementById(i);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+// 글자: 앱이 ?lang= 으로 언어를 알려 준다 (없거나 모르는 언어면 한국어). 키는 한국어 원문.
+const LANG = (() => { const l = new URLSearchParams(location.search).get('lang'); return l && I18N[l] ? l : 'ko'; })();
+const t = (k, ...a) => (LANG !== 'ko' && I18N[LANG][k] || k).replace(/\{(\d)\}/g, (_, i) => a[i]);
+document.documentElement.lang = LANG;
 
 // ---------- 데이터 ----------
 const PATHS = { bottle: 'M9 3h6v3l2 3v12H7V9l2-3z', box: 'M4 8l8-4 8 4v9l-8 4-8-4zM4 8l8 4 8-4M12 12v9', tube: 'M7 4h10l-1 14H8zM10 18h4v3h-4z' };
@@ -145,7 +150,7 @@ let PRODUCTS = [
   ['p17','비타민','food','bottle',33],['p18','화장지','living','box',14],['p19','물티슈','living','box',1],['p20','방향제','living','bottle',50],
   ['p21','건전지','living','box',90],['p22','A4 용지','office','box',25],['p23','볼펜','office','tube',40],['p24','포스트잇','office','box',8]
 ].map((a) => ({ id: a[0], name: a[1], cat: a[2], shape: a[3], d: a[4] }));
-const dayTxt = (d) => d >= 999 ? '주기 없음' : d <= 0 ? '떨어졌어요' : d + '일 남음';
+const dayTxt = (d) => d >= 999 ? t('주기 없음') : d <= 0 ? t('떨어졌어요') : t('{0}일 남음', d);
 
 // 방 종류: 이름, 칸 너비(4m 단위)
 const TYPES = {
@@ -162,6 +167,9 @@ const fresh = (k) => ({ rooms: PRESETS[k].base.map((b) => ({ type: b[0], name: T
 let S = window.claude?.hot?.data?.S || { preset: 'home', home: fresh('home'), office: fresh('office'), view: 'space' };
 window.claude?.hot?.snapshot?.(() => ({ S }));
 const P = () => S[S.preset];
+// 보이는 방 이름: 기본 이름(한국어로 저장)이면 그 언어로, 고친 이름은 그대로
+const tType = (ty) => t(TYPES[ty]);
+const rn = (r) => (r.name === TYPES[r.type] ? tType(r.type) : r.name);
 
 // ---------- 앱 안에서 열 때 (?app): 앱이 nodLoad로 제품·공간·분류표를 넘기고, 바뀐 공간은 save로 돌려받는다 ----------
 const APP = new URLSearchParams(location.search).has('app');
@@ -464,8 +472,18 @@ const BUILD = {
     line(s, 1.4, 2.6, F + 0.77, 2.0, 0.3); box(g, 1.0, 0.8, 0.4, C.white(), 0.6, F, 3.6, 0.01); line(s, 0.3, 0.9, F + 0.8, 3.6, 0.2);
   },
   restroom(g, W, D, s) {
-    [0.0, 1.0].forEach((x) => { box(g, 0.04, 1.9, 1.3, C.gray(), x + 1.0, F + 0.1, 0.7, 0.005); box(g, 0.4, 0.42, 0.5, C.ceramic(), x + 0.5, F, 0.3, 0.14); });
-    box(g, 2.0, 1.9, 0.04, C.gray(), 1.0, F + 0.1, 1.35, 0.005);
+    // 칸막이 화장실 두 칸: 바닥에서 띄운 회색 칸막이 + 나무 문, 위 크롬 레일, 왼쪽 칸 문은 열림
+    const PY = F + 0.16, PH = 1.5, FZ = 1.34;
+    [0, 1].forEach((i) => {
+      const x0 = i;
+      box(g, 0.4, 0.4, 0.52, C.ceramic(), x0 + 0.5, F, 0.3, 0.14); box(g, 0.42, 0.34, 0.16, C.ceramic(), x0 + 0.5, F + 0.4, 0.09, 0.04);
+      box(g, 0.035, PH, 1.3, C.gray(), x0 + 1.0, PY, 0.66, 0.006);
+      [0.03, 0.97].forEach((dx) => { box(g, 0.1, PH, 0.035, C.gray(), x0 + dx + (dx < 0.5 ? 0.03 : -0.03), PY, FZ, 0.006); });
+      [x0 + 1.0].forEach((px) => cyl(g, 0.018, 0.018, 0.16, C.chrome(), px, F, 1.2, 10));
+      if (i === 0) { const ry = -1.05, hx = x0 + 0.11; box(g, 0.78, PH - 0.04, 0.03, C.oak(), hx + 0.39 * Math.cos(ry), PY + 0.02, FZ - 0.39 * Math.sin(ry), 0.006, ry); }
+      else { box(g, 0.78, PH - 0.04, 0.03, C.oak(), x0 + 0.5, PY + 0.02, FZ, 0.006); box(g, 0.03, 0.12, 0.03, C.chrome(), x0 + 0.84, F + 0.95, FZ + 0.03, 0.005); }
+    });
+    box(g, 2.0, 0.03, 0.04, C.chrome(), 1.0, PY + PH, FZ, 0.008);
     box(g, 0.5, 0.06, 2.0, C.ceramic(), 3.6, F + 0.8, 2.4, 0.02); [1.9, 2.9].forEach((z) => cyl(g, 0.17, 0.15, 0.1, C.white(), 3.6, F + 0.86, z));
     box(g, 0.03, 0.8, 2.0, C.chrome(), 3.92, F + 1.2, 2.4, 0.01); lineZ(s, 2.2, 2.6, F + 0.86, 3.6, 0.2); lineZ(s, 3.1, 3.3, F + 0.86, 3.6, 0.2);
     shelfUnit(g, 0.3, 3.0, 0.9, 1.5, 0.36, 3, C.white(), s, Math.PI / 2, 'none');
@@ -596,7 +614,7 @@ function build() {
       if (bk) { const bl = new THREE.Mesh(blobG, blobM); bl.position.y = 0.004; bl.renderOrder = 1; pm.add(bl); }
       if (p.d <= 7) { const pin = pinMesh(); pin.position.set(sl[0], sl[1], sl[2]); pin.userData.base = sl[1]; pin.userData.ph = i; g.add(pin); pins.push(pin); }
     });
-    roomInfo.push({ type: x.type, name: x.name, g, cx: x.c * ROOM + W / 2, cz: x.r * ROOM + D / 2, W, count: items.length, soon: items.filter((p) => p.d <= 7).length });
+    roomInfo.push({ type: x.type, name: rn(x), g, cx: x.c * ROOM + W / 2, cz: x.r * ROOM + D / 2, W, count: items.length, soon: items.filter((p) => p.d <= 7).length });
   });
   sun.position.set(center.x + 14, 22, center.z + 10); sun.target.position.copy(center);
   const sc = sun.shadow.camera; const half = houseSize * 0.9; sc.left = -half; sc.right = half; sc.top = half; sc.bottom = -half; sc.near = 1; sc.far = 80; sc.updateProjectionMatrix();
@@ -623,7 +641,7 @@ function makeLabels() {
   const L = $('labels'); L.innerHTML = '';
   roomInfo.forEach((r) => {
     const b = document.createElement('button'); b.className = 'lab';
-    b.setAttribute('aria-label', `${r.name}, 제품 ${r.count}개${r.soon ? ', 곧 떨어져요 ' + r.soon + '개' : ''}`);
+    b.setAttribute('aria-label', t('{0}, 제품 {1}개', r.name, r.count) + (r.soon ? t(', 곧 떨어져요 {0}개', r.soon) : ''));
     b.innerHTML = `${esc(r.name)} <span>${r.count}</span>${r.soon ? `<b>${r.soon}</b>` : ''}`;
     b.addEventListener('click', () => openRoom(r.type)); r.el = b; L.appendChild(b);
   });
@@ -660,16 +678,16 @@ let toastT;
 function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 2200); }
 function renderSoon() {
   const all = PRODUCTS.filter((p) => p.d <= 7).sort((a, b) => a.d - b.d);
-  const room = (p) => P().rooms.find((r) => r.type === whereOf(p))?.name || '';
-  $('soon').innerHTML = `<h2>이번 주 떨어져요 <em>${all.length}</em></h2>` + all.slice(0, 3).map((p) => `<button class="row" data-room="${whereOf(p)}"><span class="ic">${svg(p.shape)}</span><span class="nm">${esc(p.name)}<small>${esc(room(p))}</small></span><span class="dd">${dayTxt(p.d)}</span></button>`).join('');
+  const room = (p) => { const r = P().rooms.find((x) => x.type === whereOf(p)); return r ? rn(r) : ''; };
+  $('soon').innerHTML = `<h2>${esc(t('이번 주 떨어져요'))} <em>${all.length}</em></h2>` + all.slice(0, 3).map((p) => `<button class="row" data-room="${whereOf(p)}"><span class="ic">${svg(p.shape)}</span><span class="nm">${esc(p.name)}<small>${esc(room(p))}</small></span><span class="dd">${dayTxt(p.d)}</span></button>`).join('');
   $('soon').querySelectorAll('[data-room]').forEach((b) => b.addEventListener('click', () => openRoom(b.dataset.room)));
 }
 function openRoom(type) {
   const r = roomInfo.find((x) => x.type === type); if (!r) return;
   openType = type; viewRoom(r); $('soon').hidden = true;
   const items = itemsOf(type);
-  layer.innerHTML = `<section class="sheet card" role="dialog" aria-label="${esc(r.name)} 제품"><div class="hd"><div><h3>${esc(r.name)}</h3><p>제품 ${items.length}개${r.soon ? ` · <em>곧 떨어져요 ${r.soon}</em>` : ''}</p></div><button class="x" id="closeRoom" aria-label="닫기"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#141416" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-  ${items.length ? '' : '<p class="note" style="margin:8px 20px 24px">아직 비어 있어요. 다른 공간의 제품을 눌러 여기로 옮길 수 있어요.</p>'}
+  layer.innerHTML = `<section class="sheet card" role="dialog" aria-label="${esc(t('{0} 제품', r.name))}"><div class="hd"><div><h3>${esc(r.name)}</h3><p>${esc(t('제품 {0}개', items.length))}${r.soon ? ` · <em>${esc(t('곧 떨어져요 {0}', r.soon))}</em>` : ''}</p></div><button class="x" id="closeRoom" aria-label="${esc(t('닫기'))}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#141416" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  ${items.length ? '' : `<p class="note" style="margin:8px 20px 24px">${esc(t('아직 비어 있어요. 다른 공간의 제품을 눌러 여기로 옮길 수 있어요.'))}</p>`}
   <div class="grid">${items.map((p) => `<button class="tile" data-pid="${p.id}" aria-label="${esc(p.name)}, ${dayTxt(p.d)}"><span class="ph">${svg(p.shape, 1.4)}${p.d <= 7 ? '<i></i>' : ''}</span><b>${esc(p.name)}</b><small class="${p.d <= 7 ? 'hot' : ''}">${dayTxt(p.d)}</small></button>`).join('')}</div></section>`;
   $('closeRoom').addEventListener('click', closeRoom);
   layer.querySelectorAll('[data-pid]').forEach((b) => b.addEventListener('click', () => openProd(b.dataset.pid)));
@@ -680,23 +698,23 @@ function openProd(pid, moving) {
   const p = PRODUCTS.find((x) => x.id === pid); const here = whereOf(p);
   const rooms = P().rooms;
   const back = layer.querySelector('.sheet') ? layer.querySelector('.sheet').outerHTML : '';
-  const roomName = rooms.find((r) => r.type === here)?.name || '';
+  const roomName = (() => { const r = rooms.find((x) => x.type === here); return r ? rn(r) : ''; })();
   layer.innerHTML = back + `<div class="dim-bg" id="dimbg"></div><section class="sheet card act" role="dialog" aria-label="${esc(p.name)}" style="display:flex"><div style="display:flex;gap:14px;align-items:center"><span class="ic" style="width:56px;height:56px;border-radius:14px">${svg(p.shape)}</span><div><b style="font-size:20px">${esc(p.name)}</b><p style="margin:2px 0 0;font-size:14px;color:#5E5E64">${esc(roomName)} · ${dayTxt(p.d)}</p></div></div>` +
-    (moving ? `<b>어디로 옮길까요?</b><div class="two">${rooms.filter((r) => r.type !== here).map((r) => `<button class="btn" data-to="${r.type}">${esc(r.name)}</button>`).join('')}</div><p class="note" style="font-size:13px">한 번 옮기면 다음에 다시 찍어도 이 공간에 들어가요.</p><button class="btn t" id="pc">취소</button>`
-      : `<button class="btn k" id="buy">다시 사기</button><button class="btn g" id="mv">다른 공간으로 옮기기</button><button class="btn t" id="pc">닫기</button>`) + '</section>';
+    (moving ? `<b>${esc(t('어디로 옮길까요?'))}</b><div class="two">${rooms.filter((r) => r.type !== here).map((r) => `<button class="btn" data-to="${r.type}">${esc(rn(r))}</button>`).join('')}</div><p class="note" style="font-size:13px">${esc(t('한 번 옮기면 다음에 다시 찍어도 이 공간에 들어가요.'))}</p><button class="btn t" id="pc">${esc(t('취소'))}</button>`
+      : `<button class="btn k" id="buy">${esc(t('다시 사기'))}</button><button class="btn g" id="mv">${esc(t('다른 공간으로 옮기기'))}</button><button class="btn t" id="pc">${esc(t('닫기'))}</button>`) + '</section>';
   const done = () => { if (openType) openRoom(openType); else layer.innerHTML = ''; };
   $('pc').addEventListener('click', done); $('dimbg').addEventListener('click', done);
-  $('buy')?.addEventListener('click', () => { if (APP) { post({ type: 'open', product_id: p.id }); done(); return; } toast(p.name + ' 담았어요'); done(); });
+  $('buy')?.addEventListener('click', () => { if (APP) { post({ type: 'open', product_id: p.id }); done(); return; } toast(t('{0} 담았어요', p.name)); done(); });
   $('mv')?.addEventListener('click', () => openProd(pid, true));
   layer.querySelectorAll('[data-to]').forEach((b) => b.addEventListener('click', () => {
-    P().moves[p.id] = b.dataset.to; const to = rooms.find((r) => r.type === b.dataset.to).name;
-    rebuild(); toast(`${p.name}을(를) ${to}(으)로 옮겼어요`); if (openType) openRoom(openType);
+    P().moves[p.id] = b.dataset.to; const to = rn(rooms.find((r) => r.type === b.dataset.to));
+    rebuild(); toast(t('{0}을(를) {1}(으)로 옮겼어요', p.name, to)); if (openType) openRoom(openType);
   }));
 }
 function renderList() {
   const firstD = (t) => { const it = itemsOf(t); return it.length ? it[0].d : 999; };
   $('list').innerHTML = P().rooms.slice().sort((a, b) => firstD(a.type) - firstD(b.type)).map((r) => { const it = itemsOf(r.type); const soon = it.filter((p) => p.d <= 7).length;
-    return `<section><h3>${esc(r.name)} <span>${it.length}개</span>${soon ? `<em>곧 떨어져요 ${soon}</em>` : ''}</h3>${it.map((p) => `<button class="row" data-pid="${p.id}"><span class="ic">${svg(p.shape)}</span><span class="nm">${esc(p.name)}</span><span class="dd ${p.d <= 7 ? '' : 'ok'}">${dayTxt(p.d)}</span></button>`).join('') || '<p class="note" style="padding:8px 0 12px">비어 있어요</p>'}</section>`; }).join('');
+    return `<section><h3>${esc(rn(r))} <span>${esc(t('{0}개', it.length))}</span>${soon ? `<em>${esc(t('곧 떨어져요 {0}', soon))}</em>` : ''}</h3>${it.map((p) => `<button class="row" data-pid="${p.id}"><span class="ic">${svg(p.shape)}</span><span class="nm">${esc(p.name)}</span><span class="dd ${p.d <= 7 ? '' : 'ok'}">${dayTxt(p.d)}</span></button>`).join('') || `<p class="note" style="padding:8px 0 12px">${esc(t('비어 있어요'))}</p>`}</section>`; }).join('');
   $('list').querySelectorAll('[data-pid]').forEach((b) => b.addEventListener('click', () => openProd(b.dataset.pid)));
 }
 function setView(v) {
@@ -705,29 +723,30 @@ function setView(v) {
   $('list').hidden = v !== 'list'; $('soon').hidden = v !== 'space' || !!openType; $('tools').hidden = v !== 'space'; $('labels').hidden = v !== 'space'; $('hint').hidden = v !== 'space';
   if (v === 'list') { openType = null; layer.innerHTML = ''; renderList(); }
 }
-function rebuild() { if (renderer) build(); renderSoon(); if (S.view === 'list') renderList(); $('ttl').textContent = PRESETS[S.preset].title; save(); }
+function rebuild() { if (renderer) build(); renderSoon(); if (S.view === 'list') renderList(); $('ttl').textContent = t(PRESETS[S.preset].title); save(); }
 
 // 내 공간 수정
 function openEdit() {
   const pr = PRESETS[S.preset], rooms = P().rooms;
   const free = pr.extra.filter((t) => !rooms.some((r) => r.type === t));
-  layer.innerHTML = `<section id="edit" role="dialog" aria-label="내 공간 수정"><div class="in">
-  <div class="top"><h2>내 공간 수정</h2><button class="pill" id="ed" style="background:#141416;color:#fff">완료</button></div>
-  <div class="box"><h3>어떤 공간인가요?</h3><div class="two">
-    <button class="pre" data-pre="home" aria-pressed="${S.preset === 'home'}"><b>우리 집</b><small>욕실·주방·세탁실·거실·서재</small></button>
-    <button class="pre" data-pre="office" aria-pressed="${S.preset === 'office'}"><b>사무실</b><small>화장실·탕비실·사무 공간·창고·회의실</small></button></div></div>
-  <div class="box"><h3>공간 이름</h3>${rooms.map((r) => `<div class="rm"><label><span class="note" style="font-size:13px;white-space:nowrap">${esc(TYPES[r.type])}</span><input data-rn="${r.type}" value="${esc(r.name)}" maxlength="8" aria-label="${esc(TYPES[r.type])} 이름"><small>제품 ${itemsOf(r.type).length}</small></label><button class="x" data-del="${r.type}" aria-label="${esc(r.name)} 지우기" ${rooms.length <= 2 ? 'disabled style="opacity:.4"' : ''}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5E5E64" stroke-width="1.8"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg></button></div>`).join('')}</div>
-  <div class="box"><h3>공간 더하기</h3>${free.length ? `<div class="chips">${free.map((t) => `<button class="chip" data-addr="${t}">+ ${esc(TYPES[t])}</button>`).join('')}</div>` : '<p class="note">더할 수 있는 공간을 모두 넣었어요.</p>'}</div>
-  <div class="box"><h3>제품은 어떻게 들어가나요?</h3><p class="note">찍은 제품은 AI가 찾은 분류에 맞춰 알아서 들어가요. 화장품은 욕실, 세제는 세탁실처럼요. 다르게 두고 싶으면 제품을 눌러 옮기면 돼요. 공간을 지우면 그 안의 제품은 맞는 공간으로 돌아가요.</p></div>
+  const sub = (ts) => esc(ts.map(tType).join(' · '));
+  layer.innerHTML = `<section id="edit" role="dialog" aria-label="${esc(t('내 공간 수정'))}"><div class="in">
+  <div class="top"><h2>${esc(t('내 공간 수정'))}</h2><button class="pill" id="ed" style="background:#141416;color:#fff">${esc(t('완료'))}</button></div>
+  <div class="box"><h3>${esc(t('어떤 공간인가요?'))}</h3><div class="two">
+    <button class="pre" data-pre="home" aria-pressed="${S.preset === 'home'}"><b>${esc(t('우리 집'))}</b><small>${sub(['bath', 'kitchen', 'laundry', 'living', 'study'])}</small></button>
+    <button class="pre" data-pre="office" aria-pressed="${S.preset === 'office'}"><b>${esc(t('사무실'))}</b><small>${sub(['restroom', 'pantry', 'desk', 'storage', 'meeting'])}</small></button></div></div>
+  <div class="box"><h3>${esc(t('공간 이름'))}</h3>${rooms.map((r) => `<div class="rm"><label><span class="note" style="font-size:13px;white-space:nowrap">${esc(tType(r.type))}</span><input data-rn="${r.type}" value="${esc(rn(r))}" maxlength="8" aria-label="${esc(t('{0} 이름', tType(r.type)))}"><small>${esc(t('제품 {0}', itemsOf(r.type).length))}</small></label><button class="x" data-del="${r.type}" aria-label="${esc(t('{0} 지우기', rn(r)))}" ${rooms.length <= 2 ? 'disabled style="opacity:.4"' : ''}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5E5E64" stroke-width="1.8"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg></button></div>`).join('')}</div>
+  <div class="box"><h3>${esc(t('공간 더하기'))}</h3>${free.length ? `<div class="chips">${free.map((ty) => `<button class="chip" data-addr="${ty}">+ ${esc(tType(ty))}</button>`).join('')}</div>` : `<p class="note">${esc(t('더할 수 있는 공간을 모두 넣었어요.'))}</p>`}</div>
+  <div class="box"><h3>${esc(t('제품은 어떻게 들어가나요?'))}</h3><p class="note">${esc(t('찍은 제품은 AI가 찾은 분류에 맞춰 알아서 들어가요. 화장품은 욕실, 세제는 세탁실처럼요. 다르게 두고 싶으면 제품을 눌러 옮기면 돼요. 공간을 지우면 그 안의 제품은 맞는 공간으로 돌아가요.'))}</p></div>
   </div></section>`;
   $('ed').addEventListener('click', () => { layer.innerHTML = ''; });
   layer.querySelectorAll('[data-pre]').forEach((b) => b.addEventListener('click', () => { S.preset = b.dataset.pre; openType = null; rebuild(); if (controls) viewHouse(0); openEdit(); }));
-  layer.querySelectorAll('[data-rn]').forEach((i) => i.addEventListener('change', () => { const r = rooms.find((x) => x.type === i.dataset.rn); r.name = i.value.trim().slice(0, 8) || TYPES[r.type]; rebuild(); }));
-  layer.querySelectorAll('[data-del]').forEach((b) => b.addEventListener('click', () => { if (rooms.length <= 2) return; const nm = rooms.find((x) => x.type === b.dataset.del).name; P().rooms = rooms.filter((x) => x.type !== b.dataset.del); rebuild(); viewHouse(0); toast(nm + ' 공간을 지웠어요'); openEdit(); }));
+  layer.querySelectorAll('[data-rn]').forEach((i) => i.addEventListener('change', () => { const r = rooms.find((x) => x.type === i.dataset.rn); const v = i.value.trim(); r.name = !v || v === tType(r.type) ? TYPES[r.type] : v.slice(0, 8); rebuild(); }));
+  layer.querySelectorAll('[data-del]').forEach((b) => b.addEventListener('click', () => { if (rooms.length <= 2) return; const nm = rn(rooms.find((x) => x.type === b.dataset.del)); P().rooms = rooms.filter((x) => x.type !== b.dataset.del); rebuild(); viewHouse(0); toast(t('{0} 공간을 지웠어요', nm)); openEdit(); }));
   layer.querySelectorAll('[data-addr]').forEach((b) => b.addEventListener('click', () => {
     let maxR = 0; rooms.forEach((x) => { maxR = Math.max(maxR, x.r); });
     let spot = null; for (let r = 0; r <= maxR + 1 && !spot; r++) for (let c = 0; c < 3 && !spot; c++) if (!occupied(c, r)) spot = [c, r];
-    rooms.push({ type: b.dataset.addr, name: TYPES[b.dataset.addr], c: spot[0], r: spot[1], w: 1 }); rebuild(); viewHouse(0); toast(TYPES[b.dataset.addr] + '을(를) 더했어요'); openEdit();
+    rooms.push({ type: b.dataset.addr, name: TYPES[b.dataset.addr], c: spot[0], r: spot[1], w: 1 }); rebuild(); viewHouse(0); toast(t('{0}을(를) 더했어요', tType(b.dataset.addr))); openEdit();
   }));
 }
 
@@ -797,9 +816,20 @@ window.nodLoad = (d) => {
   loading = false; loaded = true;
 };
 addEventListener('message', (e) => { if (!APP || parent === window || e.source !== parent) return; let m = e.data; if (typeof m === 'string') { try { m = JSON.parse(m); } catch { return; } } if (m?.type === 'nod-load') window.nodLoad(m.data); });
+if (LANG !== 'ko') {
+  document.title = t('우리 집');
+  $('c').setAttribute('aria-label', t('우리 집 3D 미니어처. 공간 이름 버튼을 눌러 열 수 있어요.'));
+  $('openEdit').textContent = t('내 공간 수정');
+  document.querySelector('.seg').setAttribute('aria-label', t('보기 방식'));
+  $('vSpace').textContent = t('공간으로 보기'); $('vList').textContent = t('목록으로 보기');
+  $('rotL').setAttribute('aria-label', t('왼쪽으로 돌리기')); $('rotR').setAttribute('aria-label', t('오른쪽으로 돌리기'));
+  $('hint').textContent = t('끌어서 돌리고, 두 손가락으로 당겨 보고, 공간을 눌러 열어요');
+  $('nogl').textContent = t('이 기기에서는 3D를 그릴 수 없어서 목록으로 보여 드려요.');
+  rebuild();
+}
 if (APP) {
   document.body.classList.add('app');
-  const back = document.createElement('button'); back.className = 'round back'; back.setAttribute('aria-label', '뒤로');
+  const back = document.createElement('button'); back.className = 'round back'; back.setAttribute('aria-label', t('뒤로'));
   back.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="#141416" stroke-width="1.8"><path d="M15 5l-7 7 7 7"/></svg>';
   back.addEventListener('click', () => post({ type: 'back' }));
   document.querySelector('header .bar').prepend(back);

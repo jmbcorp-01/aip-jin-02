@@ -34,6 +34,8 @@
 | `admin.policy.decide` | policy_admin | **제안자와 다른 운영자**만 승인·반려. 승인되면 `effective_from`부터 새 홀드에 적용 |
 | `admin.settings.get` | | 관제 설정 값: 리워드 금액(`values`: 처음 등록 보너스 금액·개수, 최초 등록, 추가 등록 금액·구간, 초대 금액·최대 인원, 판매 나눔 bp·앱 표시 여부), 확인 기간(`pending_days`), 하루 등록 한도, 지금 정책 버전, 확인 중 리워드 건수·금액, 받는 방법(`payout`, 읽기 전용) |
 | `admin.settings.update` | policy_admin | 위 값(`values`, `pending_days`)을 **한 사람이 바로** 바꿈(사유 필수, 범위 검사, 추가 등록 구간은 from ≤ to). 지금 정책을 복사한 새 버전(`…-sN`)이 지금부터 적용되고, 바꾼 항목마다 이전 → 이후가 감사 로그와 정책 메모에 남음. 이미 쌓인 리워드 금액은 그대로. `apply_to_pending`이면 확인 중 리워드의 지급일도 (적립일 + 새 기간)으로 다시 잡고, 이미 지났으면 바로 확정. 받는 방법(`payout`)·수수료는 여기서 못 바꾸고 정책 제안·승인으로만 |
+| `admin.space.get` | | 우리 집 3D 공간의 분류→방 표: 지금 표(`map`), 서버 기본 표(`defaults`), 공간별로 고친 표인지(`custom`), 방 종류와 이름(`rooms`), 표에 없을 때 가는 방(`fallback`), 카탈로그에 있는 분류마다 제품 수와 집·사무실에서 들어가는 방(`categories[].home/office.room`, 맞은 키 `by`, null이면 기본 방) |
+| `admin.space.update` | policy_admin | 한 공간(`preset`: home·office)의 표 전체(`map`: 분류 앞부분 → 방 종류)를 **한 사람이 바로** 바꿈. 가장 길게 맞는 분류가 이김. `reset`이면 기본 표로. 사유 필수, 새 정책 버전(`…-sN`) + 감사 로그 `space.update`(바뀐 줄 이전 → 이후). 사용자가 직접 옮긴 제품은 그대로 |
 | `admin.content.get` | | 안내 글 전체: FAQ(+ 쓸 수 있는 자리 `faq_tokens`), 공지, 사업자 정보, 약관·방침 버전 목록과 최신 본문 |
 | `admin.content.faq.save` | policy_admin | FAQ 목록을 통째로 바꿈(순서 그대로, 100개까지, 사유 필수) |
 | `admin.content.notice.save` | policy_admin | 공지 쓰기(`notice_id` 없음) 또는 고치기. `pinned`면 앱에서 맨 위 "중요" |

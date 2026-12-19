@@ -5,12 +5,13 @@
 - 3D 화면은 서버의 정적 페이지(deploy/site/space)다. 앱은 그 화면을 앱 안 창으로 띄우고
   재구매 목록·이 상태·분류→방 표를 넘겨 준다. 화면에서 바꾼 배치는 space.set으로 돌아온다.
 - 제품이 들어갈 방은 (1) 사용자가 옮긴 자리 (2) 분류→방 표(가장 길게 맞는 분류) (3) 기본 방 순서로 정한다.
-- 분류→방 표는 기본값(DEFAULT_MAP)에 관제 설정(정책 operational.space_map)을 덮어쓴다.
+- 분류→방 표는 기본값(DEFAULT_MAP). 관제에서 고치면(정책 operational.space_map) 그 공간은 고친 표 전체를 쓴다.
 - 상태는 집·사무실 따로 저장한다(공간을 바꿨다 돌아와도 그대로).
 """
 from __future__ import annotations
 
 import copy
+import re
 
 from .gateway import Gateway, invalid
 
@@ -28,9 +29,9 @@ NAMES = {
 WIDE = {"living", "desk"}  # 두 칸짜리 방
 # 분류(앞부분이 맞으면) → 방. 가장 길게 맞는 것을 쓴다. 표에 없는 분류는 fallback 방.
 DEFAULT_MAP = {
-    "home": {"beauty": "bath", "household/bath": "bath", "household/kitchen": "kitchen", "food": "kitchen", "health": "kitchen",
+    "home": {"beauty": "bath", "household/bath": "bath", "household/oral": "bath", "household/kitchen": "kitchen", "food": "kitchen", "health": "kitchen",
              "household/laundry": "laundry", "household": "living", "appliance": "living", "electronics": "study", "office": "study"},
-    "office": {"beauty": "restroom", "household/bath": "restroom", "household/kitchen": "pantry", "food": "pantry", "health": "pantry",
+    "office": {"beauty": "restroom", "household/bath": "restroom", "household/oral": "restroom", "household/kitchen": "pantry", "food": "pantry", "health": "pantry",
                "household/laundry": "storage", "household": "storage", "appliance": "storage", "electronics": "desk", "office": "desk"},
 }
 MIN_ROOMS, MAX_ROOMS, NAME_MAX, COLS, ROWS = 2, 8, 8, 3, 6
@@ -45,24 +46,90 @@ def fresh(preset: str) -> dict:
     return {"rooms": [{"type": t, "name": NAMES[t], "c": c, "r": r, "w": w} for t, c, r, w in TYPES[preset]["base"]], "moves": {}}
 
 
+def rooms_of(preset: str) -> list[str]:
+    return [t for t, *_ in TYPES[preset]["base"]] + list(TYPES[preset]["extra"])
+
+
+KEY_RE = re.compile(r"^[a-z0-9_-]+(/[a-z0-9_-]+)*$")
+MAP_MAX = 200
+
+
+def check_map(preset: str, m) -> dict:
+    """관제에서 고친 분류→방 표 검사. 분류는 소문자 경로(beauty/hair), 방은 그 공간에 있는 종류."""
+    if preset not in TYPES:
+        raise invalid("공간은 home 또는 office예요.")
+    if not isinstance(m, dict) or len(m) > MAP_MAX:
+        raise invalid(f"분류→방 표는 {MAP_MAX}줄까지예요.")
+    allowed, out = set(rooms_of(preset)), {}
+    for k, v in m.items():
+        k = k.strip().strip("/").lower() if isinstance(k, str) else ""
+        if not k or len(k) > 64 or not KEY_RE.match(k):
+            raise invalid(f"분류 이름이 올바르지 않아요: {k or '(빈 칸)'} (예: beauty/hair)")
+        if v not in allowed:
+            raise invalid(f"{k}: 이 공간에 없는 방이에요 ({v}).")
+        out[k] = v
+    return out
+
+
+def check_policy(policy: dict) -> None:
+    """정책 버전을 넣을 때 operational.space_map 검사 (gateway.set_fee_policy)."""
+    sm = (policy.get("operational") or {}).get("space_map")
+    if sm is None:
+        return
+    if not isinstance(sm, dict) or set(sm) - set(TYPES):
+        raise invalid("space_map은 home·office 표예요.")
+    for preset, m in sm.items():
+        check_map(preset, m)
+
+
 def space_map(gw: Gateway) -> dict:
+    """지금 쓰는 표: 관제에서 고친 공간은 그 표 전체, 아니면 기본 표."""
     over = gw.current_policy()["operational"].get("space_map") or {}
     out = copy.deepcopy(DEFAULT_MAP)
     for preset in out:
-        for k, v in (over.get(preset) or {}).items():
-            if v in NAMES:
-                out[preset][k] = v
+        m = over.get(preset)
+        if isinstance(m, dict):
+            out[preset] = {k: v for k, v in m.items() if v in rooms_of(preset)}
     return out
+
+
+def match(m: dict, category: str | None) -> str | None:
+    """표에서 가장 길게 맞는 분류 키"""
+    best = None
+    for k in m:
+        if category and (category == k or category.startswith(k + "/")) and (best is None or len(k) > len(best)):
+            best = k
+    return best
+
+
+def admin_view(gw: Gateway) -> dict:
+    """관제: 지금 표·기본 표·방 이름, 카탈로그에 있는 분류마다 들어가는 방(표에 없으면 기본 방으로)."""
+    m = space_map(gw)
+    over = gw.current_policy()["operational"].get("space_map") or {}
+    counts: dict[str, int] = {}
+    for p in gw.products.values():
+        c = (p.get("category") or {}).get("internal")
+        if c:
+            counts[c] = counts.get(c, 0) + 1
+    cats = []
+    for c, n in sorted(counts.items()):
+        row = {"category": c, "products": n}
+        for preset in TYPES:
+            k = match(m[preset], c)
+            row[preset] = {"room": m[preset][k] if k else TYPES[preset]["fallback"], "by": k}
+        cats.append(row)
+    return {
+        "map": m, "defaults": copy.deepcopy(DEFAULT_MAP), "custom": {p: isinstance(over.get(p), dict) for p in TYPES},
+        "rooms": {p: [{"type": t, "name": NAMES[t]} for t in rooms_of(p)] for p in TYPES},
+        "fallback": {p: TYPES[p]["fallback"] for p in TYPES}, "categories": cats,
+    }
 
 
 def room_for(gw: Gateway, preset: str, category: str | None, rooms: list[str]) -> str:
     """분류 → 방 (그 방이 없으면 fallback, 그것도 없으면 첫 방)."""
     m = space_map(gw)[preset]
-    best, best_len = None, -1
-    for k, v in m.items():
-        if category and (category == k or category.startswith(k + "/")) and len(k) > best_len:
-            best, best_len = v, len(k)
-    for cand in (best, TYPES[preset]["fallback"]):
+    k = match(m, category)
+    for cand in (m[k] if k else None, TYPES[preset]["fallback"]):
         if cand in rooms:
             return cand
     return rooms[0]

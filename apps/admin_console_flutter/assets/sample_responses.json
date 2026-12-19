@@ -9909,5 +9909,324 @@
     "other": "나중"
    }
   }
+ },
+ "admin.space.get": {
+  "spec_version": "0.2",
+  "map": {
+   "home": {
+    "beauty": "bath",
+    "household/bath": "bath",
+    "household/oral": "bath",
+    "household/kitchen": "kitchen",
+    "food": "kitchen",
+    "health": "kitchen",
+    "household/laundry": "laundry",
+    "household": "living",
+    "appliance": "living",
+    "electronics": "study",
+    "office": "study"
+   },
+   "office": {
+    "beauty": "restroom",
+    "household/bath": "restroom",
+    "household/oral": "restroom",
+    "household/kitchen": "pantry",
+    "food": "pantry",
+    "health": "pantry",
+    "household/laundry": "storage",
+    "household": "storage",
+    "appliance": "storage",
+    "electronics": "desk",
+    "office": "desk"
+   }
+  },
+  "defaults": {
+   "home": {
+    "beauty": "bath",
+    "household/bath": "bath",
+    "household/oral": "bath",
+    "household/kitchen": "kitchen",
+    "food": "kitchen",
+    "health": "kitchen",
+    "household/laundry": "laundry",
+    "household": "living",
+    "appliance": "living",
+    "electronics": "study",
+    "office": "study"
+   },
+   "office": {
+    "beauty": "restroom",
+    "household/bath": "restroom",
+    "household/oral": "restroom",
+    "household/kitchen": "pantry",
+    "food": "pantry",
+    "health": "pantry",
+    "household/laundry": "storage",
+    "household": "storage",
+    "appliance": "storage",
+    "electronics": "desk",
+    "office": "desk"
+   }
+  },
+  "custom": {
+   "home": false,
+   "office": false
+  },
+  "rooms": {
+   "home": [
+    {
+     "type": "study",
+     "name": "서재"
+    },
+    {
+     "type": "bath",
+     "name": "욕실"
+    },
+    {
+     "type": "laundry",
+     "name": "세탁실"
+    },
+    {
+     "type": "living",
+     "name": "거실"
+    },
+    {
+     "type": "kitchen",
+     "name": "주방"
+    },
+    {
+     "type": "dress",
+     "name": "드레스룸"
+    },
+    {
+     "type": "kids",
+     "name": "아이 방"
+    },
+    {
+     "type": "veranda",
+     "name": "베란다"
+    }
+   ],
+   "office": [
+    {
+     "type": "meeting",
+     "name": "회의실"
+    },
+    {
+     "type": "restroom",
+     "name": "화장실"
+    },
+    {
+     "type": "storage",
+     "name": "창고"
+    },
+    {
+     "type": "desk",
+     "name": "사무 공간"
+    },
+    {
+     "type": "pantry",
+     "name": "탕비실"
+    },
+    {
+     "type": "lounge",
+     "name": "라운지"
+    },
+    {
+     "type": "ceo",
+     "name": "대표실"
+    },
+    {
+     "type": "phone",
+     "name": "집중 부스"
+    }
+   ]
+  },
+  "fallback": {
+   "home": "living",
+   "office": "storage"
+  },
+  "categories": [
+   {
+    "category": "appliance/small/humidifier",
+    "products": 1,
+    "home": {
+     "room": "living",
+     "by": "appliance"
+    },
+    "office": {
+     "room": "storage",
+     "by": "appliance"
+    }
+   },
+   {
+    "category": "beauty/skincare/cream",
+    "products": 26,
+    "home": {
+     "room": "bath",
+     "by": "beauty"
+    },
+    "office": {
+     "room": "restroom",
+     "by": "beauty"
+    }
+   },
+   {
+    "category": "beauty/skincare/mask",
+    "products": 26,
+    "home": {
+     "room": "bath",
+     "by": "beauty"
+    },
+    "office": {
+     "room": "restroom",
+     "by": "beauty"
+    }
+   },
+   {
+    "category": "beauty/suncare",
+    "products": 25,
+    "home": {
+     "room": "bath",
+     "by": "beauty"
+    },
+    "office": {
+     "room": "restroom",
+     "by": "beauty"
+    }
+   },
+   {
+    "category": "electronics/audio/earbuds",
+    "products": 1,
+    "home": {
+     "room": "study",
+     "by": "electronics"
+    },
+    "office": {
+     "room": "desk",
+     "by": "electronics"
+    }
+   },
+   {
+    "category": "health/supplement/omega3",
+    "products": 25,
+    "home": {
+     "room": "kitchen",
+     "by": "health"
+    },
+    "office": {
+     "room": "pantry",
+     "by": "health"
+    }
+   },
+   {
+    "category": "health/supplement/probiotics",
+    "products": 25,
+    "home": {
+     "room": "kitchen",
+     "by": "health"
+    },
+    "office": {
+     "room": "pantry",
+     "by": "health"
+    }
+   },
+   {
+    "category": "health/supplement/vitamin",
+    "products": 26,
+    "home": {
+     "room": "kitchen",
+     "by": "health"
+    },
+    "office": {
+     "room": "pantry",
+     "by": "health"
+    }
+   },
+   {
+    "category": "household/bath/bodywash",
+    "products": 25,
+    "home": {
+     "room": "bath",
+     "by": "household/bath"
+    },
+    "office": {
+     "room": "restroom",
+     "by": "household/bath"
+    }
+   },
+   {
+    "category": "household/bath/shampoo",
+    "products": 25,
+    "home": {
+     "room": "bath",
+     "by": "household/bath"
+    },
+    "office": {
+     "room": "restroom",
+     "by": "household/bath"
+    }
+   },
+   {
+    "category": "household/kitchen/cleaner",
+    "products": 2,
+    "home": {
+     "room": "kitchen",
+     "by": "household/kitchen"
+    },
+    "office": {
+     "room": "pantry",
+     "by": "household/kitchen"
+    }
+   },
+   {
+    "category": "household/kitchen/detergent",
+    "products": 25,
+    "home": {
+     "room": "kitchen",
+     "by": "household/kitchen"
+    },
+    "office": {
+     "room": "pantry",
+     "by": "household/kitchen"
+    }
+   },
+   {
+    "category": "household/laundry",
+    "products": 25,
+    "home": {
+     "room": "laundry",
+     "by": "household/laundry"
+    },
+    "office": {
+     "room": "storage",
+     "by": "household/laundry"
+    }
+   },
+   {
+    "category": "household/oral/toothpaste",
+    "products": 25,
+    "home": {
+     "room": "bath",
+     "by": "household/oral"
+    },
+    "office": {
+     "room": "restroom",
+     "by": "household/oral"
+    }
+   },
+   {
+    "category": "household/paper/tissue",
+    "products": 24,
+    "home": {
+     "room": "living",
+     "by": "household"
+    },
+    "office": {
+     "room": "storage",
+     "by": "household"
+    }
+   }
+  ]
  }
 }

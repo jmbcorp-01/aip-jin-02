@@ -137,7 +137,7 @@ class _SpacePageState extends State<SpacePage> {
       body: SafeArea(
         bottom: false,
         child: view(
-          url: Uri.parse(_spaceUrl).replace(queryParameters: {'app': '1'}),
+          url: Uri.parse(_spaceUrl).replace(queryParameters: {'app': '1', 'lang': NodI18n.instance.code}),
           onMessage: _onMessage,
           onReady: (send) => _send = send,
           onError: () {

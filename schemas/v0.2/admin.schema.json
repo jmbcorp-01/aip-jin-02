@@ -5218,6 +5218,170 @@
         }
       },
       "additionalProperties": false
+    },
+    "space_place": {
+      "type": "object",
+      "required": [
+        "room",
+        "by"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "room": {
+          "type": "string",
+          "pattern": "^[a-z]+$"
+        },
+        "by": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "맞은 표의 분류 키. null이면 표에 없어 기본 방"
+        }
+      }
+    },
+    "admin.space.get": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "map",
+        "defaults",
+        "custom",
+        "rooms",
+        "fallback",
+        "categories"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "map": {
+          "type": "object",
+          "required": [
+            "home",
+            "office"
+          ],
+          "properties": {
+            "home": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string",
+                "pattern": "^[a-z]+$"
+              }
+            },
+            "office": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string",
+                "pattern": "^[a-z]+$"
+              }
+            }
+          },
+          "additionalProperties": false
+        },
+        "defaults": {
+          "type": "object",
+          "required": [
+            "home",
+            "office"
+          ],
+          "properties": {
+            "home": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string",
+                "pattern": "^[a-z]+$"
+              }
+            },
+            "office": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string",
+                "pattern": "^[a-z]+$"
+              }
+            }
+          },
+          "additionalProperties": false
+        },
+        "custom": {
+          "type": "object",
+          "required": [
+            "home",
+            "office"
+          ],
+          "properties": {
+            "home": {
+              "type": "boolean"
+            },
+            "office": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false
+        },
+        "rooms": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "type",
+                "name"
+              ],
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "pattern": "^[a-z]+$"
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        "fallback": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "^[a-z]+$"
+          }
+        },
+        "categories": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "category",
+              "products",
+              "home",
+              "office"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "category": {
+                "type": "string"
+              },
+              "products": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "home": {
+                "$ref": "#/$defs/space_place"
+              },
+              "office": {
+                "$ref": "#/$defs/space_place"
+              }
+            }
+          }
+        }
+      }
+    },
+    "admin.space.update": {
+      "$ref": "#/$defs/admin.space.get"
     }
   }
 }

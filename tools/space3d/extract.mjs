@@ -4,6 +4,8 @@ const THREE = await import(NM + 'three/build/three.module.js');
 const { RoundedBoxGeometry } = await import(NM + 'three/examples/jsm/geometries/RoundedBoxGeometry.js');
 const html = fs.readFileSync(new URL('../../deploy/site/space/index.html', import.meta.url), 'utf8');
 let code = html.slice(html.indexOf('// ---------- 재질 ----------'), html.indexOf('// ---------- 제품 모양 ----------'));
+// 구운 방 불러오기(BAKED…)부터는 화면에서만 쓴다
+if (code.includes('\nconst BAKED')) code = code.slice(0, code.indexOf('\nconst BAKED'));
 code = code.replace(/function texCanvas\(draw, n = 512\) \{[^\n]*\n/, 'function texCanvas() { return new THREE.Texture(); }\n');
 code = code.replace(/geoCache\[k\] = new RoundedBoxGeometry\(([^;]*?)\)\)\); \}/, (m) => m);
 code = code.replace('function rb(w, h, d, r) {', 'function rb(w, h, d, r) { const G = rb0(w, h, d, r); G.userData.rb = [w, h, d, r]; return G; }\nfunction rb0(w, h, d, r) {');

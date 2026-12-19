@@ -87,6 +87,7 @@ void main() {
     expect(find.byKey(const Key('fake-space')), findsOneWidget);
     expect(opened!.path, '/space/');
     expect(opened!.queryParameters['app'], '1');
+    expect(opened!.queryParameters['lang'], 'ko');
     expect(sent, isNull); // 페이지가 준비되기 전엔 안 보낸다
 
     talk({'type': 'ready'});
