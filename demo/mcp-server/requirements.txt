@@ -1,4 +1,4 @@
-mcp>=2.3,<3
+mcp>=2.3,<2.4  # 2.4부터 도구 입력 스키마에서 title이 빠져 개발 문서(tools.json)가 바뀐다. 올릴 땐 devdocs도 다시 만든다
 jsonschema[format]>=4.18
 psycopg[binary]>=3.2,<4
 pillow>=13,<14
