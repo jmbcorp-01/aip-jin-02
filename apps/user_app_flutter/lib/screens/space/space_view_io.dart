@@ -33,7 +33,7 @@ class _SpaceWebViewState extends State<_SpaceWebView> {
     super.initState();
     _c = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
-      ..setBackgroundColor(const Color(0xFFF4F4F2))
+      ..setBackgroundColor(spacePageColor)
       ..addJavaScriptChannel('NodApp', onMessageReceived: (m) {
         try {
           final v = jsonDecode(m.message);

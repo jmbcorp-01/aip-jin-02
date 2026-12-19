@@ -10,6 +10,7 @@ import 'package:aip_user_app/screens/space.dart';
 import 'package:aip_user_app/screens/space/space_view.dart';
 import 'package:aip_user_app/ui/jelly.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Future<void> settle(WidgetTester t) async {
@@ -89,6 +90,11 @@ void main() {
     expect(opened!.queryParameters['app'], '1');
     expect(opened!.queryParameters['lang'], 'ko');
     expect(sent, isNull); // 페이지가 준비되기 전엔 안 보낸다
+    // 위쪽 시계·배터리 줄: 밝은 페이지 바탕과 같은 색, 어두운 글자 (기기 다크 모드여도)
+    final bar = t.widget<AnnotatedRegion<SystemUiOverlayStyle>>(find.byType(AnnotatedRegion<SystemUiOverlayStyle>).last).value;
+    expect(bar.statusBarColor, spacePageColor);
+    expect(bar.statusBarIconBrightness, Brightness.dark);
+    expect(bar.statusBarBrightness, Brightness.light);
 
     talk({'type': 'ready'});
     await settle(t);

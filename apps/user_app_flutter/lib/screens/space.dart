@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:nod_ui/nod_ui.dart';
 
 import '../api/aip_api.dart';
@@ -132,17 +133,26 @@ class _SpacePageState extends State<SpacePage> {
       );
     }
     final view = SpacePage.viewOverride ?? platform.buildSpaceView;
-    return Scaffold(
-      backgroundColor: const Color(0xFFF4F4F2),
-      body: SafeArea(
-        bottom: false,
-        child: view(
-          url: Uri.parse(_spaceUrl).replace(queryParameters: {'app': '1', 'lang': NodI18n.instance.code}),
-          onMessage: _onMessage,
-          onReady: (send) => _send = send,
-          onError: () {
-            if (mounted) setState(() => _failed = true);
-          },
+    // 3D 페이지는 늘 밝은 바탕이다: 위쪽 시계·배터리 줄도 같은 색 바탕에 어두운 글자로 맞춘다
+    // (기기가 다크 모드면 흰 글자가 밝은 바탕 위에서 흐린 회색처럼 보이던 것)
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark.copyWith(
+        statusBarColor: spacePageColor,
+        statusBarIconBrightness: Brightness.dark, // 안드로이드
+        statusBarBrightness: Brightness.light, // iOS
+      ),
+      child: Scaffold(
+        backgroundColor: spacePageColor,
+        body: SafeArea(
+          bottom: false,
+          child: view(
+            url: Uri.parse(_spaceUrl).replace(queryParameters: {'app': '1', 'lang': NodI18n.instance.code}),
+            onMessage: _onMessage,
+            onReady: (send) => _send = send,
+            onError: () {
+              if (mounted) setState(() => _failed = true);
+            },
+          ),
         ),
       ),
     );

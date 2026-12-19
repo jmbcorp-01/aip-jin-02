@@ -13,3 +13,6 @@ typedef SpaceViewBuilder = Widget Function({
   required void Function(SpaceSend send) onReady,
   required VoidCallback onError,
 });
+
+/// 3D 페이지 바탕색 (deploy/site/space/index.html 의 body background와 같게)
+const spacePageColor = Color(0xFFECECEE);
