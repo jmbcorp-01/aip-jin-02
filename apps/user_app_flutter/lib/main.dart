@@ -70,6 +70,7 @@ Future<void> main() async {
   await loadLanguage();
   await IntroPage.load();
   await A11ySettings.load();
+  await FairPromise.load();
   track.appOpened();
   runApp(const AipApp());
 }

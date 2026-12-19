@@ -80,6 +80,7 @@ abstract class AipApi extends ChangeNotifier {
   int get pendingDays => ((policy['reward'] as Map)['pending_days'] as num).toInt();
 
   /// 찍기 도움(앨범) 등록 하루 한도 (관제 설정 > 리워드)
+  int get assistMaxAgeMinutes => ((policy['reward'] as Map)['assist_max_age_minutes'] as num?)?.toInt() ?? 5;
   int get assistDailyLimit => ((policy['reward'] as Map)['assist_daily_limit'] as num?)?.toInt() ?? 20;
 
   // ---- 로그인: 서버가 login_required면 네이버·카카오·애플·구글 + 휴대폰 확인 (RpcGateway) ----

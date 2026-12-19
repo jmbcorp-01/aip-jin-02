@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import io
 import os
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Protocol
 
@@ -20,7 +20,9 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 
 ALLOWED_TYPES = {"image/jpeg", "image/png", "image/webp"}
 MAX_SIDE = 2000
-# 해밍 거리 이하이면 같은 사진으로 본다 (64비트 중)
+# 해밍 거리(64비트 중). SAME 이하는 같은 사진을 다시 올린 것(바로 거절),
+# DUPLICATE 이하는 비슷한 사진(같은 제품을 비슷한 각도로 찍은 정직한 사진일 수 있어 사람이 확인)
+SAME_DISTANCE = 2
 DUPLICATE_DISTANCE = 6
 
 Image.MAX_IMAGE_PIXELS = 40_000_000  # 압축 폭탄 방지
@@ -50,6 +52,40 @@ def clean(data: bytes) -> tuple[bytes, str, int, int]:
     out = io.BytesIO()
     img.save(out, "JPEG", quality=88, optimize=True)  # exif 인자를 주지 않으면 메타데이터 없이 저장
     return out.getvalue(), dhash(img), img.width, img.height
+
+
+def taken_at(data: bytes, fallback_offset_minutes: int | None = None) -> datetime | None:
+    """사진 EXIF의 촬영 시각(DateTimeOriginal, 없으면 DateTimeDigitized). 지우기 전 원본에서 읽는다.
+    시간대는 EXIF OffsetTimeOriginal → 앱이 알려 준 기기 시간대(분) → 한국 시간 순.
+    카메라로 찍은 사진이 아니면(스크린숏·인터넷 이미지·편집본) 보통 None."""
+    try:
+        img = Image.open(io.BytesIO(data))
+        exif = img.getexif()
+        sub = exif.get_ifd(0x8769)
+    except Exception:
+        return None
+    raw, off = sub.get(36867), sub.get(36881)
+    if not raw:
+        raw, off = sub.get(36868), sub.get(36882)
+    if not isinstance(raw, str):
+        return None
+    try:
+        at = datetime.strptime(raw.strip()[:19], "%Y:%m:%d %H:%M:%S")
+    except ValueError:
+        return None
+    minutes = None
+    if isinstance(off, str) and len(off.strip()) >= 6 and off.strip()[0] in "+-":
+        try:
+            sign = -1 if off.strip()[0] == "-" else 1
+            h, m = off.strip()[1:6].split(":")
+            minutes = sign * (int(h) * 60 + int(m))
+        except ValueError:
+            minutes = None
+    if minutes is None:
+        minutes = fallback_offset_minutes if fallback_offset_minutes is not None else 9 * 60
+    if not -14 * 60 <= minutes <= 14 * 60:
+        minutes = 9 * 60
+    return at.replace(tzinfo=timezone(timedelta(minutes=minutes)))
 
 
 def dhash(img: Image.Image) -> str:

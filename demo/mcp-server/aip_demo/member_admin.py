@@ -197,7 +197,8 @@ def detail(gw, user_id: str) -> dict:
             "referral": {"referred_by": u.get("referred_by"), "invited": invited,
                          "blocked": u.get("referral_blocked")},
             "notes": list(gw.member_notes.get(user_id, [])), "actions": list(reversed(audits)),
-            "withdraw_reason": u.get("withdraw_reason")}
+            "withdraw_reason": u.get("withdraw_reason"),
+            "fair_notices": list(reversed(u.get("fair_notices") or []))}
 
 
 def export_csv(rows: list[dict]) -> str:

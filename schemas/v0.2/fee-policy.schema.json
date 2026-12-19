@@ -134,6 +134,16 @@
               "minimum": 0,
               "description": "찍기 도움(접근성, 앨범 사진) 등록 하루 한도. 없으면 20"
             },
+            "abuse_review_after": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "공정 이용: 한 달 안에 사진 의심 등록(같은 사진·내 사진 재사용·제품 아님)이 이 횟수면 그 뒤 등록은 모두 사람이 확인. 0이면 끔. 없으면 3"
+            },
+            "assist_max_age_minutes": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "찍기 도움 사진은 찍은 지 이 시간(분) 안의 카메라 사진만 받는다(사진 EXIF 촬영 시각). 0이면 검사 안 함. 없으면 5"
+            },
             "daily_registration_limit": {
               "type": "integer",
               "minimum": 1

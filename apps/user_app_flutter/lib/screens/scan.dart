@@ -26,8 +26,19 @@ bool needsFront(Json? r) => ((r?['requested_photos'] as List?) ?? const []).cont
 (String, bool) shotStatus(ShotItem it) {
   if (it.busy) return (tr('확인하는 중'), false);
   final e = it.error;
-  if (e != null) return (e.reason == 'ALREADY_REGISTERED' ? tr('이미 등록한 제품') : e.message, true);
+  if (e != null) {
+    if (e.reason == 'PHOTO_NOT_RECENT') return (tr('방금 찍은 사진만 쓸 수 있어요'), true);
+    return (e.reason == 'ALREADY_REGISTERED' ? tr('이미 등록한 제품') : e.message, true);
+  }
   final r = it.reg!;
+  switch (r['notice']) {
+    case 'photo_seen':
+      return (tr('어디서 본 사진 같아요 · 직접 찍어 주세요'), true);
+    case 'photo_reused':
+      return (tr('전에 올린 사진과 같아요 · 확인 중'), false);
+    case 'repeat_warning':
+      return (tr('비슷한 일이 반복돼 확인 중'), true);
+  }
   return switch (r['status']) {
     'approved' when r['is_first_registrant'] == true => (tr('처음 올린 제품 · {0} 예정', [won(gateway.rewardAmount('first_registration'))]), false),
     'approved' => (tr('등록됨 · 다른 분이 먼저 등록'), false),
@@ -44,7 +55,7 @@ bool needsFront(Json? r) => ((r?['requested_photos'] as List?) ?? const []).cont
 /// 찍은 제품 하나를 화면에서 어떻게 말할지 (결과 카드·결과 시트가 같이 씀)
 /// 서버가 바로 판단한 novelty(first·likely_first·known·checking)를 그대로 쓴다.
 class ShotView {
-  const ShotView(this.pose, this.title, this.sub, {this.reward, this.red = false, this.sure = false});
+  const ShotView(this.pose, this.title, this.sub, {this.reward, this.red = false, this.sure = false, this.kicker});
   final JellyPose pose;
   final String title;
   final String sub;
@@ -57,12 +68,20 @@ class ShotView {
 
   /// 리워드가 확정됨 (처음 보는 제품으로 승인)
   final bool sure;
+
+  /// 공정 이용 안내일 때 콕 옆 작은 표시 (다시 찍어 주세요·확인 중·잠깐만요). 있으면 "공정 이용 안내 보기"도 보인다
+  final String? kicker;
 }
 
 ShotView shotView(ShotItem it) {
   if (it.busy) return ShotView(JellyPose.think, tr('확인하고 있어요'), tr('잠깐이면 돼요'));
   final e = it.error;
   if (e != null) {
+    if (e.reason == 'PHOTO_NOT_RECENT') {
+      return ShotView(JellyPose.oops, tr('방금 찍은 사진만 쓸 수 있어요'),
+          tr('찍은 지 {0}분이 넘었거나 스크린숏 같은 사진이에요. 집에 있는 제품을 지금 휴대폰 카메라로 찍어서 골라 주세요.', [gateway.assistMaxAgeMinutes]),
+          red: true, kicker: tr('다시 찍어 주세요'));
+    }
     return e.reason == 'ALREADY_REGISTERED'
         ? ShotView(JellyPose.nod, tr('이미 등록한 제품이에요'), tr('재구매 목록에서 볼 수 있어요'))
         : ShotView(JellyPose.oops, tr('보내지 못했어요'), e.message, red: true);
@@ -71,6 +90,21 @@ ShotView shotView(ShotItem it) {
   final novelty = r['novelty'] as String?;
   final first = gateway.rewardAmount('first_registration');
   int? amount(Object? m) => m is Map ? (m['amount'] as num?)?.toInt() : null;
+  // 공정 이용 안내: 혼내지 않고 이유와 할 일을 한 번에 (탐지 방법은 말하지 않는다)
+  switch (r['notice']) {
+    case 'photo_seen':
+      return ShotView(JellyPose.oops, tr('이 사진, 어디서 본 것 같아요'),
+          tr('다른 곳에 올라온 사진과 같아서 리워드가 안 돼요. 집에 있는 제품을 직접 찍어 주세요. 직접 찍었는데 잘못됐다면 이의 신청을 해 주세요.'),
+          red: true, kicker: tr('다시 찍어 주세요'));
+    case 'photo_reused':
+      return ShotView(JellyPose.think, tr('전에 올린 사진과 같아요'),
+          tr('같은 사진은 한 번만 리워드가 돼요. 다른 제품이라면 그 제품을 새로 찍어 주세요. 이 등록은 사람이 확인해요.'),
+          kicker: tr('확인 중'));
+    case 'repeat_warning':
+      return ShotView(JellyPose.think, tr('리워드가 잠시 멈출 수 있어요'),
+          tr('비슷한 사진이 여러 번 왔어요. 사람이 확인한 뒤 리워드가 결정돼요. 집에 있는 제품을 직접 찍으면 문제없어요.'),
+          red: true, kicker: tr('잠깐만요'));
+  }
   switch (r['status']) {
     case 'approved' when r['is_first_registrant'] == true || novelty == 'first':
       // 아직 돈이 들어온 게 아니다: 확인 기간 동안 문제가 생기면 취소될 수 있어 "예정"으로만 말한다
@@ -227,6 +261,8 @@ class _ScanPageState extends State<ScanPage> {
     gateway.rewardLedger().then((l) {
       final n = (l['progress'] as Map?)?['approved'] as int?;
       if (n != null && mounted) setState(() => _base = n);
+      // 첫 등록 전 한 번만: 콕 약속 카드 (공정 이용)
+      if (n == 0 && !FairPromise.seen && mounted) showFairPromise(context);
     }, onError: (_) {});
   }
 
@@ -1172,6 +1208,14 @@ class _ResultSheetState extends State<_ResultSheet> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      if (v.kicker != null)
+                        Container(
+                          key: const Key('scan-result-kicker'),
+                          margin: const EdgeInsets.only(bottom: 6),
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                          decoration: BoxDecoration(color: v.red ? nod.redTint : nod.fill, borderRadius: BorderRadius.circular(999)),
+                          child: Text(v.kicker!, style: TextStyle(fontSize: 13, fontWeight: NodType.strong, color: v.red ? nod.red : nod.ink)),
+                        ),
                       Text(v.title, key: const Key('scan-result-title'), style: const TextStyle(fontSize: 22, fontWeight: NodType.bold, letterSpacing: -0.5)),
                       const SizedBox(height: 4),
                       Text(kw(v.sub), style: TextStyle(fontSize: 15, color: v.red ? nod.red : nod.mute)),
@@ -1180,6 +1224,16 @@ class _ResultSheetState extends State<_ResultSheet> {
                 ),
               ],
             ),
+            if (v.kicker != null)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton(
+                  key: const Key('scan-fair-link'),
+                  style: TextButton.styleFrom(minimumSize: const Size(48, 48), padding: const EdgeInsets.symmetric(horizontal: 4)),
+                  onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const FairUsePage())),
+                  child: Text(tr('공정 이용 안내 보기')),
+                ),
+              ),
             const SizedBox(height: 16),
             Container(
               padding: const EdgeInsets.all(16),
@@ -1333,7 +1387,18 @@ class _LiveResult extends StatelessWidget {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                   Text(v.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 17, fontWeight: NodType.bold, color: NodGray.g900)),
                   const SizedBox(height: 2),
-                  Text(kw(v.sub), maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, color: v.red ? nod.red : NodGray.g500)),
+                  // 콕 안내(공정 이용)는 잘리지 않게 다 보여 주고, 안내 페이지로 가는 길을 둔다
+                  Text(kw(v.sub), maxLines: v.kicker == null ? 2 : 5, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, color: v.red ? nod.red : NodGray.g500)),
+                  if (v.kicker != null)
+                    GestureDetector(
+                      key: const Key('scan-live-fair'),
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const FairUsePage())),
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: 8, bottom: 2),
+                        child: Text(tr('공정 이용 안내 보기') + ' ›', style: const TextStyle(fontSize: 14, fontWeight: NodType.strong, color: NodGray.g900, decoration: TextDecoration.underline)),
+                      ),
+                    ),
                 ]),
               ),
               if (v.reward != null) ...[

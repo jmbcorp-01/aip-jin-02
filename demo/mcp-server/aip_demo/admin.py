@@ -124,6 +124,8 @@ SIGNAL_LABELS = {
     "gallery_photo": "앨범에서 고른 사진",
     "assist_photo": "찍기 도움: 카메라가 어려운 분이 앨범 사진으로 등록",
     "assist_repeat": "중복 의심: 이 회원이 전에 쓴 사진과 같음",
+    "similar_photo": "비슷한 사진: 다른 회원 사진과 비슷함 (같은 제품일 수 있어 사람이 확인)",
+    "repeat_suspect": "반복 의심: 한 달 안에 의심 등록이 여러 번 (모두 사람 확인)",
     "operator_flag": "검수자가 어뷰징 의심으로 보냄",
     "barcode_mismatch": "앱이 읽은 바코드와 사진의 바코드가 다름",
     "photo_not_product": "사진 인식: 상품 사진이 아닌 것 같음",
@@ -613,6 +615,8 @@ class Admin(ProxyOps, CatalogOps, MakerOps, MemberOps, CompanyOps):
         ("pending_days", int, 0, 30, "리워드 확인 기간(일)"),
         ("daily_registration_limit", int, 1, 200, "하루 등록 한도(개)"),
         ("assist_daily_limit", int, 0, 200, "찍기 도움(앨범) 하루 한도(개)"),
+        ("abuse_review_after", int, 0, 50, "반복 의심: 한 달 안 의심 등록이 이 횟수면 그 뒤 등록은 모두 사람 확인 (0이면 끔)"),
+        ("assist_max_age_minutes", int, 0, 1440, "찍기 도움 사진 유효 시간(분, 찍은 지 이 시간 안의 사진만. 0이면 검사 안 함)"),
         ("starter_bonus.count", int, 1, 50, "처음 등록 보너스 개수"),
         ("starter_bonus.amount", int, 0, 100_000, "처음 등록 보너스(원)"),
         ("first_registration.amount", int, 0, 10_000, "아무도 안 올린 제품(원)"),
@@ -654,7 +658,7 @@ class Admin(ProxyOps, CatalogOps, MakerOps, MemberOps, CompanyOps):
             for part in key.split("."):
                 node = node.get(part) if isinstance(node, dict) else None
         if node is None:
-            node = 7 if key == "pending_days" else 20 if key in ("daily_registration_limit", "assist_daily_limit") else 0
+            node = 7 if key == "pending_days" else 20 if key in ("daily_registration_limit", "assist_daily_limit") else 5 if key == "assist_max_age_minutes" else 3 if key == "abuse_review_after" else 0
         return node
 
     def _settings_view(self) -> dict:

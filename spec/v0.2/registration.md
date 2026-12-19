@@ -38,7 +38,8 @@
 - **옛 분할 지급.** `claim_bonus`(판매자가 그 상품에 판매 조건을 걸었을 때)와 `first_order_bonus`(그 상품이 처음 팔렸을 때)는 남아 있지만 새 구성에서는 0입니다.
 - **지급 대기.** 모든 항목은 `pending`으로 생기고 `pending_days` 뒤 `granted`가 됩니다. 그 사이 어뷰징이 확인되면 `revoked`.
 - **일일 한도.** 사용자별 하루 등록 수는 `daily_registration_limit`. 넘으면 `REGISTRATION_LIMIT_EXCEEDED`.
-- **찍기 도움(접근성).** 카메라로 찍기 어려운 사람은 앱 내 정보 › 접근성에서 "찍기 도움"을 켜고 앨범 사진으로 등록한다(`source: "assist"`). 장애 증명은 받지 않는다. 자동 승인하지 않고 검수 뒤 승인·리워드(`gallery_photo` + `assist_photo` 신호), 하루 `assist_daily_limit`(기본 20)개까지. 자기가 전에 쓴 사진과 같으면 `assist_repeat`(중복 의심)로 표시한다.
+- **찍기 도움(접근성).** 카메라로 찍기 어려운 사람은 앱 내 정보 › 접근성에서 "찍기 도움"을 켜고 앨범 사진으로 등록한다(`source: "assist"`). 장애 증명은 받지 않는다. 자동 승인하지 않고 검수 뒤 승인·리워드(`gallery_photo` + `assist_photo` 신호), 하루 `assist_daily_limit`(기본 20)개까지. 자기가 전에 쓴 사진과 같으면 `assist_repeat`(중복 의심)로 표시한다. 어뷰징을 막으려고 **방금 카메라로 찍은 사진만** 받는다: 서버가 `/upload` 때 원본 EXIF에서 촬영 시각(DateTimeOriginal, 시간대는 OffsetTimeOriginal → 앱이 보낸 `x-tz-offset` 분 → 한국 시간)을 읽어 두고, 찍은 지 `assist_max_age_minutes`(기본 5분, 0이면 끔)가 지났거나 촬영 시각이 없으면(스크린숏·인터넷 이미지·편집본) `PHOTO_NOT_RECENT`로 거절한다. 저장본에서는 EXIF를 지운다.
+- **공정 이용 안내(콕).** 등록 결과에 `notice`가 붙으면 앱은 찍은 직후 결과 카드에서 콕이 부드럽게 알려 준다: `photo_seen`(다른 곳에 쓰인 사진, 거절), `photo_reused`(내가 전에 쓴 사진, 확인 중), `repeat_warning`(한 달에 의심 등록이 쌓여 사람이 확인). 이유는 대략만 말하고 판정 방법·기준값은 알리지 않는다. 처음 등록하기 전에 한 번 "콕과 약속" 카드를 보여 주고, 리워드 이용 안내 › 공정 이용과 noddot.app/fair 에 되는 것·안 되는 것·이의 신청을 둔다. 회원별 안내 기록은 관제 회원 상세의 `fair_notices`로 본다.
 - 같은 사용자가 같은 상품을 다시 등록하면 `ALREADY_REGISTERED`. 바코드를 나중에 더할 때(`registration.addPhotos`)도 같고, 검수자가 바코드 없는 등록을 그 사람이 이미 등록한 상품에 연결하려 하면 거절합니다.
 - **바코드 나중에 더하기.** 바코드 없이 검수를 기다리는 등록(`pending_review`, 바코드 없음)이나 `needs_photo` 등록에는 `registration.addPhotos`로 바코드 번호·사진을 더할 수 있고, 더하면 바로 다시 판정합니다.
 - **검수 결과 알림.** 검수가 끝나면 등록한 사람의 앱 알림함에 `kind: "registration"` 알림(승인·거절)이 들어가고, 리워드 알림이 켜져 있으면 푸시도 보냅니다.

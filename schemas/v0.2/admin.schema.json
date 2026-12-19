@@ -40,6 +40,8 @@
         "gallery_photo",
         "assist_photo",
         "assist_repeat",
+        "similar_photo",
+        "repeat_suspect",
         "operator_flag",
         "no_barcode"
       ]

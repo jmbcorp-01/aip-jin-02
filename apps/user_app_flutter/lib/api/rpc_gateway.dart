@@ -175,7 +175,7 @@ class RpcGateway extends AipApi {
   Future<String> _upload(Uint8List bytes) async {
     final http.Response res;
     try {
-      res = await _client.post(endpoint.replace(path: '/upload'), headers: {'content-type': 'image/jpeg', ..._auth}, body: bytes);
+      res = await _client.post(endpoint.replace(path: '/upload'), headers: {'content-type': 'image/jpeg', 'x-tz-offset': '${DateTime.now().timeZoneOffset.inMinutes}', ..._auth}, body: bytes);
     } catch (_) {
       throw RpcError('NETWORK', tr('사진을 올리지 못했어요. 잠시 뒤 다시 해 주세요.'), retryable: true);
     }

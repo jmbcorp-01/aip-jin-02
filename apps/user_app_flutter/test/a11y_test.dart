@@ -7,6 +7,7 @@ import 'package:aip_user_app/screens/celebrate.dart';
 import 'package:aip_user_app/screens/home.dart';
 import 'package:aip_user_app/screens/intro.dart';
 import 'package:aip_user_app/screens/register.dart';
+import 'package:aip_user_app/screens/support.dart';
 import 'package:aip_user_app/ui/jelly.dart';
 import 'package:aip_user_app/ui/parts.dart';
 import 'package:flutter/material.dart';
@@ -35,6 +36,7 @@ void main() {
   keepKoreanWords = false;
   Jelly.motion = false;
   IntroPage.seen = true;
+  FairPromise.seen = true;
   IntroPage.useVideo = false;
   ScanPage.liveCamera = false;
 

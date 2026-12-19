@@ -835,9 +835,47 @@ class Gateway:
             amount = (self.reward_policy().get("first_registration") or {}).get("amount", 0)
             if nov == "likely_first" and amount:
                 v["expected_reward"] = money(amount)
+        notice = self.fair_notice(r)
+        if notice:
+            v["notice"] = notice
         v["created_at"] = ts(r["created_at"])
         v["updated_at"] = ts(r["updated_at"])
         return v
+
+    # 공정 이용: 사진 어뷰징으로 보는 신호. 한 달 안에 이런 등록이 abuse_review_after(관제 설정, 기본 3)번이면
+    # 그 뒤 새 등록은 모두 사람이 확인한다 (repeat_suspect). 사용자에게는 이유를 대략만 알린다(콕 안내).
+    ABUSE_SIGNALS = ("duplicate_photo", "assist_repeat", "photo_not_product")
+
+    @staticmethod
+    def fair_notice(r: dict) -> str | None:
+        sig = set(r.get("signals") or [])
+        if "repeat_suspect" in sig:
+            return "repeat_warning"
+        if "duplicate_photo" in sig:
+            return "photo_seen"
+        if "assist_repeat" in sig:
+            return "photo_reused"
+        return None
+
+    def _repeat_suspect(self, r: dict) -> bool:
+        after = self.reward_policy(r["created_at"]).get("abuse_review_after", 3)
+        if not after:
+            return False
+        since = r["created_at"] - timedelta(days=30)
+        n = sum(1 for x in self.registrations.values()
+                if x["user_id"] == r["user_id"] and x["registration_id"] != r["registration_id"]
+                and x["created_at"] >= since and set(x.get("signals") or []) & set(self.ABUSE_SIGNALS))
+        return n >= after
+
+    def _log_fair_notice(self, r: dict) -> None:
+        """회원에게 간 공정 이용 안내 기록 (관제 회원 상세에서 제한·이의 신청 판단에 씀)."""
+        code = self.fair_notice(r)
+        u = self.users.get(r["user_id"])
+        if not code or u is None:
+            return
+        log = u.setdefault("fair_notices", [])
+        log.append({"at": ts(r["created_at"]), "code": code, "registration_id": r["registration_id"]})
+        del log[:-50]
 
     @staticmethod
     def _name_key(brand: str | None, title: str | None) -> str:
@@ -936,11 +974,12 @@ class Gateway:
                 raise invalid(f"받지 않은 사진입니다: {i.get('upload_ref')}. 먼저 /upload로 사진을 올리세요.")
 
     def photo_received(self, user_id: str, key: str, phash: str, width: int, height: int,
-                       upload_ref: str | None = None) -> dict:
-        """POST /upload로 받아 저장한 사진을 기록한다."""
+                       upload_ref: str | None = None, taken_at: datetime | None = None) -> dict:
+        """POST /upload로 받아 저장한 사진을 기록한다. taken_at = 사진 EXIF의 촬영 시각(없으면 None)."""
         ref = upload_ref or new_id("upl")
         self.uploads[ref] = {"upload_ref": ref, "user_id": user_id, "key": key, "phash": phash,
-                             "width": width, "height": height, "created_at": self.clock.now()}
+                             "width": width, "height": height, "created_at": self.clock.now(),
+                             "taken_at": taken_at}
         return {"upload_ref": ref, "width": width, "height": height}
 
     def registration_create(self, images: list[dict], idempotency_key: str,
@@ -985,6 +1024,7 @@ class Gateway:
                 raise GatewayError("REGISTRATION_LIMIT_EXCEEDED",
                                    f"오늘 앨범으로 등록할 수 있는 한도({assist_limit}개)를 채웠습니다. 카메라로는 계속 찍을 수 있어요.",
                                    next_actions=[{"type": "retry_after", "seconds": 3600}])
+            self._check_assist_fresh(images, now)
         seen = barcode or (self.vision_readings.get(self._vision_key(images)) or {}).get("gtin")
         if seen:  # 앱이 읽은 번호, 없으면 사진에서 읽은 번호
             self._check_not_registered(user_id, seen)
@@ -996,6 +1036,24 @@ class Gateway:
         self.registrations[rid] = r
         self._process_registration(r)
         return r
+
+    def _check_assist_fresh(self, images: list[dict], now: datetime) -> None:
+        """찍기 도움(앨범) 사진은 방금 카메라로 찍은 것만 받는다 (관제 설정 "찍기 도움 사진 유효 시간", 0이면 끔).
+        촬영 시각은 /upload 때 사진 EXIF에서 읽어 둔 값. 스크린숏·인터넷 이미지·오래된 사진은 시각이 없거나 오래돼 막힌다."""
+        minutes = self.reward_policy(now).get("assist_max_age_minutes", 5)
+        if not minutes or not self.photos_required:
+            return
+        for i in images:
+            if i.get("source") != "assist":
+                continue
+            at = (self.uploads.get(i.get("upload_ref")) or {}).get("taken_at")
+            if at is None:
+                raise GatewayError("PHOTO_NOT_RECENT",
+                                   "카메라로 찍은 사진이 아니라서 쓸 수 없어요. 휴대폰 카메라로 방금 찍은 사진을 골라 주세요.")
+            age = now - at
+            if age > timedelta(minutes=minutes) or age < -timedelta(minutes=2):
+                raise GatewayError("PHOTO_NOT_RECENT",
+                                   f"찍은 지 {minutes}분이 넘은 사진은 쓸 수 없어요. 휴대폰 카메라로 방금 찍은 사진을 골라 주세요.")
 
     def _check_not_registered(self, user_id: str, gtin: str, skip: str | None = None) -> None:
         """같은 사람이 같은 상품(바코드)을 이미 등록했으면 막는다. 바코드를 나중에 붙이는 경우(addPhotos)도 같다."""
@@ -1182,7 +1240,10 @@ class Gateway:
             signals.append("barcode_mismatch")  # 앱이 읽은 번호와 사진의 번호가 다름
         if v and v.get("is_product") is False:
             signals.append("photo_not_product")
+        if self._repeat_suspect(r):
+            signals.append("repeat_suspect")
         r["signals"] = signals
+        self._log_fair_notice(r)
         if "duplicate_photo" in signals:
             # 다른 계정이 이미 쓴 사진 (받은 사진은 지각 해시, 데모 참조값은 upload_ref 비교)
             r["status"] = "rejected"
@@ -1211,7 +1272,7 @@ class Gateway:
             p = self.products[pid]
             r["extracted"] = {"gtin": gtin, "title": p["title"], "brand": p.get("brand", ""),
                               "category": copy.deepcopy(p["category"])}
-            if {"gtin_burst", "barcode_mismatch", "gallery_photo"} & set(signals):
+            if {"gtin_burst", "barcode_mismatch", "gallery_photo", "repeat_suspect", "assist_repeat", "similar_photo"} & set(signals):
                 r["status"] = "pending_review"
                 return
             self._approve_registration(r, pid, first=False)
@@ -1233,7 +1294,7 @@ class Gateway:
             return
         r["extracted"] = {"gtin": gtin, **copy.deepcopy(info)}
         threshold = self.current_policy()["operational"].get("category_auto_approve_confidence", 0.85)
-        if info["category"]["confidence"] >= threshold and not {"gtin_burst", "gallery_photo"} & set(signals):
+        if info["category"]["confidence"] >= threshold and not {"gtin_burst", "gallery_photo", "repeat_suspect", "assist_repeat", "similar_photo"} & set(signals):
             self._create_product_from(r)
         else:
             r["status"] = "pending_review"
@@ -1272,9 +1333,13 @@ class Gateway:
                 signals.append("assist_repeat")
         theirs = [(i["upload_ref"], self.uploads.get(i["upload_ref"], {}).get("phash"))
                   for x in others for i in x["images"]]
-        if any(ref in refs or (h and any(photos.distance(h, m) <= photos.DUPLICATE_DISTANCE for m in mine))
-               for ref, h in theirs):
-            signals.append("duplicate_photo")
+        near = [min((photos.distance(h, m) for m in mine), default=99) if h else 99 for _, h in theirs]
+        if any(ref in refs for ref, _ in theirs) or any(d <= photos.SAME_DISTANCE for d in near):
+            signals.append("duplicate_photo")  # 같은 사진을 다시 올림 → 거절
+        elif any(d <= photos.DUPLICATE_DISTANCE for d in near):
+            # 비슷하기만 한 사진: 여러 사람이 같은 제품을 비슷하게 찍을 수 있어 거절하지 않고 사람이 본다.
+            # 어뷰징 횟수(ABUSE_SIGNALS)에도 넣지 않고, 콕 안내도 하지 않는다 (2026-12-19 사용자)
+            signals.append("similar_photo")
         gtin = r.get("barcode")
         if gtin:
             window = timedelta(hours=abuse.get("gtin_burst_window_hours", 24))

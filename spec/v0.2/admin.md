@@ -114,12 +114,14 @@ pending_approval ─(다른 운영자 승인)─▶ scheduled ─(effective_from
 
 | 신호 | 판정 | 결과 |
 | --- | --- | --- |
-| `duplicate_photo` | 다른 계정의 등록에 쓰인 사진 (실서비스: 지각 해시) | `rejected` (`duplicate_photo`) |
+| `duplicate_photo` | 다른 계정의 등록에 쓰인 사진과 사실상 같음 (지각 해시 거리 2 이하, 다시 올린 사진) | `rejected` (`duplicate_photo`) |
+| `similar_photo` | 다른 계정 사진과 비슷하기만 함 (거리 3~6). 같은 제품을 비슷한 각도로 찍은 정직한 사진일 수 있음 | 거절하지 않고 `pending_review`. 반복 의심 횟수에 넣지 않고 콕 안내도 없음 |
 | `gtin_burst` | 같은 GTIN을 `abuse.gtin_burst_window_hours` 안에 `abuse.gtin_burst_users` 이상의 계정이 등록 | `pending_review` |
 | `shared_device` | 한 기기에 `abuse.shared_device_accounts` 이상의 계정 | 신호만 붙이고 처리는 계속 (사건으로 묶여 관제에 보임) |
 | `gallery_photo` | 사진 중 `source: "gallery"`(앨범에서 고름)가 있음. 로그인 앱은 카메라가 안 되는 기기만 앨범을 연다 | 자동 승인하지 않고 `pending_review` (승인될 때 리워드). 사건은 만들지 않음 |
-| `assist_photo` | 사진 중 `source: "assist"`가 있음. 사용자가 내 정보 › 접근성에서 "찍기 도움"을 켜고 앨범 사진으로 등록함 | `gallery_photo`와 같이 검수로. 하루 한도 `assist_daily_limit`(기본 20)를 따로 셈 |
+| `assist_photo` | 사진 중 `source: "assist"`가 있음. 사용자가 내 정보 › 접근성에서 "찍기 도움"을 켜고 앨범 사진으로 등록함 | `gallery_photo`와 같이 검수로. 하루 한도 `assist_daily_limit`(기본 20)를 따로 셈. 찍은 지 `assist_max_age_minutes`(기본 5분) 넘은 사진은 등록 단계에서 거절 |
 | `assist_repeat` | 찍기 도움 사진이 이 회원이 전에 쓴 사진과 같음(사진 지문) | 거절하지 않고 "중복 의심"으로 표시해 검수자가 봄 |
+| `repeat_suspect` | 이 회원의 최근 30일 등록 중 의심 신호(`duplicate_photo`·`assist_repeat`·`photo_not_product`)가 붙은 것이 `abuse_review_after`(기본 3, 0이면 끔)개 이상 | 자동 승인하지 않고 `pending_review`. 등록 결과에 `notice: "repeat_warning"`을 실어 앱에서 콕이 "리워드가 잠시 멈출 수 있어요"라고 안내. 계속되면 관제가 회원 관리에서 이용 제한 |
 | `no_barcode` | 바코드 없이 앞면 사진만 (박스 없는 제품) | 자동 승인하지 않고 `pending_review`. 검수자가 사진을 보고 상품·브랜드를 확정하거나 기존 상품에 연결 (새 상품이면 승인될 때 리워드). 사건은 만들지 않음 |
 | `operator_flag` | 검수자가 `admin.review.flag`로 보냄 | 사건으로 묶여 관제에 보임 |
 
