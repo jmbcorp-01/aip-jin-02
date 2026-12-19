@@ -209,7 +209,7 @@ if (!renderer) { $('nogl').style.display = 'flex'; S.view = 'list'; }
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color('#ECECEE');
-const camera = new THREE.PerspectiveCamera(28, 1, 0.1, 200);
+const camera = new THREE.PerspectiveCamera(28, 1, 0.5, 150); // near를 너무 작게 두면 폰에서 깊이 정밀도가 떨어져 겹친 면이 깜박인다
 let controls;
 const house = new THREE.Group();
 scene.add(house);
@@ -469,7 +469,8 @@ const BUILD = {
   meeting(g, W, D, s) {
     box(g, 2.6, 0.05, 1.1, C.oak(), 2.0, F + 0.72, 2.0, 0.03); box(g, 0.5, 0.72, 0.5, C.char(), 2.0, F, 2.0, 0.02);
     [1.2, 2.0, 2.8].forEach((x) => { officeChair(g, x, 1.2, 0); officeChair(g, x, 2.8, Math.PI); });
-    box(g, 1.8, 1.0, 0.04, C.screen(), 2.0, F + 0.9, 0.1, 0.01);
+    // 벽걸이 모니터: 벽 면(z=0.12)에서 띄워 단다(벽과 같은 자리면 깜박임) + 벽 브래킷
+    box(g, 0.5, 0.3, 0.05, C.char(), 2.0, F + 1.25, 0.145, 0.01); box(g, 1.8, 1.0, 0.04, C.screen(), 2.0, F + 0.9, 0.19, 0.01);
     box(g, 0.04, 2.0, 3.8, C.glass(), 3.92, F, 2.0, 0.004);
     line(s, 1.4, 2.6, F + 0.77, 2.0, 0.3); box(g, 1.0, 0.8, 0.4, C.white(), 0.6, F, 3.6, 0.01); line(s, 0.3, 0.9, F + 0.8, 3.6, 0.2);
   },
