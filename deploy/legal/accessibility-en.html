@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Accessibility · nod.</title>
+<link rel="stylesheet" href="/fonts/pretendard/pretendard.css">
+<style>
+  :root { --bg:#fff; --fg:#111; --sub:#555; --line:#e3e3e3; --dot:#d7191f; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#151515; --fg:#ededed; --sub:#a8a8a8; --line:#2a2a2a; --dot:#ff3b3b; } }
+  html { background:var(--bg); color:var(--fg); }
+  body { margin:0 auto; max-width:760px; padding:40px 20px 80px;
+    font:15px/1.7 "Pretendard Variable", "Pretendard", -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", "맑은 고딕", system-ui, sans-serif; }
+  header { border-bottom:1px solid var(--fg); padding-bottom:16px; margin-bottom:24px; }
+  .logo { font-weight:600; font-size:20px; text-decoration:none; color:var(--fg); }
+  .logo b { color:var(--dot); font-weight:600; }
+  h1 { font-size:24px; font-weight:600; margin:24px 0 4px; }
+  h2 { font-size:16px; font-weight:600; margin:32px 0 8px; padding-top:16px; border-top:1px solid var(--line); }
+  p, li { color:var(--fg); }
+  .sub { color:var(--sub); font-size:13px; }
+  table { border-collapse:collapse; width:100%; font-size:14px; margin:8px 0; }
+  th, td { border:1px solid var(--line); padding:8px 10px; text-align:left; vertical-align:top; }
+  th { font-weight:600; }
+  a { color:inherit; }
+  .skip { position:absolute; left:-9999px; } .skip:focus { left:16px; top:16px; background:var(--bg); padding:8px 12px; border:2px solid var(--fg); }
+  a:focus-visible { outline:2px solid var(--dot); outline-offset:2px; }
+  footer { margin-top:48px; color:var(--sub); font-size:13px; }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header><a class="logo" href="/" aria-label="nod. home">nod<b>.</b></a> <span class="sub" style="float:right"><a href="/accessibility" lang="ko">한국어</a></span></header>
+<main id="main">
+<h1>nod. accessibility statement</h1>
+<p class="sub">JMB Corp. is working so that everyone, including people with disabilities, older people and first-time users, can use nod. Last updated December 19, 2026.</p>
+
+<h2>Standards we follow</h2>
+<ul>
+  <li>Web (website, seller center): Korean Web Content Accessibility Guidelines 2.2 (based on WCAG)</li>
+  <li>App (nod. user app): Korean mobile application content accessibility guidelines</li>
+</ul>
+
+<h2>What works today</h2>
+<ul>
+  <li>Screen readers (VoiceOver, TalkBack) read buttons and notifications.</li>
+  <li>Turning on "Reduce motion" on your phone stops the character and screen animations.</li>
+  <li>Capture, success and warnings each have their own vibration.</li>
+  <li>Text keeps a color contrast of at least 4.5:1.</li>
+  <li>You can register a product with just a front photo, no barcode needed.</li>
+</ul>
+
+<h2>What we are still fixing</h2>
+<ul>
+  <li>With very large phone text, some screens overlap or cut off text.</li>
+  <li>We are building spoken guidance for taking product photos for blind users.</li>
+  <li>We are preparing another way to register products for people who find the camera hard to use.</li>
+  <li>We are adding mute and pause buttons to the intro video shown when the app first opens. Captions and Skip already work.</li>
+  <li>We are extending screen reader support in the seller center.</li>
+</ul>
+
+<h2>If you need help or hit a barrier</h2>
+<p>Email <a href="mailto:help@noddot.app?subject=nod.%20accessibility">help@noddot.app</a> with "accessibility" in the subject and we will look at it first. If registering products in the app is hard for you, we can help you register them by email.</p>
+</main>
+<footer>JMB Corp. · <a href="/terms">Terms</a> · <a href="/privacy">Privacy</a></footer>
+</body>
+</html>

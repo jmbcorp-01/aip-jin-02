@@ -10,12 +10,12 @@
 <link rel="alternate" type="application/json" href="tools.json" title="tools.json">
 <link rel="stylesheet" href="/fonts/pretendard/pretendard.css">
 <style>
-:root { --ink:#0A0A0A; --g8:#3A3A3A; --g6:#5E5E5E; --g4:#9B9B9B; --g2:#E4E4E4; --g1:#F4F4F4; --bg:#FFFFFF; --side:#FAFAFA;
-  --code:#111111; --codefg:#EDEDED; --red:#D7191F; --hl:rgba(215,25,31,.08);
+:root { --ink:#0A0A0A; --g8:#3A3A3A; --g6:#5E5E5E; --g4:#6B6B6B; --g2:#E4E4E4; --g1:#F4F4F4; --bg:#FFFFFF; --side:#FAFAFA;
+  --code:#111111; --codefg:#EDEDED; --red:#D7191F; --redtext:#B3141A; --hl:rgba(215,25,31,.08);
   --sans:"Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
   --mono:ui-monospace, "SF Mono", Menlo, Consolas, monospace; color-scheme:light; }
-@media (prefers-color-scheme:dark) { :root { --ink:#EDEDED; --g8:#CFCFCF; --g6:#A8A8A8; --g4:#6E6E6E; --g2:#2A2A2A; --g1:#1E1E1E;
-  --bg:#151515; --side:#111111; --code:#0B0B0B; --codefg:#E6E6E6; --red:#FF3B3B; --hl:rgba(255,59,59,.12); color-scheme:dark; } }
+@media (prefers-color-scheme:dark) { :root { --ink:#EDEDED; --g8:#CFCFCF; --g6:#A8A8A8; --g4:#9A9A9A; --g2:#2A2A2A; --g1:#1E1E1E;
+  --bg:#151515; --side:#111111; --code:#0B0B0B; --codefg:#E6E6E6; --red:#FF3B3B; --redtext:#FF6B6B; --hl:rgba(255,59,59,.12); color-scheme:dark; } }
 * { box-sizing:border-box; }
 html { scroll-padding-top:80px; -webkit-text-size-adjust:100%; }
 body { margin:0; color:var(--ink); background:var(--bg); font:16px/1.7 var(--sans); -webkit-font-smoothing:antialiased; word-break:keep-all; letter-spacing:-0.005em; }
@@ -46,9 +46,10 @@ code { font-family:var(--mono); font-size:.86em; background:var(--g1); padding:1
 .side h5:first-child { margin-top:0; }
 .side a { display:flex; align-items:center; gap:8px; text-decoration:none; color:var(--g8); padding:5px 10px; border-radius:5px; line-height:1.45; }
 .side a:hover { background:var(--g1); color:var(--ink); }
-.side a.on { background:var(--hl); color:var(--red); font-weight:500; }
+.side a.on { background:var(--hl); color:var(--redtext); font-weight:500; }
 .side a.tool { font-family:var(--mono); font-size:12px; letter-spacing:-0.02em; }
 .side a .rw { margin-left:auto; flex:none; font-family:var(--sans); font-size:10.5px; color:var(--g4); }
+.side a.on .rw { color:var(--g6); }
 main { min-width:0; padding:40px 56px 96px; max-width:880px; }
 .crumb { font-size:13px; color:var(--g6); margin-bottom:10px; }
 .headrow { display:flex; align-items:flex-start; gap:16px; }
@@ -161,7 +162,7 @@ dialog.sd::backdrop { background:rgba(0,0,0,.35); }
     <a href="reference/index.html">도구 레퍼런스</a>
     <a href="changes.html">변경 이력</a>
   </nav>
-  <button class="search" type="button" aria-label="문서 검색">문서 검색<kbd>⌘K</kbd></button>
+  <button class="search" type="button" aria-keyshortcuts="Meta+K Control+K">문서 검색<kbd aria-hidden="true">⌘K</kbd></button>
   <a class="ext" href="/llms.txt">llms.txt</a><a class="ext" href="/">서비스 소개</a>
 </div></header>
 <div class="layout">
@@ -171,13 +172,13 @@ dialog.sd::backdrop { background:rgba(0,0,0,.35); }
   <div class="headrow"><h1>상태 전환</h1><button class="copy-page" type="button">페이지 복사</button></div>
   <p class="lede">홀드·주문·확인 요청이 어떤 상태를 거치는지 정리했습니다.</p>
   <div class="md"><h3 id="홀드-hold">홀드 (Hold)<a class="anchor" href="#홀드-hold" aria-label="이 제목 링크">#</a></h3>
-<pre><code>active ──(order.create)──▶ converted
+<pre tabindex="0"><code>active ──(order.create)──▶ converted
   │
   ├──(hold.release)──▶ released
   └──(expires_at 경과)──▶ expired</code></pre>
 <ul><li>홀드가 <code>active</code>인 동안 해당 수량은 다른 주문에 팔리지 않습니다. 재고의 유일한 원장은 게이트웨이입니다.</li><li>홀드는 가격과 수수료 정책 버전(<code>fee_policy_version</code>)을 함께 잠급니다.</li><li>유지 시간 기본값은 정책 설정값(<code>hold_ttl_seconds</code>)입니다. 에이전트·사용자별 동시 홀드 수에 한도가 있습니다.</li></ul>
 <h3 id="주문과-에스크로-order">주문과 에스크로 (Order)<a class="anchor" href="#주문과-에스크로-order" aria-label="이 제목 링크">#</a></h3>
-<pre><code>created ─▶ paid ─▶ shipped ─▶ delivered ─▶ confirmed ─▶ settled
+<pre tabindex="0"><code>created ─▶ paid ─▶ shipped ─▶ delivered ─▶ confirmed ─▶ settled
    │         │        │            │
    │         │        │            └──(반품·분쟁 신청)──▶ disputed ─▶ refunded 또는 settled
    │         └────────┴──(출고 전 취소)──▶ cancelled ─▶ refunded
@@ -187,24 +188,24 @@ dialog.sd::backdrop { background:rgba(0,0,0,.35); }
 <ul><li>대금은 제휴 PG 에스크로가 보관합니다. 게이트웨이는 확정·환불 지시만 보냅니다.</li><li>모든 전환은 이벤트로 기록되고, 사용자 앱 알림으로 이어집니다.</li></ul>
 <h3 id="역주문-대행-구매">역주문 (대행 구매)<a class="anchor" href="#역주문-대행-구매" aria-label="이 제목 링크">#</a></h3>
 <p>판매 조건의 <code>fulfillment_type</code>이 <code>proxy</code>이면 다음 하위 상태를 거칩니다.</p>
-<pre><code>paid ─▶ proxy_queued ─▶ proxy_purchased ─▶ shipped ...
+<pre tabindex="0"><code>paid ─▶ proxy_queued ─▶ proxy_purchased ─▶ shipped ...
               │
               └──(판매처 품절·가격 변동)──▶ cancelled ─▶ refunded</code></pre>
 <ul><li><code>proxy_queued</code>: 운영팀 대행 주문 대기. 운영자가 판매처에서 직접 주문합니다 (자동 주문 없음, proxy.md).</li><li>차액 = 판매처에 실제로 낸 금액(배송비 포함) − 고객이 낸 총액. 차액이 정책의 <code>proxy_cost_cap</code> 이내면 게이트웨이가 부담해 판매자 확보 비용(<code>acquisition_cost</code>)으로 집계하고, 넘으면 사지 않고 다른 판매처를 찾거나 취소·환불합니다.</li><li>역주문 주문의 판매 주체(<code>merchant_of_record</code>)는 게이트웨이입니다.</li></ul>
 <h3 id="판매-조건-offer">판매 조건 (Offer)<a class="anchor" href="#판매-조건-offer" aria-label="이 제목 링크">#</a></h3>
-<pre><code>draft ─▶ active ─▶ paused
+<pre tabindex="0"><code>draft ─▶ active ─▶ paused
            │
            └──(가품 신고·심사 반려)──▶ suspended</code></pre>
 <ul><li>판매 조건을 걸 권리는 판매자 자격 심사로 얻습니다. 한 상품에 여러 판매자가 걸 수 있습니다.</li><li>제조사는 공식 정보 확인 표시를 신청할 수 있으며, 이는 판매 조건과 별개입니다.</li></ul>
 <h3 id="상품-등록-registration-v0-2">상품 등록 (Registration, v0.2)<a class="anchor" href="#상품-등록-registration-v0-2" aria-label="이 제목 링크">#</a></h3>
-<pre><code>processing ─▶ approved
+<pre tabindex="0"><code>processing ─▶ approved
     │   ├──▶ pending_review ─▶ approved 또는 rejected
     │   │        (바코드 없는 등록은 여기서 사람이 앞면 사진으로 확정. addPhotos로 바코드를 더하면 다시 processing)
     │   └──▶ needs_photo ─(registration.addPhotos)─▶ processing   (앞면 사진이 없을 때만)
     └──▶ rejected</code></pre>
 <p>자세한 규칙은 registration.md.</p>
 <h3 id="리워드-rewardentry-v0-2">리워드 (RewardEntry, v0.2)<a class="anchor" href="#리워드-rewardentry-v0-2" aria-label="이 제목 링크">#</a></h3>
-<pre><code>pending ─(pending_days 경과)─▶ granted
+<pre tabindex="0"><code>pending ─(pending_days 경과)─▶ granted
    └──(어뷰징 판정)──▶ revoked</code></pre></div>
   <nav class="pager" aria-label="이전·다음 쪽"><a href="rules.html"><small>이전</small>지켜야 할 규칙</a><a class="next" href="reference/index.html"><small>다음</small>도구 목록</a></nav>
   <p class="foot">이 문서는 서버 코드와 규약 문서에서 자동으로 만들어집니다. 주식회사 제이엠비코퍼레이션 · <a href="/terms">이용약관</a> · <a href="/privacy">개인정보처리방침</a></p>
