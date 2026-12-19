@@ -5218,6 +5218,178 @@
         }
       },
       "additionalProperties": false
+    },
+    "space_place": {
+      "type": "object",
+      "required": [
+        "room",
+        "by"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "room": {
+          "type": "string",
+          "pattern": "^[a-z]+$"
+        },
+        "by": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "맞은 표의 분류 키. null이면 표에 없어 AI가 고른 방(ai=true) 또는 기본 방"
+        },
+        "ai": {
+          "type": "boolean",
+          "description": "표에 맞는 줄이 없어 AI가 고른 방이면 true"
+        }
+      }
+    },
+    "admin.space.get": {
+      "type": "object",
+      "required": [
+        "spec_version",
+        "map",
+        "defaults",
+        "custom",
+        "rooms",
+        "fallback",
+        "categories"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "spec_version": {
+          "const": "0.2"
+        },
+        "map": {
+          "type": "object",
+          "required": [
+            "home",
+            "office"
+          ],
+          "properties": {
+            "home": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string",
+                "pattern": "^[a-z]+$"
+              }
+            },
+            "office": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string",
+                "pattern": "^[a-z]+$"
+              }
+            }
+          },
+          "additionalProperties": false
+        },
+        "defaults": {
+          "type": "object",
+          "required": [
+            "home",
+            "office"
+          ],
+          "properties": {
+            "home": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string",
+                "pattern": "^[a-z]+$"
+              }
+            },
+            "office": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string",
+                "pattern": "^[a-z]+$"
+              }
+            }
+          },
+          "additionalProperties": false
+        },
+        "custom": {
+          "type": "object",
+          "required": [
+            "home",
+            "office"
+          ],
+          "properties": {
+            "home": {
+              "type": "boolean"
+            },
+            "office": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false
+        },
+        "rooms": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "type",
+                "name"
+              ],
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "pattern": "^[a-z]+$"
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        "fallback": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "^[a-z]+$"
+          }
+        },
+        "categories": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "category",
+              "products",
+              "home",
+              "office"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "category": {
+                "type": "string"
+              },
+              "products": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "home": {
+                "$ref": "#/$defs/space_place"
+              },
+              "office": {
+                "$ref": "#/$defs/space_place"
+              }
+            }
+          }
+        },
+        "ai_enabled": {
+          "type": "boolean",
+          "description": "표에 없는 새 분류를 AI가 비슷한 방에 넣는 기능이 켜져 있는지 (서버에 AI 키가 있으면 켜짐)"
+        }
+      }
+    },
+    "admin.space.update": {
+      "$ref": "#/$defs/admin.space.get"
     }
   }
 }

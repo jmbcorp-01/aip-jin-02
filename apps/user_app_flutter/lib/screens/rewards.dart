@@ -7,6 +7,7 @@ import '../track.dart';
 import '../ui/kit.dart';
 import 'invite.dart';
 import 'mission.dart';
+import 'my_regs.dart';
 import 'notify.dart';
 import 'support.dart';
 
@@ -111,7 +112,16 @@ class _RewardsTabState extends State<RewardsTab> {
       for (final reg in (r[1]['registrations'] as List).cast<Json>())
         if (reg['product_id'] != null) reg['product_id'] as String: (reg['extracted']?['title'] as String?) ?? tr('상품'),
     };
-    return {'ledger': r[0], 'titles': titles, 'unread': r[2]['unread']};
+    final regs = (r[1]['registrations'] as List).cast<Json>();
+    int n(bool Function(String) f) => regs.where((x) => f(x['status'] as String)).length;
+    return {
+      'ledger': r[0], 'titles': titles, 'unread': r[2]['unread'],
+      'regs': {
+        'count': regs.length,
+        'reviewing': n((s) => s == 'processing' || s == 'pending_review'),
+        'needs_photo': n((s) => s == 'needs_photo'),
+      },
+    };
   }
 
   @override
@@ -162,6 +172,32 @@ class _RewardsTabState extends State<RewardsTab> {
           padding: const EdgeInsets.only(bottom: 140),
           children: [
             TabHeader(title: tr('리워드'), actions: [InboxBell(unread: (d['unread'] as int?) ?? 0)]),
+            // 내 등록: 찍어 올린 제품이 어디까지 왔는지
+            if (((d['regs'] as Json?)?['count'] as int? ?? 0) > 0)
+              Builder(builder: (context) {
+                final rg = d['regs'] as Json;
+                final fix = rg['needs_photo'] as int;
+                final wait = rg['reviewing'] as int;
+                return Pressable(
+                  key: const Key('reward-myregs'),
+                  onTap: () => MyRegsPage.open(context, filter: fix > 0 ? 'needs_photo' : (wait > 0 ? 'reviewing' : null)),
+                  scale: 0.98,
+                  child: Container(
+                    color: Colors.transparent,
+                    padding: const EdgeInsets.fromLTRB(24, 2, 20, 12),
+                    child: Row(children: [
+                      Expanded(
+                        child: Text.rich(TextSpan(children: [
+                          TextSpan(text: tr('내 등록'), style: const TextStyle(fontWeight: NodType.strong)),
+                          if (wait > 0) TextSpan(text: tr(' · 확인 중 {0}건', [wait]), style: TextStyle(color: nod.mute)),
+                          if (fix > 0) TextSpan(text: tr(' · 다시 찍기 {0}건', [fix]), style: TextStyle(color: nod.red)),
+                        ]), style: const TextStyle(fontSize: 15)),
+                      ),
+                      Icon(Icons.chevron_right, size: 20, color: nod.mute),
+                    ]),
+                  ),
+                );
+              }),
             // 중심 블록: 쓸 수 있는 금액
             NodCard(
               margin: const EdgeInsets.fromLTRB(20, 4, 20, 0),

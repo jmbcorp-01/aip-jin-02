@@ -458,6 +458,40 @@ class MockGateway extends AipApi {
     };
   }
 
+  // ---- 우리 집 3D 공간 (서버 aip_demo/space.py와 같은 기본값) ----
+  static const _spaceBase = {
+    'home': [['study', '서재', 0, 0, 1], ['bath', '욕실', 1, 0, 1], ['laundry', '세탁실', 2, 0, 1], ['living', '거실', 0, 1, 2], ['kitchen', '주방', 2, 1, 1]],
+    'office': [['meeting', '회의실', 0, 0, 1], ['restroom', '화장실', 1, 0, 1], ['storage', '창고', 2, 0, 1], ['desk', '사무 공간', 0, 1, 2], ['pantry', '탕비실', 2, 1, 1]],
+  };
+  static const spaceMap = {
+    'home': {'beauty': 'bath', 'household/bath': 'bath', 'household/oral': 'bath', 'household/kitchen': 'kitchen', 'food': 'kitchen', 'health': 'kitchen',
+        'household/laundry': 'laundry', 'household': 'living', 'appliance': 'living', 'electronics': 'study', 'office': 'study'},
+    'office': {'beauty': 'restroom', 'household/bath': 'restroom', 'household/oral': 'restroom', 'household/kitchen': 'pantry', 'food': 'pantry', 'health': 'pantry',
+        'household/laundry': 'storage', 'household': 'storage', 'appliance': 'storage', 'electronics': 'desk', 'office': 'desk'},
+  };
+  Json? _space;
+  Json _spaceView() {
+    Json fresh(String p) => {
+          'rooms': [for (final r in _spaceBase[p]!) {'type': r[0], 'name': r[1], 'c': r[2], 'r': r[3], 'w': r[4]}],
+          'moves': <String, dynamic>{},
+        };
+    _space ??= {'preset': 'home', 'home': fresh('home'), 'office': fresh('office')};
+    return {'space': jsonDecode(jsonEncode(_space)), 'map': spaceMap, 'fallback': {'home': 'living', 'office': 'storage'}};
+  }
+
+  @override
+  Future<Json> spaceGet() => _call('space.get', _spaceView);
+
+  @override
+  Future<Json> spaceSet(Json space) => _call('space.set', () {
+        _spaceView();
+        if (space['preset'] != null && !const {'home', 'office'}.contains(space['preset'])) throw RpcError('INVALID_REQUEST', '공간은 집 또는 사무실이에요.');
+        for (final k in ['preset', 'home', 'office']) {
+          if (space.containsKey(k)) _space![k] = jsonDecode(jsonEncode(space[k]));
+        }
+        return _spaceView();
+      });
+
   @override
   Future<Json> celebratePending() => _call('celebrate.pending', _celebrateView);
 
@@ -593,7 +627,7 @@ class MockGateway extends AipApi {
   Json _copy(Object o) => jsonDecode(jsonEncode(o)) as Json;
   int get _dailyLimit => ((policy['reward'] as Map)['daily_registration_limit'] as num).toInt();
 
-  static const _reads = {'registration.list', 'reward.ledger', 'reorder.list', 'mandate.get', 'confirmation.list', 'auth.agents.list', 'notify.prefs.get', 'notify.inbox.list', 'invite.get', 'mission.get', 'review.list', 'family.list', 'family.items', 'profile.region.get', 'content.get', 'legal.pending', 'celebrate.pending'};
+  static const _reads = {'registration.list', 'reward.ledger', 'reorder.list', 'mandate.get', 'confirmation.list', 'auth.agents.list', 'notify.prefs.get', 'notify.inbox.list', 'invite.get', 'mission.get', 'review.list', 'family.list', 'family.items', 'profile.region.get', 'content.get', 'legal.pending', 'celebrate.pending', 'space.get', 'space.set'}; // space.set: 다른 화면은 안 바뀐다
 
   Future<Json> _call(String method, Json Function() fn, {String? idempotencyKey}) async {
     final key = idempotencyKey == null ? null : '$method|$idempotencyKey';
@@ -759,7 +793,7 @@ class MockGateway extends AipApi {
     if (!_reorder.any((i) => i['product_id'] == pid)) {
       final cat = (reg['extracted']['category']?['internal'] as String?) ?? '';
       final cycle = reg['repurchase_intent'] == 'yes' ? _defaultCycle[cat.split('/').first] : null;
-      final item = <String, dynamic>{'product_id': pid, 'title': reg['extracted']['title'], 'source': 'user_registered', 'last_purchased_at': _iso(now), 'auto_order': false};
+      final item = <String, dynamic>{'product_id': pid, 'title': reg['extracted']['title'], 'category': cat, 'source': 'user_registered', 'last_purchased_at': _iso(now), 'auto_order': false};
       if (cycle != null) {
         item['cycle_days'] = cycle;
         item['due_at'] = _date(now.add(Duration(days: cycle)));

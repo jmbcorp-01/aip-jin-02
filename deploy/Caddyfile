@@ -43,6 +43,16 @@
 		Permissions-Policy "geolocation=(), microphone=()"
 		-Server
 	}
+	# 우리 집 3D 공간(deploy/site/space): 사용자 앱 웹 빌드(app.)만 틀(iframe)로 넣을 수 있게. 휴대폰 앱은 WebView라 상관없다.
+	# defer: 위의 기본 머리글(DENY)을 쓴 뒤에 덮어쓴다
+	@space path /space /space/*
+	header @space {
+		defer
+		-X-Frame-Options
+		Content-Security-Policy "frame-ancestors https://app.{$DOMAIN}"
+	}
+	@space_rooms path /space/rooms/* /space/vendor/*
+	header @space_rooms Cache-Control "public, max-age=86400"
 	# 이용약관·개인정보처리방침은 관제에서 고친 지금 버전을 API 서버가 그린다 (aip_demo/content.py).
 	# API 서버가 응답하지 않으면 아래 handle_errors가 deploy/legal 의 정적 파일을 대신 보여 준다.
 	@legal path /terms /privacy

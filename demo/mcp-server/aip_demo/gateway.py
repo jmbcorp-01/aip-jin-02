@@ -285,6 +285,8 @@ class Gateway:
         승인된 버전만 적용되고, 새 홀드부터 새 버전이 쓰인다."""
         schemas.check("fee-policy", policy)
         referral.check_periods(policy)
+        from . import space  # space가 gateway를 불러 쓰므로 여기서
+        space.check_policy(policy)
         if any(p["version"] == policy["version"] for p in self.policies):
             raise invalid(f"이미 있는 정책 버전입니다: {policy['version']}")
         self.policies.append(copy.deepcopy(policy))
@@ -802,6 +804,7 @@ class Gateway:
                 "source": r["source"],
                 "last_purchased_at": ts(r["last_purchased_at"]),
                 "auto_order": r["auto_order"],
+                "category": self.products[r["product_id"]]["category"]["internal"],
             }
             if r.get("cycle_days"):
                 due = reorder_due(r)

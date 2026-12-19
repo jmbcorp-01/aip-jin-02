@@ -522,6 +522,35 @@
             }
           },
           "additionalProperties": false
+        },
+        "space_map": {
+          "type": "object",
+          "description": "우리 집 3D 공간: 분류(앞부분) → 방 종류. 공간(home·office)마다 고친 표 전체. 없으면 서버 기본 표.",
+          "additionalProperties": false,
+          "properties": {
+            "home": {
+              "type": "object",
+              "maxProperties": 200,
+              "propertyNames": {
+                "pattern": "^[a-z0-9_-]+(/[a-z0-9_-]+)*$",
+                "maxLength": 64
+              },
+              "additionalProperties": {
+                "type": "string"
+              }
+            },
+            "office": {
+              "type": "object",
+              "maxProperties": 200,
+              "propertyNames": {
+                "pattern": "^[a-z0-9_-]+(/[a-z0-9_-]+)*$",
+                "maxLength": 64
+              },
+              "additionalProperties": {
+                "type": "string"
+              }
+            }
+          }
         }
       },
       "additionalProperties": false

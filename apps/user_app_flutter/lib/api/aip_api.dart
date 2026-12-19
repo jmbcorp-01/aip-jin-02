@@ -226,6 +226,10 @@ abstract class AipApi extends ChangeNotifier {
   /// 가입 뒤 개정돼 아직 확인하지 않은 약관·방침 {items:[{doc,title,version,effective_at,summary,url}]}
   Future<Json> legalPending();
   Future<Json> legalAck(String doc, int version);
+  /// 우리 집 3D 공간(서버 aip_demo/space.py): {space{preset, home{rooms, moves}, office{...}}, map, fallback}
+  Future<Json> spaceGet();
+  /// 3D 화면에서 바꾼 공간 저장 (preset·home·office 중 넘긴 것만)
+  Future<Json> spaceSet(Json space);
   /// 승인 축하(서버 aip_demo/celebrate.py): 마지막으로 본 뒤 승인된 것 묶음.
   /// {show, kind(one|many|big), full, count, first_count, items[{registration_id, title, category, first, amount}], more,
   ///  total, referral, available_from, bonus{amount, count}, level_up{level, level_name, slots_per_review}, as_of}

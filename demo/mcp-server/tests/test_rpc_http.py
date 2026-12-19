@@ -92,3 +92,14 @@ def test_cors_preflight():
                                           "Access-Control-Request-Headers": "content-type"})
     assert res.status_code == 200
     assert res.headers["access-control-allow-origin"] == "*"
+
+
+def test_space_get_and_set(rpc):
+    r = rpc("space.get")["result"]
+    assert r["space"]["preset"] == "home" and r["map"]["home"]["food"] == "kitchen"
+    home = r["space"]["home"]
+    home["moves"] = {"prd_X": "study"}
+    r = rpc("space.set", space={"preset": "office", "home": home})["result"]
+    assert r["space"]["preset"] == "office" and r["space"]["home"]["moves"] == {"prd_X": "study"}
+    bad = rpc("space.set", space={"home": {"rooms": []}})
+    assert "error" in bad

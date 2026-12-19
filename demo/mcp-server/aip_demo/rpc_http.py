@@ -24,14 +24,14 @@ from datetime import timedelta
 from typing import Any, Callable
 
 from starlette.applications import Starlette
-from starlette.background import BackgroundTask
+from starlette.background import BackgroundTask, BackgroundTasks
 from starlette.middleware import Middleware
 from starlette.middleware.cors import CORSMiddleware
 from starlette.requests import Request
 from starlette.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from starlette.routing import Route
 
-from . import accounts, analytics, celebrate, content, missions, notify, referral, review_check
+from . import accounts, analytics, celebrate, content, missions, notify, referral, review_check, space, space_ai
 from .admin import Admin, operator_for
 from .seller import Seller, seller_for
 from . import agent_oauth, auth, categories, fx, i18n, mailer, maker, maker_admin, nts, photos, seed, seller_signup, vision
@@ -119,6 +119,9 @@ METHODS: dict[str, Callable[[Gateway, Params], dict]] = {
     "reorder.snooze": lambda gw, p: notify.snooze(gw, p["product_id"], p.get("days", notify.SNOOZE_DAYS)),
     "reorder.skipNext": lambda gw, p: notify.skip_next(gw, p["product_id"]),
     "reorder.stop": lambda gw, p: notify.stop(gw, p["product_id"]),
+    # 우리 집 3D 공간: 집·사무실, 방 배치, 옮긴 자리 (aip_demo/space.py)
+    "space.get": lambda gw, p: space.view(gw, gw.user_id),
+    "space.set": lambda gw, p: space.update(gw, gw.user_id, p.get("space")),
     "notify.prefs.get": lambda gw, p: notify.prefs_view(gw, gw.user_id),
     "notify.prefs.update": lambda gw, p: notify.update_prefs(gw, gw.user_id, p.get("changes")),
     "notify.device.register": lambda gw, p: notify.register_device(gw, gw.user_id, p["token"], p["platform"]),
@@ -318,7 +321,8 @@ def build_app(gw: Gateway | None = None, mcp: bool = False, store: Store | None 
               recognizer: vision.Recognizer | None | bool = None,
               maker_resolver: maker.Resolver | None | bool = None,
               event_store: analytics.EventStore | None = None,
-              review_ai: review_check.ClaudeReviewer | None | bool = None) -> Starlette:
+              review_ai: review_check.ClaudeReviewer | None | bool = None,
+              space_placer: space_ai.ClaudePlacer | None | bool = None) -> Starlette:
     """store: None이면 환경 변수(AIP_DATABASE_URL, AIP_STATE_FILE)로 고르고, False면 저장하지 않는다.
     photo_store: None이면 환경 변수(AIP_PHOTO_BUCKET, AIP_PHOTO_DIR), False면 사진을 받지 않는다(데모).
     recognizer: None이면 환경 변수(ANTHROPIC_API_KEY), False면 사진 인식을 하지 않는다. 사진 저장소가 있어야 쓴다.
@@ -385,6 +389,33 @@ def build_app(gw: Gateway | None = None, mcp: bool = False, store: Store | None 
             missions._state(gw)
             gw.review_checks[missions.check_key(pid, a)] = result
 
+    placer = space_ai.placer_from_env() if space_placer is None else (space_placer or None)
+    gw.__dict__["space_ai_enabled"] = placer is not None
+    placing = {"on": False, "seen": None}
+
+    async def place_categories() -> None:
+        """응답을 보낸 다음: 분류→방 표에 안 맞는 새 분류를 AI에게 물어 방을 기억해 둔다 (aip_demo/space_ai.py)."""
+        if placer is None or placing["on"]:
+            return
+        # 분류·상품·표·시간(1시간 단위)이 그대로면 다시 볼 것이 없다 (요청마다 상품 전체를 훑지 않게)
+        seen = (len(categories.registry(gw)), len(gw.products), gw.current_policy()["version"],
+                len(space.ai_picks(gw)), int(gw.clock.now().timestamp() // space.AI_RETRY_SECONDS))
+        if seen == placing["seen"]:
+            return
+        placing["seen"] = seen
+        items = space.unplaced(gw, space_ai.BATCH)
+        if not items:
+            return
+        placing["on"] = True
+        try:
+            picks = await asyncio.to_thread(placer.place, items, space.ai_rooms())
+        except Exception:  # 방 고르기는 덤: 실패하면 기본 방, 나중에 다시
+            logging.getLogger("aip.space").exception("AI 방 고르기 실패")
+            picks = {}
+        finally:
+            placing["on"] = False
+        space.ai_put(gw, [it["category"] for it in items], picks)
+
     auth_required = os.environ.get("AIP_USER_AUTH", "").strip() == "required"
     gw.require_phone = auth_required  # 실제 로그인 서버에서는 휴대폰 확인 전 등록 불가
     sms = auth.sms_sender_from_env()
@@ -437,10 +468,10 @@ def build_app(gw: Gateway | None = None, mcp: bool = False, store: Store | None 
                 await read_photos(m, uid)
                 await check_review(m, uid)
             return JSONResponse([handle(gw, m, uid, token, sms, not auth_required) for m in msg] if msg
-                                else _error(None, -32600, "Invalid Request"))
+                                else _error(None, -32600, "Invalid Request"), background=BackgroundTask(place_categories))
         await read_photos(msg, uid)
         await check_review(msg, uid)
-        return JSONResponse(handle(gw, msg, uid, token, sms, not auth_required))
+        return JSONResponse(handle(gw, msg, uid, token, sms, not auth_required), background=BackgroundTask(place_categories))
 
     # ---------------------------------------------------------- 로그인 (aip_demo/auth.py)
 
@@ -632,7 +663,9 @@ def build_app(gw: Gateway | None = None, mcp: bool = False, store: Store | None 
             after = None
             if handler is handle_admin and isinstance(msg, dict) and "result" in res \
                     and msg.get("method") in ("admin.review.decide", "admin.maker.candidates"):
-                after = BackgroundTask(auto_find_makers)
+                after = BackgroundTasks()
+                after.add_task(auto_find_makers)
+                after.add_task(place_categories)
             return JSONResponse(res, status_code=401 if lookup(token) is None and "error" in res else 200,
                                 background=after)
         return endpoint

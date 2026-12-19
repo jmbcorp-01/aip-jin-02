@@ -7,6 +7,7 @@
   "properties": {
     "product_id": { "$ref": "common.schema.json#/$defs/id" },
     "title": { "type": "string" },
+    "category": { "type": "string", "description": "내부 분류 (예: household/kitchen/detergent). 앱의 3D 공간 보기가 방을 고를 때 쓴다" },
     "source": { "enum": ["user_registered", "previous_order"] },
     "last_purchased_at": { "$ref": "common.schema.json#/$defs/timestamp" },
     "cycle_days": { "type": "integer", "minimum": 1 },

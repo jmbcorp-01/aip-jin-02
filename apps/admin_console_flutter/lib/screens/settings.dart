@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../api/admin_api.dart';
 import '../ui/kit.dart';
 import 'fx.dart';
+import 'space_map.dart';
 
 /// 관제 설정: 리워드 금액·조건. policy_admin 한 사람이 사유를 남기고 바로 바꾼다 (새 정책 버전 + 감사 로그).
 /// 사용자 앱의 '리워드 이용 안내'·알림 문구가 이 값을 그대로 읽는다.
@@ -22,11 +23,14 @@ class _SettingsPageState extends State<SettingsPage> {
   Widget build(BuildContext context) {
     final api = widget.api;
     final tabs = Wrap(spacing: 8, children: [
-      for (final (i, label) in const ['리워드', '나라별 통화'].indexed)
+      for (final (i, label) in const ['리워드', '나라별 통화', '3D 공간 표'].indexed)
         ChoiceChip(key: Key('settings-tab-$i'), label: Text(label), selected: tab == i, onSelected: (_) => setState(() => tab = i)),
     ]);
     if (tab == 1) {
       return ListView(padding: const EdgeInsets.all(24), children: [tabs, const SizedBox(height: 16), FxSettings(api: api)]);
+    }
+    if (tab == 2) {
+      return ListView(padding: const EdgeInsets.all(24), children: [tabs, const SizedBox(height: 16), SpaceMapSettings(api: api)]);
     }
     return Loaded(
       api: api,
