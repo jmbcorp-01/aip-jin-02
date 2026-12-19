@@ -8,6 +8,7 @@ import 'home.dart';
 import 'invite.dart';
 import 'notify.dart';
 import 'register.dart';
+import 'space.dart';
 
 Map<int, String> get _cycles => {14: tr('2주'), 30: tr('한 달'), 45: tr('한 달 반'), 60: tr('두 달'), 90: tr('석 달')};
 String cycleText(int? days) => days == null ? tr('주기 없음') : tr('{0}마다', [cycleSpan(days)]);
@@ -151,7 +152,16 @@ class _ReorderTabState extends State<ReorderTab> {
         final family = (d['family'] as List).cast<Json>();
         final header = TabHeader(
           title: tr('재구매'),
-          actions: [InboxBell(unread: (d['unread'] as int?) ?? 0)],
+          actions: [
+            if (all.isNotEmpty)
+              IconButton(
+                key: const Key('reorder-space'),
+                tooltip: tr('우리 집에서 보기'),
+                icon: const Icon(Icons.home_outlined),
+                onPressed: () => SpacePage.open(context),
+              ),
+            InboxBell(unread: (d['unread'] as int?) ?? 0),
+          ],
         );
         if (_house != null &&
             family.any(

@@ -15,10 +15,12 @@ import 'celebrate.dart';
 import 'invite.dart';
 import 'me.dart';
 import 'mission.dart';
+import 'my_regs.dart';
 import 'notify.dart';
 import 'register.dart';
 import 'reorder.dart';
 import 'rewards.dart';
+import 'space.dart';
 import 'support.dart' show legalUrl;
 
 /// 아래 탭. 다른 화면에서 탭을 바꿀 때도 씀 (홈의 "전체 14개 ›" 등)
@@ -597,7 +599,7 @@ class HomeTab extends StatelessWidget {
               title: tr('확인 중인 등록 {0}건', [reviewing]),
               sub: tr('확인되면 처음 등록한 제품만 쌓여요'),
               action: tr('보기'),
-              onTap: () => homeTab.value = 2,
+              onTap: () => MyRegsPage.open(context, filter: 'reviewing'),
             ),
         ];
 
@@ -703,6 +705,22 @@ class HomeTab extends StatelessWidget {
                         child: _DueRow(item: it),
                       ),
                     ),
+                  // 다 보기: 3D 우리 집 (방마다 급한 제품)
+                  Pressable(
+                    key: const Key('home-space'),
+                    onTap: () => SpacePage.open(context),
+                    scale: 0.98,
+                    child: Container(
+                      color: Colors.transparent,
+                      padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+                      child: Row(children: [
+                        Icon(Icons.home_outlined, size: 22, color: nod.ink),
+                        const SizedBox(width: 12),
+                        Expanded(child: Text(tr('우리 집에서 모두 보기'), style: const TextStyle(fontSize: 15, fontWeight: NodType.strong))),
+                        Icon(Icons.chevron_right, size: 20, color: nod.mute),
+                      ]),
+                    ),
+                  ),
                 ]),
               ),
           ],

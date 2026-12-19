@@ -802,6 +802,7 @@ class Gateway:
                 "source": r["source"],
                 "last_purchased_at": ts(r["last_purchased_at"]),
                 "auto_order": r["auto_order"],
+                "category": self.products[r["product_id"]]["category"]["internal"],
             }
             if r.get("cycle_days"):
                 due = reorder_due(r)

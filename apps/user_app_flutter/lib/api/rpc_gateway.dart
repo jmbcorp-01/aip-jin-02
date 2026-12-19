@@ -335,6 +335,10 @@ class RpcGateway extends AipApi {
   @override
   Future<Json> legalAck(String doc, int version) => _rpc('legal.ack', {'doc': doc, 'version': version}, write: true);
   @override
+  Future<Json> spaceGet() => _rpc('space.get', {});
+  @override
+  Future<Json> spaceSet(Json space) => _rpc('space.set', {'space': space});
+  @override
   Future<Json> celebratePending() => _rpc('celebrate.pending', {});
   @override
   Future<Json> celebrateSeen(String? asOf, {bool full = true}) =>

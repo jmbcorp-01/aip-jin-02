@@ -553,6 +553,8 @@ def withdraw(gw: Gateway, uid: str, reason: str) -> list[tuple[str, str]]:
         if r["user_id"] == uid and r["status"] in ("pending_review", "needs_photo", "processing"):
             r.update(status="rejected", rejection_reason="account_withdrawn", updated_at=gw.clock.now())
     gw.reorders.pop(uid, None)
+    from . import space
+    space.forget(gw, uid)  # 3D 공간 배치·옮긴 자리
     m = gw.mandates.get(uid)
     if m:
         m["status"] = "revoked"

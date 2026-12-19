@@ -31,7 +31,7 @@ from starlette.requests import Request
 from starlette.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from starlette.routing import Route
 
-from . import accounts, analytics, celebrate, content, missions, notify, referral, review_check
+from . import accounts, analytics, celebrate, content, missions, notify, referral, review_check, space
 from .admin import Admin, operator_for
 from .seller import Seller, seller_for
 from . import agent_oauth, auth, categories, fx, i18n, mailer, maker, maker_admin, nts, photos, seed, seller_signup, vision
@@ -119,6 +119,9 @@ METHODS: dict[str, Callable[[Gateway, Params], dict]] = {
     "reorder.snooze": lambda gw, p: notify.snooze(gw, p["product_id"], p.get("days", notify.SNOOZE_DAYS)),
     "reorder.skipNext": lambda gw, p: notify.skip_next(gw, p["product_id"]),
     "reorder.stop": lambda gw, p: notify.stop(gw, p["product_id"]),
+    # 우리 집 3D 공간: 집·사무실, 방 배치, 옮긴 자리 (aip_demo/space.py)
+    "space.get": lambda gw, p: space.view(gw, gw.user_id),
+    "space.set": lambda gw, p: space.update(gw, gw.user_id, p.get("space")),
     "notify.prefs.get": lambda gw, p: notify.prefs_view(gw, gw.user_id),
     "notify.prefs.update": lambda gw, p: notify.update_prefs(gw, gw.user_id, p.get("changes")),
     "notify.device.register": lambda gw, p: notify.register_device(gw, gw.user_id, p["token"], p["platform"]),
