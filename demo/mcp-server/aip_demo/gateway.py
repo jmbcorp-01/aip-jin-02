@@ -936,11 +936,12 @@ class Gateway:
                 raise invalid(f"받지 않은 사진입니다: {i.get('upload_ref')}. 먼저 /upload로 사진을 올리세요.")
 
     def photo_received(self, user_id: str, key: str, phash: str, width: int, height: int,
-                       upload_ref: str | None = None) -> dict:
-        """POST /upload로 받아 저장한 사진을 기록한다."""
+                       upload_ref: str | None = None, taken_at: datetime | None = None) -> dict:
+        """POST /upload로 받아 저장한 사진을 기록한다. taken_at = 사진 EXIF의 촬영 시각(없으면 None)."""
         ref = upload_ref or new_id("upl")
         self.uploads[ref] = {"upload_ref": ref, "user_id": user_id, "key": key, "phash": phash,
-                             "width": width, "height": height, "created_at": self.clock.now()}
+                             "width": width, "height": height, "created_at": self.clock.now(),
+                             "taken_at": taken_at}
         return {"upload_ref": ref, "width": width, "height": height}
 
     def registration_create(self, images: list[dict], idempotency_key: str,
@@ -985,6 +986,7 @@ class Gateway:
                 raise GatewayError("REGISTRATION_LIMIT_EXCEEDED",
                                    f"오늘 앨범으로 등록할 수 있는 한도({assist_limit}개)를 채웠습니다. 카메라로는 계속 찍을 수 있어요.",
                                    next_actions=[{"type": "retry_after", "seconds": 3600}])
+            self._check_assist_fresh(images, now)
         seen = barcode or (self.vision_readings.get(self._vision_key(images)) or {}).get("gtin")
         if seen:  # 앱이 읽은 번호, 없으면 사진에서 읽은 번호
             self._check_not_registered(user_id, seen)
@@ -996,6 +998,24 @@ class Gateway:
         self.registrations[rid] = r
         self._process_registration(r)
         return r
+
+    def _check_assist_fresh(self, images: list[dict], now: datetime) -> None:
+        """찍기 도움(앨범) 사진은 방금 카메라로 찍은 것만 받는다 (관제 설정 "찍기 도움 사진 유효 시간", 0이면 끔).
+        촬영 시각은 /upload 때 사진 EXIF에서 읽어 둔 값. 스크린숏·인터넷 이미지·오래된 사진은 시각이 없거나 오래돼 막힌다."""
+        minutes = self.reward_policy(now).get("assist_max_age_minutes", 5)
+        if not minutes or not self.photos_required:
+            return
+        for i in images:
+            if i.get("source") != "assist":
+                continue
+            at = (self.uploads.get(i.get("upload_ref")) or {}).get("taken_at")
+            if at is None:
+                raise GatewayError("PHOTO_NOT_RECENT",
+                                   "카메라로 찍은 사진이 아니라서 쓸 수 없어요. 휴대폰 카메라로 방금 찍은 사진을 골라 주세요.")
+            age = now - at
+            if age > timedelta(minutes=minutes) or age < -timedelta(minutes=2):
+                raise GatewayError("PHOTO_NOT_RECENT",
+                                   f"찍은 지 {minutes}분이 넘은 사진은 쓸 수 없어요. 휴대폰 카메라로 방금 찍은 사진을 골라 주세요.")
 
     def _check_not_registered(self, user_id: str, gtin: str, skip: str | None = None) -> None:
         """같은 사람이 같은 상품(바코드)을 이미 등록했으면 막는다. 바코드를 나중에 붙이는 경우(addPhotos)도 같다."""

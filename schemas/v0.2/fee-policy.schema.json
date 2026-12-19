@@ -134,6 +134,11 @@
               "minimum": 0,
               "description": "찍기 도움(접근성, 앨범 사진) 등록 하루 한도. 없으면 20"
             },
+            "assist_max_age_minutes": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "찍기 도움 사진은 찍은 지 이 시간(분) 안의 카메라 사진만 받는다(사진 EXIF 촬영 시각). 0이면 검사 안 함. 없으면 5"
+            },
             "daily_registration_limit": {
               "type": "integer",
               "minimum": 1

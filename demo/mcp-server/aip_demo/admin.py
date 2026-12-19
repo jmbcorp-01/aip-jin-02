@@ -613,6 +613,7 @@ class Admin(ProxyOps, CatalogOps, MakerOps, MemberOps, CompanyOps):
         ("pending_days", int, 0, 30, "리워드 확인 기간(일)"),
         ("daily_registration_limit", int, 1, 200, "하루 등록 한도(개)"),
         ("assist_daily_limit", int, 0, 200, "찍기 도움(앨범) 하루 한도(개)"),
+        ("assist_max_age_minutes", int, 0, 1440, "찍기 도움 사진 유효 시간(분, 찍은 지 이 시간 안의 사진만. 0이면 검사 안 함)"),
         ("starter_bonus.count", int, 1, 50, "처음 등록 보너스 개수"),
         ("starter_bonus.amount", int, 0, 100_000, "처음 등록 보너스(원)"),
         ("first_registration.amount", int, 0, 10_000, "아무도 안 올린 제품(원)"),
@@ -654,7 +655,7 @@ class Admin(ProxyOps, CatalogOps, MakerOps, MemberOps, CompanyOps):
             for part in key.split("."):
                 node = node.get(part) if isinstance(node, dict) else None
         if node is None:
-            node = 7 if key == "pending_days" else 20 if key in ("daily_registration_limit", "assist_daily_limit") else 0
+            node = 7 if key == "pending_days" else 20 if key in ("daily_registration_limit", "assist_daily_limit") else 5 if key == "assist_max_age_minutes" else 0
         return node
 
     def _settings_view(self) -> dict:

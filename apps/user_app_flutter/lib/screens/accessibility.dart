@@ -33,7 +33,7 @@ class AccessibilityPage extends StatelessWidget {
           SectionTitle(tr('제품 찍기'), small: true),
           ListGroup(children: [
             sw('assist', A11ySettings.assist, tr('찍기 도움'),
-                tr('카메라로 찍기 어려우면 앨범 사진(가족이 찍어 준 사진도)으로 등록해요. 사람이 확인한 뒤 리워드가 들어와요. 하루 {0}장까지.', [limit])),
+                tr('카메라로 찍기 어려우면 앨범에서 사진을 골라 등록해요. 이 휴대폰 카메라로 {1}분 안에 찍은 사진만 돼요(가족이 찍어 줘도 돼요). 사람이 확인한 뒤 리워드가 들어와요. 하루 {0}장까지.', [limit, gateway.assistMaxAgeMinutes])),
             sw('voice', A11ySettings.voice, tr('찍기 음성 안내'), tr('화면낭독기를 켜면 찍은 결과를 소리로 읽어 줘요.')),
           ]),
           SectionTitle(tr('화면'), small: true),

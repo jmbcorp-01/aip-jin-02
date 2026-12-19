@@ -646,7 +646,7 @@
 "카메라": "Camera",
 "카메라 없음": "Walang camera",
 "카메라 열기": "Buksan ang camera",
-"카메라로 찍기 어려우면 앨범 사진(가족이 찍어 준 사진도)으로 등록해요. 사람이 확인한 뒤 리워드가 들어와요. 하루 {0}장까지.": "Kung mahirap gumamit ng camera, mag-register gamit ang litrato sa album (pati kuha ng pamilya). Papasok ang reward pagkatapos itong suriin ng tao. Hanggang {0} kada araw.",
+"카메라로 찍기 어려우면 앨범에서 사진을 골라 등록해요. 이 휴대폰 카메라로 {1}분 안에 찍은 사진만 돼요(가족이 찍어 줘도 돼요). 사람이 확인한 뒤 리워드가 들어와요. 하루 {0}장까지.": "Kung mahirap gamitin ang camera rito, pumili ng litrato sa album. Gumagana lang ang mga kuha ng camera ng teleponong ito sa nakaraang {1} minuto (puwedeng kunan ka ng pamilya). Papasok ang reward pagkatapos itong suriin ng tao. Hanggang {0} kada araw.",
 "카메라를 쓸 수 없는 기기에서만, 앨범 사진을 올릴 때": "Sa device lang na walang camera, kapag nag-upload ng album photo",
 "카메라를 쓸 수 없어요.\n아래 \"숫자로 적을게요\"를 눌러 주세요.": "Hindi magamit ang camera.\nPindutin ang \"I-type ang numero\" sa ibaba.",
 "카메라를 화면에 띄울 수 없어요. 아래 버튼을 누르면 폰 카메라가 열려요. 앞면이 보이게, 바코드도 같이 보이면 더 빨라요.": "Hindi maipakita ang camera dito. I-tap ang button sa ibaba para buksan ang camera ng phone. Ipakita ang harap; mas mabilis kung kita rin ang barcode.",

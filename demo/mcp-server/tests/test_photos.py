@@ -158,3 +158,48 @@ def test_operator_can_view_uploaded_photo(setup):
     r = c.get(f"/admin/photo/{ref}", headers={"Authorization": "Bearer demo-op-alice"})
     assert r.status_code == 200 and r.headers["content-type"] == "image/jpeg" and r.content[:2] == b"\xff\xd8"
     assert c.get("/admin/photo/upl_NONE0001", headers={"Authorization": "Bearer demo-op-alice"}).status_code == 404
+
+
+def _shot(seed: int, at, offset: str | None = "+09:00") -> bytes:
+    """카메라 사진처럼 촬영 시각(EXIF DateTimeOriginal)이 든 JPEG."""
+    img = Image.open(io.BytesIO(_jpeg(seed, size=(200, 150))))
+    exif = Image.Exif()
+    exif[0x010F] = "PhoneMaker"
+    sub = exif.get_ifd(0x8769)
+    sub[36867] = at.strftime("%Y:%m:%d %H:%M:%S")
+    if offset:
+        sub[36881] = offset
+    out = io.BytesIO()
+    img.save(out, "JPEG", exif=exif)
+    return out.getvalue()
+
+
+def _assist(c, ref: str, key: str, barcode: str):
+    return c.post("/rpc", json={"jsonrpc": "2.0", "id": 1, "method": "registration.create",
+                                "params": {"images": [{"upload_ref": ref, "kind": "front", "source": "assist"}],
+                                           "barcode": barcode, "idempotency_key": key}}).json()
+
+
+def test_assist_album_takes_only_fresh_camera_photos(setup):
+    """찍기 도움(앨범): 찍은 지 5분(관제 설정) 안의 카메라 사진만. 스크린숏·오래된 사진은 PHOTO_NOT_RECENT."""
+    from datetime import timedelta, timezone
+    gw, _, c = setup
+    kst = timezone(timedelta(hours=9))
+    now = gw.clock.now().astimezone(kst).replace(tzinfo=None)
+    fresh = _upload(c, _shot(3, now - timedelta(minutes=2))).json()["upload_ref"]
+    assert gw.uploads[fresh]["taken_at"] is not None
+    ok = _assist(c, fresh, "ast-fresh-0001", "8801234567897")
+    assert ok["result"]["registration"]["status"] == "pending_review", ok
+    old = _upload(c, _shot(4, now - timedelta(minutes=30))).json()["upload_ref"]
+    err = _assist(c, old, "ast-old-0001", "8804444555566")["error"]["data"]
+    assert err["reason"] == "PHOTO_NOT_RECENT" and "5분" in err["message"]
+    shot = _upload(c, _jpeg(5, size=(200, 150))).json()["upload_ref"]  # EXIF 없음 = 스크린숏·인터넷 이미지
+    err = _assist(c, shot, "ast-none-0001", "8805555666677")["error"]["data"]
+    assert err["reason"] == "PHOTO_NOT_RECENT" and "카메라로 찍은 사진" in err["message"]
+    # 사진에 시간대가 없으면 앱이 보낸 기기 시간대를 쓴다 (베트남 +7 시간)
+    vn = gw.clock.now().astimezone(timezone(timedelta(hours=7))).replace(tzinfo=None)
+    r = c.post("/upload", content=_shot(6, vn - timedelta(minutes=1), offset=None),
+               headers={"content-type": "image/jpeg", "x-tz-offset": "420"}).json()["upload_ref"]
+    assert _assist(c, r, "ast-tz-0001", "8802222333344")["result"]["registration"]["status"] == "pending_review"
+    # 일반 카메라 등록은 그대로 (EXIF 없어도)
+    assert "result" in _register(c, shot, "cam-0001", "8809999888877")

@@ -749,10 +749,15 @@ def build_app(gw: Gateway | None = None, mcp: bool = False, store: Store | None 
             data, phash, w, h = await asyncio.to_thread(photos.clean, bytes(body))
         except photos.PhotoRejected as e:
             return fail(400, "INVALID_REQUEST", str(e))
+        try:  # 앱이 알려 주는 기기 시간대(분). 사진에 시간대가 없을 때만 쓴다
+            tz = int(request.headers.get("x-tz-offset") or "")
+        except ValueError:
+            tz = None
+        shot_at = photos.taken_at(bytes(body), tz)  # 저장본은 EXIF를 지우므로 원본에서 촬영 시각만 읽어 둔다
         ref = new_id("upl")
         key = photos.key_for(ref, gw.clock.now())
         await asyncio.to_thread(photo_store.put, key, data)
-        return JSONResponse(gw.photo_received(uid, key, phash, w, h, upload_ref=ref))
+        return JSONResponse(gw.photo_received(uid, key, phash, w, h, upload_ref=ref, taken_at=shot_at))
 
     async def admin_photo(request: Request) -> Response:
         """관제 검수: 사용자가 올린 사진 한 장을 운영자에게 보여 준다 (바코드 없는 등록은 사진을 보고 확정).

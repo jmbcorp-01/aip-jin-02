@@ -79,6 +79,7 @@ const _rules = <_Field>[
   ('pending_days', '리워드 확인 기간', '일', '승인 뒤 "모은 리워드"로 넘어가기까지. 0이면 바로'),
   ('daily_registration_limit', '하루 등록 한도', '개', '한 사람이 하루에 등록할 수 있는 개수'),
   ('assist_daily_limit', '찍기 도움 하루 한도', '개', '카메라가 어려운 분이 앨범 사진으로 등록할 수 있는 개수 (접근성, 검수 뒤 리워드)'),
+  ('assist_max_age_minutes', '찍기 도움 사진 유효 시간', '분', '찍은 지 이 시간 안의 카메라 사진만 받아요. 스크린숏·오래된 사진은 막혀요 (0이면 검사 안 함)'),
 ];
 
 class _RewardSettings extends StatefulWidget {
@@ -92,7 +93,7 @@ class _RewardSettings extends StatefulWidget {
 
 class _RewardSettingsState extends State<_RewardSettings> {
   // 예전 서버엔 없는 값은 기본값으로 (찍기 도움 하루 한도 20)
-  late Json values = {'assist_daily_limit': 20, ...Map.of(widget.settings['values'] as Json? ?? {'pending_days': widget.settings['pending_days']})};
+  late Json values = {'assist_daily_limit': 20, 'assist_max_age_minutes': 5, ...Map.of(widget.settings['values'] as Json? ?? {'pending_days': widget.settings['pending_days']})};
   late final controllers = {
     for (final f in [..._amounts, ..._missions, ..._celebrate, ..._rules]) f.$1: TextEditingController(text: '${values[f.$1] ?? ''}'),
   };

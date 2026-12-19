@@ -32,6 +32,7 @@
         "REGISTRATION_SLOTS_FULL",
         "ALREADY_REVIEWED",
         "REVIEW_TOO_WEAK",
+        "PHOTO_NOT_RECENT",
         "NOT_AVAILABLE"
       ]
     },
