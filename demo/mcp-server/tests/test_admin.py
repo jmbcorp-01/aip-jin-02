@@ -501,3 +501,24 @@ def test_fair_use_notice_and_repeat_review(admin, gw):
     again = gw.registration_create([{"upload_ref": "upl_MINEFRESH02", "kind": "front"}], "fair-0101",
                                    barcode="8806666777788")["registration"]
     assert again.get("notice") is None
+
+
+def test_similar_photo_of_same_product_goes_to_review_not_rejected(admin, gw):
+    """같은 제품을 다른 사람이 비슷하게 찍은 사진(지문 거리 3~6)은 거절하지 않고 사람이 본다.
+    거의 똑같은 사진(거리 2 이하)만 바로 거절. 비슷한 사진은 반복 의심 횟수에도 안 들어간다 (2026-12-19)."""
+    other = next(u for u in gw.users if u != gw.user_id)
+    base = "ffff0000ffff0000"
+    gw.photo_received(other, "photos/o.jpg", base, 10, 10, upload_ref="upl_OTHERSHOT1")
+    gw._register(other, [{"upload_ref": "upl_OTHERSHOT1", "kind": "front"}], None, None)
+    similar = "fff00000ffff0000"  # 4비트 다름
+    gw.photo_received(gw.user_id, "photos/m1.jpg", similar, 10, 10, upload_ref="upl_MINESHOT01")
+    r = gw.registration_create([{"upload_ref": "upl_MINESHOT01", "kind": "front"}], "sim-0001",
+                               barcode="8801234567897")["registration"]
+    assert r["status"] == "pending_review" and r.get("notice") is None
+    assert "similar_photo" in gw.registrations[r["registration_id"]]["signals"]
+    assert not schemas.errors("registration", r)
+    same = "ffff0000ffff0001"  # 1비트 다름 = 다시 올린 사진
+    gw.photo_received(gw.user_id, "photos/m2.jpg", same, 10, 10, upload_ref="upl_MINESHOT02")
+    r2 = gw.registration_create([{"upload_ref": "upl_MINESHOT02", "kind": "front"}], "sim-0002",
+                                barcode="8806666777788")["registration"]
+    assert r2["status"] == "rejected" and r2["notice"] == "photo_seen"

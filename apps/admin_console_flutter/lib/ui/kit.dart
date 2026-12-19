@@ -41,7 +41,7 @@ String when(Object? ts) {
   return '${ts.substring(5, 7)}/${ts.substring(8, 10)} ${ts.substring(11, 16)}';
 }
 
-const signalLabels = {'duplicate_photo': '중복 사진', 'gallery_photo': '앨범 사진', 'assist_photo': '도움 등록 (앨범·접근성)', 'assist_repeat': '중복 의심 (전에 쓴 사진)', 'repeat_suspect': '반복 의심 (한 달 여러 번)', 'gtin_burst': '단시간 다계정', 'shared_device': '한 기기 여러 계정', 'operator_flag': '검수자 의심', 'no_barcode': '바코드 없음 · 사진으로 확인', 'barcode_mismatch': '바코드 불일치', 'photo_not_product': '상품 아닌 듯'};
+const signalLabels = {'duplicate_photo': '중복 사진', 'gallery_photo': '앨범 사진', 'assist_photo': '도움 등록 (앨범·접근성)', 'assist_repeat': '중복 의심 (전에 쓴 사진)', 'repeat_suspect': '반복 의심 (한 달 여러 번)', 'similar_photo': '비슷한 사진 (다른 회원)', 'gtin_burst': '단시간 다계정', 'shared_device': '한 기기 여러 계정', 'operator_flag': '검수자 의심', 'no_barcode': '바코드 없음 · 사진으로 확인', 'barcode_mismatch': '바코드 불일치', 'photo_not_product': '상품 아닌 듯'};
 
 const rejectionLabels = {
   'not_a_product': '상품 아님',

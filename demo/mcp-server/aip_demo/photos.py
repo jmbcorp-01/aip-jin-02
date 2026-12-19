@@ -20,7 +20,9 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 
 ALLOWED_TYPES = {"image/jpeg", "image/png", "image/webp"}
 MAX_SIDE = 2000
-# 해밍 거리 이하이면 같은 사진으로 본다 (64비트 중)
+# 해밍 거리(64비트 중). SAME 이하는 같은 사진을 다시 올린 것(바로 거절),
+# DUPLICATE 이하는 비슷한 사진(같은 제품을 비슷한 각도로 찍은 정직한 사진일 수 있어 사람이 확인)
+SAME_DISTANCE = 2
 DUPLICATE_DISTANCE = 6
 
 Image.MAX_IMAGE_PIXELS = 40_000_000  # 압축 폭탄 방지

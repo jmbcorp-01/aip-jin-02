@@ -124,6 +124,7 @@ SIGNAL_LABELS = {
     "gallery_photo": "앨범에서 고른 사진",
     "assist_photo": "찍기 도움: 카메라가 어려운 분이 앨범 사진으로 등록",
     "assist_repeat": "중복 의심: 이 회원이 전에 쓴 사진과 같음",
+    "similar_photo": "비슷한 사진: 다른 회원 사진과 비슷함 (같은 제품일 수 있어 사람이 확인)",
     "repeat_suspect": "반복 의심: 한 달 안에 의심 등록이 여러 번 (모두 사람 확인)",
     "operator_flag": "검수자가 어뷰징 의심으로 보냄",
     "barcode_mismatch": "앱이 읽은 바코드와 사진의 바코드가 다름",

@@ -1272,7 +1272,7 @@ class Gateway:
             p = self.products[pid]
             r["extracted"] = {"gtin": gtin, "title": p["title"], "brand": p.get("brand", ""),
                               "category": copy.deepcopy(p["category"])}
-            if {"gtin_burst", "barcode_mismatch", "gallery_photo", "repeat_suspect", "assist_repeat"} & set(signals):
+            if {"gtin_burst", "barcode_mismatch", "gallery_photo", "repeat_suspect", "assist_repeat", "similar_photo"} & set(signals):
                 r["status"] = "pending_review"
                 return
             self._approve_registration(r, pid, first=False)
@@ -1294,7 +1294,7 @@ class Gateway:
             return
         r["extracted"] = {"gtin": gtin, **copy.deepcopy(info)}
         threshold = self.current_policy()["operational"].get("category_auto_approve_confidence", 0.85)
-        if info["category"]["confidence"] >= threshold and not {"gtin_burst", "gallery_photo", "repeat_suspect", "assist_repeat"} & set(signals):
+        if info["category"]["confidence"] >= threshold and not {"gtin_burst", "gallery_photo", "repeat_suspect", "assist_repeat", "similar_photo"} & set(signals):
             self._create_product_from(r)
         else:
             r["status"] = "pending_review"
@@ -1333,9 +1333,13 @@ class Gateway:
                 signals.append("assist_repeat")
         theirs = [(i["upload_ref"], self.uploads.get(i["upload_ref"], {}).get("phash"))
                   for x in others for i in x["images"]]
-        if any(ref in refs or (h and any(photos.distance(h, m) <= photos.DUPLICATE_DISTANCE for m in mine))
-               for ref, h in theirs):
-            signals.append("duplicate_photo")
+        near = [min((photos.distance(h, m) for m in mine), default=99) if h else 99 for _, h in theirs]
+        if any(ref in refs for ref, _ in theirs) or any(d <= photos.SAME_DISTANCE for d in near):
+            signals.append("duplicate_photo")  # 같은 사진을 다시 올림 → 거절
+        elif any(d <= photos.DUPLICATE_DISTANCE for d in near):
+            # 비슷하기만 한 사진: 여러 사람이 같은 제품을 비슷하게 찍을 수 있어 거절하지 않고 사람이 본다.
+            # 어뷰징 횟수(ABUSE_SIGNALS)에도 넣지 않고, 콕 안내도 하지 않는다 (2026-12-19 사용자)
+            signals.append("similar_photo")
         gtin = r.get("barcode")
         if gtin:
             window = timedelta(hours=abuse.get("gtin_burst_window_hours", 24))
