@@ -291,9 +291,11 @@ const concTex = texCanvas((g, n) => {
   for (let i = 0; i < 6000; i++) { const v = 170 + Math.random() * 40 | 0; g.fillStyle = `rgba(${v},${v},${v},.25)`; g.fillRect(Math.random() * n, Math.random() * n, 3, 3); }
 });
 const mats = {};
+const WALL_OFF = { polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 4 };
 const M = (key, c, r = 0.7, m = 0, extra = {}) => mats[key] || (mats[key] = new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m, ...extra }));
 const C = {
-  wall: () => M('wall', '#ebe8e3', 0.92), wallIn: () => M('wallIn', '#f2f0ec', 0.9), base: () => M('base', '#2a2a2d', 0.8),
+  // 벽은 깊이를 살짝 뒤로 밀어 벽에 딱 붙은 모니터·창틀과 겹쳐 깜박이지 않게 한다(z-fighting)
+  wall: () => M('wall', '#ebe8e3', 0.92, 0, WALL_OFF), wallIn: () => M('wallIn', '#f2f0ec', 0.9, 0, WALL_OFF), base: () => M('base', '#2a2a2d', 0.8),
   white: () => M('white', '#f7f7f5', 0.35), ceramic: () => M('ceramic', '#fbfbfa', 0.12), gray: () => M('gray', '#c9c9cc', 0.6),
   char: () => M('char', '#2c2c30', 0.55), black: () => M('black', '#111113', 0.25), oak: () => M('oak', '#b99a78', 0.55),
   walnut: () => M('walnut', '#6b5441', 0.5), fabric: () => M('fabric', '#9c9ca1', 0.95), fabricD: () => M('fabricD', '#55555a', 0.95),
