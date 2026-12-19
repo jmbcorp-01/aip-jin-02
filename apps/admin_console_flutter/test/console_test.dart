@@ -652,6 +652,30 @@ void main() {
     expect(find.text('탕비실'), findsWidgets);
   });
 
+  testWidgets('설정 > 3D 공간 표: AI 추천(표에 없는 새 분류)을 표에 넣어 확정', (t) async {
+    t.view.physicalSize = const Size(1600, 2400);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    final b = _Recording(samples());
+    final api = AdminApi(b);
+    await api.login();
+    await t.pumpWidget(MaterialApp(home: Scaffold(body: SettingsPage(api: api))));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('settings-tab-2')));
+    await t.pumpAndSettle();
+    expect(find.text('AI 추천 1개 확인 필요'), findsOneWidget);
+    expect(find.text('AI 추천'), findsOneWidget);
+    await t.tap(find.byKey(const Key('space-ai-pets/dog/food')));
+    await t.pumpAndSettle();
+    expect(find.text('표에 넣음 (저장 전)'), findsOneWidget);
+    expect(find.byKey(const Key('space-ai-all')), findsNothing);
+    await t.tap(find.byKey(const Key('space-save')));
+    await t.pumpAndSettle();
+    final base = ((samples()['admin.space.get'] as Json)['map'] as Json)['home'] as Json;
+    expect(b.writes.single.$2['map'], {...base, 'pets/dog/food': 'veranda'});
+    expect(b.writes.single.$2, containsPair('reason', 'AI 추천 확인'));
+  });
+
   testWidgets('비서 이용료: 이번 달 미리보기(무료) → 지난달 확정본 → 입금 확인, 무료 기간 끄기', (t) async {
     t.view.physicalSize = const Size(1800, 2200);
     t.view.devicePixelRatio = 1;

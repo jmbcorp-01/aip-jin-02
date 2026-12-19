@@ -5236,7 +5236,11 @@
             "string",
             "null"
           ],
-          "description": "맞은 표의 분류 키. null이면 표에 없어 기본 방"
+          "description": "맞은 표의 분류 키. null이면 표에 없어 AI가 고른 방(ai=true) 또는 기본 방"
+        },
+        "ai": {
+          "type": "boolean",
+          "description": "표에 맞는 줄이 없어 AI가 고른 방이면 true"
         }
       }
     },
@@ -5377,6 +5381,10 @@
               }
             }
           }
+        },
+        "ai_enabled": {
+          "type": "boolean",
+          "description": "표에 없는 새 분류를 AI가 비슷한 방에 넣는 기능이 켜져 있는지 (서버에 AI 키가 있으면 켜짐)"
         }
       }
     },

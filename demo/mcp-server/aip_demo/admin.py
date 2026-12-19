@@ -735,7 +735,7 @@ class Admin(ProxyOps, CatalogOps, MakerOps, MemberOps, CompanyOps):
             new = None if reset else space.check_map(preset, map)
             gw = self.gw
             cur = gw.current_policy()
-            before = space.space_map(gw)[preset]
+            before = space.table_map(gw)[preset]
             after = space.DEFAULT_MAP[preset] if new is None else new
             p = copy.deepcopy(cur)
             sm = p.setdefault("operational", {}).setdefault("space_map", {})

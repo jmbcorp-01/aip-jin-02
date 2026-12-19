@@ -6,6 +6,7 @@
   재구매 목록·이 상태·분류→방 표를 넘겨 준다. 화면에서 바꾼 배치는 space.set으로 돌아온다.
 - 제품이 들어갈 방은 (1) 사용자가 옮긴 자리 (2) 분류→방 표(가장 길게 맞는 분류) (3) 기본 방 순서로 정한다.
 - 분류→방 표는 기본값(DEFAULT_MAP). 관제에서 고치면(정책 operational.space_map) 그 공간은 고친 표 전체를 쓴다.
+- 표 어디에도 안 맞는 새 분류는 AI가 고른 방(gw.space_ai, aip_demo/space_ai.py)을 쓰고, 그것도 없으면 기본 방.
 - 상태는 집·사무실 따로 저장한다(공간을 바꿨다 돌아와도 그대로).
 """
 from __future__ import annotations
@@ -82,8 +83,8 @@ def check_policy(policy: dict) -> None:
         check_map(preset, m)
 
 
-def space_map(gw: Gateway) -> dict:
-    """지금 쓰는 표: 관제에서 고친 공간은 그 표 전체, 아니면 기본 표."""
+def table_map(gw: Gateway) -> dict:
+    """사람이 정한 표: 관제에서 고친 공간은 그 표 전체, 아니면 기본 표."""
     over = gw.current_policy()["operational"].get("space_map") or {}
     out = copy.deepcopy(DEFAULT_MAP)
     for preset in out:
@@ -91,6 +92,62 @@ def space_map(gw: Gateway) -> dict:
         if isinstance(m, dict):
             out[preset] = {k: v for k, v in m.items() if v in rooms_of(preset)}
     return out
+
+
+def ai_picks(gw: Gateway) -> dict:
+    """AI가 고른 방 {분류: {home, office, model, at}} (저장되는 게이트웨이 상태)"""
+    return gw.__dict__.setdefault("space_ai", {})
+
+
+def space_map(gw: Gateway) -> dict:
+    """앱이 쓰는 표: 사람이 정한 표 + 표에 안 맞는 분류의 AI 추천(분류 전체 경로로)."""
+    table = table_map(gw)
+    out = copy.deepcopy(table)
+    for c, pick in ai_picks(gw).items():
+        for preset in out:
+            if match(table[preset], c) is None and pick.get(preset) in rooms_of(preset):
+                out[preset][c] = pick[preset]
+    return out
+
+
+AI_RETRY_SECONDS = 3600
+
+
+def unplaced(gw: Gateway, limit: int = 30) -> list[dict]:
+    """표에도 AI 추천에도 없는 분류 (AI에게 물을 것): [{category, names, titles}]"""
+    from . import categories
+    m, ai = table_map(gw), ai_picks(gw)
+    tried = gw.__dict__.setdefault("space_ai_tried", {})
+    now = gw.clock.now().timestamp()
+    titles: dict[str, list[str]] = {}
+    for p in gw.products.values():
+        c = (p.get("category") or {}).get("internal")
+        if c and len(titles.setdefault(c, [])) < 3:
+            titles[c].append(str(p.get("title", ""))[:40])
+    out = []
+    for c in sorted(set(categories.registry(gw)) | set(titles)):
+        if c in ai or all(match(m[preset], c) for preset in TYPES) or now - tried.get(c, 0) < AI_RETRY_SECONDS:
+            continue
+        out.append({"category": c, "names": categories.names(gw, c), "titles": titles.get(c, [])})
+        if len(out) >= limit:
+            break
+    return out
+
+
+def ai_rooms() -> dict:
+    return {p: [{"type": t, "name": NAMES[t]} for t in rooms_of(p)] for p in TYPES}
+
+
+def ai_put(gw: Gateway, asked: list[str], picks: dict) -> None:
+    """AI 결과를 넣는다. 답이 없던 분류는 한동안 다시 묻지 않는다."""
+    ai, tried, now = ai_picks(gw), gw.__dict__.setdefault("space_ai_tried", {}), gw.clock.now()
+    for c in asked:
+        if c in picks:
+            ai[c] = {"home": picks[c]["home"], "office": picks[c]["office"],
+                     "model": picks[c].get("model", ""), "at": now.isoformat()}
+            tried.pop(c, None)
+        else:
+            tried[c] = now.timestamp()
 
 
 def match(m: dict, category: str | None) -> str | None:
@@ -104,7 +161,7 @@ def match(m: dict, category: str | None) -> str | None:
 
 def admin_view(gw: Gateway) -> dict:
     """관제: 지금 표·기본 표·방 이름, 카탈로그에 있는 분류마다 들어가는 방(표에 없으면 기본 방으로)."""
-    m = space_map(gw)
+    m, ai = table_map(gw), ai_picks(gw)
     over = gw.current_policy()["operational"].get("space_map") or {}
     counts: dict[str, int] = {}
     for p in gw.products.values():
@@ -116,12 +173,18 @@ def admin_view(gw: Gateway) -> dict:
         row = {"category": c, "products": n}
         for preset in TYPES:
             k = match(m[preset], c)
-            row[preset] = {"room": m[preset][k] if k else TYPES[preset]["fallback"], "by": k}
+            if k:
+                row[preset] = {"room": m[preset][k], "by": k}
+            elif (ai.get(c) or {}).get(preset) in rooms_of(preset):
+                row[preset] = {"room": ai[c][preset], "by": None, "ai": True}
+            else:
+                row[preset] = {"room": TYPES[preset]["fallback"], "by": None}
         cats.append(row)
     return {
         "map": m, "defaults": copy.deepcopy(DEFAULT_MAP), "custom": {p: isinstance(over.get(p), dict) for p in TYPES},
-        "rooms": {p: [{"type": t, "name": NAMES[t]} for t in rooms_of(p)] for p in TYPES},
+        "rooms": ai_rooms(),
         "fallback": {p: TYPES[p]["fallback"] for p in TYPES}, "categories": cats,
+        "ai_enabled": bool(gw.__dict__.get("space_ai_enabled")),
     }
 
 

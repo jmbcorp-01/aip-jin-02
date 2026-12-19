@@ -10226,7 +10226,22 @@
      "room": "storage",
      "by": "household"
     }
+   },
+   {
+    "category": "pets/dog/food",
+    "products": 3,
+    "home": {
+     "room": "veranda",
+     "by": null,
+     "ai": true
+    },
+    "office": {
+     "room": "pantry",
+     "by": null,
+     "ai": true
+    }
    }
-  ]
+  ],
+  "ai_enabled": true
  }
 }
