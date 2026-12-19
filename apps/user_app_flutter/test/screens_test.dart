@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:aip_user_app/api/aip_api.dart';
 import 'package:aip_user_app/api/mock_gateway.dart';
 import 'package:aip_user_app/main.dart';
+import 'package:aip_user_app/screens/intro.dart';
 import 'package:aip_user_app/ui/jelly.dart';
 import 'package:aip_user_app/ui/parts.dart';
 import 'package:aip_user_app/screens/agent.dart';
@@ -45,6 +46,8 @@ void main() {
     keepKoreanWords = false;
   });
   Jelly.motion = false; // 젤리 도트가 계속 움직이면 화면이 멈추지 않는다
+  IntroPage.seen = true; // 콕 소개 예고편은 intro_test에서
+  IntroPage.useVideo = false;
   ScanPage.liveCamera = false; // 테스트엔 카메라가 없다 → 찍는 법 화면
   setUp(() {
     gateway = MockGateway()..verifyAccount('01012345678');

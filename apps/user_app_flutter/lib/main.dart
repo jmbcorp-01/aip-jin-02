@@ -9,6 +9,7 @@ import 'api/aip_api.dart';
 import 'api/mock_gateway.dart';
 import 'api/rpc_gateway.dart';
 import 'screens/home.dart';
+import 'screens/intro.dart';
 import 'screens/invite.dart';
 import 'screens/onboarding.dart';
 import 'screens/support.dart';
@@ -66,6 +67,7 @@ Future<void> main() async {
     if (gatewayUrl.isNotEmpty) gateway.serverUnreachable = true;
   }
   await loadLanguage();
+  await IntroPage.load();
   track.appOpened();
   runApp(const AipApp());
 }
@@ -125,7 +127,9 @@ class AipApp extends StatelessWidget {
             ? const HomeShell()
             : gateway.me != null
                 ? const TrackScreen('sms', child: SmsPage()) // 로그인했지만 휴대폰 확인 전 (애플·구글)
-                : const TrackScreen('welcome', child: WelcomePage()),
+                : IntroPage.seen
+                ? const TrackScreen('welcome', child: WelcomePage())
+                : const TrackScreen('intro', child: IntroPage()), // 처음 켠 휴대폰: 콕 소개 예고편 → 로그인
       ),
     );
   }
