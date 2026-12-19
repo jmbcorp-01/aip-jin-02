@@ -556,16 +556,88 @@ function pinMesh() {
 }
 
 // ---------- 집 만들기 ----------
-const ROOM = 4, WALL_H = 2.6, LOW = 0.3, MID = 1.0, T = 0.12;
+const ROOM = 4, WALL_H = 2.6, LOW = 0.3, MID = 1.0, T = 0.12, DOOR = 0.95;
 let roomInfo = [], walls = [], pins = [], hangs = [], center = new THREE.Vector3(), houseSize = 12;
+// 다시 그릴 때(데이터 도착, 구운 방이 하나씩 도착) 벽 높이를 이어받는다. 안 그러면 매번 벽이 다 섰다가 다시 낮아져
+// "벽이 두 번 사라지는" 것처럼 보인다.
+let wallKeep = {};
+const wallKey = (type, n) => type + ':' + n.join(',');
+function wallGoal(u) {
+  if (!controls) return u.out ? WALL_H : MID;
+  const dx = camera.position.x - controls.target.x, dz = camera.position.z - controls.target.z, len = Math.hypot(dx, dz) || 1;
+  const d = (u.n[0] * dx + u.n[1] * dz) / len;
+  return u.out ? (d > 0.12 ? LOW : WALL_H) : MID;
+}
+function snapWalls() { walls.forEach((w) => { w.scale.y = wallGoal(w.userData.wall); w.userData.cap.position.y = F + w.scale.y; }); }
 function clearHouse() {
+  wallKeep = {}; walls.forEach((w) => { wallKeep[w.userData.key] = w.scale.y; });
   house.traverse((o) => { if (o.geometry && !Object.values(geoCache).includes(o.geometry)) o.geometry.dispose(); });
   house.clear(); roomInfo = []; walls = []; pins = []; hangs = [];
+}
+function makeWall(g, x, sd) {
+  const m = add(g, rb(sd.w, 1, sd.d, 0.01), sd.out ? C.wall() : C.wallIn(), sd.x, 0, sd.z);
+  m.userData.wall = { n: sd.n, out: sd.out, wx: x.c * ROOM + sd.x, wz: x.r * ROOM + sd.z, len: Math.max(sd.w, sd.d) }; m.position.y = F; walls.push(m);
+  m.userData.key = wallKey(x.type, sd.n) + ':' + sd.k;
+  m.geometry = m.geometry.clone(); m.geometry.translate(0, 0.5, 0);
+  m.scale.y = wallKeep[m.userData.key] ?? wallGoal(m.userData.wall);
+  // 잘린 벽 윗면(단면) 진한 회색 + 걸레받이
+  const cap = add(g, rb(sd.w + 0.004, 0.02, sd.d + 0.004, 0.004), C.cap(), sd.x, F + m.scale.y, sd.z); cap.castShadow = false; m.userData.cap = cap;
+  const bw = sd.w > sd.d ? sd.w - 0.02 : sd.w + 0.03, bd = sd.w > sd.d ? sd.d + 0.03 : sd.d - 0.02;
+  box(g, bw, 0.08, bd, C.skirt(), sd.x, F, sd.z, 0.004).castShadow = false;
+}
+// 가구 자리(바닥에서 1m 안쪽 높이): 구운 방도 같은 배치 코드로 다시 만들어 상자만 잰다
+function furnitureBoxes() {
+  const out = [], bb = new THREE.Box3();
+  P().rooms.forEach((x) => {
+    const gh = new THREE.Group(); gh.position.set(x.c * ROOM, 0, x.r * ROOM);
+    (BUILD[x.type] || (() => {}))(gh, x.w * ROOM, ROOM, []);
+    gh.updateMatrixWorld(true);
+    gh.traverse((o) => {
+      if (!o.isMesh) return;
+      bb.setFromObject(o);
+      if (bb.max.y > F + 0.1 && bb.min.y < F + 1.0) out.push(bb.clone());
+      if (o.geometry && !Object.values(geoCache).includes(o.geometry)) o.geometry.dispose();
+    });
+  });
+  return out;
+}
+// 방과 방 사이 벽: 가구가 없는 자리(가운데에 가장 가까운 곳)에 문을 내고 두 토막으로 세운다 + 나무 문턱·문틀
+function makeDoors(inner) {
+  if (!inner.length) return;
+  const boxes = furnitureBoxes();
+  inner.forEach(({ g, x, sd }) => {
+    const horiz = sd.w > sd.d, L = horiz ? sd.w : sd.d;
+    const ox = x.c * ROOM, oz = x.r * ROOM;
+    const line = horiz ? oz + sd.z : ox + sd.x, a0 = horiz ? ox + sd.x - L / 2 : oz + sd.z - L / 2;
+    const near = boxes.filter((b) => (horiz ? b.min.z < line + 0.8 && b.max.z > line - 0.8 : b.min.x < line + 0.8 && b.max.x > line - 0.8));
+    const block = (c) => near.reduce((t, b) => {
+      const lo = horiz ? b.min.x : b.min.z, hi = horiz ? b.max.x : b.max.z;
+      return t + Math.max(0, Math.min(hi, c + DOOR / 2 + 0.08) - Math.max(lo, c - DOOR / 2 - 0.08));
+    }, 0);
+    let best = L / 2, bestCost = Infinity;
+    for (let c = 0.65; c <= L - 0.65 + 1e-6; c += 0.05) {
+      const cost = block(a0 + c) * 100 + Math.abs(c - L / 2);
+      if (cost < bestCost) { bestCost = cost; best = c; }
+    }
+    const at = best - L / 2; // 벽 가운데에서 문 가운데까지
+    const left = best - DOOR / 2, right = L - best - DOOR / 2;
+    [[-1, left, 0], [1, right, 1]].forEach(([sg, len, k]) => {
+      if (len < 0.05) return;
+      const off = sg < 0 ? -L / 2 + len / 2 : L / 2 - len / 2;
+      makeWall(g, x, horiz ? { ...sd, x: sd.x + off, w: len, k } : { ...sd, z: sd.z + off, d: len, k });
+    });
+    const dx = horiz ? sd.x + at : sd.x, dz = horiz ? sd.z : sd.z + at;
+    box(g, horiz ? DOOR : T + 0.04, 0.012, horiz ? T + 0.04 : DOOR, C.oak(), dx, F, dz, 0.003).castShadow = false;
+    [-1, 1].forEach((sg) => { // 문틀: 양옆 나무 기둥(안쪽 벽 높이까지)
+      const o = sg * (DOOR / 2 + 0.025);
+      box(g, horiz ? 0.05 : T + 0.05, MID + 0.02, horiz ? T + 0.05 : 0.05, C.oak(), horiz ? dx + o : dx, F, horiz ? dz : dz + o, 0.006);
+    });
+  });
 }
 function occupied(c, r) { return P().rooms.some((x) => r === x.r && c >= x.c && c < x.c + x.w); }
 function build() {
   clearHouse();
-  const rooms = P().rooms;
+  const rooms = P().rooms, inner = [];
   let maxC = 0, maxR = 0; rooms.forEach((x) => { maxC = Math.max(maxC, x.c + x.w); maxR = Math.max(maxR, x.r + 1); });
   const HW = maxC * ROOM, HD = maxR * ROOM;
   center.set(HW / 2, 0.8, HD / 2); houseSize = Math.max(HW, HD);
@@ -590,13 +662,7 @@ function build() {
     ];
     sides.forEach((sd) => {
       if (!sd.out && (sd.n[0] > 0 || sd.n[1] > 0)) return; // 안쪽 벽은 한쪽 방만 세움
-      const m = add(g, rb(sd.w, 1, sd.d, 0.01), sd.out ? C.wall() : C.wallIn(), sd.x, 0, sd.z);
-      m.userData.wall = { n: sd.n, out: sd.out, wx: x.c * ROOM + sd.x, wz: x.r * ROOM + sd.z, len: Math.max(sd.w, sd.d) }; m.position.y = F; walls.push(m);
-      m.geometry = m.geometry.clone(); m.geometry.translate(0, 0.5, 0); m.scale.y = sd.out ? WALL_H : MID;
-      // 잘린 벽 윗면(단면) 진한 회색 + 걸레받이
-      const cap = add(g, rb(sd.w + 0.004, 0.02, sd.d + 0.004, 0.004), C.cap(), sd.x, F + m.scale.y, sd.z); cap.castShadow = false; m.userData.cap = cap;
-      const bw = sd.w > sd.d ? sd.w - 0.02 : sd.w + 0.03, bd = sd.w > sd.d ? sd.d + 0.03 : sd.d - 0.02;
-      box(g, bw, 0.08, bd, C.skirt(), sd.x, F, sd.z, 0.004).castShadow = false;
+      if (sd.out) makeWall(g, x, { ...sd, k: 0 }); else inner.push({ g, x, sd });
     });
     const slots = [];
     if (bk) {
@@ -616,6 +682,7 @@ function build() {
     });
     roomInfo.push({ type: x.type, name: rn(x), g, cx: x.c * ROOM + W / 2, cz: x.r * ROOM + D / 2, W, count: items.length, soon: items.filter((p) => p.d <= 7).length });
   });
+  makeDoors(inner);
   sun.position.set(center.x + 14, 22, center.z + 10); sun.target.position.copy(center);
   const sc = sun.shadow.camera; const half = houseSize * 0.9; sc.left = -half; sc.right = half; sc.top = half; sc.bottom = -half; sc.near = 1; sc.far = 80; sc.updateProjectionMatrix();
   ground.position.x = center.x; ground.position.z = center.z;
@@ -800,7 +867,7 @@ function frame(now) {
 }
 resize();
 rebuild();
-if (renderer) { camera.position.copy(center.clone().add(home.dir.clone().multiplyScalar(fitDist()))); controls.target.copy(center); controls.update(); }
+if (renderer) { camera.position.copy(center.clone().add(home.dir.clone().multiplyScalar(fitDist()))); controls.target.copy(center); controls.update(); snapWalls(); }
 setView(S.view);
 requestAnimationFrame(frame);
 // 앱이 넘겨 주는 데이터: { products:[{id,name,cat,d}], space:{preset,home,office}, map, fallback, bigText }
