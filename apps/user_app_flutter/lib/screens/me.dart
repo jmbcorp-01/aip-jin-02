@@ -7,6 +7,7 @@ import '../main.dart';
 import '../track.dart';
 import '../ui/kit.dart';
 import 'agent.dart';
+import 'intro.dart';
 import 'invite.dart';
 import 'notify.dart';
 import 'language.dart';
@@ -84,6 +85,13 @@ class MeTab extends StatelessWidget {
                 title: tr('언어'),
                 sub: NodI18n.instance.chosen == null ? tr('휴대폰 언어 따르기') : NodI18n.instance.lang.native,
                 onTap: () => open('language', const LanguagePage()),
+              ),
+              GroupRow(
+                key: const Key('me-intro'),
+                icon: const Icon(Icons.play_circle_outline),
+                title: tr('콕 소개 다시 보기'),
+                sub: tr('23초 · 소리가 나와요'),
+                onTap: () => open('intro_replay', const IntroPage(replay: true)),
               ),
             ]),
             SectionTitle(tr('AI 비서')),

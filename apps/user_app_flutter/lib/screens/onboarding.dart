@@ -34,14 +34,15 @@ class WelcomePage extends StatelessWidget {
       ]),
       primaryLabel: tr('시작하기'),
       // 실서비스: 로그인 먼저. 이미 회원이면 바로 홈, 처음인 사람만 로그인 뒤 가입 동의·권한 안내·문자 인증
-      onPrimary: () => Navigator.of(context).push(MaterialPageRoute(
-          builder: (c) => gateway.loginRequired
-              ? const LoginPage()
-              : PermissionNoticePage(
-                  onNext: () => Navigator.of(c).push(MaterialPageRoute(builder: (_) => const SignupTermsPage()))))),
+      onPrimary: () => Navigator.of(context).push(MaterialPageRoute(builder: startFlowPage)),
     );
   }
 }
+
+/// 시작하기 다음 화면: 실서비스는 로그인, 데모는 권한 안내 → 가입 동의 (콕 소개 예고편 끝에서도 씀)
+Widget startFlowPage(BuildContext c) => gateway.loginRequired
+    ? const LoginPage()
+    : PermissionNoticePage(onNext: () => Navigator.of(c).push(MaterialPageRoute(builder: (_) => const SignupTermsPage())));
 
 /// 회원가입 동의: 소셜 로그인 전에 수집 항목·목적·필수/선택·보유 기간을 보여 주고 동의를 받는다.
 /// 표의 내용은 개인정보처리방침(deploy/legal/privacy.html) 1-1과 같아야 한다.

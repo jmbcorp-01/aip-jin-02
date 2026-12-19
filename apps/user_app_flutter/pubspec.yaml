@@ -26,6 +26,7 @@ dependencies:
   firebase_core: ^5.3.0
   firebase_messaging: ^17.2.0
   flutter_svg: ^2.5.1
+  video_player: ^2.10.0
 
 dev_dependencies:
   flutter_test:
@@ -37,6 +38,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/i18n/
+    - assets/intro/
 
 # 앱 아이콘: `dart run flutter_launcher_icons` 로 android·ios 아이콘을 다시 만든다 (원본은 docs/brand/logo)
 flutter_launcher_icons:
