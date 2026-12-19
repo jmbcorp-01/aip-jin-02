@@ -56,6 +56,7 @@
       "daily_registration_limit": 20,
       "assist_daily_limit": 20,
       "assist_max_age_minutes": 5,
+      "abuse_review_after": 3,
       "claim_bonus": {
         "amount": 0,
         "currency": "KRW"

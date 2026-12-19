@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:nod_ui/nod_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../api/aip_api.dart';
 import '../main.dart';
 import '../track.dart';
+import '../ui/jelly.dart';
 import '../ui/kit.dart';
 
 /// 내 정보 탭 아래쪽의 기본 메뉴(고객센터·약관·회사 정보·버전)와 그 화면들.
@@ -375,6 +377,14 @@ class _RewardGuidePageState extends State<RewardGuidePage> {
             : tr('모은 리워드를 받는 방법은 곧 열려요. 쌓인 리워드는 그대로 남아요.')),
         SectionTitle(tr('사라지는 경우'), small: true),
         para(tr('부정한 방법으로 등록한 것이 확인되면 그 리워드는 회수하고 이용을 제한할 수 있어요.')),
+        ListGroup(children: [
+          GroupRow(
+            key: const Key('reward-guide-fair'),
+            title: tr('공정 이용'),
+            sub: tr('리워드가 되는 사진과 안 되는 경우'),
+            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const FairUsePage())),
+          ),
+        ]),
         para(tr('탈퇴하면 남은 리워드와 지급 대기 리워드는 사라져요.')),
         para(tr('리워드 유효기간은 지금은 따로 없어요. 정하게 되면 30일 전에 공지사항으로 먼저 알려 드려요.')),
         para(tr('금액과 조건은 바뀔 수 있고, 바뀌면 바뀐 날부터 등록한 것에 적용돼요. 이미 쌓인 리워드는 그대로예요.')),
@@ -491,4 +501,155 @@ class UpdateRequiredPage extends StatelessWidget {
       onPrimary: () => launchUrl(Uri.parse(ios ? appStoreUrl : playUrl), mode: LaunchMode.externalApplication),
     );
   }
+}
+
+
+/// 공정 이용 안내 (시안 "어뷰징 안내 · 공정 이용" 12/19). 탐지 방법·기준 숫자는 쓰지 않는다.
+class FairUsePage extends StatelessWidget {
+  const FairUsePage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final nod = context.nod;
+    Widget card(String title, List<(bool, String)> items) => Container(
+          margin: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+          padding: const EdgeInsets.fromLTRB(18, 16, 18, 8),
+          decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface, borderRadius: BorderRadius.circular(NodRadius.card)),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Semantics(header: true, child: Text(title, style: const TextStyle(fontSize: 16, fontWeight: NodType.bold))),
+              const SizedBox(height: 8),
+              for (final (bad, t) in items)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // 색만으로 구분하지 않게 표시도 다르게 (되는 것 ✓, 안 되는 것 ✕)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 2, right: 8),
+                        child: Icon(bad ? Icons.close : Icons.check, size: 18, color: bad ? nod.red : nod.ink, semanticLabel: bad ? tr('안 돼요') : tr('돼요')),
+                      ),
+                      Expanded(child: Text(t, style: const TextStyle(fontSize: 15, height: 1.5))),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        );
+    final minutes = gateway.assistMaxAgeMinutes;
+    return Scaffold(
+      appBar: AppBar(title: Text(tr('공정 이용'))),
+      body: ListView(padding: const EdgeInsets.only(bottom: 24), children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(24, 4, 24, 16),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(tr('모두에게 공정하게'), style: const TextStyle(fontSize: 26, fontWeight: NodType.bold, letterSpacing: -0.6)),
+            const SizedBox(height: 6),
+            Text(tr('nod. 리워드는 우리 집에 있는 제품을 직접 찍어 알려 준 데 대한 감사예요.'), style: TextStyle(fontSize: 15, color: nod.mute, height: 1.5)),
+          ]),
+        ),
+        card(tr('리워드가 되는 사진'), [
+          (false, tr('집에 있는 제품을 지금 직접 찍은 사진')),
+          (false, tr('찍기 도움을 켰다면 이 휴대폰으로 {0}분 안에 찍은 앨범 사진', [minutes])),
+        ]),
+        card(tr('리워드가 안 되는 경우'), [
+          (true, tr('인터넷·쇼핑몰 사진, 스크린숏, 남이 보내 준 사진')),
+          (true, tr('같은 사진·같은 제품을 다시 올리기')),
+          (true, tr('가게에 진열된 제품처럼 우리 집 것이 아닌 제품')),
+          (true, tr('한 사람이 여러 계정, 자동 프로그램 사용')),
+        ]),
+        card(tr('의심되면 이렇게 돼요'), [
+          (false, tr('처음엔 콕이 알려 드리고, 사람이 확인한 뒤 리워드가 결정돼요')),
+          (false, tr('계속되면 리워드가 잠시 멈추고, 부정이 확인되면 회수·이용 제한')),
+          (false, tr('잘못 막혔다면 이의 신청: 7일 안에 답해 드려요')),
+        ]),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
+          child: OutlinedButton(
+            key: const Key('fair-appeal'),
+            style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+            onPressed: () => launchUrl(Uri(scheme: 'mailto', path: supportEmail, queryParameters: {'subject': tr('[nod.] 이용 제한 이의 신청')})),
+            child: Text(tr('이의 신청하기')),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 4, 12, 0),
+          child: TextButton(
+            style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+            onPressed: () => openWeb('/fair${isKorean ? '' : '-en'}'),
+            child: Text(tr('웹에서 보기')),
+          ),
+        ),
+      ]),
+    );
+  }
+}
+
+/// 첫 등록 전 한 번만 보여 주는 콕 약속 카드 (이 휴대폰에 저장)
+class FairPromise {
+  FairPromise._();
+  static const _key = 'nod.fair.promise_seen';
+  static bool seen = false;
+
+  static Future<void> load() async => seen = (await SharedPreferences.getInstance()).getBool(_key) ?? false;
+
+  static Future<void> markSeen() async {
+    seen = true;
+    await (await SharedPreferences.getInstance()).setBool(_key, true);
+  }
+}
+
+/// 콕 약속 카드. 동의 버튼 없이 "알겠어요"만.
+Future<void> showFairPromise(BuildContext context) async {
+  await FairPromise.markSeen();
+  if (!context.mounted) return;
+  await showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    showDragHandle: true,
+    builder: (c) {
+      final nod = c.nod;
+      return SafeArea(
+        child: SingleChildScrollView(
+          key: const Key('fair-promise'),
+          padding: const EdgeInsets.fromLTRB(24, 0, 24, 20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const SizedBox(width: 72, height: 66, child: FittedBox(child: Jelly(JellyPose.hello, size: 72))),
+              const SizedBox(height: 12),
+              Text(tr('콕과 약속 하나만 해요'), style: const TextStyle(fontSize: 23, fontWeight: NodType.bold, letterSpacing: -0.5)),
+              const SizedBox(height: 12),
+              for (final t in [tr('① 우리 집에 있는 제품을'), tr('② 지금 직접 찍어서'), tr('③ 한 제품은 한 번만')])
+                Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(t, style: const TextStyle(fontSize: 16, height: 1.5))),
+              const SizedBox(height: 4),
+              Text(tr('이렇게 하면 리워드가 빨리 들어와요. 다른 사진은 사람이 확인하느라 늦어지거나 리워드가 안 될 수 있어요.'),
+                  style: TextStyle(fontSize: 14, color: nod.mute, height: 1.55)),
+              const SizedBox(height: 18),
+              FilledButton(
+                key: const Key('fair-promise-ok'),
+                style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(54)),
+                onPressed: () => Navigator.of(c).pop(),
+                child: Text(tr('알겠어요, 찍으러 가기')),
+              ),
+              Center(
+                child: TextButton(
+                  key: const Key('fair-promise-more'),
+                  style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+                  onPressed: () {
+                    Navigator.of(c).pop();
+                    Navigator.of(context).push(MaterialPageRoute(builder: (_) => const FairUsePage()));
+                  },
+                  child: Text(tr('공정 이용 안내 자세히')),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
 }

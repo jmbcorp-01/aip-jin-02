@@ -35,6 +35,10 @@
       "enum": ["first", "likely_first", "known", "checking"],
       "description": "등록 직후 서버가 판단한 '처음 보는 제품' 여부. first=확정(리워드 대기 적립됨), likely_first=카탈로그·다른 등록에 같은 제품이 없어 처음으로 보임(검수 승인되면 확정), known=이미 있는 제품, checking=사진만으로 아직 판단 못 함"
     },
+    "notice": {
+      "enum": ["photo_seen", "photo_reused", "repeat_warning"],
+      "description": "공정 이용 안내(콕). photo_seen=다른 곳에 올라온 사진과 같음, photo_reused=내가 전에 쓴 사진, repeat_warning=비슷한 일이 반복돼 사람이 확인하는 동안 리워드가 멈출 수 있음. 탐지 방법은 알리지 않는다"
+    },
     "expected_reward": {
       "$ref": "common.schema.json#/$defs/money",
       "description": "novelty가 likely_first일 때, 확인되면 받을 최초 등록 리워드(정책 금액)"

@@ -702,6 +702,7 @@ class MockGateway extends AipApi {
       if (_fingerprints.contains(frontFingerprint)) {
         reg['status'] = 'rejected';
         reg['rejection_reason'] = 'duplicate_photo';
+        reg['notice'] = 'photo_seen'; // 서버와 같음: 찍은 직후 콕 안내
         return;
       }
       _fingerprints.add(frontFingerprint);

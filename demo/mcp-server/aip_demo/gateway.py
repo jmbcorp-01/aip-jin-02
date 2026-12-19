@@ -835,9 +835,47 @@ class Gateway:
             amount = (self.reward_policy().get("first_registration") or {}).get("amount", 0)
             if nov == "likely_first" and amount:
                 v["expected_reward"] = money(amount)
+        notice = self.fair_notice(r)
+        if notice:
+            v["notice"] = notice
         v["created_at"] = ts(r["created_at"])
         v["updated_at"] = ts(r["updated_at"])
         return v
+
+    # 공정 이용: 사진 어뷰징으로 보는 신호. 한 달 안에 이런 등록이 abuse_review_after(관제 설정, 기본 3)번이면
+    # 그 뒤 새 등록은 모두 사람이 확인한다 (repeat_suspect). 사용자에게는 이유를 대략만 알린다(콕 안내).
+    ABUSE_SIGNALS = ("duplicate_photo", "assist_repeat", "photo_not_product")
+
+    @staticmethod
+    def fair_notice(r: dict) -> str | None:
+        sig = set(r.get("signals") or [])
+        if "repeat_suspect" in sig:
+            return "repeat_warning"
+        if "duplicate_photo" in sig:
+            return "photo_seen"
+        if "assist_repeat" in sig:
+            return "photo_reused"
+        return None
+
+    def _repeat_suspect(self, r: dict) -> bool:
+        after = self.reward_policy(r["created_at"]).get("abuse_review_after", 3)
+        if not after:
+            return False
+        since = r["created_at"] - timedelta(days=30)
+        n = sum(1 for x in self.registrations.values()
+                if x["user_id"] == r["user_id"] and x["registration_id"] != r["registration_id"]
+                and x["created_at"] >= since and set(x.get("signals") or []) & set(self.ABUSE_SIGNALS))
+        return n >= after
+
+    def _log_fair_notice(self, r: dict) -> None:
+        """회원에게 간 공정 이용 안내 기록 (관제 회원 상세에서 제한·이의 신청 판단에 씀)."""
+        code = self.fair_notice(r)
+        u = self.users.get(r["user_id"])
+        if not code or u is None:
+            return
+        log = u.setdefault("fair_notices", [])
+        log.append({"at": ts(r["created_at"]), "code": code, "registration_id": r["registration_id"]})
+        del log[:-50]
 
     @staticmethod
     def _name_key(brand: str | None, title: str | None) -> str:
@@ -1202,7 +1240,10 @@ class Gateway:
             signals.append("barcode_mismatch")  # 앱이 읽은 번호와 사진의 번호가 다름
         if v and v.get("is_product") is False:
             signals.append("photo_not_product")
+        if self._repeat_suspect(r):
+            signals.append("repeat_suspect")
         r["signals"] = signals
+        self._log_fair_notice(r)
         if "duplicate_photo" in signals:
             # 다른 계정이 이미 쓴 사진 (받은 사진은 지각 해시, 데모 참조값은 upload_ref 비교)
             r["status"] = "rejected"
@@ -1231,7 +1272,7 @@ class Gateway:
             p = self.products[pid]
             r["extracted"] = {"gtin": gtin, "title": p["title"], "brand": p.get("brand", ""),
                               "category": copy.deepcopy(p["category"])}
-            if {"gtin_burst", "barcode_mismatch", "gallery_photo"} & set(signals):
+            if {"gtin_burst", "barcode_mismatch", "gallery_photo", "repeat_suspect", "assist_repeat"} & set(signals):
                 r["status"] = "pending_review"
                 return
             self._approve_registration(r, pid, first=False)
@@ -1253,7 +1294,7 @@ class Gateway:
             return
         r["extracted"] = {"gtin": gtin, **copy.deepcopy(info)}
         threshold = self.current_policy()["operational"].get("category_auto_approve_confidence", 0.85)
-        if info["category"]["confidence"] >= threshold and not {"gtin_burst", "gallery_photo"} & set(signals):
+        if info["category"]["confidence"] >= threshold and not {"gtin_burst", "gallery_photo", "repeat_suspect", "assist_repeat"} & set(signals):
             self._create_product_from(r)
         else:
             r["status"] = "pending_review"

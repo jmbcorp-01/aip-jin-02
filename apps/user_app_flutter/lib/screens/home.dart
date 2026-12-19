@@ -685,7 +685,7 @@ class HomeTab extends StatelessWidget {
                     const SizedBox(width: 14),
                     Expanded(child: text),
                     const SizedBox(width: 12),
-                    Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: button)),
+                    ConstrainedBox(constraints: const BoxConstraints(maxWidth: 140), child: FittedBox(fit: BoxFit.scaleDown, child: button)),
                   ]);
                 }),
               )

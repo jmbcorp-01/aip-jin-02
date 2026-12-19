@@ -19,6 +19,7 @@ import '../track.dart';
 import '../ui/jelly.dart';
 import '../ui/kit.dart';
 import 'mission.dart';
+import 'support.dart';
 
 part 'scan.dart';
 

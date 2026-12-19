@@ -101,8 +101,9 @@ class SectionTitle extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: EdgeInsets.fromLTRB(20, small ? 20 : 32, action == null ? 20 : 8, small ? 8 : 12),
-      // 긴 언어·큰 글자: 제목과 오른쪽 버튼이 각자 줄을 바꾼다 (넘치지 않게)
-      child: Row(children: [
+      // 긴 언어·큰 글자: 제목과 오른쪽 버튼이 각자 줄을 바꾼다 (넘치지 않게).
+      // 오른쪽 버튼은 오른쪽 끝에 붙고, 넓이는 절반까지만 (Flexible로 나누면 버튼이 가운데로 밀린다)
+      child: LayoutBuilder(builder: (context, box) => Row(children: [
         Expanded(
           child: Row(children: [
             Flexible(
@@ -118,7 +119,8 @@ class SectionTitle extends StatelessWidget {
           ]),
         ),
         if (action != null)
-          Flexible(
+          ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: box.maxWidth / 2),
             child: TextButton(
               key: actionKey,
               onPressed: onAction,
@@ -126,7 +128,7 @@ class SectionTitle extends StatelessWidget {
               child: Text(action!, textAlign: TextAlign.end, style: const TextStyle(fontSize: 14, fontWeight: NodType.strong)),
             ),
           ),
-      ]),
+      ])),
     );
   }
 }
@@ -199,7 +201,7 @@ class GroupRow extends StatelessWidget {
         constraints: const BoxConstraints(minHeight: 64),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 10, 16, 10),
-          child: Row(children: [
+          child: LayoutBuilder(builder: (context, box) => Row(children: [
             if (icon != null) ...[IconTile(icon!, size: 40), const SizedBox(width: 14)],
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
@@ -207,11 +209,16 @@ class GroupRow extends StatelessWidget {
                 if (sub != null) Padding(padding: const EdgeInsets.only(top: 3), child: Text(kw(sub!), semanticsLabel: sub!, style: TextStyle(fontSize: 14, height: 1.4, color: mute))),
               ]),
             ),
-            // 오른쪽 값이 긴 언어(몽골어 등)는 줄을 바꾼다 (절반 넘게 차지하지 않음)
-            if (value != null) Flexible(child: Padding(padding: const EdgeInsets.only(left: 8), child: Text(value!, textAlign: TextAlign.end, style: TextStyle(fontSize: 15, color: mute, fontFeatures: NodType.tabular)))),
-            if (trailing != null) Flexible(child: Padding(padding: const EdgeInsets.only(left: 8), child: trailing!)),
+            // 오른쪽 값이 긴 언어(몽골어 등)는 줄을 바꾼다 (절반 넘게 차지하지 않고, 오른쪽 끝에 붙는다)
+            if (value != null)
+              ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: box.maxWidth / 2),
+                child: Padding(padding: const EdgeInsets.only(left: 8), child: Text(value!, textAlign: TextAlign.end, style: TextStyle(fontSize: 15, color: mute, fontFeatures: NodType.tabular))),
+              ),
+            if (trailing != null)
+              ConstrainedBox(constraints: BoxConstraints(maxWidth: box.maxWidth / 2), child: Padding(padding: const EdgeInsets.only(left: 8), child: trailing!)),
             if (onTap != null) Padding(padding: const EdgeInsets.only(left: 4), child: Icon(external ? Icons.north_east : Icons.chevron_right, size: external ? 16 : 20, color: NodGray.g400)),
-          ]),
+          ])),
         ),
       ),
     );
