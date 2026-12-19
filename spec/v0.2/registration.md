@@ -38,6 +38,7 @@
 - **옛 분할 지급.** `claim_bonus`(판매자가 그 상품에 판매 조건을 걸었을 때)와 `first_order_bonus`(그 상품이 처음 팔렸을 때)는 남아 있지만 새 구성에서는 0입니다.
 - **지급 대기.** 모든 항목은 `pending`으로 생기고 `pending_days` 뒤 `granted`가 됩니다. 그 사이 어뷰징이 확인되면 `revoked`.
 - **일일 한도.** 사용자별 하루 등록 수는 `daily_registration_limit`. 넘으면 `REGISTRATION_LIMIT_EXCEEDED`.
+- **찍기 도움(접근성).** 카메라로 찍기 어려운 사람은 앱 내 정보 › 접근성에서 "찍기 도움"을 켜고 앨범 사진으로 등록한다(`source: "assist"`). 장애 증명은 받지 않는다. 자동 승인하지 않고 검수 뒤 승인·리워드(`gallery_photo` + `assist_photo` 신호), 하루 `assist_daily_limit`(기본 20)개까지. 자기가 전에 쓴 사진과 같으면 `assist_repeat`(중복 의심)로 표시한다.
 - 같은 사용자가 같은 상품을 다시 등록하면 `ALREADY_REGISTERED`. 바코드를 나중에 더할 때(`registration.addPhotos`)도 같고, 검수자가 바코드 없는 등록을 그 사람이 이미 등록한 상품에 연결하려 하면 거절합니다.
 - **바코드 나중에 더하기.** 바코드 없이 검수를 기다리는 등록(`pending_review`, 바코드 없음)이나 `needs_photo` 등록에는 `registration.addPhotos`로 바코드 번호·사진을 더할 수 있고, 더하면 바로 다시 판정합니다.
 - **검수 결과 알림.** 검수가 끝나면 등록한 사람의 앱 알림함에 `kind: "registration"` 알림(승인·거절)이 들어가고, 리워드 알림이 켜져 있으면 푸시도 보냅니다.

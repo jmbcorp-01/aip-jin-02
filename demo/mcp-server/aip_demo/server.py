@@ -55,7 +55,8 @@ class SearchFilters(BaseModel):
 class Image(BaseModel):
     upload_ref: str = Field(description="사진 업로드 참조 (데모에서는 아무 문자열)")
     kind: Literal["front", "barcode", "label", "other"]
-    source: Literal["camera", "gallery"] | None = Field(None, description="gallery면 앨범에서 고른 사진: 검수 뒤 승인·리워드")
+    source: Literal["camera", "gallery", "assist"] | None = Field(
+        None, description="gallery면 앨범에서 고른 사진: 검수 뒤 승인·리워드. assist는 찍기 도움(접근성)으로 고른 앨범 사진: 검수 뒤 승인, 하루 한도 따로")
 
 
 def _result(fn: Callable[[], dict]) -> CallToolResult:

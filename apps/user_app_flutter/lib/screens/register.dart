@@ -10,6 +10,7 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:nod_ui/nod_ui.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../a11y.dart';
 import '../api/aip_api.dart';
 import '../barcode.dart';
 import '../main.dart';

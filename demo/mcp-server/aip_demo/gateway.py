@@ -977,6 +977,14 @@ class Gateway:
         if len(todays) >= limit:
             raise GatewayError("REGISTRATION_LIMIT_EXCEEDED", f"오늘 등록 한도({limit}개)를 채웠습니다.",
                                next_actions=[{"type": "retry_after", "seconds": 3600}])
+        if any(i.get("source") == "assist" for i in images):
+            # 찍기 도움(앨범) 등록은 하루 한도를 따로 둔다 (관제 설정 > 리워드 "찍기 도움 하루 한도")
+            assist_limit = self.reward_policy(now).get("assist_daily_limit", 20)
+            used = sum(1 for r in todays if any(i.get("source") == "assist" for i in r["images"]))
+            if used >= assist_limit:
+                raise GatewayError("REGISTRATION_LIMIT_EXCEEDED",
+                                   f"오늘 앨범으로 등록할 수 있는 한도({assist_limit}개)를 채웠습니다. 카메라로는 계속 찍을 수 있어요.",
+                                   next_actions=[{"type": "retry_after", "seconds": 3600}])
         seen = barcode or (self.vision_readings.get(self._vision_key(images)) or {}).get("gtin")
         if seen:  # 앱이 읽은 번호, 없으면 사진에서 읽은 번호
             self._check_not_registered(user_id, seen)
@@ -1244,11 +1252,24 @@ class Gateway:
         others = [x for x in self.registrations.values()
                   if x["user_id"] != r["user_id"] and x["registration_id"] != r["registration_id"]]
         signals = []
-        if any(i.get("source") == "gallery" for i in r["images"]):
+        if any(i.get("source") in ("gallery", "assist") for i in r["images"]):
             # 앨범에서 고른 사진: 집에 있는 제품인지 알 수 없어 사람이 보고 승인한다 (리워드도 그때)
             signals.append("gallery_photo")
+        assist = any(i.get("source") == "assist" for i in r["images"])
+        if assist:
+            # 찍기 도움(접근성): 카메라로 찍기 어려운 사람이 앨범 사진으로 등록. 검수 화면에 따로 표시
+            signals.append("assist_photo")
         refs = {i["upload_ref"] for i in r["images"]}
         mine = [self.uploads[ref]["phash"] for ref in refs if ref in self.uploads]
+        if assist:
+            # 내가 전에 올린 사진을 다시 쓴 것 같으면 "중복 의심" (거절하지 않고 사람이 본다)
+            own = [(i["upload_ref"], self.uploads.get(i["upload_ref"], {}).get("phash"))
+                   for x in self.registrations.values()
+                   if x["user_id"] == r["user_id"] and x["registration_id"] != r["registration_id"]
+                   for i in x["images"]]
+            if any(ref in refs or (h and any(photos.distance(h, m) <= photos.DUPLICATE_DISTANCE for m in mine))
+                   for ref, h in own):
+                signals.append("assist_repeat")
         theirs = [(i["upload_ref"], self.uploads.get(i["upload_ref"], {}).get("phash"))
                   for x in others for i in x["images"]]
         if any(ref in refs or (h and any(photos.distance(h, m) <= photos.DUPLICATE_DISTANCE for m in mine))

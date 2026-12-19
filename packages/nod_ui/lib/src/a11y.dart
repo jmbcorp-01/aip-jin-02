@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show kIsWeb, ValueNotifier;
 import 'package:flutter/semantics.dart';
 import 'package:flutter/widgets.dart';
 
@@ -11,4 +11,22 @@ void nodEnableWebSemantics() {
   if (!kIsWeb || _webSemantics != null) return;
   WidgetsFlutterBinding.ensureInitialized();
   _webSemantics = SemanticsBinding.instance.ensureSemantics();
+}
+
+/// 앱 접근성 설정 중 여러 화면이 같이 쓰는 값.
+class NodA11y {
+  NodA11y._();
+
+  /// "결과 오래 보여 주기": 알림 한 줄·찍기 결과가 저절로 빨리 사라지지 않게 한다.
+  /// 화면낭독기를 켠 사람은 이 값과 상관없이 오래 보여 준다.
+  static final hold = ValueNotifier<bool>(false);
+
+  /// 알림 한 줄을 오래 둘 때의 시간 (눌러서 바로 닫을 수 있다)
+  static const holdToast = Duration(seconds: 10);
+
+  /// 지금 화면낭독기(VoiceOver·TalkBack)를 쓰는지
+  static bool get screenReader => WidgetsBinding.instance.platformDispatcher.accessibilityFeatures.accessibleNavigation;
+
+  /// 결과를 오래 보여 줘야 하는지
+  static bool get holding => hold.value || screenReader;
 }

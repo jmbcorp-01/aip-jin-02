@@ -38,6 +38,8 @@
         "gtin_burst",
         "shared_device",
         "gallery_photo",
+        "assist_photo",
+        "assist_repeat",
         "operator_flag",
         "no_barcode"
       ]

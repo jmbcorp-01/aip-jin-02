@@ -95,6 +95,13 @@ ShotView shotView(ShotItem it) {
   }
 }
 
+/// 찍은 결과를 소리로 읽을 한 문장 (결과 카드와 같은 말)
+String resultSpeech(ShotView v) => [
+      v.title,
+      v.sub,
+      if (v.reward != null) tr('{0} 예정', [won(v.reward!)]),
+    ].join('. ');
+
 Future<void> _register(ShotItem it) async {
   final sw = Stopwatch()..start();
   final hasBarcode = (it.shot.barcode ?? it.shot.sample?.frontBarcode) != null;
@@ -297,6 +304,8 @@ class _ScanPageState extends State<ScanPage> {
         } else if (v.reward != null) {
           NodHaptics.success();
         }
+        // 화면낭독기를 쓰는 사람에게 결과를 소리로 (화면을 못 봐도 다음에 뭘 할지 알 수 있게)
+        if (mounted) speak(context, resultSpeech(v));
         if (_shown == it) _hideLater();
       }
       if (mounted) setState(() {});
@@ -310,12 +319,15 @@ class _ScanPageState extends State<ScanPage> {
   Future<void> _gotFront(Uint8List bytes, String? barcode, String source) async {
     track.event('photo_taken', {'kind': 'front', 'source': source});
     track.event('barcode_read', {'ok': barcode != null, 'method': 'photo'});
-    if (barcode != null || !_camOk) {
+    // 찍기 도움(앨범)은 바코드 단계 없이 바로 보낸다 (카메라를 비추기 어려운 사람)
+    if (barcode != null || !_camOk || source == 'assist') {
+      if (mounted) speak(context, tr('사진을 보냈어요. 확인하고 있어요.'));
       await _complete(Shot(fingerprint: sha256.convert(bytes).toString(), bytes: bytes, barcode: barcode, source: source));
       return;
     }
     _front = bytes;
     _frontSource = source;
+    if (mounted) speak(context, tr('앞면을 찍었어요. 이제 바코드를 카메라에 비추면 저절로 읽어요. 바코드가 없으면 화면 아래 바코드 없이 올리기를 눌러 주세요.'));
     await _openBarcode();
   }
 
@@ -343,6 +355,8 @@ class _ScanPageState extends State<ScanPage> {
 
   void _hideLater() {
     _hideT?.cancel();
+    // 화면낭독기를 쓰거나 "결과 오래 보여 주기"를 켜면 다음에 찍을 때까지(또는 눌러 닫을 때까지) 둔다
+    if (NodA11y.holding) return;
     _hideT = Timer(const Duration(milliseconds: 3500), () {
       if (mounted) setState(() => _shown = null);
     });
@@ -379,6 +393,7 @@ class _ScanPageState extends State<ScanPage> {
     if (g == null || front == null || _gtin != null || !mounted) return;
     setState(() => _gtin = g);
     track.event('barcode_read', {'ok': true, 'method': 'camera_live'});
+    speak(context, tr('바코드를 읽었어요.'));
     // 읽었다는 표시를 잠깐 보여 주고 등록
     Future.delayed(const Duration(milliseconds: 450), () {
       if (mounted && _front == front) _complete(Shot(fingerprint: sha256.convert(front).toString(), bytes: front, barcode: g, source: _frontSource));
@@ -451,8 +466,15 @@ class _ScanPageState extends State<ScanPage> {
     final f = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 1600, imageQuality: 85);
     if (f == null || !mounted) return;
     final bytes = await f.readAsBytes();
-    final barcode = await readGtinFromImage(f.path);
-    if (mounted) await _gotFront(bytes, barcode, 'gallery');
+    final barcode = kIsWeb ? null : await readGtinFromImage(f.path);
+    // 내 정보 › 접근성 › 찍기 도움을 켠 사람의 앨범 사진은 따로 표시해 검수로 보낸다 (하루 한도 따로)
+    if (mounted) await _gotFront(bytes, barcode, A11ySettings.assist.value ? 'assist' : 'gallery');
+  }
+
+  /// 찍기 도움: 앨범에서 고르기 (데모 앱이면 샘플 사진도 고를 수 있다)
+  Future<void> _assistAlbum() async {
+    if (!gateway.loginRequired) return _album();
+    await _gallery();
   }
 
   Future<void> _number() async {
@@ -659,6 +681,27 @@ class _ScanPageState extends State<ScanPage> {
     ),
   );
 
+  /// 찍기 도움을 켠 사람: 셔터 왼쪽에 "앨범에서" (찍은 개수는 위 진행 줄에 나온다)
+  Widget _albumButton() => Semantics(
+        button: true,
+        label: tr('앨범에서 사진 고르기'),
+        excludeSemantics: true,
+        child: Pressable(
+          key: const Key('scan-assist-album'),
+          onTap: _assistAlbum,
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Container(
+              width: 52,
+              height: 52,
+              decoration: BoxDecoration(color: const Color(0x33FFFFFF), borderRadius: BorderRadius.circular(14)),
+              child: const Icon(Icons.photo_library_outlined, color: Colors.white, size: 24),
+            ),
+            const SizedBox(height: 4),
+            Text(tr('앨범에서'), style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: NodType.strong)),
+          ]),
+        ),
+      );
+
   /// 셔터 왼쪽: 방금 찍은 사진 묶음과 개수
   Widget _stack() {
     final recent = _items.reversed.take(3).toList();
@@ -721,9 +764,14 @@ class _ScanPageState extends State<ScanPage> {
               width: 80,
               child: Align(
                 alignment: Alignment.centerLeft,
-                child: _items.isEmpty
-                    ? const SizedBox(key: Key('scan-kok'), width: 56, height: 56, child: FittedBox(child: Jelly(JellyPose.hello, size: 56)))
-                    : _stack(),
+                child: ValueListenableBuilder<bool>(
+                  valueListenable: A11ySettings.assist,
+                  builder: (context, assist, _) => assist
+                      ? _albumButton()
+                      : _items.isEmpty
+                          ? const SizedBox(key: Key('scan-kok'), width: 56, height: 56, child: FittedBox(child: Jelly(JellyPose.hello, size: 56)))
+                          : _stack(),
+                ),
               ),
             ),
             const Spacer(),

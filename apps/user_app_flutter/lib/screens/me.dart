@@ -6,6 +6,7 @@ import '../api/mock_gateway.dart';
 import '../main.dart';
 import '../track.dart';
 import '../ui/kit.dart';
+import 'accessibility.dart';
 import 'agent.dart';
 import 'intro.dart';
 import 'invite.dart';
@@ -85,6 +86,13 @@ class MeTab extends StatelessWidget {
                 title: tr('언어'),
                 sub: NodI18n.instance.chosen == null ? tr('휴대폰 언어 따르기') : NodI18n.instance.lang.native,
                 onTap: () => open('language', const LanguagePage()),
+              ),
+              GroupRow(
+                key: const Key('me-a11y'),
+                icon: const Icon(Icons.accessibility_new),
+                title: tr('접근성'),
+                sub: tr('찍기 도움 · 음성 안내 · 결과 오래 보기'),
+                onTap: () => open('other', const AccessibilityPage()),
               ),
               GroupRow(
                 key: const Key('me-intro'),
